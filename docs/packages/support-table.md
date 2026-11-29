@@ -40,8 +40,8 @@ The index and the validator service are also delivered as images, run by the [op
 
 | Image | Runs | Dockerfile | Node | Platforms | Digest |
 |---|---|---|---|---|---|
-| `dpp-overlay` | `@bsv/dpp-overlay` 0.4.0-beta.13 | `packages/dpp-overlay/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `unpublished` |
-| `dpp-validator` | `@bsv/dpp-profiles` 0.3.0-beta.10 | `packages/dpp-profiles/validator-image/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `unpublished` |
+| `dpp-overlay` | `@bsv/dpp-overlay` 0.4.0-beta.13 | `packages/dpp-overlay/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7` |
+| `dpp-validator` | `@bsv/dpp-profiles` 0.3.0-beta.10 | `packages/dpp-profiles/validator-image/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653` |
 
 The preset also runs images this repository does not build or contain, each under its publisher's own licence:
 

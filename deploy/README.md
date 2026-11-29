@@ -27,7 +27,7 @@ curl -s http://localhost:8080/health
 curl -s http://localhost:8080/capabilities
 ```
 
-The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and the digest of each of the two images this repository publishes. The images of the current release set are **not published yet**, so that block has no digests and the command above stops with `required variable OVERLAY_IMAGE_DIGEST is missing a value`. Until they are published, [build from source](#build-from-source).
+The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and the digest of each of the two images this repository publishes. The November images are available for `linux/amd64` and `linux/arm64`.
 
 To run the index and its database without the validator service, name the index: `docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d overlay` starts `overlay` and `mongo` and nothing else.
 
@@ -37,7 +37,7 @@ The header source is the trust boundary of the inclusion check. Left empty, `CHA
 
 ## Build from source
 
-A contributor, or an operator before the images are published, builds both images from a checkout of the repository with the same preset:
+To build both images from your checkout, run the same preset with the build override.
 
 ```
 docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env --env-file deploy/build.env up -d --build

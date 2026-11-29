@@ -79,7 +79,7 @@ The reference application uses the October packages. The registration indexes ru
 | An index as an operator | The [Compose preset](operate/README.md), starting the `overlay` service by name | The validator service |
 | An index and a validator service | The whole [Compose preset](operate/README.md) | Your application, which calls both over the network |
 
-The preset pulls each image by digest. The images of the current set are not published yet, so today the preset [builds them from source](operate/README.md#build-from-source). The preset's database is MongoDB Community Server under the Server Side Public License, which is not this repository's licence ([the operator preset](contribute/licence.md#the-operator-preset)).
+The preset pulls each image by digest. The preset's database is MongoDB Community Server under the Server Side Public License, which is not this repository's licence ([the operator preset](contribute/licence.md#the-operator-preset)).
 
 ## Passports to try
 
