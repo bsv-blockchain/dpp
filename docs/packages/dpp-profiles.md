@@ -260,7 +260,7 @@ docker run --rm -p 127.0.0.1:8090:8090 --read-only --tmpfs /tmp --cap-drop ALL -
 
 The [operator preset](../operate/README.md#give-an-application-the-validator) runs the same image as its `validator` service, pinned by digest, with no published port: an application joins the preset's `validation` network, or the operator publishes the port on purpose behind a token.
 
-Each prints one JSON line naming its address, engine and limits, then one line per request. The command is in `@bsv/dpp-profiles` from `0.3.0-beta.10`. The image is not published yet: build it from a checkout.
+Each prints one JSON line naming its address, engine and limits, then one line per request. The command is in `@bsv/dpp-profiles` from `0.3.0-beta.10`. The preset pulls the published `dpp-validator` image from GHCR.
 
 2. Check it from another terminal:
 

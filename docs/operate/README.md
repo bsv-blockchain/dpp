@@ -2,7 +2,7 @@
 
 Operators can use this guide to run an index from the overlay image and the repository's Docker Compose preset, check its admission and access settings, and hand an application its connection file. The preset runs an index, a persistent MongoDB and the validator service an application calls, not a complete passport platform. It is the supported way to run a new index; the retired index starter's projects [move to it](../packages/create-dpp-index.md#move-a-generated-project).
 
-The preset pulls its images by digest and builds nothing. The images of the current release set are not published yet, so until they are, [build them from source](#build-from-source) with the same preset; every other step of this guide is the same either way.
+The preset pulls the index, validator and MongoDB images by digest. To use a modified checkout, follow the [source build](#build-from-source).
 
 Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The [environment example](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/operator.env.example) lists this preset's configuration.
 
@@ -11,7 +11,7 @@ Read [limitations](limitations.md) and [the hosted reference](../deployment.md) 
 | Input | Source or preparation |
 |---|---|
 | Container tools | Install Docker with Docker Compose. |
-| Repository | Obtain the [source checkout](../packages/README.md#source-access); run commands from its root. Once the images are published, `deploy/compose.yml`, `deploy/operator.env.example` and an empty `deploy/config/` folder are all the preset needs. |
+| Repository | Obtain the [source checkout](../packages/README.md#source-access); run commands from its root. `deploy/compose.yml`, `deploy/operator.env.example` and an empty `deploy/config/` folder are all the preset needs. |
 | Publisher key | Publisher's compressed public identity key: for a generated application, the key its `npm run wallet` prints; that command's first run generates the application's wallet root key into its `.env`. Use the fixture lookup only for an empty local rehearsal. |
 | Access and custody settings | Operator's policy and writer arrangements, entered below before startup. |
 
@@ -76,8 +76,6 @@ curl --fail http://localhost:8080/health
 curl --fail http://localhost:8080/capabilities
 ```
 
-Until the images are published that command stops with `required variable OVERLAY_IMAGE_DIGEST is missing a value`. Use the [source build](#build-from-source) instead, then run the two `curl` commands.
-
 2. Compare the responses with this configuration:
 
 | Response field | Expected value or check |
@@ -99,7 +97,7 @@ docker compose -f deploy/compose.yml --env-file deploy/operator.env logs --tail=
 
 | Failure | Interpretation |
 |---|---|
-| `required variable ..._IMAGE_DIGEST is missing a value` | The env file pins no digest for that image: the set's images are unpublished, or the image block was edited. [Build from source](#build-from-source), or restore the block from `deploy/operator.env.example`. |
+| `required variable ..._IMAGE_DIGEST is missing a value` | Restore the missing digest from the image block in this release's `deploy/operator.env.example`. |
 | `invalid reference format` | Something other than a `sha256:` digest is in a digest setting. A tag is not accepted. |
 | Host stops | A missing identity key or invalid policy can prevent startup. |
 | Connection refused | Host may be starting, failed or exposed on another `OVERLAY_PORT`. |
@@ -120,7 +118,7 @@ Stored records and cursors have different lifetimes: per-process cursor secrets 
 
 ### Build from source
 
-A contributor, or an operator before the images are published, builds both images from the checkout with the same preset. Two files are added to the command: `deploy/compose.build.yml`, which replaces the two pinned references with a build, and `deploy/build.env`, which stands in for the digests the preset requires. MongoDB is still pulled by its pinned digest.
+Use the same preset to build both images from a checkout. Two files are added to the command: `deploy/compose.build.yml`, which replaces the two pinned references with a build, and `deploy/build.env`, which stands in for the digests the preset requires. MongoDB is still pulled by its pinned digest.
 
 ```sh
 docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env --env-file deploy/build.env up -d --build

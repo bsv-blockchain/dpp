@@ -53,8 +53,8 @@ The Docker Compose preset under `deploy/` runs three programs, and they are not 
 
 | Service | What it is | Licence | How it reaches a deployment |
 |---|---|---|---|
-| `overlay` | The index image, `dpp-overlay` | This repository's code under Apache-2.0; the base image and each installed dependency under its own terms | Built from this repository and, once published, pulled by digest |
-| `validator` | The validator service image, `dpp-validator` | This repository's code under Apache-2.0; the base image and each engine library under its own terms, listed in the image's licence inventory | Built from this repository and, once published, pulled by digest |
+| `overlay` | The index image, `dpp-overlay` | This repository's code under Apache-2.0; the base image and each installed dependency under its own terms | Built from this repository and pulled by digest |
+| `validator` | The validator service image, `dpp-validator` | This repository's code under Apache-2.0; the base image and each engine library under its own terms, listed in the image's licence inventory | Built from this repository and pulled by digest |
 | `mongo` | MongoDB Community Server 7.0, the index's database | The Server Side Public License (SSPL), version 1, which MongoDB, Inc. publishes. It is not Apache-2.0, and it is not among the licences the Open Source Initiative has approved | Named by the preset by version tag and digest and pulled by the operator's Docker from its publisher |
 
 | Question | Answer |
@@ -90,11 +90,7 @@ Each part names a disposition, and each disposition says what was decided and wh
 
 A licence the script has not been told was reviewed stops it, and so does a package that names a licence file at a version nobody read. `node scripts/deployment-inventory.mjs --release` exits 1 while any disposition is open, and a release set that is no longer a candidate must pass it.
 
-One disposition is open in the current candidate:
-
-| Disposition | What it waits on |
-|---|---|
-| `image-digests` | Publication of both images and the pin that records their digests |
+The current inventory records all 12 dispositions as held or conditional. The operator preset pins both published images.
 
 The `bsv-packages` disposition is conditional. The archives of the four pinned versions carry the Open BSV License Version 6, and this repository states no other terms for them. The repository those packages are built from changed its licence to Apache-2.0 on 11 November 2026. `@bsv/sdk` 4.1.1 and `@bsv/wallet-toolbox-client` 2.17.0 are published with the Apache-2.0 text; no published `@bsv/overlay` or `@bsv/gasp` carries it yet. The pins move to versions published with that text once the index runtime is tested against them.
 
