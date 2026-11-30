@@ -20,6 +20,8 @@ AUTH_SECRET=change-me-to-32-random-bytes-hex
 # The platform wallet: a BRC-100 wallet the API owns (wallet-toolbox on SQLite).
 # Empty until the first `npm run go-live`, which generates the root key here. Keep it secret and backed up.
 WALLET_ROOT_KEY=
+# Relative to the project root. An existing wallet under apps/api is reused when it is the only one.
+# If you have separate wallets, set the absolute path to the one you intend to use.
 WALLET_FILE=local/wallet.sqlite
 # WhatsOnChain API key: the header source for the wallet and the reader (live)
 WOC_API_KEY=
