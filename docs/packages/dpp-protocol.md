@@ -9,7 +9,7 @@ JavaScript and TypeScript application builders can use `@bsv/dpp-protocol` to bu
 | Procedure | Input and source |
 |---|---|
 | All scripts | Node 22 or later; packages from Install, including directly imported `@bsv/sdk`. Save complete files as `.mjs` for top-level `await`. |
-| Candidate installation | A source checkout containing `packages/dpp-protocol`, from [source access](README.md#source-access). |
+| Testing unreleased source | A source checkout containing `packages/dpp-protocol`, from [source access](README.md#source-access). Not needed for an npm installation. |
 | Setup decoding | Network access to the repository fixture URL embedded in `check-setup.mjs`. |
 | Live gathering | Network access to the hosted index, registry and WhatsOnChain block headers; sample addresses and passport identifier are in `gather.mjs`. |
 | Live trust policy | Genesis issuer, claim issuer and anchoring-service keys from your trusted list, never the evidence. The script names its sample's writers. |
@@ -18,22 +18,13 @@ JavaScript and TypeScript application builders can use `@bsv/dpp-protocol` to bu
 
 ## Install
 
-**Publication pending:** this page describes the renamed source candidate. [Install its local archives](README.md#use-the-renamed-source-candidate) now:
-
-1. At the checkout root, run `npm ci`, `node scripts/release-candidates.mjs` and `node scripts/consumer-check.mjs` to build, pack and test archives in a separate project. Nothing is published.
-2. In your application, install protocol, profiles and SDK together below. Replace `/absolute/path/to/dpp` with the checkout's absolute path; retain archives and lockfile.
-
-```sh
-npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.10.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.10.tgz @bsv/sdk@2.8.10
-```
-
-The npm command below applies once these exact versions have been published. Run it in your project:
+`@bsv/dpp-protocol@0.3.0-beta.10` has been on npm since 27 November 2026. Run this in your project:
 
 ```sh
 npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10 @bsv/sdk@2.8.10
 ```
 
-Pin versions, keep the lockfile and review compatibility before upgrading. After publication, a bare `npm install @bsv/dpp-protocol` selects `latest`, the newest beta. The [support table](support-table.md) lists entry-point support; browser use is untested.
+Pin versions, keep the lockfile and review compatibility before upgrading. A bare `npm install @bsv/dpp-protocol` selects `latest`, the newest beta. To test unreleased changes from a checkout in place of the npm versions, [pack and install local archives](README.md#test-unreleased-source). The [support table](support-table.md) lists entry-point support; browser use is untested.
 
 | Complete file | Run in the installed project | Data source | Expected result |
 |---|---|---|---|
@@ -65,7 +56,7 @@ Stop on `Cannot find package`: the install did not finish in this project. Decod
 
 ## Gather a passport's evidence
 
-A report is only as complete as its evidence and policy. This reader gathers everything the hosted reference holds for a version 2 passport with three anchored claims:
+A report is only as complete as its evidence and policy. This reader gathers everything the hosted reference holds for a version 2 passport under the demonstration prefix 952 with three anchored claims:
 
 | Evidence | Source |
 |---|---|
@@ -101,13 +92,13 @@ function pacedTracker(inner, gapMs = 400) {
 
 const index = 'https://dpp-overlay.bsvb.net'
 const registry = 'https://dpp-resolver.bsvb.net'
-const passportId = 'https://id.gs1.org/01/09506000134352/21/345A8EAF501F'
+const passportId = 'https://dpp.bsvb.net/01/09529530005688/21/E18E296BB180'
 
 // The parties you accept. These wrote this passport on the hosted reference;
 // a reader of its own takes them from its own list, never from the evidence.
 const trusted = {
   genesisIssuers: ['02f316d2efb06630406ce1765f254be19acb522c4df33710e8b1bd77bcdc4616b6'],
-  claimIssuers: ['did:key:zQ3shnfXGt4rjzyJjK671B4PpRMqRYL7C5ueftenGtm5CL2Gq'],
+  claimIssuers: ['did:key:zQ3shueJ69URDxEmBkyJjUnkrQtCSv3pRTb4Nb4UVcNPDmqFb'],
   anchoringServices: ['036564081bb854af4d049245f775f48495a5c4ffae830db5d3f1dbc05f9bf403e2'],
 }
 
@@ -220,7 +211,6 @@ Both `unknown` checks are expected for this passport:
 | `nativeClaims` | Signed lifecycle claims, as objects | The registry: `GET /attestations?subject=<passportId>` lists them; each `GET /attestations/{attestationId}/proof` carries one as `attestation` |
 | `anchors` | `{ lockingScript, txid, outputIndex, securedBytes }` for each anchor output | The index's `ls_attestation` lookup with `{ subject: passportId }`; `securedBytes` comes from the proof of the claim the anchor's `txid` matches |
 | `acceptanceRecords` | Managed acceptance records committed by version 2 transfers | Custodian's evidence package under `authority`, read by `acceptanceRecordsInPackage(manifest, files)`. No standalone record route. |
-| `instructionRecords` | Managed instructions committed by version 2 updates and retirements after a hand on | Custodian's evidence package under `authority` as `dpp-managed-instruction@1` |
 | `externalCredentials` | `{ representation, mediaType, bytes }`, the exact bytes of a credential in another format | Its issuer |
 | `alternativeHistories` | Other lineages under the same identifier, such as a second genesis | The index, when it answers with more than one lineage |
 
@@ -249,7 +239,7 @@ Take `passportId` from the requested scan, label or request, never the evidence 
 | `established-binding` | A binding you verified before reading this evidence, such as an earlier verified genesis |
 | `none` | You took it from the evidence itself; `subjectBinding` reads `unknown` with `subject-not-independent`, because evidence that names its own subject proves nothing about it |
 
-`expected` also accepts `productIdentifier`, `expectedIssuer`, `expectedGenesisOutpoint` and `expectedStateOutpoint`. Every artefact is checked against each supplied value ([verification](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/verification.md) section 3).
+`expected` also accepts `productIdentifier`, `expectedIssuer`, `expectedGenesisOutpoint` and `expectedStateOutpoint`. Every artefact is checked against each supplied value ([verification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/verification.md) section 3).
 
 ### Select the verification policy
 
@@ -260,15 +250,14 @@ Take `passportId` from the requested scan, label or request, never the evidence 
 | `authority` | `{ required: true, genesisIssuers, claimIssuers, anchoringServices, acceptanceCustodians }`: the genesis actor keys, claim issuer DIDs, anchor `anchoredBy` keys and acceptance custodians you accept; `verify` answers any role the lists leave open. `{ required: false, reason }` skips the check | `issuerAuthority`; `unknown` for any role a required policy does not list |
 | `observers` | Sources asked whether the tip is still the latest state; each answers `unspent`, `spent`, `not-found`, `unavailable` or `conflicting` | `report.observations.latestState`: `observed`, `superseded`, `conflicting`, or `unknown` with no observer |
 | `managedAcceptance` | `{ required: true }` demands an acceptance commitment on every version 2 `TRANSFER` | `linkage`; fails with `acceptance-commitment-absent` for a transfer without one |
-| `managedInstruction` | `{ required: true }` demands an instruction commitment on every version 2 `UPDATE` or `RETIRE` after a committed `TRANSFER`, unless a control authority made it | `linkage`; fails with `instruction-commitment-absent` for a state without one |
-| `ownerConsent`, `controlAuthorities` | The owner-signed transfer for version 1 states, and the identity keys whose version 2 `UPDATE`, `TRANSFER` or `RETIRE` passes without a control proof, such as a recovery authority | `linkage` |
+| `controlAuthorities` | The identity keys whose version 2 `UPDATE`, `TRANSFER` or `RETIRE` passes without equality or linkage, such as a recovery authority; none when absent | `linkage` |
 | `credentialVerifier` | Verifies an external credential's exact bytes and its status, such as `externalCredentialVerifierFor(policy)` from `@bsv/dpp-credentials/exchange` ([external credentials](../interoperability/external-credentials.md)) | `externalCredentialProof` and each credential's part of `schema`, `credentialTime`, `credentialStatus` and `issuerAuthority`, which read `unknown` with `verifier-not-supplied` without it |
-| `payloadValidator` | Checks a token state's `payload_public` against the profile it declares; `profilePayloadValidator(ajv)` from `@bsv/dpp-profiles` is one | `schema` for token states |
+| `payloadValidator` | Checks a token state's `payload_public` against the profile it declares. It receives `{ profile, profileVersion, payloadPublic, ref, stateIndex, passportId }`, where `passportId` is the state's own, read from the decoded state and never from the payload, so a validator can check that a product document inside the payload belongs to that passport. `profilePayloadValidator(ajv)` from `@bsv/dpp-profiles` is one, and it ignores `passportId` | `schema` for token states |
 | `profileValidator` | Checks a native claim against its declared profile | `schema` for native claims |
 | `policyId` | A name for this policy | `report.policyId` |
 | `checkedAt` | The report's time, for a reproducible report; defaults to now | The observation time, and the instant credential validity is judged at |
 
-`EVIDENCE_CHECK_NAMES` lists the sixteen checks in report order. `EVIDENCE_CHECK_LABELS` gives each a short sentence to show beside it, such as "Every entry is in a block" for `inclusion`. [Verification](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/verification.md) defines each check and the difference between missing evidence (`unknown`) and a check that does not apply (`not-applicable`).
+`EVIDENCE_CHECK_NAMES` lists the sixteen checks in report order. `EVIDENCE_CHECK_LABELS` gives each a short sentence to show beside it, such as "Every entry is in a block" for `inclusion`. [Verification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/verification.md) defines each check and the difference between missing evidence (`unknown`) and a check that does not apply (`not-applicable`).
 
 ## Function reference
 
@@ -280,12 +269,12 @@ The [walkthrough](build-an-application.md) calls these functions in order.
 |---|---|---|
 | `findDppOutputs(tx)` | A `Transaction` | The passport outputs it carries, each with its output index and decoded state |
 | `chainFromBeef(beef, passportId?)` | A `Beef` holding a lineage, and the passport to follow | The lineage's transactions, genesis first |
-| `verifyChain(txs, options?)` | The lineage; `chainTracker`, `serverIdentityKey`, `managedAcceptance`, `managedInstruction`, `controlAuthorities`, `ownerConsent` | `{ valid, spv, states, error? }`: whether the lineage holds, whether inclusion is proved, and one finding per state |
+| `verifyChain(txs, options?)` | The lineage; `chainTracker`, `serverIdentityKey`, `managedAcceptance`, `controlAuthorities` | `{ valid, spv, states, error? }`: whether the lineage holds, whether inclusion is proved, and one finding per state |
 | `verifyPassportEvidence(evidence, expected, policy?)` | `evidence`, `expected` and `policy` as [above](#what-the-report-takes) | The verification report: sixteen named checks, each `pass`, `fail`, `unknown` or `not-applicable` with a reason |
 
 **Write**
 
-Field 6's controller key names the passport controller and locks each state. Later states carry control linkage, the scalar proving derivation from your identity key ([record model version 2](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model-v2.md) section 6).
+Field 6's controller key names the passport controller and locks each state. Later states carry control linkage, the scalar proving derivation from your identity key ([record model version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) section 6).
 
 | Function | Takes | Returns |
 |---|---|---|
@@ -302,10 +291,6 @@ Field 6's controller key names the passport controller and locks each state. Lat
 | `signManagedAcceptance(claim, signer)` | The offer and acceptance, and the custodian's signer | The signed acceptance record |
 | `inspectManagedAcceptance(record, { custodians })` | A record and the custodians you accept | Structure, signature and time-order findings, and the commitment |
 | `acceptanceCommitment(record)` | The record | The digest the `TRANSFER` carries in `authorisationCommitment` |
-| `signManagedInstruction(claim, signer)` | The holder's request as recorded, and the custodian's signer | The signed instruction record ([managed custody](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/managed-custody.md) section 6) |
-| `inspectManagedInstruction(record, { custodians })` | A record, and the custodians the policy names | Its structure, signature, commitment and failures, named apart |
-| `bindInstructionToState(record, state)` | The record and the `UPDATE` or `RETIRE` | Every way the state differs from the request, or none |
-| `instructionCommitment(record)` | The record | The digest the `UPDATE` or `RETIRE` carries in `authorisationCommitment` |
 | `bindAcceptanceToState(record, state)` | The record and the `TRANSFER` state | The mismatches; empty when they agree |
 
 **Claims and anchors**
@@ -315,11 +300,15 @@ Field 6's controller key names the passport controller and locks each state. Lat
 | `didKeyFromIdentityKey(identityKey)` | A compressed public key | Its `did:key` |
 | `identityKeyFromDidKey(did)` | A `did:key` | The compressed public key it names |
 | `signingPublicKeyFor(state)`, `signingDidFor(state)` | A state's `actorIdentityKey` and `actorKeyId` | The derived key that verifies the actor signature, and its `did:key`; it differs from the actor's identity key |
-| `signLifecycleClaim(claim, signer)` | An unsigned claim with exactly `claimFormat`, `passportId`, `recordId` as `<txid>:<outputIndex>`, `eventType`, `timestamp`, `issuer`, `issuerKeyId`, `profile` and `profile_version` (plus `issuerKeyDid` when the issuer is not a `did:key`, and `evidence` when it carries facets), and the issuer's BRC-100 wallet; [add a claim](add-a-claim.md) explains each field | Signed claim; throws for unknown fields or a signer differing from the issuer's key |
+| `signLifecycleClaim(claim, signer)` | An unsigned claim with exactly `claimFormat`, `passportId`, `recordId` as `<txid>:<outputIndex>`, `eventType`, `timestamp`, `issuer`, `issuerKeyId`, `profile` and `profile_version` (plus `issuerKeyDid` when the issuer is not a `did:key`), and the issuer's BRC-100 wallet; [add a claim](add-a-claim.md) explains each field | Signed claim; throws for unknown fields or a signer differing from the issuer's key. Implements native baseline issuance. The starter uses [the EPCIS lifecycle claim](add-a-claim.md#the-epcis-lifecycle-claim) for new events |
 | `verifyLifecycleClaim(claim, { passportId, recordId })` | A signed claim and what it should be about | Its signature and subject findings |
 | `lifecycleClaimDigest(claim)` | A signed claim | The digest an anchor commits to |
 | `buildAttestationAnchor(metadata, signer)` | All eight metadata fields, as text: `digest` (the claim's digest), `attestationId` (`urn:sha256:` and that digest), the claim's `issuer`, `subject` (its `passportId`), `attestationType` (its `eventType`), `representation` (`LIFECYCLE_REPRESENTATION`), `mediaType` (`LIFECYCLE_MEDIA_TYPE`) and `anchoredBy` (the anchoring service's identity key); and that service's signer | Anchor `LockingScript`; missing field throws `anchor metadata must be text`, another signing key throws `signer does not match anchoredBy` |
 | `inspectAttestationAnchor(script)` | An anchor output's script | Its metadata, key derivation and signature findings |
+
+**Signed EPCIS events** (`epcis-event-vc@1`, parked)
+
+The directly signed EPCIS event profile is parked while its representation is reconsidered. The module stays in the repository, at `packages/dpp-credentials/src/parked/epcis-event.ts` with its tests, and no package exports it: this package's entry point carries none of `epcisEventHashId`, `epcisEventCredentialKey`, `buildEpcisEventCredential`, `signEpcisEventCredential`, `verifyEpcisEventCredential`, `epcisEventAnchorMetadata`, `epcisEventCredentialVerifierFor` or the module's other names. No published version exported them ([parked: sign an event](../interoperability/epcis.md#parked-sign-an-event)).
 
 **Publisher policy and evidence packages**
 
@@ -330,6 +319,7 @@ Field 6's controller key names the passport controller and locks each state. Lat
 | `verifyPolicyChain(chain, operatorIdentityKeys)` | The chain, oldest first, and each operator's identity key | `{ ok, versions, failure? }`, the same check an index makes at boot |
 | `policyInForceAt(chain, at)`, `publisherKeysAt(chain, at, role?)` | The chain and an instant | The version in force then, and the keys it admits |
 | `inspectEvidencePackage(manifest, files, { expectedPassportId, expectedSigner })` | A package's manifest and its files by path | Structure, inventory and signature findings; check that `failures` is empty |
+| `evidencePackageSigner(exporterIdentityKey, passportId)` | The exporter's identity key, from its operator and its capability document, and the passport identifier | The key that passport's packages are signed by, the identity key's BRC-42 child for `EVIDENCE_PACKAGE_PROTOCOL`; pass it as `expectedSigner`. `evidencePackageSigningKey(identityKey, passportId)` is the exporter's private half |
 
 Current source is in `packages/dpp-protocol/src`. The [implementation](https://github.com/bsv-blockchain/dpp/tree/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-core/src) and the [package guide](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-core/README.md) show pre-rename source. The [fixture guide](../implement/fixture-runner.md) lists source disagreements.
 
@@ -366,4 +356,4 @@ console.log(schema.$id)
 | Check a state's product data against its profile | [@bsv/dpp-profiles](dpp-profiles.md) |
 | Write passports with these functions | [Build an application](build-an-application.md), step 3 |
 | Add a claim to a passport you do not control | [Add a claim](add-a-claim.md) |
-| Run an index of your own | [Create an index](create-dpp-index.md), with the runtime included |
+| Run an index of your own | [Run an index from source](../operate/README.md), with the runtime built in |

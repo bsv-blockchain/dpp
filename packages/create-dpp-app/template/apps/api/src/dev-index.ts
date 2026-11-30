@@ -1,9 +1,12 @@
 // An index in this process for development and tests: the real topic
-// manager, lookup service and HTTP host the reference deployment runs, over
+// managers, lookup services and HTTP host the reference deployment runs, over
 // in-memory storage, on a loopback port, with a publisher policy naming the
 // platform wallet and the managed-custody profile selected. Its header
 // checks are off, so it takes the made-up proofs a dry run pushes and claims
-// no inclusion. Production runs the reference index as its own service
+// no inclusion. Beside the passport topic it admits generic attestation
+// anchors on tm_attestation, from any anchoring service, as the reference
+// index does when its operator names none; a lifecycle claim's anchors are
+// found there by passport. Production runs the reference index as its own service
 // (a separate operator project or an existing provider) and never this.
 //
 // The HTTP host is the package's ./server export. Imported, it is a library
@@ -19,6 +22,8 @@ export interface DevIndex {
   callbackToken: string
   /** The development operator's identity key, which signs the policy and, with registration on, each appended version. */
   operatorKey: string
+  /** The identity key this index signs its evidence packages under: a fixed development key, set apart from the operator's and the publisher's. */
+  exporterIdentityKey: string
   /** Under approval, what the operator's command line would do: append the version and mark the key approved. */
   approve?: (publisherKey: string) => Promise<void>
   close: () => Promise<void>
@@ -41,7 +46,7 @@ export async function startDevIndex(options: DevIndexOptions): Promise<DevIndex>
   const topics = await import('@bsv/dpp-overlay')
   const host = await import('@bsv/dpp-overlay/server')
 
-  // The policy chain of spec/services.md section 1: one operator signs a genesis naming the platform wallet as a state publisher.
+  // The publisher key policy of the @bsv/dpp-overlay README: one operator signs a genesis naming the platform wallet as a state publisher.
   const operatorKey = PrivateKey.fromHex('44'.repeat(32))
   const operator = 'Development operator'
   const genesis: PublisherPolicy = {
@@ -58,10 +63,11 @@ export async function startDevIndex(options: DevIndexOptions): Promise<DevIndex>
   const managedAcceptance = (options.custody ?? 'managed-custody@2') === 'managed-custody@2'
   const records = new topics.InMemoryDppStorage()
   const storage = new topics.InMemoryOverlayStorage()
-  const lookupServices = { ls_dpp: new topics.DppLookupService(records) }
+  const attestations = new topics.InMemoryAttestationStorage()
+  const lookupServices = { ls_dpp: new topics.DppLookupService(records), ls_attestation: new topics.AttestationLookupService(attestations) }
   const silent = { ...console, log() {}, info() {}, warn() {}, error() {} }
   const engine = new overlay.Engine(
-    { tm_dpp: new topics.DppTopicManager('', { publisherPolicy: policy.chain, managedAcceptance, admittedOutputs: storage }) },
+    { tm_dpp: new topics.DppTopicManager('', { publisherPolicy: policy.chain, managedAcceptance, admittedOutputs: storage }), tm_attestation: new topics.AttestationTopicManager() },
     lookupServices,
     storage,
     'scripts only',
@@ -70,7 +76,7 @@ export async function startDevIndex(options: DevIndexOptions): Promise<DevIndex>
     undefined,
     undefined,
     undefined,
-    { tm_dpp: false },
+    { tm_dpp: false, tm_attestation: false },
     false,
     '[index] ',
     false,
@@ -88,12 +94,16 @@ export async function startDevIndex(options: DevIndexOptions): Promise<DevIndex>
     options.registration == null
       ? undefined
       : { mode: options.registration, signingKey: operatorKey, indexUrl: 'http://127.0.0.1', custodyProfile: topics.declaredCustodyProfile(managedAcceptance), store: new topics.InMemoryRegistrationStore(), rateLimitPerHour: 1_000, trustProxy: false }
+  // The index signs evidence packages, as an operator's does once EXPORTER_PRIVATE_KEY is set, so an export of this application
+  // can be made and read back in development. The key is fixed and public knowledge, like every key of this index.
+  const exporterKey = PrivateKey.fromHex('55'.repeat(32))
   const service = await host.startOverlayService(engine, {
     port: 0,
     host: '127.0.0.1',
     network,
     submitToken,
     proofToken: callbackToken,
+    exportIdentityKey: exporterKey.toHex(),
     components: { records, engineStorage: storage, lookupServices, publisherPolicy: policy, managedAcceptance, ...(publisherTokens == null ? {} : { publisherTokens }), ...(registration == null ? {} : { registration }) },
   })
   const url = `http://127.0.0.1:${service.port}`
@@ -106,5 +116,5 @@ export async function startDevIndex(options: DevIndexOptions): Promise<DevIndex>
         const version = await topics.appendRegistrationVersion(policy, registration.store, operatorKey, { add: { key: publisherKey, role: 'state-publisher' } }, new Date())
         await registration.store.saveRegistration({ ...record, status: 'approved', policyVersion: version.policyVersion, decidedAt: new Date().toISOString() })
       }
-  return { url, submitToken, callbackToken, operatorKey: operatorKey.toPublicKey().toString(), ...(approve == null ? {} : { approve }), close: service.close }
+  return { url, submitToken, callbackToken, operatorKey: operatorKey.toPublicKey().toString(), exporterIdentityKey: exporterKey.toPublicKey().toString(), ...(approve == null ? {} : { approve }), close: service.close }
 }

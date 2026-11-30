@@ -18,10 +18,6 @@
       "version": "2"
     },
     {
-      "id": "dpp-record",
-      "version": "3"
-    },
-    {
       "id": "bsv-attestation-anchor",
       "version": "1"
     },
@@ -47,7 +43,6 @@
       "kind": "custody",
       "options": {
         "acceptanceCommitment": "not-selected",
-          "instructionCommitment": "not-selected",
         "controlAuthorities": []
       }
     }
@@ -61,6 +56,11 @@
     {
       "id": "vsc-seal-json-v1",
       "mediaType": "application/vc+ld+json",
+      "verification": "commitment-only"
+    },
+    {
+      "id": "dpp-epcis-lifecycle-json@1",
+      "mediaType": "application/json",
       "verification": "commitment-only"
     }
   ],
@@ -98,9 +98,7 @@
     "publisherKeys": [
       "02466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27"
     ],
-    "anchoringServices": [],
-    "ownerConsent": "not-selected",
-    "transferAuthorities": []
+    "anchoringServices": []
   },
   "synchronisation": {
     "profile": "single-operator@1",
@@ -150,7 +148,7 @@
     },
     {
       "id": "evidence-package-export",
-      "reason": "EXPORT_SIGNING_KEY is unset, so GET /evidence-package and GET /evidence-export answer 503 export-unavailable; the bounded lookup and GET /history remain."
+      "reason": "EXPORTER_PRIVATE_KEY is unset, so GET /evidence-package and GET /evidence-export answer 503 export-unavailable; the bounded lookup and GET /history remain."
     },
     {
       "id": "retraction-network-check",

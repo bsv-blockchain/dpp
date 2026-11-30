@@ -29,6 +29,8 @@ export * from './canonicalJson.js'
 export * from './publisherPolicy.js'
 export * from './evidencePackage.js'
 export * from './acceptance.js'
-export * from './instruction.js'
-export * from './carrier.js'
 export * from './registration.js'
+// Nothing here reads an event format or a product identifier scheme. A claim
+// format defined over one lives in the package that owns that format and
+// reaches a verifier through the `credentialVerifier` option of
+// `verifyPassportEvidence` in `./evidence.js`.

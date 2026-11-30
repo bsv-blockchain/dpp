@@ -9,14 +9,16 @@ This profile accepts VC Data Model 2.0, a `did:web` issuer, one identified subje
 | Input or setup | Source and requirement |
 |---|---|
 | Example runtime | Node 22 or later; [set up the checkout](../quick-start.md#get-the-code) with `npm ci` and `npm run build`. Run the commands from its root. |
-| Package provenance | In the checkout, `@bsv/dpp-credentials` resolves to the workspace build. The same code gives the same answers against candidate version 0.2.0-beta.6. |
+| Package provenance | In the checkout, `@bsv/dpp-credentials` resolves to the workspace build. The same code gives the same answers against the published version 0.2.0-beta.6. |
 | Credential bytes | Keep the exact received bytes from the issuer. A proof covers meaning; an anchor commits to these bytes. |
 | Expected product identifier | Your caller's own context. |
 | Issuer DID document | Retrieve it in advance or use a bounded `did:web` resolver you configure. |
 | JSON-LD contexts | Pin the credential's contexts in advance. The verifier never fetches a context from a URL the credential names. |
 | Evaluation and trust policies | Supply the evaluation time, a status policy and status-list fetcher, and an authority policy naming trusted issuers or explicitly requiring none. |
 
-Use `@bsv/dpp-credentials/exchange`. The root `@bsv/dpp-credentials` verifies Verifiable Supply Chain (VSC) SEAL credentials, a different representation with different rules. JSON parsing alone does not select the representation.
+Use `@bsv/dpp-credentials/exchange`; the root `@bsv/dpp-credentials` does not re-export it. A Verifiable Supply Chain (VSC) SEAL is a different representation with different rules, whose parked profile is no longer in the package. JSON parsing alone does not select the representation.
+
+To enable live issuer lookup, pass `{ didWeb: { allowedOrigins: ['https://issuer.example'] } }` as the second argument to `createExternalDocumentLoader`, using the issuer's HTTPS origin. Pinned documents take precedence. The default transport checks all resolved addresses, refuses redirects and gives headers and body a combined five seconds. It limits both the wire body and decoded document to 256 KiB by default. Supply status list credentials through `statusPolicy.resolve`.
 
 ## Verify the vector file's credentials
 
@@ -86,6 +88,8 @@ The vector file and API use different policy names:
 
 `verifyExternalCredential` evaluates the credential's own checks; `externalCredentialVerifierFor` adapts them to the shared passport report, where they answer `externalCredentialProof`, `schema`, `credentialTime`, `credentialStatus`, `issuerAuthority` and `evidenceAvailability`. Missing status or authority sources can leave those findings `unknown` even when the proof verifies.
 
+When the operator supplies a compiled JSON Schema validator through `payloadSchema`, the schema finding cites that validator’s `$id`. For an anonymous validator, supply `payloadSchemaRef` to identify the policy artefact used. Without either identifier, the finding records its result without a schema reference. The built-in validator cites the external passport schema.
+
 ## Run the example and the tests
 
 ```sh
@@ -128,7 +132,7 @@ Keep exact bytes and proof results separately: reformatting can change the exact
 
 ## If you implement it yourself
 
-The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/external-credential-profile.md) defines each rule. A verifier in another language needs:
+The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/external-credential-profile.md) defines each rule. A verifier in another language needs:
 
 - strict JSON parsing that refuses duplicate keys, malformed UTF-8, excessive nesting and input over 256 KiB;
 - contexts pinned to recorded bytes, with the credential's `@context` matched exactly against the pinned sets;
@@ -141,9 +145,9 @@ The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/dab
 
 | Integration task | Source |
 |---|---|
-| Select representation and suite | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/external-credential-profile.md) |
-| Supply verification adapters | [Reference exchange API](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/packages/dpp-credentials/src/exchange.ts) |
-| Interpret the shared report | [Verification source](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/verification.md) |
+| Select representation and suite | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/external-credential-profile.md) |
+| Supply verification adapters | [Reference exchange API](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/packages/dpp-credentials/src/exchange.ts) |
+| Interpret the shared report | [Verification source](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/verification.md) |
 | Exercise the format | [Credential vectors](https://github.com/bsv-blockchain/dpp/tree/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/fixtures/vectors/dpp/interoperability) |
 
 Next: the [attestation verifier](../implement/roles/attestation-verifier.md), which checks the anchor once a registry has anchored the credential's exact bytes.

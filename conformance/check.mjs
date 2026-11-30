@@ -10,10 +10,16 @@
  * source's digest still matches its file, and a moved file invalidates every
  * row that cites it; every claim names rows that exist, and a claim is refused
  * while any required row is unassessed or below the claim's minimum status;
- * each baseline's role requirements exist, its fixtures' digests match, and its
- * wire values are the ones the reference implementation exports; every report
- * in fixtures/evidence-v1.json, fixtures/evidence-v2.json and fixtures/evidence-v3.json validates
- * against the report schema with its checks in the schema's order; the example capability document validates;
+ * each current baseline's role requirements exist, its fixtures' digests
+ * match, and its wire values are the ones the reference implementation
+ * exports; the frozen native-baseline@1 keeps the bytes it was frozen with, and
+ * every row it names is in the ledger or its archive; each role
+ * has one claim scoped to native-baseline@2, naming exactly the baseline's
+ * rows for the role, and those rows include the frozen native-baseline@1
+ * rows for the role; every report
+ * in fixtures/evidence-v1.json and fixtures/evidence-v2.json validates
+ * against the report schema with its checks in the schema's order; the example capability documents validate;
+ * the operator preset under deploy/ names the images the current release set records, each by digest;
  * and the recorded dependency licences match what is installed.
  *
  * Findings print one sentence each, as GOVERNANCE.md requires of every
@@ -33,6 +39,8 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dependencyManifest } from '../scripts/lib/dependency-manifest.mjs'
+import { RELEASE_ARCHIVE, SELECTION_ARCHIVE, releaseSetPath, selectionMisplacement, setMisplacement } from '../scripts/lib/candidates.mjs'
+import { presetFindings } from '../scripts/lib/images.mjs'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import { assessClaims, assessSelection, readRows, readSources } from './assess.mjs'
@@ -40,17 +48,12 @@ import {
   ATTESTATION_ANCHOR_FIELD_COUNT,
   ATTESTATION_ANCHOR_PREFIX,
   ATTESTATION_ANCHOR_PROTOCOL,
-  CARRIER_AMOUNT,
-  CARRIER_DEPLOY_OUTPUT_INDEX,
-  CARRIER_TOKEN_ID_BYTES,
   DPP_PROTOCOL_ID,
   DPP_PROTOCOL_ID_V2,
   MANAGED_RECORD_PROTOCOL_ID,
-  DPP_PROTOCOL_ID_V3,
   EVIDENCE_CHECK_NAMES,
   FIELD_COUNT,
   FIELD_COUNT_V2,
-  FIELD_COUNT_V3,
   LIFECYCLE_CLAIM_FORMAT,
   LIFECYCLE_CLAIM_PROTOCOL,
   OWNER_PROTOCOL_ID,
@@ -58,12 +61,13 @@ import {
   REPORT_VERSION,
   STANDARD_VERSION,
   STANDARD_VERSION_V2,
-  STANDARD_VERSION_V3,
 } from '@bsv/dpp-protocol'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (relative) => JSON.parse(readFileSync(join(root, relative), 'utf8'))
 const sha256 = (relative) => createHash('sha256').update(readFileSync(join(root, relative))).digest('hex')
+
+const jsonFiles = (dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)).filter((f) => f.endsWith('.json')).sort().map((f) => `${dir}/${f}`) : [])
 
 let defects = 0
 const defect = (sentence) => { defects += 1; console.log(`DEFECT: ${sentence}`) }
@@ -109,14 +113,17 @@ for (const verdict of verdicts.values()) {
 
 // 2b. The selections: each validates against its schema and reads against
 // the same verdicts. A defective selection is a defect here; a blocked
-// required claim is a finding here and a refusal in qualify.mjs.
-const selectionsDir = join(root, 'conformance', 'selections')
-for (const name of existsSync(selectionsDir) ? readdirSync(selectionsDir).filter((f) => f.endsWith('.json')).sort() : []) {
-  const path = `conformance/selections/${name}`
+// required claim is a finding here and a refusal in qualify.mjs. The
+// selection of a superseded set is kept, bytes unchanged, under
+// release/archive/selections/ as history and is not qualified against the
+// current ledger.
+const setStatus = (id) => { const path = releaseSetPath(root, id); return path == null ? null : read(path).status }
+for (const path of [...jsonFiles('conformance/selections'), ...jsonFiles(SELECTION_ARCHIVE)]) {
   const selection = read(path)
   if (!validateWith('conformance/selection.schema.json', selection, path)) continue
-  const historicalSet = selection.releaseSet && `release/${selection.releaseSet}.json`
-  if (historicalSet && existsSync(join(root, historicalSet)) && read(historicalSet).status === 'superseded') {
+  const misplaced = selectionMisplacement(path, selection, setStatus(selection.releaseSet))
+  if (misplaced) { defect(misplaced); continue }
+  if (path.startsWith(`${SELECTION_ARCHIVE}/`)) {
     note(`selection ${selection.selectionId} is retained as history for a superseded release set; it is not qualified against the current ledger.`)
     continue
   }
@@ -128,10 +135,10 @@ for (const name of existsSync(selectionsDir) ? readdirSync(selectionsDir).filter
 }
 
 // 3. The baselines: native-baseline@1 reads version 1, native-baseline@2 reads
-// versions 2 and 1, native-baseline@3 reads the carried version 3 and both
-// bare versions beside it. `record` names the current version, the versions
-// read beside it in the baseline's order, the derivations the baseline adds
-// to the version 1 ones, and the carrier prefix when the record is carried.
+// versions 2 and 1. `record` names the current version, the versions read
+// beside it in the baseline's order, and the derivations the baseline adds to
+// the version 1 ones. native-baseline@3, the carried record, is parked under
+// docs/reference/parked/token-carrier/ and is not checked.
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const checkBaseline = (path, record) => {
   const baseline = read(path)
@@ -150,13 +157,6 @@ const checkBaseline = (path, record) => {
   })
   for (const [name, protocolId] of Object.entries(record.derivations ?? {})) {
     expectWire(`derivations.${name}.protocolId`, baseline.derivations[name]?.protocolId, protocolId)
-  }
-  if (record.carrier != null) {
-    expectWire('record.carrier.tokenIdBytes', baseline.wire.record.carrier?.tokenIdBytes, CARRIER_TOKEN_ID_BYTES)
-    expectWire('record.carrier.amount', baseline.wire.record.carrier?.amount, CARRIER_AMOUNT)
-    expectWire('record.carrier.deployOutputIndex', baseline.wire.record.carrier?.deployOutputIndex, CARRIER_DEPLOY_OUTPUT_INDEX)
-  } else if (baseline.wire.record.carrier != null) {
-    defect(`${baseline.baselineId} declares a carrier prefix but record version ${record.version} is not carried.`)
   }
   expectWire('nativeClaim.claimFormat', baseline.wire.nativeClaim.claimFormat, LIFECYCLE_CLAIM_FORMAT)
   expectWire('anchor.prefix', baseline.wire.anchor.prefix, ATTESTATION_ANCHOR_PREFIX)
@@ -183,22 +183,64 @@ const checkBaseline = (path, record) => {
   }
 }
 const versionTwoDerivations = { actorSignatureV2: DPP_PROTOCOL_ID_V2, publisherSignatureV2: DPP_PROTOCOL_ID_V2, controllerKey: OWNER_PROTOCOL_ID, managedRecordSignature: MANAGED_RECORD_PROTOCOL_ID }
-checkBaseline('conformance/baseline-native-1.json', { version: STANDARD_VERSION, fieldCount: FIELD_COUNT })
+// native-baseline@1 is frozen as history (spec/conformance.md §3): its bytes
+// never change, so its wire values and fixture digests record the day it was
+// frozen and are not held to the tree, as a superseded release set's are not.
+// What is held is the bytes themselves, and that every row it names is still
+// in the ledger or was archived (docs/reference/parked/ledger-archive.json).
+const FROZEN_BASELINE = { path: 'conformance/baseline-native-1.json', sha256: 'a2c8beb61288351917b2e1173e5e7e99f2177d2e3c3a11b98b7690fa67ec4e2b' }
+{
+  const baseline = read(FROZEN_BASELINE.path)
+  validateWith('conformance/baseline.schema.json', baseline, FROZEN_BASELINE.path)
+  const actual = sha256(FROZEN_BASELINE.path)
+  if (actual === FROZEN_BASELINE.sha256) note(`${baseline.baselineId} is frozen and keeps its bytes; its wire values and fixture digests record the day it was frozen and are not held to the tree.`)
+  else defect(`${baseline.baselineId} is frozen, but ${FROZEN_BASELINE.path} has digest ${actual.slice(0, 12)}…, not the frozen ${FROZEN_BASELINE.sha256.slice(0, 12)}…; restore it.`)
+  const archived = new Set(read('docs/reference/parked/ledger-archive.json').rows.map((entry) => entry.row.id))
+  for (const [role, spec] of Object.entries(baseline.roles)) {
+    for (const id of [...spec.requires, ...(spec.optional ?? [])]) {
+      if (rows.has(id)) continue
+      if (archived.has(id)) note(`${baseline.baselineId} role ${role} names ${id}, which the ledger archive holds.`)
+      else defect(`${baseline.baselineId} role ${role} names requirement ${id}, which neither the ledger nor its archive carries.`)
+    }
+  }
+}
 checkBaseline('conformance/baseline-native-2.json', { version: STANDARD_VERSION_V2, fieldCount: FIELD_COUNT_V2, alsoReads: { version: STANDARD_VERSION, fieldCount: FIELD_COUNT }, derivations: versionTwoDerivations })
-checkBaseline('conformance/baseline-native-3.json', {
-  version: STANDARD_VERSION_V3,
-  fieldCount: FIELD_COUNT_V3,
-  alsoReads: [{ version: STANDARD_VERSION_V2, fieldCount: FIELD_COUNT_V2 }, { version: STANDARD_VERSION, fieldCount: FIELD_COUNT }],
-  derivations: { ...versionTwoDerivations, actorSignatureV3: DPP_PROTOCOL_ID_V3, publisherSignatureV3: DPP_PROTOCOL_ID_V3 },
-  carrier: true,
-})
+
+// 3b. The claim target: native-baseline@2 is the one baseline a claim names
+// (spec/conformance.md section 3), so each role has exactly one claim scoped
+// to it, and that claim's rows are exactly the baseline's requires list.
+const target = read('conformance/baseline-native-2.json')
+for (const [role, spec] of Object.entries(target.roles)) {
+  const scoped = ledger.claims.filter((c) => c.profileId === target.baselineId && c.role === role)
+  if (scoped.length !== 1) { defect(`${target.baselineId} role ${role} has ${scoped.length} claims scoped to it; the baseline is claimed by exactly one per role.`); continue }
+  const [claim] = scoped
+  const extra = claim.requires.filter((id) => !spec.requires.includes(id))
+  const lacking = spec.requires.filter((id) => !claim.requires.includes(id))
+  if (extra.length === 0 && lacking.length === 0) note(`claim ${claim.id} requires exactly the ${target.baselineId} rows of role ${role}.`)
+  else defect(`claim ${claim.id} differs from the ${target.baselineId} rows of role ${role}: beyond them ${extra.join(', ') || 'nothing'}; lacking ${lacking.join(', ') || 'nothing'}.`)
+}
+// A profile that names the frozen native-baseline@1 is met under
+// native-baseline@2 only while each role's @2 rows include all of its @1 rows.
+const frozen = read('conformance/baseline-native-1.json')
+const dropped = Object.entries(frozen.roles).flatMap(([role, spec]) => spec.requires.filter((id) => !(target.roles[role]?.requires ?? []).includes(id)).map((id) => `${role} ${id}`))
+if (dropped.length === 0) note(`every ${frozen.baselineId} role requirement is also a ${target.baselineId} requirement of the same role, so a profile naming ${frozen.baselineId} is met under ${target.baselineId}.`)
+else defect(`${target.baselineId} lacks ${frozen.baselineId} role requirements, so a profile naming ${frozen.baselineId} is not met under it: ${dropped.join(', ')}.`)
 
 // 4. The report schema and every pinned report.
 const reportSchema = read('contracts/verification-report.schema.json')
 if (!same(reportSchema.$defs.checkName.enum, [...EVIDENCE_CHECK_NAMES])) defect('the report schema lists the check names in a different order from the reference implementation.')
 else note('the report schema names the sixteen checks in the reference order.')
 const validateReport = ajv.compile(reportSchema)
-for (const file of ['fixtures/evidence-v1.json', 'fixtures/evidence-v2.json', 'fixtures/evidence-v3.json']) {
+// The version 1 schema stays beside it for stored version 1 reports
+// (spec/verification.md §2): it compiles, is version 1, names the same
+// checks, and keeps every reason code the current schema has.
+const reportSchemaV1 = read('contracts/verification-report-v1.schema.json')
+ajv.compile(reportSchemaV1)
+const v1Codes = new Set(reportSchemaV1.$defs.sharedReasonCode.enum)
+const lostCodes = reportSchema.$defs.sharedReasonCode.enum.filter((code) => !v1Codes.has(code))
+if (reportSchemaV1.properties.reportVersion.const === '1' && same(reportSchemaV1.$defs.checkName.enum, reportSchema.$defs.checkName.enum) && lostCodes.length === 0) note('contracts/verification-report-v1.schema.json is report version 1, with the same checks and every current reason code, for stored version 1 reports.')
+else defect(`contracts/verification-report-v1.schema.json is not report version 1 with the current checks and codes${lostCodes.length === 0 ? '' : `: it lacks ${lostCodes.join(', ')}`}.`)
+for (const file of ['fixtures/evidence-v1.json', 'fixtures/evidence-v2.json']) {
   const evidence = read(file)
   let reportDefects = 0
   for (const c of evidence.cases) {
@@ -215,13 +257,17 @@ for (const file of ['fixtures/evidence-v1.json', 'fixtures/evidence-v2.json', 'f
 // 4b. The release sets: a compatible set names the packages at the versions
 // their manifests carry, the wire versions the reference exports, the runtime
 // the root requires, a baseline that exists, and artefacts whose digests hold.
-for (const name of readdirSync(join(root, 'release')).filter((f) => /^dpp-release-.*\.json$/.test(f))) {
-  const set = read(`release/${name}`)
-  if (!validateWith('release/release-set.schema.json', set, `release/${name}`)) continue
-  // A superseded set is the record of what a set once named. Its package
-  // versions and artefact digests describe that moment and are not held to
-  // the tree, which has moved on; the successor set is what the tree answers to.
-  if (set.status === 'superseded') { note(`${set.releaseSet} is superseded and is kept as history; its versions and digests are not checked against the tree.`); continue }
+// release/ holds the current set. A superseded set is the record of what a set
+// once named and is kept, bytes unchanged, under release/archive/: its package
+// versions and artefact digests describe that moment and are not held to the
+// tree, which has moved on; the current set is what the tree answers to.
+const setFiles = (dir) => jsonFiles(dir).filter((path) => /\/dpp-release-[^/]*\.json$/.test(path))
+for (const path of [...setFiles('release'), ...setFiles(RELEASE_ARCHIVE)]) {
+  const set = read(path)
+  if (!validateWith('release/release-set.schema.json', set, path)) continue
+  const misplaced = setMisplacement(path, set)
+  if (misplaced) { defect(misplaced); continue }
+  if (path.startsWith(`${RELEASE_ARCHIVE}/`)) { note(`${set.releaseSet} is superseded and is kept as history in ${RELEASE_ARCHIVE}/; its versions and digests are not checked against the tree.`); continue }
   for (const pkg of set.packages) {
     const manifest = read(`${pkg.directory}/package.json`)
     if (manifest.name === pkg.name && manifest.version === pkg.version) note(`${set.releaseSet} names ${pkg.name}@${pkg.version}, which ${pkg.directory}/package.json carries.`)
@@ -289,13 +335,12 @@ for (const name of readdirSync(join(root, 'release')).filter((f) => /^dpp-releas
     else defect(`${set.releaseSet} runtime names ${dep.name}@${dep.version} but ${version} is installed.`)
   }
   const versions = set.wire.records.map((r) => r.version)
-  const exportedVersions = [STANDARD_VERSION, STANDARD_VERSION_V2, STANDARD_VERSION_V3]
-  if (same(versions, exportedVersions)) note(`${set.releaseSet} names record versions ${versions.join(', ')}, as the reference exports them.`)
-  else defect(`${set.releaseSet} names record versions ${versions.join(', ')}; the reference exports ${exportedVersions.join(', ')}.`)
+  const exportedVersions = [STANDARD_VERSION, STANDARD_VERSION_V2]
+  if (same(versions, exportedVersions)) note(`${set.releaseSet} names record versions ${versions.join(' and ')}, as the reference exports them.`)
+  else defect(`${set.releaseSet} names record versions ${versions.join(', ')}; the reference exports ${exportedVersions.join(' and ')}.`)
   const exportedRecords = {
     [STANDARD_VERSION]: { fieldCount: FIELD_COUNT, protocolId: DPP_PROTOCOL_ID },
     [STANDARD_VERSION_V2]: { fieldCount: FIELD_COUNT_V2, protocolId: DPP_PROTOCOL_ID_V2 },
-    [STANDARD_VERSION_V3]: { fieldCount: FIELD_COUNT_V3, protocolId: DPP_PROTOCOL_ID_V3 },
   }
   for (const r of set.wire.records) {
     const expected = exportedRecords[r.version]
@@ -317,30 +362,41 @@ for (const name of readdirSync(join(root, 'release')).filter((f) => /^dpp-releas
     if (actual === a.sha256) note(`${set.releaseSet} artefact ${a.path} has the recorded digest.`)
     else defect(`${set.releaseSet} artefact ${a.path} has digest ${actual.slice(0, 12)}…, not the recorded ${a.sha256.slice(0, 12)}…; review the change and run conformance/pin-sources.mjs.`)
   }
-}
-
-// 4c. The demonstration definitions: every row and claim each scenario names
-// exists in the ledger, and the release set each names exists and is not
-// superseded, so the demonstration cannot drift from what it bears on.
-const demonstrationsDir = join(root, 'conformance', 'demonstrations')
-for (const name of existsSync(demonstrationsDir) ? readdirSync(demonstrationsDir).filter((f) => f.endsWith('.json')).sort() : []) {
-  const path = `conformance/demonstrations/${name}`
-  const demo = read(path)
-  let problems = 0
-  const setFile = join(root, 'release', `${demo.releaseSet}.json`)
-  if (!existsSync(setFile)) { problems += 1; defect(`${path} names release set ${demo.releaseSet}, which does not exist.`) }
-  else if (read(`release/${demo.releaseSet}.json`).status === 'superseded') { problems += 1; defect(`${path} names release set ${demo.releaseSet}, which is superseded.`) }
-  for (const s of demo.scenarios ?? []) {
-    for (const id of s.rows ?? []) if (!rows.has(id)) { problems += 1; defect(`${path} scenario ${s.id} names requirement ${id}, which the ledger does not carry.`) }
-    for (const role of s.roles ?? []) if (!['passport-reader', 'attestation-verifier', 'passport-writer', 'attestation-issuer', 'registry', 'overlay'].includes(role)) { problems += 1; defect(`${path} scenario ${s.id} names role ${role}, which is not one of the six.`) }
-    for (const key of ['title', 'inputs', 'evidence', 'pass', 'refuse']) if (s[key] == null || s[key].length === 0) { problems += 1; defect(`${path} scenario ${s.id} lacks ${key}.`) }
+  // The images: the set is the one place the registry, the names and the
+  // digests are written, and the operator preset under deploy/ is held to
+  // it. No preset file names an image by tag alone or builds one; the build
+  // files name local tags only; each Dockerfile runs the Node the set
+  // records and labels the image with its release.
+  if (set.images != null) {
+    for (const finding of presetFindings(set, root)) (finding.ok ? note : defect)(`${set.releaseSet} images: ${finding.sentence}`)
+    // A service the preset runs under a licence that is not this repository's
+    // is said so where an operator reads: the licence page and the preset's
+    // own guide name it and its licence, apart from the repository's code.
+    for (const entry of set.images.thirdParty.filter((e) => e.licence === 'SSPL-1.0')) {
+      for (const page of ['docs/contribute/licence.md', 'deploy/README.md']) {
+        const text = existsSync(join(root, page)) ? readFileSync(join(root, page), 'utf8') : ''
+        if (text.includes('MongoDB Community Server') && text.includes('Server Side Public License')) note(`${set.releaseSet} images: ${page} says the preset runs MongoDB Community Server under the Server Side Public License.`)
+        else defect(`${set.releaseSet} images: ${page} does not say that the preset runs MongoDB Community Server under the Server Side Public License (${entry.name}, ${entry.licence}).`)
+      }
+    }
   }
-  for (const id of [...(demo.claims?.bearsOn ?? []), ...(demo.claims?.cannotMake ?? [])]) if (!verdicts.has(id)) { problems += 1; defect(`${path} names claim ${id}, which the ledger does not carry.`) }
-  if (problems === 0) note(`${path}: ${demo.scenarios.length} scenarios, every row, role, claim and release set it names exists.`)
 }
 
-// 5. The capability document.
+// 4c. The package that downloads a MongoDB server for the tests is a
+// development dependency of every workspace that names it, so it is never
+// installed with a published package and never enters an image.
+for (const dir of readdirSync(join(root, 'packages'))) {
+  const path = join(root, 'packages', dir, 'package.json')
+  if (!existsSync(path)) continue
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  const shipped = Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies }).filter((name) => /mongodb-memory-server/.test(name))
+  if (shipped.length > 0) defect(`${manifest.name} names ${shipped.join(', ')} outside devDependencies; the test-time MongoDB server must stay out of everything published.`)
+  else if (Object.keys(manifest.devDependencies ?? {}).some((name) => /mongodb-memory-server/.test(name))) note(`${manifest.name} names the test-time MongoDB server as a development dependency only.`)
+}
+
+// 5. The capability document: one schema for every role, an index's and a registry's.
 validateWith('contracts/capabilities.schema.json', read('conformance/examples/capabilities-reference-node.json'), 'conformance/examples/capabilities-reference-node.json')
+validateWith('contracts/registry-capabilities.schema.json', read('conformance/examples/capabilities-registry.json'), 'conformance/examples/capabilities-registry.json')
 
 // 6. Licences, as recorded against what is installed.
 if (existsSync(join(root, 'conformance/licences.json'))) {

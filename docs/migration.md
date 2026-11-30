@@ -1,6 +1,6 @@
 # Migration
 
-Application teams and index operators can use this guide to rehearse and roll out a package upgrade, record version 2 writes or a new industry profile. Treat each as a separate migration: package upgrades never rewrite existing records.
+Application teams and index operators can use this guide to rehearse and roll out a package upgrade, record version 2 writes, a new industry profile or the move off a retired one. Treat each as a separate migration: package upgrades never rewrite existing records.
 
 ## Before you start
 
@@ -18,24 +18,36 @@ Record the running configuration and obtain these inputs before changing it:
 | The record versions you hold | The operations the reader prints for each passport: version 2 uses `ISSUE`, `UPDATE`, `TRANSFER` and `RETIRE` |
 | The profiles your records declare | The `profile` and `profile_version` in each state's public payload |
 
-## Test the November source candidate
+## Move to the November release
 
-`dpp-release-2026-11` is unpublished. Test it with [local candidate archives](packages/README.md#use-the-renamed-source-candidate); the published October set retains its [receipt's versions](reference/beta-11-publication.md).
+The four runtime packages of `dpp-release-2026-11` and the application starter were published to npm on 27 November 2026 ([receipt](reference/publication-history/beta-12-publication.md)). Install the [exact versions from npm](packages/README.md#install-from-npm); the superseded October set stays on npm at its [receipt's versions](reference/publication-history/beta-11-publication.md).
 
-| Candidate component | Version |
+| Component | Version |
 |---|---|
 | Protocol and profiles | `0.3.0-beta.10` |
 | Overlay | `0.4.0-beta.13` |
 | Credentials | `0.2.0-beta.6` |
-| Both source starters | `0.1.0-beta.2` |
+| Application starter | `0.1.0-beta.2` |
+| Index starter | Retired; the index runs from the Compose preset |
 
 1. **Upgrade readers first.** Verify `dpp-managed-acceptance@1` with its original direct-signature rule and `@2` with derived keys. Keep historical records and commitments unchanged.
-2. **Change custodian signing.** Supply a BRC-100 wallet to `signManagedAcceptance` and `signManagedInstruction` through the state-signing `DataSigner` interface, replacing direct identity-key signing. Acceptance writes only version 2. Both writers use `[1, 'dpp managed record v1']`, `requestId` and counterparty `anyone`. With `ACCEPTANCE_COMMITMENT=required`, the index declares `managed-custody@2`.
-3. **Retain authorisation evidence.** Include acceptance and instruction records in evidence packages. Enable `INSTRUCTION_COMMITMENT=required` only when every writer commits to holder instructions for updates/retirement after a committed transfer. Selecting readers and indexes refuse missing commitments. Rehearse transfer, update and retirement using the candidate exercises below.
-4. **Update claims and policy.** Native `recordId` is an outpoint, `<txid>:<outputIndex>`; claims may include structured evidence facets. Supply `profilePayloadValidator(ajv)` as the report's `payloadValidator`. Schema checks can fail where published readers returned `unknown`.
-5. **Choose write access.** Per-publisher tokens and optional `POST /register` are candidate features. The published index starter copies operator-wide tokens; the source starter issues per-publisher tokens. Review generated configuration, helpers and runtime dependencies ([index starter](packages/create-dpp-index.md#testing-the-source-candidate)).
+2. **Change custodian signing.** Supply a BRC-100 wallet to `signManagedAcceptance` through the state-signing `DataSigner` interface, replacing direct identity-key signing and the `AcceptanceSigner` interface, which is gone. It writes only version 2, under `[1, 'dpp managed record v1']`, `requestId` and counterparty `anyone`. With `ACCEPTANCE_COMMITMENT=required`, the index declares `managed-custody@2`.
+3. **Retain authorisation evidence.** Include acceptance records in evidence packages. The holder instruction record is parked outside the standard, so nothing commits to one, and an index refuses to boot with `INSTRUCTION_COMMITMENT`, `OWNER_CONSENT` or `TRANSFER_AUTHORITIES` set; name recovery keys in `CONTROL_AUTHORITIES`. Rehearse transfer, update and retirement using the exercises below.
+4. **Update claims and policy.** Native `recordId` is an outpoint, `<txid>:<outputIndex>`, in every claim you sign; `verifyLifecycleClaim` still reads claims signed earlier with the transaction identifier alone, and a registry that must refuse them at intake tests `RECORD_ID_PATTERN` itself. A claim carries no evidence facets: `signLifecycleClaim` refuses an `evidence` property as an unsupported field, and `LIFECYCLE_EVIDENCE_FACETS`, `LifecycleClaimEvidence` and `LifecycleEvidenceFacet` are gone. Supply `profilePayloadValidator(ajv)` as the report's `payloadValidator`. Schema checks can fail where published readers returned `unknown`.
+5. **Choose write access.** Per-publisher tokens, `dpp-index connection` and optional `POST /register` are new in this release. The retired index starter copies operator-wide tokens; this release has no index starter, and the Compose preset issues each application its own tokens. Move a generated index project to the preset as [the retired starter's page](packages/create-dpp-index.md#move-a-generated-project) describes.
+6. **Check credential imports.** The credentials package, `0.2.0-beta.6`, still exports external credential verification from `./exchange` and the EPCIS source helpers from `./epcis-source` and the root, but nothing of the parked VSC profile, its proof suites or its EPCIS mappings. Every such export is gone, among them `verifySeal`, `issueSealEd25519`, `issueSealBbs`, `parseSealBytes`, `verifyCredentialProof`, `verifyCredentialStatus`, `createDocumentLoader`, `mapEpcisEvent` and `mapEpcisEventWithReport`, and the `Seal` and `SigningKey` types; `readEpcisSourceReference` and `EPCIS_MAPPING_PROFILES` also leave `./epcis-source`. The credentials guide lists [every removed name](packages/dpp-credentials.md#removed-names). A project that imports one stays on credentials `0.2.0-beta.5` ([parked profile](packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)).
+7. **Move off the owner-signed transfer and instruction options.** Control authorities now default to none. A reader, report or topic manager that passed `ownerConsent: { authorities }` passes the same keys as `controlAuthorities`, or a version 2 state those keys made with an empty `control_linkage` fails `linkage` as `control-not-proven`; an index that set `TRANSFER_AUTHORITIES` without `CONTROL_AUTHORITIES` moves the keys to `CONTROL_AUTHORITIES`. The protocol package, `0.3.0-beta.10`, drops `checkOwnerConsent`, `OWNER_CONSENT_REFUSALS`, `OWNER_LINKAGE_KEY`, `INSTRUCTION_COMMITMENT_REFUSAL`, the per-state `ownerConsentValid`, the evidence's `instructionRecords` and every instruction export, among them `signManagedInstruction`, `inspectManagedInstruction`, `bindInstructionToState`, `instructionCommitment` and `MANAGED_INSTRUCTION_FORMAT`. The `ownerConsent` and `managedInstruction` options leave `VerifyChainOptions`, `EvidencePolicy`, `DppAdmissionOptions`, `EvidenceExportRequest`, `NodeComponents` and `CapabilityInput`, and `ownerConsentPolicy` leaves the overlay. `normaliseTransferAuthorities` is now `normaliseControlAuthorities`, the `ChainFailureKind` `consent` is `commitment`, and `StateInspection.consentError` is `commitmentError`.
+8. **Stop reading and writing record version 3.** The token carrier is parked ([parked material](reference/parked/token-carrier/README.md)). The protocol package reads versions 1 and 2, `parseDppOutput` returns no `carrier`, and every version 3 export is gone, among them `checkCarrier`, `CARRIER_REFUSALS`, `tokenIdOf`, `carrierPrefixChunks`, `carrierPrefixFor`, `tokenIdWireBytes`, `tokenIdFromWireBytes`, `fieldsToStateV3`, `actorPreimageV3`, `publisherPreimageV3`, the version 3 and carrier constants, and the `DppStateV3`, `DppStateDataV3`, `SeventeenFieldState`, `SeventeenFieldData` and `CarrierPrefix` types; code that named `SeventeenFieldState` uses `DppStateV2`. The index has no `tokenId` lookup and declares no `dpp-record` version `3`.
+9. **Sign evidence packages from the exporter identity.** Every exporter names its identity key as `exporter.id` and signs each passport's package with that key's BRC-42 child for `[1, 'dpp evidence package v1']` and the passport identifier; `evidencePackageSigner` and `evidencePackageSigningKey` in the protocol package compute it. An index refuses to boot with `EXPORT_SIGNING_KEY`: move its value to `EXPORTER_PRIVATE_KEY`, which keeps the exporter identity readers hold, or set a new key there. The capability document names its public key as `exporterIdentityKey`, and readers pass `evidencePackageSigner(exporterIdentityKey, passportId)` as `expectedSigner`. A package an index on an earlier release signed names its raw key as both `exporter.id` and `signature.signer` and still inspects with that key as `expectedSigner`, so keep publishing the key while readers hold such packages. `startOverlayService` takes `exportIdentityKey` in place of `exportSigningKey`. The complete export, `GET /evidence-export`, and `GET /history` are reference features of the overlay package, outside the contract; the part schema moved from `contracts/` to `packages/dpp-overlay/schemas/evidence-export.schema.json`, which the overlay package ships under `schemas/`, so `@bsv/dpp-protocol/schemas/` no longer carries it.
+10. **Read the contracts as minimums.** The overlay contract has a core, `x-dpp-core-version` 1, and versioned extensions; `X-Admission-Refusal` codes are informative. The registry contract lists the seven operations every registry serves, and a client that uses a registry's other routes relies on that registry's own documentation. The application interoperability contract is gone: EPCIS import routes are the reference application's own.
+11. **Accept report version 2.** `reportVersion` is `2`, and the shared reason codes nothing produces any more are gone: `carrier-prefix-invalid`, `token-id-mismatch`, `consent-not-proven` and `resource-limit`. A consumer that checks `reportVersion` accepts `2` and validates each report under its own version's schema; a stored version 1 report validates against `contracts/verification-report-v1.schema.json`, also shipped as `@bsv/dpp-protocol/schemas/verification-report-v1.schema.json`.
+12. **Find the projection schemas in the profiles package.** Passport projections are a reference feature of `@bsv/dpp-profiles`, outside the standard ([parked specification](reference/parked/passport-projections/README.md)). `projectPassport` and its helpers are unchanged, but `passport-source.schema.json` and `passport-projection.schema.json` moved from `contracts/` to the profiles package's `schemas/`, so `@bsv/dpp-protocol/schemas/` no longer carries them and `@bsv/dpp-profiles/schemas/` does. No export changed. The drafts `battery@3`, `textile@3` and `textile@4` were parked on 12 November 2026 and are retired with the other sector profiles in step 14, and the publisher policy chain, write tokens, registration operations and synchronisation are reference features the [overlay package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#operator-features) documents. The `federated-operators@1` manifest now has the status `parked`, which the operator profile schema admits, and `checkSelection` names it parked in a note; a claim on it is refused as before.
+13. **Provision the GS1 files before validating EPCIS.** GS1 publishes its EPCIS and resolver schemas and contexts under its own terms, so the packages no longer contain them. Run `npx dpp-gs1-artefacts fetch` once per deployment, or call `await provisionGs1Artefacts()` from `@bsv/dpp-credentials` before the first `validateEpcisDocument`. Until the pinned schema is in the folder, `validateEpcisDocument` throws `Gs1ArtefactUnavailableError` and returns no findings. Code that read `artifacts/epcis/*` from the credentials package or `schemas/gs1/*` from the profiles package reads the provisioned folder through `readGs1Artefact`, and `EPCIS_ARTEFACTS` entries carry `fileName` and `provisioned` in place of `path` and `carried`. [GS1 files](packages/dpp-credentials.md#gs1-files) covers the folder, `DPP_GS1_ARTEFACTS_DIR` and the route without network access.
+14. **Move off the retired sector profiles.** `battery@2`, `battery@3`, `battery@4` and `textile@1` to `textile@4` are retired. From this release, the application starter issues nothing under them, the profiles package prepares and validates nothing under them, and a reader reports a record that declares one as `unknown` with the cause `profile-retired`. An index does not judge profiles, so it still admits a state that another writer issues under one. Write battery and textile data under `eu-battery@2` and `eu-textile@2`, and follow [move off the retired sector profiles](#move-off-the-retired-sector-profiles). There is no converter. `general@1` and `general@2` are unaffected.
+15. **Write EPCIS import records at version 2.** `contracts/epcis-import.schema.json` is version 2 of the import record. It requires `requestDigest`, `idempotency`, `documentValidity` and `limits`, and each event may name its `observation` and its conflict's `conflictId` and `resolutionId`. A store that keeps import records writes `importVersion` `2` for every new import and leaves stored version 1 records as they are: they validate under `contracts/epcis-import-v1.schema.json`. The other durable records of an exchange have `contracts/epcis-exchange-records.schema.json`. `@bsv/dpp-credentials/epcis-exchange` writes all of them ([durable EPCIS import](packages/dpp-credentials.md#durable-epcis-import)).
+16. **Pin the preset's images, or build them.** `deploy/compose.yml` no longer builds the index and no longer reads `OVERLAY_IMAGE`: it pulls the index, the validator service and MongoDB 7.0.48 each by digest. Copy the image block, the lines from `# >>> images` to `# <<< images`, from the new `deploy/operator.env.example` into your `deploy/operator.env` and remove `OVERLAY_IMAGE`. The image block contains both published digests. Use the [source build](operate/README.md#build-from-source) to run changes from your checkout. Your `mongo-data` volume is kept. The preset now also starts a validator service, which the index does not use; name `overlay` at the end of the `up` command to leave it out. A second operator's file changes the same way.
 
-From the built candidate checkout root, run the [offline exercises](quick-start.md#check-the-test-passports-offline):
+From the root of a built checkout, run the [offline exercises](quick-start.md#check-the-test-passports-offline):
 
 ```sh
 node examples/verify-passport.mjs --fixture --version=2 --report
@@ -44,7 +56,61 @@ node examples/lifecycle-v2.mjs
 
 Expect no `FAIL:` or `FAILS:` lines and exit status 0. The lifecycle exercise ends `Every sentence above holds.` No wallet, funds or network is needed; fixture inclusion remains pending or `unknown`. Stop on an unexpected failure before changing the deployment.
 
-The [managed-custody specification](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/spec/managed-custody.md) records the signature rules and compatibility boundary. The second implementing party's written acceptance of the version 2 signed shape remains outstanding. Testing these changes does not upgrade the hosted services or establish a completed cross-implementation trial.
+The [managed-custody specification](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/managed-custody.md) records the signature rules and compatibility boundary. The second implementing party's written acceptance of the version 2 signed shape remains outstanding. Testing these changes does not upgrade the hosted services or establish a completed cross-implementation trial.
+
+## Configure lifecycle issuance grants
+
+Before upgrading an application that issues EPCIS lifecycle claims, configure grants for the accounts and products it may sign for. Each grant identifies the issuer DID and public key, one passport, the asserted role and purpose, and the UTC validity interval at the EPCIS event time. The generated starter checks all bound passports before it asks the wallet to sign. Existing claims retain their signed scope and can be read even when the reader has no grants. The [starter guide](packages/create-dpp-app.md) gives the file format and configuration.
+
+Library callers of `signEpcisLifecycleClaim` must provide the schema check, product identity evidence and authority resolver for the proposed claim through its options. Required custom extensions also need their governing rules. A failed or unavailable check stops the signing call.
+
+## Move off the retired sector profiles
+
+The manifest profiles `battery@2`, `battery@3`, `battery@4`, `textile@1`, `textile@2`, `textile@3` and `textile@4` are retired from 14 November 2026, in `dpp-release-2026-11`. The cutover is clean: no converter, no compatibility layer and no reader of the retired rules. `general@1` and `general@2` are unaffected.
+
+| Retired | Current edition for new passports |
+|---|---|
+| `battery@2`, `battery@3`, `battery@4` | `eu-battery@2` |
+| `textile@1`, `textile@2`, `textile@3`, `textile@4` | `eu-textile@2` |
+
+Each replacement is a profile held by a binding that `@bsv/dpp-profiles` ships: a JSON-LD product document for one serialised item, checked by SHACL shapes and split into a public and a restricted part ([EU battery and textile bindings](profiles/eu-sector-bindings.md)). It is another data model under its own identifier, not a later version of the retired profile.
+
+The first replacement bindings, `eu-battery@1` and `eu-textile@1`, remain available for reading and maintaining passports issued under them. Their identifiers and bytes stay fixed. The starter offers version 2 for new passports in these sectors.
+
+### What breaks
+
+| If your code does this | With the November packages it gets this |
+|---|---|
+| Validates a state's payload with `profilePayloadValidator` or `bindingPayloadValidator` and the payload declares a retired profile | `unknown`, `schema-unavailable`, with `detail.cause` `profile-retired` and `detail.replacedBy`. It was `pass` or `fail` before. Every other check of the report is unchanged |
+| Calls `missingRequired`, `missingRequiredV2`, `reviewProfileData` or `projectPassport` with a retired profile | A thrown `ProfileRetiredError`, whose `code` is `profile-retired` |
+| Calls `prepareBoundPayload` with a retired identifier, or registers a binding under one | `{ ok: false, code: 'profile-retired' }` |
+| Calls `registry.resolve('battery', 2)` or reads `registry.list()` | `undefined`, and the profile is not listed. `registry.status('battery', 2)` answers `{ state: 'retired', profile, replacedBy }` |
+| Calls `checkSelection` with a retired `industry` | The conflict `industry-retired`, for reading, writing and a claim alike |
+| Iterates `PROFILE_IDS` to decide what to offer or validate | The list still holds every published manifest, the retired ones included. Use `SUPPORTED_PROFILE_IDS`, and `RETIRED_PROFILE_IDS` for the retired ones |
+| Reads a retired manifest's `status` to decide whether it is current | The member still reads `current` or `draft`, because a frozen file never changes. Use `isRetiredProfile` |
+| Runs `node examples/sample-payload.mjs` with a retired profile | `profile-retired`, the replacement, and exit status 2 |
+| Issues, updates, hands on or retires a passport under a retired profile in an application from the starter, or signs a claim for one | A refusal with `profile-retired`, HTTP 409 over the API, before anything is signed. `GET /api/profiles/<retired>` answers 410, and the profile is not offered |
+
+### What does not change
+
+| Unchanged | Detail |
+|---|---|
+| The retired definitions | The manifests, generated schemas, consumer documents and mapping inventories stay in the package byte for byte, and `frozen.json` still verifies every file. `readManifest`, `readManifestAny`, the schema readers, `fieldsFor`, `fieldsForV2`, `compareProfiles` and `mapNativeOperation` still read them, as history |
+| Signed records | A state or claim that declares a retired profile keeps its bytes and its signatures still verify. A record on the blockchain cannot be erased |
+| The verification report | No reason code and no report schema changed. Signatures, linkage, inclusion and anchors are checked as before |
+| What an index admits | An index does not judge profiles. It admits a state on its structure, signatures and lineage, as before, whatever profile the payload declares. The refusal to write is the application starter's and the profiles package's: a writer built on `@bsv/dpp-protocol` alone can still issue a state under a retired profile, an index admits it, and a reader reports it as unsupported |
+| `general@1`, `general@2` and every binding | Written, read and validated as before |
+
+### Steps
+
+1. **Find what you hold.** List the passports whose payload declares a retired profile: the `profile` and `profile_version` stamps of each state, or the `profile` member of each journal record in an application from the starter ([list what would be affected](operate/retired-profile-records.md#list-what-would-be-affected)).
+2. **Decide what each record is.** A demonstration record is disposable: leave it, or clear it from your own deployment with [clear retired-profile demonstration records](operate/retired-profile-records.md). For a real product, keep the record. It stays verifiable in every respect but its profile.
+3. **Upgrade readers first.** Deploy the November packages to readers and check that a retired record now shows `unknown` under `schema` with the cause `profile-retired`, and that your interface says the profile is retired where it used to show a pass or labelled fields.
+4. **Change what you offer.** Replace `PROFILE_IDS` with `SUPPORTED_PROFILE_IDS` wherever you list profiles to write under, and remove the retired profiles from forms, defaults and configuration.
+5. **Write under the replacement.** Install the three engine libraries, register the bundled bindings and build each product document in the replacement's data model ([register a profile and validate a payload](packages/dpp-profiles.md#register-a-profile-and-validate-a-payload)). A product you still issue for gets a new passport under `eu-battery@2` or `eu-textile@2`, written from the product's own data. Nothing maps the old fields onto the new document for you, and an identifier already issued is not issued again.
+6. **Remove the retired code paths.** Delete calls to `reviewProfileData` and to `missingRequired` or `missingRequiredV2` for the retired manifests. Under a binding, `prepareBoundPayload` validates the whole document before it is split.
+
+An application generated by an earlier starter keeps its journal. After the upgrade it shows a passport under a retired profile as it was written and refuses every further state, hand-on and claim for it.
 
 ## Rename dpp-overlay-topics to dpp-overlay, and vsc to dpp-credentials
 
@@ -55,18 +121,18 @@ The candidate `dpp-release-2026-10-9` renames two packages without behaviour cha
 | `@bsv/dpp-overlay-topics@0.4.0-beta.11` | `@bsv/dpp-overlay@0.4.0-beta.11`, named for its overlay service | `./server`, `dpp-index`, every export |
 | `@bsv/vsc@0.2.0-beta.5` | `@bsv/dpp-credentials@0.2.0-beta.5`, named for credentials it issues/verifies | `./exchange`, `./epcis-source`; wire profile identifiers such as `vsc-draft-compat/0.1.0` |
 
-1. Replace `@bsv/dpp-overlay-topics` with `@bsv/dpp-overlay` and `@bsv/vsc` with `@bsv/dpp-credentials` in dependencies and imports, retaining versions. A generated `@bsv/create-dpp-index` project changes its one dependency.
-2. Apply the publication exception: pin overlay beta.12. The names were [published on 16 October 2026](reference/beta-11-publication.md), but the `0.4.0-beta.11` overlay archive differed from approved bytes by one file mode. `dpp-release-2026-10-10` republished the same source as `@bsv/dpp-overlay@0.4.0-beta.12`; no set names beta.11.
+1. Replace `@bsv/dpp-overlay-topics` with `@bsv/dpp-overlay` and `@bsv/vsc` with `@bsv/dpp-credentials` in dependencies and imports, retaining versions. A project generated by the published `@bsv/create-dpp-index` changes its one dependency.
+2. Apply the publication exception: pin overlay beta.12. The names were [published on 16 October 2026](reference/publication-history/beta-11-publication.md), but the `0.4.0-beta.11` overlay archive differed from approved bytes by one file mode. `dpp-release-2026-10-10` republished the same source as `@bsv/dpp-overlay@0.4.0-beta.12`; no set names beta.11.
 
 Old npm names retain their historical versions, with deprecation notices once new names are published.
 
 ## Rename dpp-core to dpp-protocol
 
-The shared library became `@bsv/dpp-protocol@0.3.0-beta.9` in candidate `dpp-release-2026-10-8`. Set `dpp-release-2026-10-10` [published it on 16 October 2026](reference/beta-11-publication.md). Its name covers passport tokens, custody, native lifecycle claims, anchors and evidence verification; implementation moved to `packages/dpp-protocol`.
+The shared library became `@bsv/dpp-protocol@0.3.0-beta.9` in candidate `dpp-release-2026-10-8`. Set `dpp-release-2026-10-10` [published it on 16 October 2026](reference/publication-history/beta-11-publication.md). Its name covers passport tokens, custody, native lifecycle claims, anchors and evidence verification; implementation moved to `packages/dpp-protocol`.
 
 This breaking rename has no compatibility wrapper: the active release contains only `@bsv/dpp-protocol`. Both starters select it, but generating a project never updates existing projects. Existing generated applications need the same migration as other consumers:
 
-1. Install the selected exact version from npm or [local candidate archives](packages/README.md#use-the-renamed-source-candidate), with matching SDK and DPP versions.
+1. Install the selected exact version from npm or [local candidate archives](packages/README.md#test-unreleased-source), with matching SDK and DPP versions.
 2. Replace `from '@bsv/dpp-core'` with `from '@bsv/dpp-protocol'`, including dynamic imports. Use `@bsv/dpp-protocol/schemas/*` for schemas.
 3. Check types, schema loading and passport/claim verification. Retain the lockfile and any local archives.
 4. Find remaining consumers with `npm ls --all @bsv/dpp-core`. Upgrade those dependencies; remove direct `@bsv/dpp-core` only when imports no longer use it.
@@ -81,7 +147,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 |---|---|
 | Set | `dpp-release-2026-10-7`, the last published under former names |
 | Packages | `@bsv/dpp-core@0.3.0-beta.8` (before [renaming to protocol](#rename-dpp-core-to-dpp-protocol) `@bsv/dpp-protocol`), `@bsv/dpp-profiles@0.3.0-beta.8`, `@bsv/dpp-overlay-topics@0.4.0-beta.10`; unchanged beta.5 VSC |
-| Publication/source | `latest`, 9 and 10 October 2026; `1b7a922616f5943f884ec07a39e8b966ecc8a42d` ([receipt](reference/beta-10-publication.md)). Same code under new names since 16 October 2026 ([receipt](reference/beta-11-publication.md)). |
+| Publication/source | `latest`, 9 and 10 October 2026; `1b7a922616f5943f884ec07a39e8b966ecc8a42d` ([receipt](reference/publication-history/beta-10-publication.md)). Same code under new names since 16 October 2026 ([receipt](reference/publication-history/beta-11-publication.md)). |
 | Protocol change | Reads/writes record version 3, the [token carrier](https://github.com/bsv-blockchain/dpp/blob/1b7a922616f5943f884ec07a39e8b966ecc8a42d/spec/token-carrier.md). `DppState` adds a version; `parseDppOutput` returns the carrier beside the state; `verifyChain` inspections name the token id. |
 | Application action | Existing calls compile unchanged. Narrow version 2 and 3 separately where carried lineages arrive (`SeventeenFieldState` covers both): treating every non-2 state as version 1 misreads version 3. Writers stay on version 2 until explicitly building version `3`. |
 | Index change | Admits version 3, supports token-id lookup, contract `0.11.0-draft`; declares `single-operator@2` when pulling under a one-operator policy. Discovery, advertising and left-behind retries are [opt-in](operate/federation.md). |
@@ -93,7 +159,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 | Historical release fact | Value |
 |---|---|
 | Set/packages | Superseded `dpp-release-2026-10-6`: `@bsv/dpp-overlay-topics@0.4.0-beta.9`; unchanged beta.7 core/profiles and beta.5 VSC |
-| Publication/source | `latest`, 3 October 2026; `488baaefb5bda535e360fd1c1895124387408816` ([receipt](reference/beta-9-publication.md)) |
+| Publication/source | `latest`, 3 October 2026; `488baaefb5bda535e360fd1c1895124387408816` ([receipt](reference/publication-history/beta-9-publication.md)) |
 | Change/action | Index contract `0.10.0-draft`; `GET /publisher-policy` serves the signed chain. Readers using `GET /capabilities` keys can now verify those keys and windows. |
 | Unchanged | Record, claim, anchor and acceptance formats; frozen and custody profiles |
 
@@ -102,7 +168,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 | Historical release fact | Value |
 |---|---|
 | Set/packages | Superseded `dpp-release-2026-10-5`: `@bsv/dpp-overlay-topics@0.4.0-beta.8`; unchanged beta.7 core/profiles and beta.5 VSC |
-| Publication/source | `latest`, 2 October 2026; `a8db9b6018c61d933596e21797ce2d67ddb5a33e` ([receipt](reference/beta-8-publication.md)) |
+| Publication/source | `latest`, 2 October 2026; `a8db9b6018c61d933596e21797ce2d67ddb5a33e` ([receipt](reference/publication-history/beta-8-publication.md)) |
 | Index change | An index on it finds a passport from a GS1 key without a host (`ls_dpp` with `gs1Key`); contract `0.9.0-draft`. First start rebuilds stored GS1 keys once. |
 | Application action | Embedded overlay now depends on `@bsv/dpp-profiles`; install both. |
 | Unchanged | Record, claim, anchor and acceptance formats; frozen and custody profiles |
@@ -112,7 +178,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 | Historical release fact | Value |
 |---|---|
 | Set/packages | Superseded `dpp-release-2026-10-4`: beta.7 core, overlay topics and profiles; unchanged beta.5 VSC |
-| Publication/source | `latest`, 2 October 2026; `25fabf755090442b98c6714abfae54ec48fee029` ([receipt](reference/beta-7-publication.md)) |
+| Publication/source | `latest`, 2 October 2026; `25fabf755090442b98c6714abfae54ec48fee029` ([receipt](reference/publication-history/beta-7-publication.md)) |
 | Change/action | Contract `0.8.0-draft`; refused passport states return `X-Admission-Refusal` beside `X-Admission`. Writers need no change but can [report the reason](packages/build-an-application.md#when-the-index-refuses-a-state). `@bsv/dpp-core` adds `linkageReasonCode`; profiles changes only version. |
 | Fixture action | Anchor fixture `attestationId` now uses native `urn:sha256:` form. Reread bytes/scripts pinned by a harness. |
 | Unchanged | Record, claim, anchor and acceptance formats; frozen and custody profiles |
@@ -122,7 +188,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 | Historical release fact | Value |
 |---|---|
 | Set/packages | Superseded `dpp-release-2026-10-3`: beta.6 packages, VSC beta.5 |
-| Publication/source | `latest`, 2 October 2026; `77d53611d884f7d9aa058fe063acb187f77ec9c7` ([receipt](reference/beta-6-publication.md)) |
+| Publication/source | `latest`, 2 October 2026; `77d53611d884f7d9aa058fe063acb187f77ec9c7` ([receipt](reference/publication-history/beta-6-publication.md)) |
 | Change/action | Only the publication tag changes, from `next` to `latest`. Install new versions; code, record formats and index are unchanged. |
 
 ### From beta.4 to beta.5
@@ -130,7 +196,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 | Historical release fact | Value |
 |---|---|
 | Set/packages | Superseded `dpp-release-2026-10-2`: beta.5 packages, VSC beta.4 |
-| Publication/source | 2 October 2026; `7292237376b8308ed67b11194fd7a00cbe313d82` ([receipt](reference/beta-5-publication.md)) |
+| Publication/source | 2 October 2026; `7292237376b8308ed67b11194fd7a00cbe313d82` ([receipt](reference/publication-history/beta-5-publication.md)) |
 | Change/action | Only the licence changes: Open BSV License Version 6 to Apache 2.0. Applications need new versions; indexes need no change. Code, record, claim, anchor and acceptance formats are unchanged. |
 
 ### From beta.3 to beta.4
@@ -138,7 +204,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 | Historical release fact | Value |
 |---|---|
 | Set/packages | Superseded `dpp-release-2026-10`: beta.4 packages, replacing superseded `dpp-release-2026-09-5` |
-| Publication/source | 1 October 2026; `f9d8e98658c7cf406702d49194ec5a8480cbca73` ([receipt](reference/beta-4-publication.md)) |
+| Publication/source | 1 October 2026; `f9d8e98658c7cf406702d49194ec5a8480cbca73` ([receipt](reference/publication-history/beta-4-publication.md)) |
 | Unchanged | Record, claim, anchor and acceptance formats; index contract, frozen and custody profiles |
 
 | Package, from and to | What changes for an application | What changes for an index operator |
@@ -204,7 +270,7 @@ Compare old and new readers on identical evidence. Unchanged transactions must n
 | `dpp-release-2026-09-5` | beta.3 (VSC beta.2) | `921a1d36e6a1888ef0d1b08aaf2cf7df54525d81` |
 | `dpp-release-2026-09-4` | beta.2 | `f54e750de4c7731a30563e5f1caad762adbfb737` |
 
-To try the comparison before you have a scratch index, point both runs at the hosted index and its version 2 passport, `node examples/verify-passport.mjs https://id.gs1.org/01/09506000134352/21/345A8EAF501F https://dpp-overlay.bsvb.net --report`. On 2 October 2026 the two reports differed only in their `checked at` line.
+To try the comparison before you have a scratch index, point both runs at the hosted index and a version 2 passport it holds, `node examples/verify-passport.mjs https://dpp.bsvb.net/01/09529530005688/21/E18E296BB180 https://dpp-overlay.bsvb.net --report`. On 2 October 2026, for the version 2 passport then listed on the hosted reference page, the two reports differed only in their `checked at` line.
 
 An application that installs the packages from npm compares its own reader the same way: run it against the scratch index once with the old lockfile and once with the new, and compare the reports. The reader in [build an application](packages/build-an-application.md) step 1 prints one line per check.
 
@@ -215,7 +281,7 @@ Then exercise writing, verification, export and recovery against the scratch ind
 Change the parts in this order, so that nothing reads or admits a record it does not yet understand:
 
 1. **Readers.** Every package release since the first set reads both record versions with the same call, so a reader on beta.4 needs no change. From a checkout, `node examples/verify-passport.mjs --fixture --version=2` checks the version 2 fixture and the upgrade of the version 1 fixture chain; no line should start `FAIL:`.
-2. **The index.** Set `ACCEPTANCE_COMMITMENT=required` (the Compose preset already does), and `CONTROL_AUTHORITIES` if you name control authorities. The published October runtime declares `managed-custody` version `1`; the November source candidate declares version `2`. On the candidate, add `INSTRUCTION_COMMITMENT=required` only once every writer commits to the holder's instruction on each update or retirement after a hand on. Check that `GET /capabilities` names the profile version and options you selected ([candidate migration](#test-the-november-source-candidate)).
+2. **The index.** Set `ACCEPTANCE_COMMITMENT=required` (the Compose preset already does), and `CONTROL_AUTHORITIES` if you name control authorities. The October runtime declares `managed-custody` version `1`; the November runtime declares version `2`. On the November runtime, leave `OWNER_CONSENT`, `TRANSFER_AUTHORITIES` and `INSTRUCTION_COMMITMENT` unset: the node refuses to boot with any of them set. Check that `GET /capabilities` names the profile version and options you selected ([November migration](#move-to-the-november-release)).
 3. **Writers.** New passports start with a version 2 `ISSUE` ([build an application](packages/build-an-application.md#3-write-a-passport)). Every later state proves control, and every `TRANSFER` commits to an acceptance record ([custody](learn/custody.md#how-a-managed-transfer-works)).
 
 **Continue a version 1 passport.** Its next state is a version 2 `UPDATE` that spends the version 1 tip, keeps the controller key equal to the version 1 owner key, names the version 1 genesis as its lineage genesis, and proves control like any other `UPDATE` ([record model version 2](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model-v2.md#L94), "The upgrade"). It needs no acceptance record, because control does not change. A `TRANSFER` or `RETIRE` cannot spend a version 1 tip, and no version 1 state can follow a version 2 state. The packages have no call dedicated to this step: build it as any other version 2 `UPDATE`, with `completeState`. The reference application's own upgrade operation is not public.
@@ -228,7 +294,7 @@ Installing definitions does not activate a successor. Read every payload under i
 2. Implement readers for retained and proposed versions, update writers and interfaces, and rehearse with representative data.
 3. Deploy and verify compatible readers first. Then explicitly enable the selected writer profile through the server and record the activation decision.
 
-[Battery](profiles/battery.md) and [textile](profiles/textile.md) link current and draft manifests.
+No draft is open today. The sector profiles `battery@2` and `textile@2` and their drafts are retired, so a selection of one is refused: [move off the retired sector profiles](#move-off-the-retired-sector-profiles).
 
 ## Roll back
 

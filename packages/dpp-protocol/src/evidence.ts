@@ -1,7 +1,7 @@
 import { Hash, LockingScript, Transaction, Utils, type ChainTracker } from '@bsv/sdk'
 import { inspectAttestationAnchor, type AnchorMetadata } from './anchor.js'
+import { nativeAnchorMetadataMismatches, parseCanonicalClaimBytes } from './nativeAnchorBinding.js'
 import {
-  LIFECYCLE_MEDIA_TYPE,
   LIFECYCLE_REPRESENTATION,
   lifecycleClaimDigest,
   verifyLifecycleClaim,
@@ -11,8 +11,7 @@ import { didKeyFromIdentityKey } from './did.js'
 import { inspectChain, type ChainInspection, type StateInspection } from './verifyChain.js'
 import { verifyPolicyChain, type PublisherPolicy } from './publisherPolicy.js'
 import { bindAcceptanceToState, inspectManagedAcceptance, type ManagedAcceptanceRecord } from './acceptance.js'
-import { bindInstructionToState, inspectManagedInstruction, type ManagedInstructionRecord } from './instruction.js'
-import type { Outpoint, SeventeenFieldState } from './types.js'
+import type { DppStateV2, Outpoint } from './types.js'
 
 /**
  * The one verification contract (`spec/verification.md`): sixteen named checks,
@@ -28,7 +27,14 @@ import type { Outpoint, SeventeenFieldState } from './types.js'
  * passed because it was not looked at.
  */
 
-export const REPORT_VERSION = '1' as const
+/**
+ * Version 2 of the report, from 12 November 2026. It drops the shared reason
+ * codes nothing produces any more (those of the parked token carrier, the
+ * removed owner-signed transfer and the parked instruction record, and
+ * `resource-limit`) and the per-state `ownerConsentValid` and `tokenId`;
+ * everything else is version 1's.
+ */
+export const REPORT_VERSION = '2' as const
 
 export const EVIDENCE_CHECK_NAMES = [
   'recordEncoding',
@@ -145,13 +151,6 @@ export interface PassportEvidence {
    * record supplied leaves `evidenceAvailability` unknown, never passed.
    */
   acceptanceRecords?: unknown[]
-  /**
-   * Managed instruction records (`spec/managed-custody.md` §6) the custodian
-   * retained for the version 2 or 3 UPDATEs and RETIREs that commit to one.
-   * As with acceptance records, a commitment with no record supplied leaves
-   * `evidenceAvailability` unknown, never passed.
-   */
-  instructionRecords?: unknown[]
 }
 
 /** A token state's public payload with the profile it declares, as handed to `EvidencePolicy.payloadValidator`. */
@@ -166,6 +165,15 @@ export interface DeclaredPayload {
   ref: string
   /** The state's position in the supplied history, genesis first. */
   stateIndex: number
+  /**
+   * The `passport_id` field of the decoded state the payload sits in. The
+   * verifier reads it from that state and from nowhere else: not from the
+   * payload, the expected subject or the outpoint. A validator can therefore
+   * check that a product document inside the payload belongs to the passport
+   * that carries it; whether the state belongs to the passport asked about
+   * stays `subjectBinding`'s question.
+   */
+  passportId: string
 }
 
 /** A check's answer from a pluggable verifier, before the report names and orders it. */
@@ -245,7 +253,8 @@ export interface EvidencePolicy {
   publisherKeys?: string[]
   /**
    * A publisher key policy chain with the operator identity keys it is
-   * verified against (`spec/services.md` §1). The chain is verified first; if
+   * verified against (the publisher key policy documented with
+   * `@bsv/dpp-overlay`). The chain is verified first; if
    * it does not hold, `publisherSignatures` is unknown with
    * `publisher-policy-invalid` and no key from it is trusted. When it holds,
    * each state is checked against the keys active at its own timestamp, and a
@@ -253,8 +262,7 @@ export interface EvidencePolicy {
    * `publisher-not-authorised`.
    */
   publisherPolicy?: { chain: PublisherPolicy[]; operatorIdentityKeys: Record<string, string> }
-  ownerConsent?: boolean | { authorities: string[] }
-  /** Authorities for version 2 control proofs; defaults to the `ownerConsent` authorities (`VerifyChainOptions.controlAuthorities`). */
+  /** Control authorities for version 2 and 3 control proofs, empty by default (`VerifyChainOptions.controlAuthorities`). */
   controlAuthorities?: string[]
   /**
    * The managed-custody profile (`spec/managed-custody.md`). `required` makes
@@ -263,14 +271,6 @@ export interface EvidencePolicy {
    * either way, and the custodian's authority is the `authority` policy's.
    */
   managedAcceptance?: { required?: boolean }
-  /**
-   * The instruction rule of the same profile (`spec/managed-custody.md` §6).
-   * `required` makes every version 2 or 3 UPDATE or RETIRE after a committed
-   * TRANSFER carry an instruction commitment unless a control authority made
-   * it; the commitments are otherwise read but not demanded. Supplied
-   * instruction records are verified either way.
-   */
-  managedInstruction?: { required?: boolean }
   chainTracker?: ChainTracker | 'scripts only'
   authority?: AuthorityPolicy
   credentialVerifier?: ExternalCredentialVerifier
@@ -285,7 +285,9 @@ export interface EvidencePolicy {
    * state that declares a profile answers `unknown` with
    * `schema-unavailable`; a state whose payload declares no profile answers
    * `unknown` with `profile-undeclared` either way, because no schema is
-   * selected for it.
+   * selected for it. Each call names the passport through
+   * `DeclaredPayload.passportId`, taken from the decoded state; a validator
+   * that does not need it ignores it.
    */
   payloadValidator?: (payload: DeclaredPayload) => Promise<PartialCheck>
   observers?: LatestStateObserver[]
@@ -354,12 +356,10 @@ function tokenChecks(txs: Transaction[] | undefined, inspection: ChainInspection
     index: s.index,
     txid: s.txid,
     version: s.version,
-    ...(s.tokenId == null ? {} : { tokenId: s.tokenId }),
     op: s.op,
     userSignatureValid: s.userSignatureValid,
     serverSignatureValid: s.serverSignatureValid,
     linkageValid: s.linkageValid,
-    ownerConsentValid: s.ownerConsentValid,
     controlValid: s.controlValid,
     spv: s.spv,
     ...(s.spvReason == null ? {} : { spvReason: s.spvReason }),
@@ -397,8 +397,8 @@ function tokenChecks(txs: Transaction[] | undefined, inspection: ChainInspection
   const linkage =
     failure?.kind === 'linkage'
       ? check('linkage', 'fail', linkageReasonCode(failure.message), refs, { scope: { stateIndex: failure.index }, detail: failure.message })
-      : failure?.kind === 'consent'
-        ? check('linkage', 'fail', failure.message.includes('after a committed TRANSFER') ? 'instruction-commitment-absent' : failure.message.includes('authorisation_commitment') ? 'acceptance-commitment-absent' : 'consent-not-proven', refs, { scope: { stateIndex: failure.index }, detail: failure.message })
+      : failure?.kind === 'commitment'
+        ? check('linkage', 'fail', 'acceptance-commitment-absent', refs, { scope: { stateIndex: failure.index }, detail: failure.message })
         : heldOrNotInspected('linkage')
 
   let inclusion: EvidenceCheck
@@ -434,12 +434,10 @@ function tokenChecks(txs: Transaction[] | undefined, inspection: ChainInspection
  * and a person reads the sentence. Exported so an index refusing the same
  * link says the same word a verifier would.
  */
-export function linkageReasonCode(message: string): 'lineage-retired' | 'control-not-proven' | 'version-transition-invalid' | 'token-id-mismatch' | 'carrier-prefix-invalid' | 'link-broken' {
+export function linkageReasonCode(message: string): 'lineage-retired' | 'control-not-proven' | 'version-transition-invalid' | 'link-broken' {
   if (message.includes('retired')) return 'lineage-retired'
-  if (message.includes('token id names') || message.includes('token id cannot be checked')) return 'token-id-mismatch'
-  if (message.includes('is a deploy at output 0') || message.includes('empty token id') || message.includes('lineage token id')) return 'carrier-prefix-invalid'
   if (message.includes('control_linkage') || message.includes('not the controller')) return 'control-not-proven'
-  if (message.includes('version 1') || message.includes('version 2') || message.includes('version 3') || message.includes('upgrade transition')) return 'version-transition-invalid'
+  if (message.includes('version 1') || message.includes('version 2') || message.includes('upgrade transition')) return 'version-transition-invalid'
   return 'link-broken'
 }
 
@@ -502,7 +500,56 @@ function inspectAnchors(anchors: AnchorEvidence[] | undefined): AnchorFinding[] 
   })
 }
 
-function observe(policy: EvidencePolicy, passportId: string, tip: Outpoint | null, alternativeTips: Outpoint[], checkedAt: string): Promise<Observations> {
+/** Compare complete histories for the expected passport by the outpoints they actually spend. */
+function historyConflicts(histories: ChainInspection[]): { genesisRefs: Set<string>; hasFork: boolean } {
+  const genesisRefs = new Set<string>()
+  if (histories.length < 2) return { genesisRefs, hasFork: false }
+  const successors = new Map<string, string>()
+  let hasFork = false
+  for (const history of histories) {
+    let previous: string | undefined
+    for (const state of history.states) {
+      const current = outpointRef(state)
+      if (previous == null) {
+        genesisRefs.add(current)
+      } else {
+        const successor = successors.get(previous)
+        if (successor != null && successor !== current) hasFork = true
+        successors.set(previous, current)
+      }
+      previous = current
+    }
+  }
+  return { genesisRefs, hasFork }
+}
+
+/** Without a primary state, trusted coordinates must be satisfied by the same complete alternative. */
+function bindAlternativeHistories(histories: ChainInspection[], expected: ExpectedSubject) {
+  const refs = new Set(histories.map(history => outpointRef(history.states[0])))
+  let candidates = histories
+  if (expected.expectedGenesisOutpoint != null) {
+    const genesis = outpointRef(expected.expectedGenesisOutpoint)
+    candidates = candidates.filter(history => outpointRef(history.states[0]) === genesis)
+    if (candidates.length === 0) return { refs, problem: { reasonCode: 'genesis-mismatch', detail: `no supplied alternative starts at ${genesis}` } }
+  }
+  if (expected.expectedIssuer != null) {
+    const issuer = expected.expectedIssuer
+    candidates = candidates.filter(history => {
+      const key = history.states[0].state.actorIdentityKey
+      return issuer === key || issuer === didKeyFromIdentityKey(key)
+    })
+    if (candidates.length === 0) return { refs, problem: { reasonCode: 'issuer-mismatch', detail: `no selected alternative has genesis issuer ${issuer}` } }
+  }
+  if (expected.expectedStateOutpoint != null) {
+    const state = outpointRef(expected.expectedStateOutpoint)
+    const tips = candidates.map(history => outpointRef(history.states[history.states.length - 1]))
+    for (const tip of tips) refs.add(tip)
+    if (!tips.includes(state)) return { refs, problem: { reasonCode: 'state-mismatch', detail: `no selected alternative ends at ${state}` } }
+  }
+  return { refs }
+}
+
+function observe(policy: EvidencePolicy, passportId: string, tip: Outpoint | null, alternativeTips: Outpoint[], competingHistories: boolean, checkedAt: string): Promise<Observations> {
   const observers = policy.observers ?? []
   return Promise.all(
     observers.map(async (observer): Promise<ObservationSource & { candidateOutpoints: Outpoint[] }> => {
@@ -538,14 +585,21 @@ function observe(policy: EvidencePolicy, passportId: string, tip: Outpoint | nul
     if (tip != null) add(tip)
     alternativeTips.forEach(add)
     answers.forEach((a) => a.candidateOutpoints.forEach(add))
-    const answered = answers.filter((a) => a.result !== 'unavailable')
-    let latestState: Observations['latestState']
-    if (alternativeTips.length > 0 || answers.some((a) => a.result === 'conflicting')) latestState = 'conflicting'
-    else if (answered.length === 0) latestState = 'unknown'
-    else if (answered.some((a) => a.result === 'spent')) {
-      latestState = answered.every((a) => a.result === 'spent') ? 'superseded' : 'conflicting'
-    } else if (answered.every((a) => a.result === 'unspent')) latestState = 'observed'
-    else latestState = 'conflicting'
+    const results = new Set(answers.map((a) => a.result))
+    const spendingTxids = new Set(answers.filter((a) => a.result === 'spent' && a.spendingTxid != null).map((a) => a.spendingTxid))
+    const proposedTips = new Set(answers.flatMap((a) => a.candidateOutpoints.map(outpointRef)))
+    if (tip != null && results.has('unspent')) proposedTips.add(outpointRef(tip))
+
+    let latestState: Observations['latestState'] = 'unknown'
+    if (competingHistories || proposedTips.size > 1 || results.has('conflicting')) {
+      latestState = 'conflicting'
+    } else if (tip != null) {
+      if (results.has('spent')) {
+        latestState = results.has('unspent') || spendingTxids.size > 1 ? 'conflicting' : 'superseded'
+      } else if (results.size === 1 && results.has('unspent')) {
+        latestState = 'observed'
+      }
+    }
     return {
       latestState,
       sources: answers.map(({ candidateOutpoints: _c, ...source }) => source),
@@ -571,6 +625,7 @@ export async function verifyPassportEvidence(
   const limits: string[] = [
     'Supplied-history validity does not establish current ownership, an authorised genesis or the absence of later states.',
     'An anchor establishes its anchoring service\'s commitment to bytes, not the truth of the claim those bytes carry.',
+    'A credential status observation is only as fresh as its source.',
   ]
 
   // The publisher policy is verified before any key in it is trusted. A chain
@@ -586,10 +641,8 @@ export async function verifyPassportEvidence(
     chainTracker: policy.chainTracker,
     publisherKeys: policy.publisherKeys,
     publisherPolicy: verifiedPolicyChain,
-    ownerConsent: policy.ownerConsent,
     ...(policy.controlAuthorities == null ? {} : { controlAuthorities: policy.controlAuthorities }),
     managedAcceptance: policy.managedAcceptance?.required === true,
-    managedInstruction: policy.managedInstruction?.required === true,
   }
   const inspection = txs != null && txs.length > 0 ? await inspectChain(txs, chainOptions) : undefined
   const token = tokenChecks(txs, inspection, policy)
@@ -597,22 +650,18 @@ export async function verifyPassportEvidence(
     const at = token.checks.findIndex((c) => c.name === 'publisherSignatures')
     if (at >= 0) token.checks[at] = check('publisherSignatures', 'unknown', 'publisher-policy-invalid', [], { detail: `publisher policy version ${policyFailure.version}: ${policyFailure.reason}, ${policyFailure.detail}` })
   }
-  const alternatives: Array<{ inspection: ChainInspection; tip: Outpoint | null }> = []
+  const histories: ChainInspection[] = []
+  const alternativeTips: Outpoint[] = []
+  if (inspection?.complete && token.genesis?.state.passportId === expected.passportId) histories.push(inspection)
   for (const history of evidence.alternativeHistories ?? []) {
     if (history.length === 0) continue
     const alt = await inspectChain(history, chainOptions)
-    const last = alt.states.at(-1)
-    alternatives.push({ inspection: alt, tip: last == null ? null : { txid: last.txid, outputIndex: last.outputIndex } })
+    if (!alt.complete || alt.states[0]?.state.passportId !== expected.passportId) continue
+    histories.push(alt)
+    const tip = alt.states[alt.states.length - 1]
+    alternativeTips.push({ txid: tip.txid, outputIndex: tip.outputIndex })
   }
-  const validAlternatives = alternatives.filter((a) => a.inspection.complete && a.inspection.states[0]?.state.passportId === expected.passportId)
-  // A valid alternative that shares this history's genesis is a fork, two
-  // successors of one state, which accepted-chain spending decides and this
-  // report only names; one with another genesis is a rival claim to the
-  // identifier, which an authority policy decides. The two are told apart
-  // because they mean different things and get different words.
-  const genesisTxid = token.genesis?.txid
-  const forks = validAlternatives.filter((a) => genesisTxid != null && a.inspection.states[0]?.txid === genesisTxid)
-  const rivalGenesis = validAlternatives.filter((a) => !forks.includes(a))
+  const { genesisRefs, hasFork } = historyConflicts(histories)
 
   // The attestation and anchor rails.
   const native = inspectNativeClaims(evidence.nativeClaims)
@@ -693,35 +742,37 @@ export async function verifyPassportEvidence(
     const ref = anchor.ref
     const scopeRefs = [ref, digestRef(meta.digest)]
     if (meta.representation === LIFECYCLE_REPRESENTATION) {
-      const claim = native.claims.find((c) => c.digest === meta.digest)
-      const bytes = anchor.securedBytes
-      if (claim == null && bytes == null) {
-        unavailableRefs.push(digestRef(meta.digest))
-        bindingParts.push({ status: 'unknown', reasonCode: 'secured-bytes-absent', evidenceRefs: scopeRefs })
-        continue
-      }
-      if (claim == null && bytes != null) {
-        // Bytes supplied for a native anchor must themselves be a signed claim.
-        let parsed: unknown
-        try { parsed = JSON.parse(Utils.toUTF8(bytes)) } catch { parsed = undefined }
-        const result = parsed === undefined ? undefined : verifyLifecycleClaim(parsed)
-        if (result?.signature !== 'verified') {
-          bindingParts.push({ status: 'fail', reasonCode: 'digest-mismatch', evidenceRefs: scopeRefs, detail: 'supplied bytes are not a verified native claim with this digest' })
-          continue
-        }
-        const digest = lifecycleClaimDigest(parsed as SignedLifecycleClaim)
+      let bound = native.claims.find((c) => c.digest === meta.digest)
+      const bytes = anchor.securedBytes ?? bytesByDigest.get(meta.digest)?.bytes
+      if (bytes != null) {
+        const digest = Utils.toHex(Hash.sha256(bytes))
         if (digest !== meta.digest) {
           bindingParts.push({ status: 'fail', reasonCode: 'digest-mismatch', evidenceRefs: [...scopeRefs, digestRef(digest)] })
           continue
         }
-        native.claims.push({ claim: parsed as SignedLifecycleClaim, digest, issuerKey: result.issuerKey, ref: digestRef(digest) })
+        let parsed: object
+        try {
+          parsed = parseCanonicalClaimBytes(bytes)
+        } catch {
+          bindingParts.push({ status: 'fail', reasonCode: 'decode-failed', evidenceRefs: scopeRefs, detail: 'the supplied bytes must be restricted canonical JSON for a native claim' })
+          continue
+        }
+        if (bound == null) {
+          const result = verifyLifecycleClaim(parsed)
+          if (result.signature !== 'verified') {
+            bindingParts.push({ status: 'fail', reasonCode: 'signature-invalid', evidenceRefs: scopeRefs, detail: result.reason })
+            continue
+          }
+          bound = { claim: parsed as SignedLifecycleClaim, digest, issuerKey: result.issuerKey, ref: digestRef(digest) }
+          native.claims.push(bound)
+        }
       }
-      const bound = native.claims.find((c) => c.digest === meta.digest)!
-      const mismatches: string[] = []
-      if (meta.issuer !== bound.claim.issuer) mismatches.push('issuer')
-      if (meta.subject !== bound.claim.passportId) mismatches.push('subject')
-      if (meta.attestationType !== bound.claim.eventType) mismatches.push('attestationType')
-      if (meta.mediaType !== LIFECYCLE_MEDIA_TYPE) mismatches.push('mediaType')
+      if (bound == null) {
+        unavailableRefs.push(digestRef(meta.digest))
+        bindingParts.push({ status: 'unknown', reasonCode: 'secured-bytes-absent', evidenceRefs: scopeRefs })
+        continue
+      }
+      const mismatches = nativeAnchorMetadataMismatches(meta, bound.claim, bound.digest)
       bindingParts.push(
         mismatches.length === 0
           ? { status: 'pass', evidenceRefs: scopeRefs }
@@ -804,32 +855,87 @@ export async function verifyPassportEvidence(
     if (expected.expectedStateOutpoint != null && token.tip != null && !sameOutpoint(expected.expectedStateOutpoint, token.tip)) {
       problems.push({ reasonCode: 'state-mismatch', detail: `supplied tip is ${outpointRef(token.tip)}, expected ${outpointRef(expected.expectedStateOutpoint)}` })
     }
-    for (const c of native.claims) {
-      subjectRefs.push(c.ref)
-      if (c.claim.passportId !== expected.passportId) problems.push({ reasonCode: 'subject-mismatch', detail: `native claim ${c.ref} names ${c.claim.passportId}` })
-      if (expected.expectedIssuer != null && c.claim.issuer !== expected.expectedIssuer && c.claim.issuerKeyDid !== expected.expectedIssuer) {
-        problems.push({ reasonCode: 'issuer-mismatch', detail: `native claim ${c.ref} is issued by ${c.claim.issuer}` })
+    if (token.genesis == null && histories.length > 0) {
+      const alternative = bindAlternativeHistories(histories, expected)
+      subjectRefs.push(...alternative.refs)
+      if (alternative.problem != null) problems.push(alternative.problem)
+    }
+    const hasHistory = token.genesis != null || histories.length > 0
+    if (!hasHistory && expected.expectedGenesisOutpoint != null) {
+      problems.push({ reasonCode: 'no-evidence', detail: 'no eligible genesis was supplied for the expected outpoint' })
+    }
+    const state = expected.expectedStateOutpoint
+    if (state != null && !hasHistory && native.claims.length === 0) {
+      problems.push({ reasonCode: 'no-evidence', detail: 'no verified state reference was supplied for the expected outpoint' })
+    }
+    for (const { claim, ref } of native.claims) {
+      subjectRefs.push(ref)
+      if (claim.passportId !== expected.passportId) problems.push({ reasonCode: 'subject-mismatch', detail: `native claim ${ref} names ${claim.passportId}` })
+      if (expected.expectedIssuer != null && claim.issuer !== expected.expectedIssuer && claim.issuerKeyDid !== expected.expectedIssuer) {
+        problems.push({ reasonCode: 'issuer-mismatch', detail: `native claim ${ref} is issued by ${claim.issuer}` })
+      }
+      if (state != null) {
+        if (claim.recordId === state.txid) {
+          problems.push({ reasonCode: 'no-evidence', detail: `native claim ${ref} identifies the transaction without an output index` })
+        } else if (claim.recordId !== outpointRef(state)) {
+          problems.push({ reasonCode: 'state-mismatch', detail: `native claim ${ref} names state ${claim.recordId}, expected ${outpointRef(state)}` })
+        }
       }
     }
+    // A credential that names several subjects may be anchored once for each,
+    // and a reader of one of them may hold all of those anchors
+    // (spec/verification.md section 4). An anchor that commits to a verified
+    // credential and names another of its subjects concerns that subject: it
+    // is named in the detail and is no mismatch for the passport being read.
+    const otherSubjects: string[] = []
     for (const a of anchors) {
       if (a.metadata == null) continue
       subjectRefs.push(a.ref)
       const accepted = [expected.passportId, ...(expected.productIdentifier == null ? [] : [expected.productIdentifier])]
-      if (!accepted.includes(a.metadata.subject)) problems.push({ reasonCode: 'subject-mismatch', detail: `anchor ${a.ref} names ${a.metadata.subject}` })
+      if (accepted.includes(a.metadata.subject)) continue
+      const committed = verifications.get(a.metadata.digest)
+      if (committed?.proof.status === 'pass' && committed.subjects?.includes(a.metadata.subject) === true) {
+        if (!otherSubjects.includes(a.metadata.subject)) otherSubjects.push(a.metadata.subject)
+      } else problems.push({ reasonCode: 'subject-mismatch', detail: `anchor ${a.ref} names ${a.metadata.subject}` })
+    }
+    if (policy.credentialVerifier == null) {
+      for (const digest of new Set(externals.map(credential => credential.digest))) {
+        const ref = digestRef(digest)
+        subjectRefs.push(ref)
+        problems.push({ reasonCode: 'no-evidence', detail: `credential ${ref} has no verified subject or issuer` })
+      }
     }
     for (const [digest, v] of verifications) {
-      subjectRefs.push(digestRef(digest))
+      const ref = digestRef(digest)
+      subjectRefs.push(ref)
+      if (v.proof.status !== 'pass') {
+        problems.push({ reasonCode: 'no-evidence', detail: `credential ${ref} has no verified subject or issuer` })
+        continue
+      }
       const accepted = [expected.passportId, ...(expected.productIdentifier == null ? [] : [expected.productIdentifier])]
-      if (v.subjects != null && !v.subjects.some((s) => accepted.includes(s))) problems.push({ reasonCode: 'subject-mismatch', detail: `credential ${digestRef(digest)} names ${v.subjects.join(', ')}` })
+      if (v.subjects == null || v.subjects.length === 0) {
+        problems.push({ reasonCode: 'no-evidence', detail: `credential ${ref} supplies no verified subject identifier` })
+      } else if (!v.subjects.some((s) => accepted.includes(s))) {
+        problems.push({ reasonCode: 'subject-mismatch', detail: `credential ${ref} names ${v.subjects.join(', ')}` })
+      }
+      if (expected.expectedIssuer != null) {
+        if (!v.issuer) problems.push({ reasonCode: 'no-evidence', detail: `credential ${ref} supplies no verified issuer` })
+        else if (v.issuer !== expected.expectedIssuer) problems.push({ reasonCode: 'issuer-mismatch', detail: `credential ${ref} is issued by ${v.issuer}` })
+      }
     }
-    if (rivalGenesis.length > 0 && expected.expectedGenesisOutpoint == null) {
-      problems.push({ reasonCode: 'genesis-ambiguous', detail: `${rivalGenesis.length + 1} valid genesis records carry this passport identifier` })
+    if (expected.expectedIssuer != null && !hasHistory && native.claims.length === 0 && verifications.size === 0) {
+      problems.push({ reasonCode: 'no-evidence', detail: 'no verified issuer was supplied for the expected identity' })
+    }
+    if (genesisRefs.size > 1 && expected.expectedGenesisOutpoint == null) {
+      if (subjectRefs.length === 0) subjectRefs.push(...genesisRefs)
+      problems.push({ reasonCode: 'genesis-ambiguous', detail: `${genesisRefs.size} valid genesis records carry this passport identifier` })
     }
     if (subjectRefs.length === 0) subjectBinding = check('subjectBinding', 'unknown', 'no-evidence')
-    else if (problems.length === 0) subjectBinding = check('subjectBinding', 'pass', undefined, subjectRefs)
+    else if (problems.length === 0) subjectBinding = check('subjectBinding', 'pass', undefined, subjectRefs, otherSubjects.length === 0 ? {} : { detail: { otherSubjects } })
     else {
-      const ambiguous = problems.every((p) => p.reasonCode === 'genesis-ambiguous')
-      subjectBinding = check('subjectBinding', ambiguous ? 'unknown' : 'fail', problems[0].reasonCode, subjectRefs, { detail: problems })
+      const mismatch = problems.find((p) => p.reasonCode !== 'genesis-ambiguous' && p.reasonCode !== 'no-evidence')
+      const decisive = mismatch ?? problems.find((p) => p.reasonCode === 'genesis-ambiguous') ?? problems[0]
+      subjectBinding = check('subjectBinding', mismatch == null ? 'unknown' : 'fail', decisive.reasonCode, subjectRefs, { detail: problems })
     }
   }
 
@@ -841,7 +947,7 @@ export async function verifyPassportEvidence(
   const acceptanceParts: PartialCheck[] = []
   const acceptanceCustodianQuestions: AuthorityQuestion[] = []
   const committedTransfers = (token.inspection?.states ?? []).filter(
-    (s): s is StateInspection & { state: SeventeenFieldState } => s.state.version !== '1' && s.state.op === 'TRANSFER' && s.state.authorisationCommitment !== ''
+    (s): s is StateInspection & { state: DppStateV2 } => s.state.version === '2' && s.state.op === 'TRANSFER' && s.state.authorisationCommitment !== ''
   )
   const suppliedAcceptances = (evidence.acceptanceRecords ?? []).map((value, index) => ({ index, value, inspection: inspectManagedAcceptance(value) }))
   for (const transfer of committedTransfers) {
@@ -869,36 +975,22 @@ export async function verifyPassportEvidence(
     limits.push('An acceptance commitment binds a transfer to acceptance evidence the custodian retained and signed; it is custody-dependent evidence, not a signature made with a key the recipient controls.')
   }
 
-  // Managed instructions (`spec/managed-custody.md` §6): every version 2 or 3
-  // UPDATE or RETIRE that commits to an instruction record references an
-  // artefact, reported exactly as an acceptance commitment is.
-  const committedWrites = (token.inspection?.states ?? []).filter(
-    (s): s is StateInspection & { state: SeventeenFieldState } => s.state.version !== '1' && (s.state.op === 'UPDATE' || s.state.op === 'RETIRE') && s.state.authorisationCommitment !== ''
-  )
-  const suppliedInstructions = (evidence.instructionRecords ?? []).map((value, index) => ({ index, value, inspection: inspectManagedInstruction(value) }))
-  for (const write of committedWrites) {
-    const ref = `instruction:sha256:${write.state.authorisationCommitment}`
-    const stateRef = outpointRef({ txid: write.txid, outputIndex: write.outputIndex })
-    const supplied = suppliedInstructions.find((a) => a.inspection.commitment === write.state.authorisationCommitment)
-    if (supplied == null) {
-      acceptanceParts.push({ status: 'unknown', reasonCode: 'referenced-artefact-unavailable', evidenceRefs: [stateRef, ref], detail: `the instruction record ${stateRef} commits to was not supplied` })
-      continue
-    }
-    const failures = [...supplied.inspection.failures]
-    if (supplied.inspection.signatureValid === true) failures.push(...bindInstructionToState(supplied.value as ManagedInstructionRecord, write.state))
-    if (failures.length > 0) {
-      acceptanceParts.push({ status: 'fail', reasonCode: 'referenced-artefact-mismatch', evidenceRefs: [stateRef, ref], detail: failures.map((f) => f.detail) })
-      continue
-    }
-    acceptanceParts.push({ status: 'pass', evidenceRefs: [stateRef, ref] })
-    acceptanceCustodianQuestions.push({ role: 'acceptance-custodian', identity: (supplied.value as ManagedInstructionRecord).custodian, at: (supplied.value as ManagedInstructionRecord).requestedAt, ref })
+  // A commitment on any version 2 state but a TRANSFER (an ISSUE, UPDATE or
+  // RETIRE) names a record no profile this verifier implements defines. The
+  // record model accepts one on any operation, so the artefact is unavailable
+  // and the state stays valid (`spec/record-model-v2.md` §8): the reference is
+  // reported, never passed because it was not looked at.
+  for (const s of token.inspection?.states ?? []) {
+    if (s.state.version === '1' || s.state.op === 'TRANSFER' || s.state.authorisationCommitment === '') continue
+    const stateRef = outpointRef({ txid: s.txid, outputIndex: s.outputIndex })
+    acceptanceParts.push({ status: 'unknown', reasonCode: 'referenced-artefact-unavailable', evidenceRefs: [stateRef, `authorisation:sha256:${s.state.authorisationCommitment}`], detail: `no profile this verifier implements defines the record the ${s.state.op} at ${stateRef} commits to` })
   }
-  for (const orphan of suppliedInstructions) {
-    if (committedWrites.some((w) => w.state.authorisationCommitment === orphan.inspection.commitment)) continue
-    acceptanceParts.push({ status: 'fail', reasonCode: 'referenced-artefact-mismatch', evidenceRefs: [`instruction:${orphan.index}`], detail: orphan.inspection.commitment == null ? orphan.inspection.failures.map((f) => f.detail) : 'no supplied UPDATE or RETIRE commits to this instruction record' })
-  }
-  if (committedWrites.length > 0) {
-    limits.push('An instruction commitment binds a state to a request the custodian recorded and signed on the holder\'s behalf; it is custody-dependent evidence, not a signature made with a key the holder controls.')
+  // After a committed TRANSFER the holder may be a managed identity whose
+  // keys the custodian keeps, so nothing on the chain shows that a later
+  // UPDATE or RETIRE was asked for (`spec/managed-custody.md` §6).
+  const firstCommitted = (token.inspection?.states ?? []).findIndex((s) => s.state.version === '2' && s.state.op === 'TRANSFER' && s.state.authorisationCommitment !== '')
+  if (firstCommitted >= 0 && (token.inspection?.states ?? []).slice(firstCommitted + 1).some((s) => s.state.op === 'UPDATE' || s.state.op === 'RETIRE')) {
+    limits.push('After a committed TRANSFER, an UPDATE or RETIRE the custodian writes for a managed holder depends on custody: the chain shows that the custodian acted, not that the holder asked.')
   }
 
   // Authority, role by role, on the policy's lists or verifier.
@@ -948,7 +1040,9 @@ export async function verifyPassportEvidence(
       schemaParts.push({ status: 'unknown', reasonCode: 'profile-undeclared', evidenceRefs: [ref], detail: `state ${s.index} declares no profile in its public payload` })
       continue
     }
-    const payload: DeclaredPayload = { ...declared, payloadPublic: s.state.payloadPublic, ref, stateIndex: s.index }
+    // The identity comes from the decoded state under examination, so a
+    // payload cannot name the passport it is checked against.
+    const payload: DeclaredPayload = { ...declared, payloadPublic: s.state.payloadPublic, ref, stateIndex: s.index, passportId: s.state.passportId }
     if (policy.payloadValidator == null) {
       schemaParts.push({ status: 'unknown', reasonCode: 'schema-unavailable', evidenceRefs: [ref], detail: `${declared.profile}@${declared.profileVersion}` })
       continue
@@ -974,6 +1068,11 @@ export async function verifyPassportEvidence(
 
   // Availability of everything the evidence pointed at.
   const availabilityParts: PartialCheck[] = unavailableRefs.map((ref) => ({ status: 'unknown', reasonCode: 'referenced-artefact-unavailable', evidenceRefs: [ref] }))
+  for (const binding of bindingParts) {
+    if (binding.reasonCode === 'digest-mismatch') {
+      availabilityParts.push({ status: 'fail', reasonCode: 'referenced-artefact-mismatch', evidenceRefs: binding.evidenceRefs })
+    }
+  }
   availabilityParts.push(...acceptanceParts)
   for (const [digest, v] of verifications) if (v.availability != null) availabilityParts.push({ ...v.availability, evidenceRefs: [digestRef(digest), ...(v.availability.evidenceRefs ?? [])] })
   const referenced = [...(token.inspection?.states.map((s) => outpointRef({ txid: s.txid, outputIndex: s.outputIndex })) ?? []), ...anchorRefs, ...nativeRefs]
@@ -982,18 +1081,15 @@ export async function verifyPassportEvidence(
       ? check('evidenceAvailability', 'unknown', 'no-evidence')
       : combine('evidenceAvailability', availabilityParts.length === 0 ? [{ status: 'pass', evidenceRefs: referenced }] : availabilityParts, check('evidenceAvailability', 'pass', undefined, referenced))
 
-  const observations = await observe(policy, expected.passportId, token.tip, validAlternatives.map((a) => a.tip).filter((t): t is Outpoint => t != null), checkedAt)
+  const observations = await observe(policy, expected.passportId, token.tip, alternativeTips, hasFork || genesisRefs.size > 1, checkedAt)
   if (observations.latestState !== 'unknown') {
     limits.push('The latest-state observation is as fresh and as complete as the sources asked; it is not a proof that no later spend exists.')
   }
-  if (forks.length > 0) {
+  if (hasFork) {
     limits.push('Two valid successors of one state were supplied; which continuation is recognised is decided by accepted-chain spending evidence, never by this report or by counting sources.')
   }
-  if ((token.inspection?.states ?? []).some((s) => s.version === '3')) {
-    limits.push('Version 3 states are carried as token outputs; a reader that follows the token id alone verifies neither the body\'s signatures nor its control proof, and a wallet\'s display of the token says nothing about the passport.')
-  }
   if ((token.inspection?.states ?? []).some((s) => s.version === '1')) {
-    limits.push('Version 1 states sign an unframed preimage: their field boundaries are established by field validation and the chain rules, not by the signature alone, and a version 1 TRANSFER proves control only where the owner-signed transfer is selected.')
+    limits.push('Version 1 states sign an unframed preimage: their field boundaries are established by field validation and the chain rules, not by the signature alone, and a version 1 state proves no control of the state it spends; control is proven from the version 2 upgrade on.')
   }
 
   const checks: EvidenceCheck[] = [

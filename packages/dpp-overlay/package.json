@@ -20,9 +20,14 @@
     }
   },
   "files": [
-    "dist"
+    "LICENSE",
+    "PATENTS",
+    "NOTICE",
+    "dist",
+    "schemas"
   ],
   "scripts": {
+    "prepack": "node -e \"const fs=require('fs');for(const f of ['NOTICE','PATENTS'])fs.copyFileSync('../../'+f,f)\"",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/index.js",
@@ -33,7 +38,7 @@
     "@bsv/dpp-profiles": "0.3.0-beta.10",
     "@bsv/overlay": "2.3.1",
     "@bsv/sdk": "2.8.10",
-    "mongodb": "^7.6.0"
+    "mongodb": "7.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.3",

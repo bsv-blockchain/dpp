@@ -10,7 +10,7 @@ Once published, the contents of `spec/`, `contracts/` and `fixtures/` are normat
 
 - **Maintainers** accept changes. The maintainer is the BSV Association, and adding a maintainer is itself a change under this process.
 - **Implementing parties** run a conforming implementation against real records. Today there are two: the reference implementation in this repository and the attestation registry maintained by a second party. A wire shape that both must produce identically is not settled until both have accepted it in writing, and the specification says so where it applies.
-- **Contributors** propose changes. Anyone may.
+- **Contributors** propose changes. Anyone may. A contribution is accepted under the repository's licence, the Apache License, Version 2.0, on the terms of its section 5: the contributor licenses what they submit under the same terms, and no separate contributor agreement exists.
 
 ## Versioning
 
@@ -20,7 +20,7 @@ The core standard versions as a whole and is pre-1.0: breaking changes are expec
 
 1. Open an issue describing the gap or the defect: what an implementer cannot do, or what two conforming implementations would disagree about.
 2. A change lands as a pull request against the normative text, carrying its rationale in the document where the rule lives, not only in the request. A change to a settled design decision engages the reason `spec/design-rationale.md` records, not just the rule.
-3. A change to a wire format or an on-chain layout must update the fixtures in the same request, in both their forms, so the suite and the text cannot drift apart, and it must add the refusal vectors the new rule implies, because a fixture that only accepts certifies nothing.
+3. A change to a wire format or an on-chain layout must update the fixtures in the same request, in every form each is published in, so the suite and the text cannot drift apart, and it must add the refusal vectors the new rule implies, because a fixture that only accepts certifies nothing.
 4. A change that alters what an already-published record means is not a change; it is a new version identifier, and the old records keep verifying under the old one.
 
 ## Accepting a change

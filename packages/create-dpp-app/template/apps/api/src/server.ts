@@ -1,23 +1,31 @@
-// The HTTP surface. JSON under /api; the built web app and the passport
+// The HTTP surface. JSON under /api; the identifier host under /01 and
+// /.well-known/gs1resolver (resolver.ts); the built web app and the passport
 // pages under everything else. Reads are open: anyone may verify a passport.
 // Writes need a signed-in member of the brand that holds the passport, or,
 // for a recipient under managed custody, the claim code they accepted with.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Hash, Utils } from '@bsv/sdk'
-import { verifyLifecycleClaim } from '@bsv/dpp-protocol'
-import { readPublicPayloadSchema, readRestrictedPayloadSchema } from '@bsv/dpp-profiles'
+import { EPCIS_LIFECYCLE_MEDIA_TYPE, EPCIS_LIFECYCLE_ROLES, parseEpcisLifecycleClaim, type EpcisLifecycleRole, type EpcisLifecycleSource } from '@bsv/dpp-credentials/epcis-lifecycle'
+import { PROFILE_RETIRED, ProfileRetiredError, RETIRED_PROFILE_REPLACEMENTS, describeRetiredProfile, isRetiredProfile, readPublicPayloadSchema, readRestrictedPayloadSchema } from '@bsv/dpp-profiles'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
 import { sessionFrom, type Auth, type Session } from './auth.js'
-import { EVENT_TYPES } from './claims.js'
+import type { IssueClaimInput } from './claims.js'
+import type { EpcisExchange } from './epcis/exchange.js'
+import { epcisRoutes } from './epcis/routes.js'
+import { HttpError } from './http-error.js'
 import { isDemonstrationPolicy, mintPassportId } from './identifiers.js'
+import { eventSchemaCheck, readLifecycleClaim, readPassportClaims, type ClaimsReaderOptions } from './lifecycle.js'
+import { sectorExamples } from './sector-examples.js'
+import { offerHolderName } from './custody.js'
 import type { Party } from './parties.js'
 import type { Platform } from './platform.js'
-import { currentProfiles, isProfileId, manifestFor, sampleWithProblems } from './profiles.js'
-import type { PassportRecord, StateEntry } from './store.js'
+import { resolverRoutes } from './resolver.js'
+import { currentProfiles, isProfileId, manifestFor, sampleWithProblems, sectorIssueSuccessor } from './profiles.js'
+import { isEpcisLifecycleRecord, type PassportRecord, type StateEntry } from './store.js'
 import { pendingDuties, runDuties, summariseJournal } from './worker.js'
-import { WriteRefused } from './writer.js'
+import { WriteRefused, refuseRetiredProfile, requireIssuableProfile } from './writer.js'
 
 export interface ServerOptions {
   platform: Platform
@@ -30,17 +38,12 @@ export interface ServerOptions {
   devSession?: Session
   /** The built web app to serve, when it exists. */
   webDist?: string
+  /** The EPCIS exchange, opened and recovered. Without it the /api/epcis routes are not served. */
+  exchange?: EpcisExchange
 }
 
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    detail: string
-  ) {
-    super(detail)
-  }
-}
+/** A JSON object from a request body, or nothing: a product document is always one object. */
+const objectOf = (value: unknown): Record<string, unknown> | undefined => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined)
 
 const sha256hex = (text: string): string => Utils.toHex(Hash.sha256(Utils.toArray(text, 'utf8')))
 /** A URL-safe slug from a name: lower-case letters and digits with single hyphens, at most 64 characters, built without backtracking. */
@@ -67,7 +70,8 @@ const param = (req: Request, name: string): string => {
 
 /** What a passport looks like over the API: the journal without the owner-tier ciphertext. */
 function publicView(record: PassportRecord, policyIsDemo: boolean) {
-  const tip = record.states.at(-1)
+  const tip = record.states.filter((state) => state.network === 'accepted' || state.network === 'dry-run').at(-1)
+  const journal = summariseJournal(record)
   let payload: unknown = tip?.payloadPublic
   try {
     payload = tip == null ? undefined : JSON.parse(tip.payloadPublic)
@@ -78,12 +82,14 @@ function publicView(record: PassportRecord, policyIsDemo: boolean) {
     passportId: record.passportId,
     brandId: record.brandId,
     profile: record.profile,
-    status: record.status,
+    // Present only for a passport journalled under a retired profile: the page then offers no write and names the replacement.
+    ...(isRetiredProfile(record.profile) ? { profileRetired: { replacedBy: RETIRED_PROFILE_REPLACEMENTS[record.profile] } } : {}),
+    status: journal.status,
     demonstration: policyIsDemo,
     holder: record.holder,
     createdAt: record.createdAt,
     payload,
-    journal: summariseJournal(record),
+    journal,
     states: record.states.map((s: StateEntry) => ({
       op: s.op,
       txid: s.txid,
@@ -105,23 +111,37 @@ export function createServer(options: ServerOptions): express.Express {
   const { store, parties, writer, custody, claims, config } = platform
   const policy = { host: config.passportHost, prefix: config.gs1Prefix }
   const demo = isDemonstrationPolicy(policy)
+  // How lifecycle claims are read: by the index's anchors and this application's records, each verified with the pinned schema the EPCIS exchange provisioned.
+  const schemaCheck = options.exchange == null ? undefined : eventSchemaCheck(options.exchange.artefactsDir)
+  const claimsReader: ClaimsReaderOptions = {
+    ...platform.lifecyclePolicy,
+    store,
+    index: platform.index,
+    ...(config.registry.url == null ? {} : { registry: { url: config.registry.url } }),
+    ...(platform.chainTracker === 'scripts only' ? {} : { chainTracker: platform.chainTracker }),
+    ...(schemaCheck == null ? {} : { schemaCheck }),
+  }
   const app = express()
   app.disable('x-powered-by')
 
   // Better Auth owns /api/auth; it must see the raw body, so it is mounted before the JSON parser.
   if (auth != null) app.all('/api/auth/{*splat}', toNodeHandler(auth))
+
+  const session = async (req: Request): Promise<Session | undefined> => (auth == null ? options.devSession : await sessionFrom(auth, req.headers))
+  const requireSession = async (req: Request): Promise<Session> => {
+    const s = await session(req)
+    if (s == null) throw new HttpError(401, 'sign-in-required', 'sign in first')
+    return s
+  }
+  // The EPCIS routes come before the JSON parser too: an import is taken as the exact bytes that arrived. They are handed
+  // the exchange and the sign-in check and nothing else of the platform, so no import or pull can reach the wallet or the writer.
+  if (options.exchange != null) app.use('/api/epcis', epcisRoutes({ exchange: options.exchange, requireSession }))
   app.use(express.json({ limit: '1mb' }))
 
   const wrap = (handler: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => {
     handler(req, res).then((body) => {
       if (!res.headersSent) res.json(body)
     }, next)
-  }
-  const session = async (req: Request): Promise<Session | undefined> => (auth == null ? options.devSession : await sessionFrom(auth, req.headers))
-  const requireSession = async (req: Request): Promise<Session> => {
-    const s = await session(req)
-    if (s == null) throw new HttpError(401, 'sign-in-required', 'sign in first')
-    return s
   }
   const requireMember = async (req: Request, brandId: string): Promise<Session> => {
     const s = await requireSession(req)
@@ -139,11 +159,18 @@ export function createServer(options: ServerOptions): express.Express {
    * holds it; the recipient, with the claim code they accepted with, once a
    * hand-on moved control to them.
    */
-  const actorFor = async (req: Request, record: PassportRecord): Promise<Party> => {
-    const [scope, id] = record.holder.party.split(':', 2)
+  const actorFor = async (req: Request, record: PassportRecord, partyName = record.holder.party): Promise<Party> => {
+    const separator = partyName.indexOf(':')
+    const scope = partyName.slice(0, separator)
+    const id = partyName.slice(separator + 1)
     if (scope === 'brand') {
       await requireMember(req, record.brandId)
       return parties.brand(id)
+    }
+    if (scope === 'member') {
+      const member = parties.member((await requireSession(req)).userId)
+      if (member.name !== partyName) throw new HttpError(403, 'recipient-wrong', 'only the named member holds this passport')
+      return member
     }
     if (scope === 'recipient') {
       const claimCode = typeof req.body?.claimCode === 'string' ? req.body.claimCode : undefined
@@ -158,28 +185,52 @@ export function createServer(options: ServerOptions): express.Express {
 
   app.get(
     '/api/health',
-    wrap(async () => ({
-      ok: true,
-      network: config.network,
-      index: { url: platform.index.url, joined: config.index.joined, inProcess: platform.devIndex != null, configured: config.index.url },
-      publisherKey: platform.wallet.identityKey,
-      wallet: platform.wallet.kind,
-      livePublishing: config.livePublishing,
-      identifiers: { host: policy.host, prefix: policy.prefix, demonstration: demo },
-      signIn: auth != null,
-      devSession: auth == null && options.devSession != null ? { name: options.devSession.name, brandIds: options.devSession.brandIds } : undefined,
-    }))
+    wrap(async () => {
+      // A validator service is asked again each time, so one that was started or stopped since the last look is reported as it is now.
+      await platform.profiles.checkEngine()
+      return {
+        ok: true,
+        network: config.network,
+        index: { url: platform.index.url, joined: config.index.joined, inProcess: platform.devIndex != null, configured: config.index.url },
+        publisherKey: platform.wallet.identityKey,
+        wallet: platform.wallet.kind,
+        livePublishing: config.livePublishing,
+        // Without the engine a profile held by a binding cannot be written, and its readings say "not checked".
+        validationEngine: platform.profiles.engineProblem == null,
+        // Where the engine runs: in this process, or in the validator service VALIDATOR_URL names.
+        validationEngineKind: platform.profiles.engineKind,
+        identifiers: { host: policy.host, prefix: policy.prefix, demonstration: demo },
+        signIn: auth != null,
+        devSession: auth == null && options.devSession != null ? { name: options.devSession.name, brandIds: options.devSession.brandIds } : undefined,
+      }
+    })
   )
 
-  app.get('/api/profiles', wrap(async () => currentProfiles()))
+  app.get(
+    '/api/profiles',
+    wrap(async () => [
+      ...currentProfiles().map((profile) => ({ ...profile, format: 'manifest' })),
+      ...platform.profiles.list().map((profile) => ({ id: profile.profile, title: profile.binding.title, description: profile.binding.scope, format: 'binding', issueSuccessor: sectorIssueSuccessor(profile.profile) })),
+    ])
+  )
   app.get(
     '/api/profiles/:id',
     wrap(async (req) => {
       const id = param(req, 'id')
+      const bound = platform.profiles.get(id)
+      // A profile held by a binding has no field list: its product document is the profile's own data model, and the form asks for its code lists as it needs them.
+      // The form is closed while the engine is unavailable, so the engine is looked at again here: a validator service that came back opens it.
+      if (bound != null) {
+        await platform.profiles.checkEngine()
+        return { ...platform.profiles.describe(bound), examples: sectorExamples(bound, policy), demonstration: demo }
+      }
+      // Gone, not unknown: the profile was published and is retired, so no form, sample or schema is served for it.
+      if (isRetiredProfile(id)) throw new HttpError(410, PROFILE_RETIRED, describeRetiredProfile(id))
       if (!isProfileId(id)) throw new HttpError(404, 'profile-unknown', `${id} is not a profile this platform knows`)
       const manifest = manifestFor(id)
       return {
         id,
+        format: 'manifest',
         title: manifest.title,
         description: manifest.description,
         fields: manifest.fields.map((f) => ({ key: f.key, label: f.label, valueType: f.valueType, unit: f.unit, accessTier: f.accessTier, obligation: f.obligation, cardinality: f.cardinality, codeList: f.codeList, constraints: f.constraints, note: f.note, group: f.group })),
@@ -190,6 +241,17 @@ export function createServer(options: ServerOptions): express.Express {
           return { sample: payload, sampleProblems: problems }
         })(),
       }
+    })
+  )
+
+  app.get(
+    '/api/profiles/:id/codes',
+    wrap(async (req) => {
+      const bound = platform.profiles.get(param(req, 'id'))
+      if (bound == null) throw new HttpError(404, 'profile-unknown', `${param(req, 'id')} is not a profile held by a binding here`)
+      const asked = req.query.class
+      const classes = (Array.isArray(asked) ? asked : [asked]).filter((name): name is string => typeof name === 'string').slice(0, 64)
+      return await platform.profiles.codeLists(bound, classes)
     })
   )
 
@@ -207,11 +269,28 @@ export function createServer(options: ServerOptions): express.Express {
   )
 
   app.get('/api/passports/:ref', wrap(async (req) => publicView(await passportFrom(param(req, 'ref')), demo)))
-  app.get('/api/passports/:ref/claims', wrap(async (req) => (await store.listClaims({ passportId: (await passportFrom(param(req, 'ref'))).passportId })).map((c) => ({ ...c, verified: verifyLifecycleClaim(c.claim).signature }))))
+  // Every lifecycle claim that concerns the passport: EPCIS lifecycle claims found by its anchors and this application's records, each verified, and historical native claims read under their own rules.
+  app.get('/api/passports/:ref/claims', wrap(async (req) => await readPassportClaims((await passportFrom(param(req, 'ref'))).passportId, claimsReader)))
+  // The exact bytes of an EPCIS lifecycle claim this application holds: what was signed, sent and anchored, verifiable without this application.
+  app.get(
+    '/api/lifecycle-claims/:id',
+    wrap(async (req, res) => {
+      const id = decodeURIComponent(param(req, 'id'))
+      const record = (await store.listClaims()).filter(isEpcisLifecycleRecord).find((c) => c.attestationId === id || c.id === id)
+      if (record == null) throw new HttpError(404, 'claim-unknown', `this application holds no EPCIS lifecycle claim ${id}`)
+      res.type(EPCIS_LIFECYCLE_MEDIA_TYPE).send(Buffer.from(record.bytes, 'utf8'))
+    })
+  )
 
   app.get('/api/offers/:requestId', wrap(async (req) => await custody.preview(param(req, 'requestId'))))
-  app.post('/api/offers/:requestId/accept', wrap(async (req) => await custody.accept({ requestId: param(req, 'requestId'), claimCode: req.body?.claimCode })))
-  app.post('/api/offers/:requestId/decline', wrap(async (req) => await custody.decline(param(req, 'requestId'), req.body?.claimCode)))
+  app.post('/api/offers/:requestId/accept', wrap(async req => {
+    const member = await session(req)
+    return await custody.accept({ requestId: param(req, 'requestId'), claimCode: req.body?.claimCode, recipient: member == null ? undefined : parties.member(member.userId) })
+  }))
+  app.post('/api/offers/:requestId/decline', wrap(async req => {
+    const member = await session(req)
+    return await custody.decline(param(req, 'requestId'), req.body?.claimCode, member == null ? undefined : parties.member(member.userId).identityKey)
+  }))
 
   // ------------------------------------------------------------------ signed in
 
@@ -264,10 +343,23 @@ export function createServer(options: ServerOptions): express.Express {
       const brandRecord = await store.getBrand(brandId)
       if (brandRecord == null) throw new HttpError(404, 'brand-unknown', `no brand ${brandId}`)
       const { profile, itemReference, serial, payload, ownerFields } = req.body ?? {}
-      if (!isProfileId(profile)) throw new HttpError(400, 'profile-unknown', `${profile} is not a profile this platform knows`)
+      const bound = typeof profile === 'string' ? platform.profiles.get(profile) : undefined
+      if (typeof profile === 'string') requireIssuableProfile(profile)
+      if (bound == null && !isProfileId(profile)) throw new HttpError(400, 'profile-unknown', `${String(profile)} is not a profile this platform knows`)
       if (typeof itemReference !== 'string' || typeof serial !== 'string') throw new HttpError(400, 'identifier-required', 'give itemReference (digits) and serial')
-      const passportId = mintPassportId(policy, itemReference, serial)
-      const outcome = await writer.issue({ brandId, brand: parties.brand(brandId), passportId, profile, payload: payload ?? {}, ownerFields: ownerFields ?? {} })
+      let passportId: string
+      try {
+        passportId = mintPassportId(policy, itemReference, serial)
+      } catch (cause) {
+        throw new HttpError(400, 'identifier-refused', cause instanceof Error ? cause.message : String(cause))
+      }
+      // Under a binding the body carries the complete product document. It is validated against the identifier minted here, which is the one the state signs.
+      const product = objectOf(req.body?.product)
+      if (bound != null && product == null) throw new HttpError(400, 'product-required', `${bound.profile} is held by a binding: send the complete product document as product`)
+      const outcome =
+        bound != null
+          ? await writer.issue({ brandId, brand: parties.brand(brandId), passportId, profile: bound.profile, product })
+          : await writer.issue({ brandId, brand: parties.brand(brandId), passportId, profile, payload: payload ?? {}, ownerFields: ownerFields ?? {} })
       return publicView(outcome.record, demo)
     })
   )
@@ -279,8 +371,21 @@ export function createServer(options: ServerOptions): express.Express {
       const actor = await actorFor(req, record)
       // ownerFields absent carries the current owner tier unchanged; {} seals an empty one.
       const ownerFields = typeof req.body?.ownerFields === 'object' && req.body.ownerFields != null ? req.body.ownerFields : undefined
-      const outcome = await writer.update({ record, actor, payload: req.body?.payload ?? {}, ownerFields, eventData: req.body?.eventData })
+      const product = objectOf(req.body?.product)
+      // Under a binding the body carries the complete product document; the writer refuses the wrong one of the two for the passport's profile.
+      const outcome = await writer.update({ record, actor, ...(product == null ? { payload: req.body?.payload ?? {}, ownerFields } : { product }), eventData: req.body?.eventData })
       return publicView(outcome.record, demo)
+    })
+  )
+
+  // The holder's view of a passport under a profile held by a binding. A POST, because a recipient proves they hold it with the claim code in the body.
+  app.post(
+    '/api/passports/:ref/authorised-view',
+    wrap(async (req) => {
+      const record = await passportFrom(param(req, 'ref'))
+      const holder = await actorFor(req, record)
+      if (platform.profiles.get(record.profile) == null) throw new HttpError(409, 'profile-not-bound', `${record.profile} is not held by a binding this application registered: this view exists for product documents that are split into a public and a restricted part`)
+      return await platform.readAuthorised(record, holder)
     })
   )
 
@@ -288,9 +393,8 @@ export function createServer(options: ServerOptions): express.Express {
     '/api/passports/:ref/offer',
     wrap(async (req) => {
       const record = await passportFrom(param(req, 'ref'))
-      const holder = await actorFor(req, record)
       const terms = typeof req.body?.terms === 'object' && req.body.terms != null ? req.body.terms : { word: 'Handed on' }
-      return await custody.offer({ record, holder, terms, mechanism: req.body?.mechanism, recipientIdentityKey: req.body?.recipientIdentityKey })
+      return await custody.offer({ record, holder: name => actorFor(req, record, name), requestId: req.body?.requestId, terms, mechanism: req.body?.mechanism, recipientIdentityKey: req.body?.recipientIdentityKey })
     })
   )
 
@@ -300,7 +404,7 @@ export function createServer(options: ServerOptions): express.Express {
       const offer = await store.getOffer(param(req, 'requestId'))
       if (offer == null) throw new HttpError(404, 'offer-unknown', `no offer ${param(req, 'requestId')}`)
       const record = await passportFrom(encodeURIComponent(offer.passportId))
-      const holder = await actorFor(req, record)
+      const holder = await actorFor(req, record, offerHolderName(record, offer))
       return await custody.withdraw(param(req, 'requestId'), holder)
     })
   )
@@ -336,17 +440,80 @@ export function createServer(options: ServerOptions): express.Express {
     })
   )
 
+  /**
+   * Sign an EPCIS lifecycle claim about the passport, as the signed-in member. The body names the event in one of three
+   * ways: `event`, an EPCIS 2.0.1 event the member entered; `imported`, an event the EPCIS exchange retained, by its
+   * import and pointer, which is signed with a source link back to the import; or `correctionOf`, a claim this
+   * application holds, which a new claim declares in error with the event's own error declaration. The original is
+   * never changed. `submit: true` then sends it to the registry, a separate step.
+   */
   app.post(
     '/api/passports/:ref/claims',
     wrap(async (req) => {
       const s = await requireSession(req)
       const record = await passportFrom(param(req, 'ref'))
-      const eventType = req.body?.eventType
-      if (!EVENT_TYPES.includes(eventType)) throw new HttpError(400, 'event-type-unknown', `eventType must be one of ${EVENT_TYPES.join(', ')}`)
-      const issuer = parties.member(s.userId)
-      let claim = await claims.sign({ passport: record, issuer, eventType, keyId: s.email })
-      if (req.body?.submit === true) claim = await claims.submit(claim)
-      return { ...claim, verified: verifyLifecycleClaim(claim.claim).signature }
+      refuseRetiredProfile(record.profile)
+      const body = objectOf(req.body) ?? {}
+      if (body.eventType !== undefined) {
+        throw new HttpError(400, 'four-category-claims-retired', 'This application no longer issues dpp-lifecycle-v1 claims with an Origin, Transfer, Transformation or Disposition event type. Send the EPCIS event that happened as event, or name an event the EPCIS exchange retained as imported. Nothing was signed.')
+      }
+      // A declaration of error keeps the role of the claim it corrects; every other claim states its own.
+      const role = typeof body.correctionOf === 'string' && body.assertedRole === undefined ? 'authorised-reporter' : body.assertedRole
+      if (typeof role !== 'string' || !(EPCIS_LIFECYCLE_ROLES as readonly string[]).includes(role)) throw new HttpError(400, 'asserted-role-required', `assertedRole must be one of ${EPCIS_LIFECYCLE_ROLES.join(', ')}`)
+      const strings = (value: unknown): string[] | undefined => (Array.isArray(value) && value.every((v) => typeof v === 'string') ? (value as string[]) : undefined)
+      if (body.authorityScope !== undefined && strings(body.authorityScope) == null) throw new HttpError(400, 'authority-scope-invalid', 'authorityScope must be an array of passport identifiers')
+      if (body.requiredExtensions !== undefined && strings(body.requiredExtensions) == null) throw new HttpError(400, 'required-extensions-invalid', 'requiredExtensions must be an array of rule identifiers')
+      const issue: Omit<IssueClaimInput, 'event'> = {
+        issuer: parties.member(s.userId),
+        assertedRole: role as EpcisLifecycleRole,
+        expectedPassport: record.passportId,
+        ...(strings(body.authorityScope) == null ? {} : { authorityScope: strings(body.authorityScope) }),
+        ...(typeof body.issuerParty === 'string' && body.issuerParty !== '' ? { issuerParty: body.issuerParty } : {}),
+        ...(strings(body.requiredExtensions) == null ? {} : { requiredExtensions: strings(body.requiredExtensions) }),
+        ...(Array.isArray(body.extensionContexts) ? { extensionContexts: body.extensionContexts as Array<Record<string, string>> } : {}),
+        ...(schemaCheck == null ? {} : { schemaCheck }),
+      }
+      let event: Record<string, unknown> | undefined
+      const imported = objectOf(body.imported)
+      if (imported != null) {
+        // An event someone else supplied. The member did not observe it, so it is never signed as the observer.
+        if (role === 'observer') throw new HttpError(409, 'importer-not-observer', 'An imported event was observed by whoever supplied it, not by this application, so it is not signed as the observer. Sign it as authorised-reporter, or as owner or custodian with your party identifier. Nothing was signed.')
+        if (options.exchange == null) throw new HttpError(409, 'epcis-unavailable', 'the EPCIS exchange is not running in this process')
+        const importId = typeof imported.importId === 'string' ? imported.importId : ''
+        const pointer = typeof imported.pointer === 'string' ? imported.pointer : ''
+        const retained = await options.exchange.retainedEvent(importId, pointer)
+        if (retained == null) throw new HttpError(404, 'event-unknown', `the EPCIS exchange retains no event at ${pointer} in ${importId}`)
+        if (retained.event.conflict?.state === 'open') throw new HttpError(409, 'event-in-conflict', 'Another body is held under this event identifier and the conflict is not decided. Decide it on the Events page first. Nothing was signed.')
+        if (retained.event.eventId == null) throw new HttpError(409, 'event-id-missing', 'The retained event declares no eventID. A lifecycle claim carries the event\'s own identifier and never mints one. Nothing was signed.')
+        event = retained.body
+        const source: EpcisLifecycleSource = { relation: 'imported', sourceDigest: retained.record.sha256, mediaType: retained.record.mediaType, eventPointer: pointer }
+        Object.assign(issue, { source, importedFrom: { importId, pointer }, ...(retained.inlineContexts.length === 0 || issue.extensionContexts != null ? {} : { extensionContexts: retained.inlineContexts }) })
+      } else if (typeof body.correctionOf === 'string') {
+        const original = (await store.listClaims({ passportId: record.passportId })).filter(isEpcisLifecycleRecord).find((c) => c.attestationId === body.correctionOf || c.id === body.correctionOf)
+        if (original == null) throw new HttpError(404, 'claim-unknown', `this application holds no EPCIS lifecycle claim ${String(body.correctionOf)} about ${record.passportId}`)
+        const claim = parseEpcisLifecycleClaim(original.bytes)
+        if (claim.event.errorDeclaration !== undefined) throw new HttpError(409, 'claim-is-declaration', 'That claim already declares its event in error.')
+        // EPCIS 2.0.1 section 7.4.1: the same event, with an error declaration added. Nothing else of it changes.
+        const reason = body.reason === 'did_not_occur' || body.reason === 'incorrect_data' ? body.reason : undefined
+        const corrective = strings(body.correctiveEventIDs)
+        event = { ...claim.event, errorDeclaration: { declarationTime: new Date().toISOString(), ...(reason == null ? {} : { reason }), ...(corrective == null || corrective.length === 0 ? {} : { correctiveEventIDs: corrective }) } }
+        Object.assign(issue, {
+          corrects: claim,
+          assertedRole: claim.assertedRole,
+          ...(claim.issuerParty == null ? {} : { issuerParty: claim.issuerParty }),
+          ...(claim.source == null ? {} : { source: claim.source }),
+          ...(original.importedFrom == null ? {} : { importedFrom: original.importedFrom }),
+          extensionContexts: claim.eventContext.flatMap((entry) => ('inline' in entry ? [entry.inline] : [])),
+          ...(claim.requiredExtensions == null ? {} : { requiredExtensions: claim.requiredExtensions }),
+        })
+      } else {
+        event = objectOf(body.event)
+        if (event == null) throw new HttpError(400, 'event-required', 'give the EPCIS event as event, a retained one as imported { importId, pointer }, or a claim to declare in error as correctionOf')
+      }
+      const issued = await claims.issue({ ...issue, event })
+      const claim = body.submit === true ? await claims.submit(issued) : issued
+      if (!isEpcisLifecycleRecord(claim)) throw new HttpError(500, 'internal', 'the claim issued is not an EPCIS lifecycle claim')
+      return await readLifecycleClaim(claim.bytes, record.passportId, { ...claimsReader, foundBy: ['this-application'], record: claim })
     })
   )
 
@@ -354,7 +521,16 @@ export function createServer(options: ServerOptions): express.Express {
     '/api/operations',
     wrap(async (req) => {
       await requireSession(req)
-      return { duties: await pendingDuties(store), passports: (await store.listPassports()).map((p) => ({ passportId: p.passportId, brandId: p.brandId, status: p.status, journal: summariseJournal(p) })) }
+      await platform.profiles.checkEngine()
+      return {
+        duties: await pendingDuties(store),
+        passports: (await store.listPassports()).map((p) => {
+          const journal = summariseJournal(p)
+          return { passportId: p.passportId, brandId: p.brandId, status: journal.status, journal }
+        }),
+        // The engine's problem as it is now, where bound profiles are read from, and each profile folder or bundle that was refused.
+        profiles: { engine: { available: platform.profiles.engineProblem == null, kind: platform.profiles.engineKind, problem: platform.profiles.engineProblem }, source: platform.profiles.source, refused: platform.profiles.refusals },
+      }
     })
   )
   app.post(
@@ -389,12 +565,17 @@ export function createServer(options: ServerOptions): express.Express {
     })
   )
 
+  // ------------------------------------------------------------------ the identifier host
+
+  // Each identifier's own path is the resolver's: it redirects a browser to the passport page and gives the linkset to a client that asks for it.
+  app.use(resolverRoutes({ store, policy }))
+
   // ------------------------------------------------------------------ the web app
 
   const webDist = options.webDist
   if (webDist != null && existsSync(join(webDist, 'index.html'))) {
     app.use(express.static(webDist, { index: false }))
-    // The passport page lives at the identifier's own path, and every other path is the single-page app's. Its shell is read once, not per request.
+    // The passport page lives under /passport, at its identifier's path after it, and every other path is the single-page app's. Its shell is read once, not per request.
     const shell = readFileSync(join(webDist, 'index.html'), 'utf8')
     app.get('/{*splat}', (req, res, next) => {
       if (req.path.startsWith('/api/')) return next()
@@ -404,15 +585,27 @@ export function createServer(options: ServerOptions): express.Express {
 
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof HttpError) {
-      res.status(error.status).json({ error: error.code, description: error.message })
+      res.status(error.status).json({ error: error.code, description: error.message, ...error.data })
       return
     }
     if (error instanceof WriteRefused) {
-      res.status(error.code.endsWith('-unknown') ? 404 : 409).json({ error: error.code, description: error.message })
+      res.status(error.code.endsWith('-unknown') ? 404 : 409).json({ error: error.code, description: error.message, ...error.data })
+      return
+    }
+    // The package's own refusal of a retired profile, from a helper that checks or starts a payload.
+    if (error instanceof ProfileRetiredError) {
+      res.status(409).json({ error: error.code, description: error.message, replacedBy: error.replacedBy })
+      return
+    }
+    // A body the JSON parser refused. Its error quotes the body, and a body may hold restricted product data, so neither is logged or sent back.
+    const parser = error as { type?: unknown; status?: unknown }
+    if (typeof parser?.type === 'string' && parser.type.startsWith('entity.') && typeof parser.status === 'number') {
+      res.status(parser.status).json({ error: parser.type === 'entity.too.large' ? 'body-too-large' : 'body-not-json', description: parser.type === 'entity.too.large' ? 'the request body is larger than this API takes' : 'the request body is not JSON' })
       return
     }
     const description = error instanceof Error ? error.message : String(error)
-    console.error('request failed:', error)
+    // The name and the stack only. An error object can carry the request body among its properties, and printing the object would print them.
+    console.error(`request failed: ${error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : description}`)
     res.status(500).json({ error: 'internal', description })
   })
 

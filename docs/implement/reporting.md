@@ -13,8 +13,8 @@ Implementers who have run the fixtures can use this page to report their results
 
 ## The rules
 
-1. **One sentence per check, zeros included.** Include checks that did not pass. Give no aggregate verdict or score: [governance](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/GOVERNANCE.md#conformance-reporting) says a report that says "12 of 13" invites exactly the argument a conformance suite exists to end.
-2. **Writers add one sentence per writing rule.** Vectors cannot show that a state was checked before sending or its proof retained. Writers self-report each rule that [writing](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/writing.md) section 11 lists. Passing every fixture says nothing about a writer without those sentences. [Passport writer](roles/passport-writer.md#prove-it-the-writers-self-report) lists the six rules.
+1. **One sentence per check, zeros included.** Include checks that did not pass. Give no aggregate verdict or score: [governance](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/GOVERNANCE.md#conformance-reporting) says a report that says "12 of 13" invites exactly the argument a conformance suite exists to end.
+2. **Writers add one sentence per writing rule.** Vectors cannot show that a state was checked before sending or its proof retained. Writers self-report each rule that [writing](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/writing.md) section 11 lists. Passing every fixture says nothing about a writer without those sentences. [Passport writer](roles/passport-writer.md#prove-it-the-writers-self-report) lists the seven rules.
 3. **Say what kind of evidence each sentence is.** A local fixture result, a fresh-record exchange with another implementation and a deployed service are different facts.
 4. **Claim only what the test shows.** A passing native-signature test is evidence about that signature check. It does not establish issuer authority, inclusion or an independent deployment. If a run had no header source, say so beside the checks that passed.
 
@@ -37,21 +37,21 @@ Three sentences in the house style, for a fictional reader called `example-reade
 
 ## Find the requirements
 
-1. Open the selected role in the [baseline](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/baseline-native-2.json) and read `roles.<role>.requires`.
+1. Open the selected role in the [baseline](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/conformance/baseline-native-2.json) and read `roles.<role>.requires`.
 2. Follow each requirement identifier into the [ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json), the list of every requirement with its source clause, the roles it binds and its status.
 3. Follow each row's declared source, implementation, test and evidence references. Record the predicate your implementation actually executed. An absent assertion stays missing; a shared source document is not evidence that one fixture exercises every row.
-4. Assemble the conformance claim (a named set of ledger rows), the capability document below and your results, as [conformance](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/conformance.md) sections 4 and 6 and [governance](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/GOVERNANCE.md#conformance-reporting) describe.
+4. Assemble the conformance claim (a named set of ledger rows), the capability document below and your results, as [conformance](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/conformance.md) sections 4 and 6 and [governance](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/GOVERNANCE.md#conformance-reporting) describe.
 
 The [ledger schema](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.schema.json) defines the status vocabulary. A reference ledger status is not the status of the implementation being reported.
 
 ## Declare what you support
 
-A capability document declares supported and unsupported features as JSON under the [capabilities schema](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/capabilities.schema.json). Reviewers check this support claim against the ledger; it is not proof of conformance ([conformance](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/conformance.md) section 4). An index serves it at `GET /capabilities`; a library or tool publishes it with its report.
+A capability document declares supported and unsupported features as JSON under the [capabilities schema](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/capabilities.schema.json). Reviewers check this support claim against the ledger; it is not proof of conformance ([conformance](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/conformance.md) section 4). A registry serves its declaration at `GET /capabilities`. An index can offer that route as an extension. An implementation publishes its declaration with its role claim.
 
 | Requiredness | Fields |
 |---|---|
 | Required | `capabilitiesVersion`, `implementation`, `roles`, `protocols`, `profiles`, `representations`, `proofSuites`, `anchorFormats`, `unsupported` |
-| Services, where applicable | `topics`, `services`, `publisherPolicy`, `synchronisation`, `limits` |
+| Services, where applicable | `topics`, `services`, `publisherPolicy`, `synchronisation`, `limits`; `interoperability` for a registry |
 
 The [reference index's document](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/examples/capabilities-reference-node.json) shows service fields.
 
@@ -71,7 +71,7 @@ A reader that verifies passport history and acceptance records, but neither anch
     { "id": "managed-custody", "version": "1", "kind": "custody" }
   ],
   "representations": [
-    { "id": "dpp-managed-acceptance-v1", "mediaType": "application/json", "verification": "content" }
+    { "id": "dpp-managed-acceptance@1", "mediaType": "application/json", "verification": "content" }
   ],
   "proofSuites": [],
   "anchorFormats": [],
@@ -97,7 +97,20 @@ console.log(validate(document) ? 'valid' : validate.errors)
 JS
 ```
 
-Expect `valid`. If it prints fields that break the schema, fix them and rerun before publishing the declaration. For a registry, which document `GET /capabilities` answers with is not settled yet ([registry](roles/registry.md)).
+Expect `valid`. If it prints fields that break the schema, fix them and rerun before publishing the declaration. For a registry, validate the actual `GET /capabilities` response against `contracts/registry-capabilities.schema.json`, which includes the common schema. The [registry guide](roles/registry.md) provides the executable check.
+
+## Check what two parties can verify
+
+Suppose the example reader above asks the example registry for a claim. The application requires a verified claim before it marks a repair as verified. The registry declares content verification for `vc-di-ecdsa-rdfc-2019@1` and the `ecdsa-rdfc-2019` proof suite. The reader explicitly lists that representation as unsupported and declares no proof suites. Record both declarations with the outcome. [Registry declaration](https://github.com/bsv-blockchain/dpp/blob/55a040fe76f40e6a605783d7523ec5f5ad32387e/conformance/examples/capabilities-registry.json).
+
+| What arrives or is requested | What the reader reports | What the application does |
+| --- | --- | --- |
+| A credential in the registry's external representation | `representation-unsupported` for content verification | Retain the reference and leave the repair unverified. Sending its bytes to a native claim decoder would change the interpretation. |
+| A reader supports the representation, but the signed credential names a proof suite it does not implement | `suite-unsupported` for the proof | Preserve the signed bytes and leave the signature unverified. An anchor or a different proof algorithm cannot establish that signature. |
+| The workflow requires `managed-custody@2`, and its partner offers the reader's `managed-custody@1` declaration | `not-selected` for the required profile | Stop the dependent handover. Reading a historical version 1 record remains a separate operation. |
+| An EPCIS claim depends on an extension rule the verifier lacks | Event semantics are `unavailable` with `x-extension-rule-unavailable` | Preserve the event and withhold the outcome that depends on its meaning. A reader that understands the extension can evaluate the original evidence. |
+
+Run `npm test` from the checkout to exercise the capability declarations and the credential and EPCIS refusal cases. [Verifier guide](roles/attestation-verifier.md#the-cases-to-run).
 
 ## Send it
 
@@ -106,11 +119,11 @@ Publish the report and commands where reviewers can rerun them, then select the 
 | Report or request | Destination |
 |---|---|
 | Non-sensitive technical report | [Repository issue tracker](https://github.com/bsv-blockchain/dpp/issues); requires only a GitHub account. |
-| Trial or hosted-reference exchange | [BSV Association contact form](https://bsvassociation.org/contact/) ([implementing parties](../contribute/implementing-parties.md)). |
+| Hosted-reference exchange | [BSV Association contact form](https://bsvassociation.org/contact/) ([implementing parties](../contribute/implementing-parties.md)). |
 | Security problem | Private route in the [security policy](https://github.com/bsv-blockchain/dpp/security/policy), never an issue. |
 
 ## Disagreements
 
 Keep refusals and unresolved cases visible in the report. For a disagreement with the fixtures or the reference, retain the input, both outcomes and their source references, then use [the reporting route](../contribute/disagreements.md). An unresolved ambiguity stays open even when one implementation currently accepts the input.
 
-[Conformance review](../reference/conformance.md) explains the diagnostic and the selection gate. Next: [the trial](demonstration.md), for evidence from a fresh-record exchange.
+[Conformance review](../reference/conformance.md) explains the diagnostic and the selection gate. Next: [implementing parties](../contribute/implementing-parties.md), for evidence from a fresh-record exchange with the hosted reference.

@@ -19,7 +19,7 @@ AI agents planning, reading, issuing, verifying or operating digital product pas
 | Verify a passport | [Quick start](../quick-start.md), [identifiers](../identifiers.md), [evidence reports](../learn/evidence-and-freshness.md) | Report naming subject/source, checks and missing-evidence reasons |
 | Issue or update | [Build an application](../packages/build-an-application.md), [writer details](../packages/how-the-writer-works.md), [wallet and proofs](../operate/wallet-broadcast-proofs.md) | Controlled writes, authorised signing, valid data, journal and retained evidence |
 | Add a native claim | [Add a claim](../packages/add-a-claim.md), [registry role](../implement/roles/registry.md), [contracts](../reference/contracts.md) | Supported claim; separate validation, storage, anchor and authority results |
-| Operate an index | [Create an index](../packages/create-dpp-index.md), [operator hub](../operate/overview.md), [access details](../deployment.md), [recovery](../operate/export-import-recovery.md) | One generated project and included runtime, correct role/access settings, recovery evidence; peers only if selected |
+| Operate an index | [Run an index from source](../operate/README.md), [operator hub](../operate/overview.md), [access details](../deployment.md), [recovery](../operate/export-import-recovery.md) | One Compose preset running the built runtime, correct role/access settings, the application's connection file, recovery evidence; peers only if selected |
 | Implement a role independently | [Independent implementation](../implement/README.md), the selected role guide, [specifications](../reference/specifications.md), [reporting](../implement/reporting.md) | Requirements and fixture evidence, with disagreements recorded |
 
 Read relevant [limitations](../operate/limitations.md) before promising an outcome. Find other routes in [the full task index](choose-your-path.md). Select only the packages and services the task needs.
@@ -28,12 +28,13 @@ Read relevant [limitations](../operate/limitations.md) before promising an outco
 
 | Fact | Value |
 |---|---|
-| Source candidate | `dpp-release-2026-11`, publication pending: `@bsv/dpp-protocol@0.3.0-beta.10`, `@bsv/dpp-profiles@0.3.0-beta.10`, `@bsv/dpp-overlay@0.4.0-beta.13`, `@bsv/dpp-credentials@0.2.0-beta.6`, with `@bsv/sdk@2.8.10` ([release sets](../reference/release-sets.md)) |
-| Published set | `dpp-release-2026-10-10`, under `latest` since 16 October 2026: `@bsv/dpp-protocol@0.3.0-beta.9`, `@bsv/dpp-profiles@0.3.0-beta.9`, `@bsv/dpp-overlay@0.4.0-beta.12`, `@bsv/dpp-credentials@0.2.0-beta.5`, with `@bsv/sdk@2.8.10` ([receipt](../reference/beta-11-publication.md)) |
+| Published set | `dpp-release-2026-11`, under `latest` since 27 November 2026: `@bsv/dpp-protocol@0.3.0-beta.10`, `@bsv/dpp-profiles@0.3.0-beta.10`, `@bsv/dpp-overlay@0.4.0-beta.13`, `@bsv/dpp-credentials@0.2.0-beta.6`, with `@bsv/sdk@2.8.10` ([receipt](../reference/publication-history/beta-12-publication.md), [release sets](../reference/release-sets.md)) |
+| Application starter | `@bsv/create-dpp-app@0.1.0-beta.2`, published on 27 November 2026 and pinned to that set |
+| Previous set | `dpp-release-2026-10-10`, superseded and still on npm: `@bsv/dpp-protocol@0.3.0-beta.9`, `@bsv/dpp-profiles@0.3.0-beta.9`, `@bsv/dpp-overlay@0.4.0-beta.12`, `@bsv/dpp-credentials@0.2.0-beta.5`, with `@bsv/sdk@2.8.10` ([receipt](../reference/publication-history/beta-11-publication.md)) |
 | Former names | `@bsv/dpp-core`, `@bsv/dpp-overlay-topics` and `@bsv/vsc` stay at their historical versions; the [migration guide](../migration.md) maps each to its new name |
-| Install | Use [local candidate archives](../packages/README.md#use-the-renamed-source-candidate) until publication. Pin versions, retain the lockfile; source versions and dist-tags do not prove publication |
+| Install | Install the [exact versions from npm](../packages/README.md#install-from-npm). Pin versions, retain the lockfile; source versions and dist-tags do not prove publication. Use [local archives](../packages/README.md#test-unreleased-source) only to test unreleased source |
 | Runtime | Node.js 22 or later, ECMAScript modules |
-| Record version to write | Version 2, under the custody profile `managed-custody@2` (the published October set selects `managed-custody@1`); version 1 passports still verify |
+| Record version to write | Version 2, under the custody profile `managed-custody@2` (the October set selects `managed-custody@1`); version 1 passports still verify |
 | Demonstration application | `https://dpp.bsvb.net`, with the verifier at `https://dpp.bsvb.net/verify`: sample brands that write nothing to the chain; brands a signed-in user creates write real mainnet transactions, marked as samples |
 | Hosted index | `https://dpp-overlay.bsvb.net`: lookups, `/history`, `/capabilities`, `/evidence-package`, `/health` and the synchronisation routes are open; `/submit`, `/retract`, `/arc-ingest` and `/evidence-export` need its operator's tokens |
 | Hosted registry | `https://dpp-resolver.bsvb.net`: validation and reads are open; storing a claim needs its write token |
@@ -48,7 +49,7 @@ Read relevant [limitations](../operate/limitations.md) before promising an outco
 | Command or block | Where and how to run it |
 |---|---|
 | Shell blocks | [Reviewed checkout](../quick-start.md#get-the-code) root after `npm ci` and `npm run build`, unless another directory or revision is named. Examples import workspace builds. |
-| Starter commands | Inside the generated project. |
+| Starter commands | Inside the generated application project. |
 | Historical reproduction | Use the receipt's revision; matching version strings do not establish identical source and npm archives. |
 | JavaScript blocks | Save as `name.mjs` in a project with exact package versions installed; run `node name.mjs`. They use top-level `await`. |
 | A block marked as a fragment | One step, not runnable alone; links the complete example. |
@@ -60,8 +61,9 @@ Read relevant [limitations](../operate/limitations.md) before promising an outco
 | Bare `01/<gtin>/21/<serial>` | Not a passport identifier. `node examples/verify-passport.mjs 01/<gtin>/21/<serial> <index URL>` lists every passport held for that GS1 key by exact identifier. Never add a host ([identifiers](../identifiers.md#use-the-identifier-throughout-the-request)). |
 | Runtime | Use the [support table](../packages/support-table.md). Node/ESM support does not establish browser module support. Declare the SDK if directly imported; follow profile asset-packaging instructions. |
 | Product data | Check its declared profile separately; a valid transaction report does not establish profile validity. Start with `node examples/sample-payload.mjs` and [profile validation](../packages/dpp-profiles.md#check-a-payload-against-its-profile), not an unchecked hosted sample. |
-| Services | Native lifecycle claims use core helpers without a mandatory VSC dependency. Readers need no funded wallet; HTTP index clients need no overlay hosting package. |
-| Index scaffold | `@bsv/create-dpp-index` includes runtime dependency `@bsv/dpp-overlay`. Do not separately install it or start the repository index alongside it. Custom alternatives: direct runtime integration or source deployment. |
+| Services | Native lifecycle claims use core helpers without the credentials package. Readers need no funded wallet; HTTP index clients need no overlay hosting package. |
+| Index | Run it from the repository's Compose preset, `deploy/compose.yml` with `deploy/operator.env`; its image is `@bsv/dpp-overlay`, so do not install the runtime separately. The preset pulls the published images by digest. `@bsv/create-dpp-index` is retired. Custom alternative: direct runtime integration. |
+| Validator service | The preset runs it for applications that validate a product document under a profile held by a binding. The index never calls it. Protocol-only and index-only installations need neither it nor its engine libraries. |
 
 For a GS1 key lookup, use the selected index URL:
 
@@ -75,7 +77,7 @@ node examples/verify-passport.mjs 01/<gtin>/21/<serial> <index URL>
 |---|---|
 | `node examples/write-passport-v2.mjs --dry-run` and `node examples/lifecycle-v2.mjs` | Construct and check version 2 passports without wallet, funds or network. |
 | `node examples/check-registry.mjs --fixture` | Check registry claims offline. |
-| `node examples/write-passport.mjs --dry-run` | Historical version 1 compatibility, not the default new-write path. |
+| `node examples/write-passport.mjs --dry-run` | Historical version 1 dry run only; a new passport never starts at version 1. |
 
 ```sh
 node examples/write-passport-v2.mjs --dry-run
@@ -83,7 +85,7 @@ node examples/lifecycle-v2.mjs
 node examples/check-registry.mjs --fixture
 ```
 
-The [index starter guide](../packages/create-dpp-index.md) supplies the publication prerequisite, setup, explicit flags, JSON configuration, results and app connection settings. Passing configuration checks establishes neither blockchain settlement nor production readiness.
+The [index operator guide](../operate/README.md) supplies the configuration, startup checks and the application's connection file, which `dpp-index connection` writes. Passing configuration checks establishes neither blockchain settlement nor production readiness.
 
 3. Interpret the output check by check.
 
@@ -112,12 +114,12 @@ Name the missing input, authority or decision and the blocked step; continue ind
 
 Verify an index's signed publisher policy against independently trusted operator identity keys before relying on admission windows. Public reads grant no write access. A discovered peer is not authorised to receive another service's credentials.
 
-Keep published, source and deployed capabilities separate. The published beta.10 overlay offers opt-in peer discovery, advertising and retry; the [hosted reference](../deployment.md) reports its own version and features and leaves those options off. Follow the [disagreement process](../contribute/disagreements.md) for conflicting sources. Do not settle open standard questions or describe validation alone as the complete registry role.
+Keep published, source and deployed capabilities separate. The published beta.10 overlay offers opt-in retry, and peer discovery and advertising, which are now parked outside the standard; the [hosted reference](../deployment.md) reports its own version and features and leaves those options off. Follow the [disagreement process](../contribute/disagreements.md) for conflicting sources. Do not settle open standard questions or describe validation alone as the complete registry role.
 
 ## Never
 
 - Write a passport under a GTIN the brand is not entitled to. For tests, use GS1 demonstration prefix 952 on a host you control.
-- Use `id.gs1.org` as the host for a new passport's identifier.
+- Mint a new passport's identifier under a host that does not answer for it. `id.gs1.org` answers only for GTINs whose licensee has registered link targets with GS1, and never for one under 952, so use a host you control unless that registration exists ([what registering with GS1 gives you](../identifiers.md#what-registering-with-gs1-gives-you)).
 - Send one index's token to another index.
 - Treat an index's or registry's answer as proof. Verify the bytes yourself, as every reading example does.
 - Describe a result as compliance, certification or product qualification. The standard claims none of these.

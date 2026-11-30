@@ -1,5 +1,11 @@
 # The DPP Standard
 
+```sh
+npm create @bsv/dpp-app
+```
+
+Run this in a terminal with Node.js 22.23.4 and npm. It creates the `my-dpp` folder. To launch the app, run `cd my-dpp && npm run dev` and open the **Local** URL printed in the terminal. [Issue your first test passport](docs/start/app-quick-start.md#issue-and-view-a-local-passport).
+
 A draft standard for digital product passports on the BSV blockchain, with specifications, service interfaces, test fixtures and a reference implementation.
 
 A digital product passport records information about a product and its history, such as manufacture, ownership transfers, repairs and recycling. This project defines how to sign, store, exchange and verify those records so that different applications and service providers can work with the same passport.
@@ -14,7 +20,7 @@ A digital product passport records information about a product and its history, 
 | Build with the reference packages | [Package guide](docs/packages/README.md) |
 | Build a new application | [Create an application](docs/packages/create-dpp-app.md) |
 | Implement the standard independently | [Implementer guide](docs/implement/README.md) |
-| Run your own index | [Create an index](docs/packages/create-dpp-index.md) |
+| Run your own index | [Run an index from source](docs/operate/README.md) |
 | Define product data for an industry | [Industry profiles](docs/profiles/README.md) |
 | Browse all documentation | [Documentation index](docs/README.md) |
 
@@ -48,7 +54,7 @@ node examples/verify-attestation-anchor.mjs
 node examples/write-passport-v2.mjs --dry-run
 ```
 
-The [quick-start guide](docs/quick-start.md) covers live reads and writes, version 1 records, interoperability examples and conformance checks. Live writes require a funded BRC-100 wallet and a configured index.
+The [source checkout exercises](docs/quick-start.md) cover live reads and writes, version 1 records, interoperability examples and conformance checks. Live writes require a funded BRC-100 wallet and a configured index.
 
 ## How it works
 
@@ -69,22 +75,22 @@ Records can remain verifiable after a provider disappears if their transactions,
 
 ## Reference packages
 
-For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md). It creates the web app, API and application database configuration. Connect to an existing compatible index or create a separate index project.
+For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md), published at `0.1.0-beta.2`. It creates the web app, API and application database configuration. Connect to an existing compatible index or run your own.
 
-For a new index, use [`@bsv/create-dpp-index`](docs/packages/create-dpp-index.md). It creates your project and includes `@bsv/dpp-overlay` as its runtime dependency. There is no separate runtime installation step. Both starters are published at `0.1.0-beta.1`.
+For a new index, use the [operator preset](deploy/README.md): the overlay image and a persistent MongoDB on Docker Compose. The index starter `@bsv/create-dpp-index` is retired; its published `0.1.0-beta.1` stays on npm ([what replaces it](docs/packages/create-dpp-index.md)).
 
-The packages below are reusable components. Select them directly when integrating their APIs into your own code. An application using an existing index over HTTP needs neither the index starter nor the hosting runtime.
+The packages below are reusable components. Select them directly when integrating their APIs into your own code. The current release set, `dpp-release-2026-11`, has been on npm since 27 November 2026: protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13` and credentials `0.2.0-beta.6`. An application using an existing index over HTTP needs no hosting runtime.
 
 | Package | Purpose |
 |---|---|
-| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | Read, write and verify passport records, signatures, history, attestations and portable evidence. Supports record versions 1, 2 and 3. |
-| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | Included index runtime for the starter. Direct installation is for custom or embedded indexes; it admits and retrieves records, exports evidence and synchronises with configured peers. |
-| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | Versioned product-data schemas for batteries, textiles and general products, plus identifier, mapping and projection helpers. |
-| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | Sign and verify credentials under the supported draft compatibility profile, map EPCIS events and verify supported external credentials. |
+| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | Read, write and verify passport records, signatures, history, attestations and portable evidence. Supports record versions 1 and 2. |
+| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | The index runtime the operator preset pulls by digest. Direct installation is for custom or embedded indexes; it admits and retrieves records, exports evidence and synchronises with configured peers. |
+| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
+| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
 
-The shared library is published as `@bsv/dpp-protocol`, the new name for `@bsv/dpp-core`; [install local candidate archives](docs/packages/README.md#use-the-renamed-source-candidate) to test unpublished changes. Existing applications migrate their imports and schema paths from `@bsv/dpp-core`; the active release uses only the new name. See [migration](docs/migration.md#rename-dpp-core-to-dpp-protocol).
+The shared library is published as `@bsv/dpp-protocol`, the new name for `@bsv/dpp-core`; install the [exact versions from npm](docs/packages/README.md#install-from-npm), or [local archives](docs/packages/README.md#test-unreleased-source) to test unreleased changes. Existing applications migrate their imports and schema paths from `@bsv/dpp-core`; the active release uses only the new name. See [migration](docs/migration.md#rename-dpp-core-to-dpp-protocol).
 
-Build from this checkout or use the packed candidates described in the [release guide](release/README.md), which records compatible package and protocol versions.
+The [release guide](release/README.md) records compatible package and protocol versions, and how to build and pack archives from this checkout.
 
 Applications can reuse these packages or implement the standard from the specifications and fixtures. An independent implementation must reproduce the DPP rules without importing, copying or calling the reference DPP logic. Generic blockchain, cryptography and wallet libraries may be shared.
 
@@ -92,23 +98,21 @@ Applications can reuse these packages or implement the standard from the specifi
 
 Industry profiles define sector-specific fields, terminology and evidence requirements while sharing the core record and verification rules. Profiles are versioned separately from the core standard.
 
-Optional interoperability profiles cover GS1 Digital Link discovery, EPCIS event import, external credentials and deterministic passport projections. See the [industry profile guide](docs/profiles/README.md) and [interoperability guide](docs/interoperability/README.md) for supported versions and limitations.
+Optional interoperability profiles cover GS1 Digital Link discovery, EPCIS event import and external credentials, and `@bsv/dpp-profiles` keeps deterministic passport projections as a reference feature outside the standard. See the [industry profile guide](docs/profiles/README.md) and [interoperability guide](docs/interoperability/README.md) for supported versions and limitations.
 
 ## Run an index
 
-Start with [Create an index](docs/packages/create-dpp-index.md). The starter includes the runtime, persistent MongoDB configuration, deployment files, checks and application connection settings. Follow the generated project's README for startup and maintenance; its guide explains how to test the packed source candidate before a publication.
+The [repository's Docker Compose preset](deploy/README.md) builds the index from this checkout and runs it with persistent MongoDB storage, configured from one env file, with an optional second node. Once it runs, its `dpp-index connection` command writes the connection file an application reads. [Run an index from source](docs/operate/README.md) is the step-by-step guide.
 
-### Advanced alternative: run from source
-
-The [repository's Docker Compose deployment](deploy/README.md) builds the index directly from this checkout, with MongoDB storage and an optional second node. Choose this instead of the starter when you need a source deployment. To build the index image directly:
+To build the index image directly:
 
 ```sh
 docker build -f packages/dpp-overlay/Dockerfile -t dpp-overlay .
 ```
 
-Before running it, configure publisher keys, persistent storage, the network, access tokens and an export signing key using the [configuration reference](packages/dpp-overlay/README.md#configuration).
+Before running it, configure publisher keys, persistent storage, the network, access tokens and the operator signing key using the [configuration reference](packages/dpp-overlay/README.md#configuration).
 
-The index receives records and proofs; writers' wallets broadcast transactions. Peer synchronisation uses explicitly configured peers, with no automatic discovery. Running two nodes demonstrates synchronisation, but does not establish independent operation. The [deployment guide](docs/deployment.md) explains the supporting services and operational limits.
+The index receives records and proofs; writers' wallets broadcast transactions. Peer synchronisation pulls from explicitly configured peers; the runtime's SHIP discovery and advertising are opt-in settings, off unless set, and the hosted index does not use them. Running two nodes demonstrates synchronisation, but does not establish independent operation. The [deployment guide](docs/deployment.md) explains the supporting services and operational limits.
 
 ## Specifications and conformance
 
@@ -119,7 +123,7 @@ The specifications, contracts, fixtures and governance define the standard. This
 | [`spec/`](spec/) | Record formats, identity, custody, writing, verification and profile rules |
 | [`contracts/`](contracts/) | Service API contracts and JSON schemas |
 | [`fixtures/`](fixtures/README.md) | Shared test inputs and expected results, including invalid cases |
-| [`conformance/`](conformance/) | Requirements, baselines, claim evidence and an independent Python reader |
+| [`conformance/`](conformance/) | Requirements, baselines and claim evidence |
 | [`release/`](release/README.md) | Compatible release sets and packaging tools |
 | [`examples/`](examples/) | Runnable verification, writing and interoperability examples |
 
@@ -134,7 +138,7 @@ npm run typecheck
 npm test
 ```
 
-The test command runs the workspace suites, conformance checks and documentation checks. CI also exercises the offline examples, Python reader, package installation in a clean external project and the index container.
+The test command runs the workspace suites, conformance checks and documentation checks. CI also exercises the offline examples, package installation in a clean external project and the index container.
 
 Contributions should identify the rule, interface or behaviour being changed and include reproducible evidence. Format changes need updated fixtures, including invalid cases. Passing fixtures alone does not demonstrate operational independence or portability between providers.
 

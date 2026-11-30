@@ -4,7 +4,7 @@ import { SYNTHETIC_MANIFEST } from './projection-fixture.js'
 
 const rule = (r: ApplicabilityRuleV2): ApplicabilityRuleV2 => r
 
-describe('evaluateApplicability (spec/passport-projections.md section 6)', () => {
+describe('evaluateApplicability (spec/profiles.md section 3)', () => {
   it('answers always, category-in and needs-review as the version 1 reader does', () => {
     expect(evaluateApplicability({ rule: 'always' }).outcome).toBe('applies')
     expect(evaluateApplicability({ rule: 'category-in', categories: ['ev'] }, { category: 'ev' }).outcome).toBe('applies')
@@ -67,9 +67,11 @@ describe('evaluateApplicability (spec/passport-projections.md section 6)', () =>
     expect(gaps.missing.map((f) => f.key).sort()).toEqual(['batchId', 'madeMonth', 'recycledShare', 'serial'])
     expect(gaps.deferred.map((d) => `${d.field.key}:${d.status}`).sort()).toEqual(['carbonFootprintClass:not-to-be-displayed', 'dueDiligenceReport:anticipated'])
     expect(gaps.unresolved).toEqual([])
-    const battery = readManifest('battery@2')
-    const legacy = missingRequired(battery, { category: 'ev' }, 'ev')
-    const evaluated = missingRequiredV2(battery, { category: 'ev' }, { category: 'ev' })
+    // The two completeness checks agree on a version 1 manifest. general@2 is the one a payload is still written under.
+    const general = readManifest('general@2')
+    const legacy = missingRequired(general, { category: 'bicycle' }, 'bicycle')
+    const evaluated = missingRequiredV2(general, { category: 'bicycle' }, { category: 'bicycle' })
+    expect(legacy.missing.length).toBeGreaterThan(0)
     expect(evaluated.missing.map((f) => f.key)).toEqual(legacy.missing.map((f) => f.key))
     expect(evaluated.unresolved.map((u) => u.field.key)).toEqual(legacy.needsReview.map((f) => f.key))
     expect(evaluated.deferred).toEqual([])

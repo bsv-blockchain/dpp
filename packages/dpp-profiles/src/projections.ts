@@ -1,6 +1,8 @@
 /**
- * Deterministic passport projections (`spec/passport-projections.md` §4,
- * `contracts/passport-projection.schema.json`): from pinned source revisions,
+ * Deterministic passport projections, a reference feature of this package and
+ * not part of the standard (`schemas/passport-projection.schema.json`; the
+ * specification as it stood is parked under
+ * `docs/reference/parked/passport-projections/`): from pinned source revisions,
  * accepted relationships, a named policy, a cutoff and an audience, derive
  * the value of every field the profile declares, with the source each value
  * came from and a separate result for its availability, its applicability and
@@ -9,8 +11,8 @@
  * the RFC 8785 canonical JSON of the commitment body; the identity is derived
  * from that digest and is never a secured-source digest.
  *
- * The precedence rules this file implements, numbered as the specification
- * numbers them: (1) only field locations and granularities the profile
+ * The precedence rules this file implements, numbered as the parked
+ * specification numbers them: (1) only field locations and granularities the profile
  * declares are read, so a model specification never stands in for an item
  * measurement; (2) the pinned revisions are read, never whichever revision is
  * newest; (3) a batch or item value overrides the model's only where the
@@ -29,6 +31,7 @@ import type { AccessTier, Granularity, ProfileField } from './index.js'
 import { isFieldV2, isManifestV2, type AnyProfileField, type AnyProfileManifest } from './manifest-v2.js'
 import { categoryOf, declaredInapplicable, evaluateFieldApplicability, type ApplicabilityContext, type ApplicabilityOutcome } from './applicability.js'
 import { selectLanguage, type LanguageSelection, type LocalisedValue, type MeasurementConversion } from './evidence-shapes.js'
+import { assertProfileNotRetired } from './retired-profiles.js'
 
 export const PROJECTION_VERSION = '1' as const
 export const PROJECTION_ID_PREFIX = 'urn:bsv:dpp:projection:sha256:'
@@ -198,7 +201,7 @@ function hasValue(payload: Record<string, unknown>, key: string): boolean {
   return v !== undefined && v !== null && v !== ''
 }
 
-/** The commitment body: every committed property, none of the derived or diagnostic ones (`spec/passport-projections.md` §4). */
+/** The commitment body: every committed property, none of the derived or diagnostic ones (section 4 of the parked specification). */
 export function projectionCommitmentBody(projection: PassportProjection): Record<string, unknown> {
   return {
     projectionVersion: projection.projectionVersion,
@@ -237,10 +240,13 @@ interface Node { id: string; granularity: ProjectionGranularity; depth: number }
 
 /**
  * Derive one passport's projection. Throws only for a caller error: a
- * non-finite number in a payload or a measurement, or a date that is not one.
- * Every other difficulty is a finding in the output.
+ * non-finite number in a payload or a measurement, a date that is not one,
+ * or a retired profile, whose records are unsupported and are not read into
+ * a view (`ProfileRetiredError`). Every other difficulty is a finding in the
+ * output.
  */
 export function projectPassport(input: ProjectionInput): ProjectionOutput {
+  assertProfileNotRetired(input.profile.profile)
   const limits = { maxDepth: input.limits?.maxDepth ?? DEFAULT_PROJECTION_LIMITS.maxDepth, maxRefs: input.limits?.maxRefs ?? DEFAULT_PROJECTION_LIMITS.maxRefs }
   const findings: ProjectionFinding[] = []
   const finding = (code: string, detail: string, field?: string): void => { findings.push({ code, ...(field == null ? {} : { field }), detail }) }

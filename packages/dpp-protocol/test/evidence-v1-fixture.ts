@@ -48,6 +48,8 @@ export interface DeclaredObserver {
 export interface EvidenceCase {
   id: string
   description: string
+  skip?: true
+  skip_reason?: string
   evidence: {
     tokenHistory?: string[]
     /** BUMP hex per state of `tokenHistory`, `null` for a state with no proof. */
@@ -57,18 +59,14 @@ export interface EvidenceCase {
     anchors?: Array<{ lockingScript: string; txid?: string; outputIndex?: number; securedBytes?: string }>
     /** Managed acceptance records (`spec/managed-custody.md`), as posted; version 2 cases only. */
     acceptanceRecords?: unknown[]
-    /** Managed instruction records (`spec/managed-custody.md` §6), as posted; version 2 cases only. */
-    instructionRecords?: unknown[]
   }
   expectedSubject: ExpectedSubject
   policy: {
     policyId?: string
     publisherKeys?: string[]
-    ownerConsent?: boolean | { authorities: string[] }
     /** Version 2 control authorities and the managed-custody profile; absent on version 1 cases. */
     controlAuthorities?: string[]
     managedAcceptance?: { required: boolean }
-    managedInstruction?: { required: boolean }
     chainTracker: 'scripts-only' | 'header-source'
     headerSource?: Record<string, string> | 'unavailable'
     authority?: { required: false; reason: string } | { required: true; genesisIssuers?: string[]; claimIssuers?: string[]; anchoringServices?: string[]; acceptanceCustodians?: string[] }
@@ -100,7 +98,6 @@ export function materialise(c: Omit<EvidenceCase, 'report'>): { evidence: Passpo
     ...(c.evidence.nativeClaims == null ? {} : { nativeClaims: c.evidence.nativeClaims }),
     ...(c.evidence.anchors == null ? {} : { anchors: c.evidence.anchors.map((a) => ({ ...a, lockingScript: LockingScript.fromHex(a.lockingScript) })) }),
     ...(c.evidence.acceptanceRecords == null ? {} : { acceptanceRecords: c.evidence.acceptanceRecords }),
-    ...(c.evidence.instructionRecords == null ? {} : { instructionRecords: c.evidence.instructionRecords }),
   }
   const observers: LatestStateObserver[] = (c.observers ?? []).map((o) => ({
     id: o.id,
@@ -112,10 +109,8 @@ export function materialise(c: Omit<EvidenceCase, 'report'>): { evidence: Passpo
     chainTracker: tracker(c.policy),
     ...(c.policy.policyId == null ? {} : { policyId: c.policy.policyId }),
     ...(c.policy.publisherKeys == null ? {} : { publisherKeys: c.policy.publisherKeys }),
-    ...(c.policy.ownerConsent == null ? {} : { ownerConsent: c.policy.ownerConsent }),
     ...(c.policy.controlAuthorities == null ? {} : { controlAuthorities: c.policy.controlAuthorities }),
     ...(c.policy.managedAcceptance == null ? {} : { managedAcceptance: c.policy.managedAcceptance }),
-    ...(c.policy.managedInstruction == null ? {} : { managedInstruction: c.policy.managedInstruction }),
     ...(c.policy.authority == null ? {} : { authority: c.policy.authority }),
     ...(observers.length === 0 ? {} : { observers }),
   }
@@ -149,7 +144,6 @@ export async function evidenceV1Fixture(): Promise<{ fixtureVersion: 1; descript
     return raw.filter((_, i) => i !== skip)
   }
   const twoOutputs = CHAIN.refusals.find((r) => r.name === 'twoDppOutputs')!
-  const stranger = CHAIN.refusals.find((r) => r.name === 'transferByStranger')!
   const opaque = Utils.toArray('opaque bytes of a format this verifier does not know', 'utf8')
   // Its own identifier too: the fixture anchor's names the native claim's digest, not these bytes.
   const opaqueDigest = Utils.toHex(Hash.sha256(opaque))
@@ -212,13 +206,6 @@ export async function evidenceV1Fixture(): Promise<{ fixtureVersion: 1; descript
       evidence: { tokenHistory: raw },
       expectedSubject: asked,
       policy: { publisherKeys: [PrivateKey.fromHex('99'.repeat(32)).toPublicKey().toString()], chainTracker: 'scripts-only' },
-    },
-    {
-      id: 'consent-not-proven',
-      description: 'The transferByStranger refusal under a policy that selects the owner-signed transfer: linkage fails with the consent reason.',
-      evidence: { tokenHistory: [...raw.slice(0, stranger.appendAfter + 1), stranger.rawTx] },
-      expectedSubject: asked,
-      policy: { chainTracker: 'scripts-only', ownerConsent: true },
     },
     {
       id: 'subject-substitution',
@@ -307,7 +294,16 @@ export async function evidenceV1Fixture(): Promise<{ fixtureVersion: 1; descript
   ]
 
   const cases: EvidenceCase[] = []
+  const historicalId = 'anchor-tampered-bytes'
+  const currentId = 'anchor-supplied-bytes-digest-mismatch'
+  const previous = declared.find((c) => c.id === historicalId)!
+  declared.push({ ...previous, id: currentId, description: 'The anchor commits to different bytes. Both binding and evidence availability fail. Their evidence references include the committed digest and the digest of the supplied bytes.' })
   for (const c of declared) {
+    if (c.id === historicalId) {
+      const report = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'anchor-tampered-bytes-report.json'), 'utf8')) as EvidenceReport
+      cases.push({ ...c, report, skip: true, skip_reason: `Superseded by ${currentId}, which records both digests.` })
+      continue
+    }
     const { evidence, policy } = materialise(c)
     const report = await verifyPassportEvidence(evidence, c.expectedSubject, policy)
     cases.push({ ...c, report })

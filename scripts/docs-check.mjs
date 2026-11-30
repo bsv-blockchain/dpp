@@ -21,6 +21,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { markdownHeadings as headings, markdownTargets } from './lib/markdown-links.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const docs = join(root, 'docs')
@@ -38,7 +39,7 @@ const pages = walk(docs).map((p) => relative(docs, p)).sort()
 // 1. Navigation.
 const summary = readFileSync(join(docs, 'SUMMARY.md'), 'utf8')
 // GitBook uses an optional link title as the sidebar label, separate from the path.
-const listed = [...summary.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1])
+const listed = markdownTargets(summary)
 for (const l of listed) say(existsSync(join(docs, l)), `SUMMARY.md names ${l}, which exists.`)
 const unlisted = pages.filter((p) => p !== 'SUMMARY.md' && !listed.includes(p))
 say(unlisted.length === 0, `every page under docs/ is in the navigation${unlisted.length ? `: unlisted ${unlisted.join(', ')}` : ''}.`)
@@ -46,19 +47,62 @@ const duplicates = listed.filter((l, i) => listed.indexOf(l) !== i)
 say(duplicates.length === 0, `no page is listed twice${duplicates.length ? `: ${duplicates.join(', ')}` : ''}.`)
 
 // 2. Links, fragments, pinned repository links, example commands, private paths.
-const headings = (text) => [...text.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => m[1].trim().toLowerCase().replace(/[`*_]/g, '').replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-'))
 const exampleFiles = readdirSync(join(root, 'examples'))
-const releaseSets = readdirSync(join(root, 'release')).filter((f) => /^dpp-release-.*\.json$/.test(f)).map((f) => JSON.parse(readFileSync(join(root, 'release', f), 'utf8')))
+// The current set under release/ and every superseded set under release/archive/.
+const releaseSets = ['release', 'release/archive'].flatMap((dir) => readdirSync(join(root, dir)).filter((f) => /^dpp-release-.*\.json$/.test(f)).map((f) => JSON.parse(readFileSync(join(root, dir, f), 'utf8'))))
 const current = releaseSets.filter((s) => s.status !== 'superseded').sort((a, b) => a.releaseSet.localeCompare(b.releaseSet)).at(-1)
 const superseded = releaseSets.filter((s) => s.status === 'superseded').map((s) => s.releaseSet)
 const overlayVersion = /^\s*version:\s*(\S+)/m.exec(readFileSync(join(root, 'contracts/overlay.yaml'), 'utf8'))[1]
 const registryVersion = /^\s*version:\s*(\S+)/m.exec(readFileSync(join(root, 'contracts/registry.yaml'), 'utf8'))[1]
+// Record version 3 was parked with its fixtures; pinned URLs keep their old paths.
+const PARKED_TOKEN_CARRIER = {
+  'spec/token-carrier.md': 'docs/reference/parked/token-carrier/token-carrier.md',
+  'fixtures/record-v3.json': 'docs/reference/parked/token-carrier/record-v3.json',
+  'fixtures/chain-v3.json': 'docs/reference/parked/token-carrier/chain-v3.json',
+  'fixtures/evidence-v3.json': 'docs/reference/parked/token-carrier/evidence-v3.json',
+  'fixtures/vectors/dpp/record/v3.json': 'docs/reference/parked/token-carrier/vectors-record-v3.json',
+  'fixtures/vectors/dpp/chain/v3.json': 'docs/reference/parked/token-carrier/vectors-chain-v3.json',
+  'conformance/baseline-native-3.json': 'docs/reference/parked/token-carrier/baseline-native-3.json',
+  'examples/lifecycle-v3.mjs': 'docs/reference/parked/token-carrier/lifecycle-v3.mjs',
+}
+// The complete export's part schema left contracts/ for the overlay package on
+// 12 November 2026, when the export became a reference feature of that package,
+// and the projection schemas left for the profiles package the same day, when
+// passport projections did.
+const MOVED_TO_PACKAGES = {
+  'contracts/evidence-export.schema.json': 'packages/dpp-overlay/schemas/evidence-export.schema.json',
+  'contracts/passport-source.schema.json': 'packages/dpp-profiles/schemas/passport-source.schema.json',
+  'contracts/passport-projection.schema.json': 'packages/dpp-profiles/schemas/passport-projection.schema.json',
+}
+// The passport projection specification was parked on 12 November 2026.
+const PARKED_PROJECTIONS = {
+  'spec/passport-projections.md': 'docs/reference/parked/passport-projections/passport-projections.md',
+}
+// The Python reader was parked on 12 November 2026, its README folded into
+// the parked page beside it.
+const PARKED_PYTHON_READER = {
+  'conformance/independent/python': 'docs/reference/parked/python-reader',
+  'conformance/independent/python/dpp_verify.py': 'docs/reference/parked/python-reader/dpp_verify.py',
+  'conformance/independent/python/README.md': 'docs/reference/parked/python-reader/README.md',
+}
+// The interoperability trial's guide was parked on 12 November 2026 with its plan.
+const PARKED_TRIAL = {
+  'docs/implement/demonstration.md': 'docs/reference/parked/interoperability-trial/README.md',
+}
+// The superseded release sets and their selections moved to release/archive/,
+// and the publication receipts and approved plans to
+// docs/reference/publication-history/, on 12 November 2026.
+const ARCHIVED = [
+  [/^release\/(dpp-release-[^/]+\.json)$/, 'release/archive/$1'],
+  [/^conformance\/selections\/(dpp-release-[^/]+\.json)$/, 'release/archive/selections/$1'],
+  [/^docs\/reference\/(beta-\d+-publication(?:\.md|-plan\.json))$/, 'docs/reference/publication-history/$1'],
+]
+const archivedPath = (path) => { const hit = ARCHIVED.find(([from]) => from.test(path)); return hit && path.replace(hit[0], hit[1]) }
 let linkFailures = 0, links = 0, pinned = 0, commands = 0
 for (const page of pages) {
   const text = readFileSync(join(docs, page), 'utf8')
   const own = headings(text)
-  for (const m of text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
-    const target = m[1]
+  for (const target of markdownTargets(text)) {
     if (/^(https?:|mailto:)/.test(target)) {
       const source = REPO_SOURCE.exec(target)
       if (source) {
@@ -72,7 +116,9 @@ for (const page of pages) {
           // those URLs to paths that did not exist at the pinned commit.
           const movedPath = path.startsWith('packages/dpp-core/')
             ? path.replace(/^packages\/dpp-core\//, 'packages/dpp-protocol/')
-            : path === 'docs/packages/dpp-core.md' ? 'docs/packages/dpp-protocol.md' : path
+            : path === 'docs/packages/dpp-core.md' ? 'docs/packages/dpp-protocol.md'
+              : path.startsWith('conformance/demonstrations/') ? path.replace(/^conformance\/demonstrations\//, 'docs/reference/parked/')
+                : PARKED_TOKEN_CARRIER[path] ?? PARKED_PROJECTIONS[path] ?? PARKED_PYTHON_READER[path] ?? PARKED_TRIAL[path] ?? MOVED_TO_PACKAGES[path] ?? archivedPath(path) ?? path
           const local = resolve(root, existsSync(resolve(root, movedPath)) ? movedPath : path)
           if (!local.startsWith(resolve(root) + '/') || !existsSync(local)) { linkFailures += 1; say(false, `${page} pins ${path}, which does not exist inside the repository.`); continue }
           const directory = statSync(local).isDirectory()
@@ -104,7 +150,7 @@ for (const page of pages) {
   // A publication receipt records its archived plan's set. Keep that evidence
   // intact when a later candidate supersedes the set in the working tree.
   const receiptPlanPath = join(docs, page.replace(/\.md$/, '-plan.json'))
-  const receiptPlan = /^reference\/beta-\d+-publication\.md$/.test(page) && existsSync(receiptPlanPath)
+  const receiptPlan = /^reference\/publication-history\/beta-\d+-publication\.md$/.test(page) && existsSync(receiptPlanPath)
     ? JSON.parse(readFileSync(receiptPlanPath, 'utf8')) : null
   for (const s of superseded) {
     const mentions = [...text.matchAll(new RegExp(`${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!-)`, 'g'))].length

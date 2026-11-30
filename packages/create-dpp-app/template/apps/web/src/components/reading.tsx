@@ -4,9 +4,11 @@
 // answers, and a reader decides what they mean for their own purpose.
 import { Link } from 'react-router'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CheckBadge, CopyButton, DefinitionList, ErrorNotice, Mono, Section, ToneBadge, entriesOf } from '@/components/bits'
-import type { Check, ClaimView, PassportView, Verification } from '@/lib/api'
+import { PublicReading, boundPayload } from '@/components/bound/readings'
+import { LifecycleClaims } from '@/components/lifecycle-claims'
+import type { Check, PassportView, Verification } from '@/lib/api'
+import type { PassportClaimsReading } from '@/lib/lifecycle'
 import { STAMP_KEYS, formatTime, humanise, isRecord, publicPathOf, shortTxid } from '@/lib/format'
 
 export function ReportChecks({ checks }: { checks: Check[] }) {
@@ -28,12 +30,24 @@ export function ReportChecks({ checks }: { checks: Check[] }) {
   )
 }
 
+export function RecordNotice({ payload }: { payload: unknown }) {
+  if (!isRecord(payload) || typeof payload.notice !== 'string') return null
+  return (
+    <Alert className="border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+      <AlertTitle>Notice</AlertTitle>
+      <AlertDescription className="text-current">
+        <p className="text-base">{payload.notice}</p>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 interface ReadingProps {
   passportId: string
   verification?: Verification
   verifyError?: unknown
   journal?: PassportView
-  claims?: ClaimView[]
+  claims?: PassportClaimsReading
   /** Link to the brand's view when this platform's journal holds the passport. */
   manageLink?: boolean
   /** Link to the identifier's own page; off when this is that page. */
@@ -43,21 +57,16 @@ interface ReadingProps {
 export function PassportReading({ passportId, verification, verifyError, journal, claims, manageLink, publicLink }: ReadingProps) {
   const latestPayload = journal?.payload ?? verification?.lineage.at(-1)?.payloadPublic
   const payload = isRecord(latestPayload) ? latestPayload : undefined
-  const notice = typeof payload?.notice === 'string' ? payload.notice : undefined
   const profile = journal?.profile ?? (payload?.profile == null ? undefined : `${String(payload.profile)}@${String(payload.profile_version ?? '')}`)
   const history = verification?.lineage.map((entry) => ({ op: entry.op, txid: entry.txid, timestamp: entry.timestamp })) ?? journal?.states.map((s) => ({ op: s.op, txid: s.txid, timestamp: s.timestamp })) ?? []
   const path = publicPathOf(passportId)
+  // The report's own reading of the product document, or the journal's payload when no report was read.
+  const envelope = boundPayload(payload)
+  const product = verification?.product ?? (envelope == null ? undefined : { profile: envelope.profile, bindingDigest: envelope.bindingDigest, publicProduct: envelope.product })
 
   return (
     <div className="space-y-10">
-      {notice == null ? null : (
-        <Alert className="border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          <AlertTitle>Notice</AlertTitle>
-          <AlertDescription className="text-current">
-            <p className="text-base">{notice}</p>
-          </AlertDescription>
-        </Alert>
-      )}
+      <RecordNotice payload={payload} />
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -72,9 +81,14 @@ export function PassportReading({ passportId, verification, verifyError, journal
         </div>
       </div>
 
-      <Section title="Product">
-        {payload == null ? <p className="text-sm text-muted-foreground">No payload was read.</p> : <DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise)} />}
-      </Section>
+      {product != null ? (
+        // A product document under a binding: its public part as structure, and the check of that part, kept apart from anything about restricted data.
+        <PublicReading product={product} verification={verification} />
+      ) : (
+        <Section title="Product">
+          {payload == null ? <p className="text-sm text-muted-foreground">No payload was read.</p> : <DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise)} />}
+        </Section>
+      )}
 
       <Section title="Verification">
         {verifyError != null ? <ErrorNotice error={verifyError} title="The reader could not verify this passport" /> : null}
@@ -111,30 +125,9 @@ export function PassportReading({ passportId, verification, verifyError, journal
         )}
       </Section>
 
-      {claims != null && claims.length > 0 ? (
-        <Section title="Claims">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Event</TableHead>
-                <TableHead>When</TableHead>
-                <TableHead>Issued by</TableHead>
-                <TableHead>Signature</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {claims.map((claim) => (
-                <TableRow key={claim.id}>
-                  <TableCell>{claim.claim.eventType}</TableCell>
-                  <TableCell>{formatTime(claim.claim.timestamp)}</TableCell>
-                  <TableCell>{claim.issuedBy}</TableCell>
-                  <TableCell>
-                    <ToneBadge tone={claim.verified === 'verified' ? 'pass' : 'fail'}>{claim.verified}</ToneBadge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+      {claims != null && (claims.lifecycle.length > 0 || claims.historical.length > 0) ? (
+        <Section title="Lifecycle claims">
+          <LifecycleClaims reading={claims} />
         </Section>
       ) : null}
 

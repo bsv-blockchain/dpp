@@ -6,10 +6,25 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "dpp-validator": "./dist/validator-cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./validation-engine": {
+      "types": "./dist/validation-engine.d.ts",
+      "default": "./dist/validation-engine.js"
+    },
+    "./validator-client": {
+      "types": "./dist/validator-client.d.ts",
+      "default": "./dist/validator-client.js"
+    },
+    "./validator-service": {
+      "types": "./dist/validator-service.d.ts",
+      "default": "./dist/validator-service.js"
     },
     "./manifests/*": "./manifests/*",
     "./schemas/*": "./schemas/*",
@@ -17,15 +32,19 @@
     "./frozen.json": "./frozen.json"
   },
   "files": [
+    "PATENTS",
+    "NOTICE",
     "dist",
     "manifests",
     "schemas",
     "generated",
+    "bindings",
     "frozen.json",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
+    "prepack": "node -e \"const fs=require('fs');for(const f of ['NOTICE','PATENTS'])fs.copyFileSync('../../'+f,f)\"",
     "build": "tsc -p tsconfig.json && node scripts/build.mjs",
     "generate": "node scripts/build.mjs",
     "changes": "node scripts/profile-changes.mjs",

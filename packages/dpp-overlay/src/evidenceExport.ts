@@ -16,11 +16,12 @@
  * Two routes build from the same pieces. `GET /evidence-package` is the
  * bounded package: the newest states within the cap, the rest declared
  * absent, complete for its snapshot only when the cap was not reached. `GET
- * /evidence-export` is the complete export: parts over one snapshot, oldest
- * first, each a package of its own over a contiguous sequence range bounded
- * by states and by bytes, resumed by a cursor, tiling the snapshot so a
- * reader joins them with `joinEvidenceExport` and knows whether it holds
- * everything the snapshot held (`contracts/evidence-export.schema.json`).
+ * /evidence-export` is this package's complete export, a reference feature
+ * and not part of the standard: parts over one snapshot, oldest first, each a
+ * package of its own over a contiguous sequence range bounded by states and
+ * by bytes, resumed by a cursor, tiling the snapshot so a reader joins them
+ * with `joinEvidenceExport` and knows whether it holds everything the
+ * snapshot held (`packages/dpp-overlay/schemas/evidence-export.schema.json`).
  *
  * The archive form is this build's own, as the standard leaves it: a JSON
  * envelope `{ manifest, files: { "<path>": "<base64>" } }`, so a browser or a
@@ -37,10 +38,13 @@ import {
   REPORT_VERSION,
   canonicalJson,
   chainFromBeef,
+  evidencePackageSigningKey,
+  MANAGED_CUSTODY_EXPORT_PROFILE,
   inspectEvidencePackage,
   inventoryEntry,
   sha256Hex,
   signEvidenceManifest,
+  tryParseDppOutput,
   verifyPassportEvidence,
   type EvidencePackageManifest,
   type InventoryEntry,
@@ -67,18 +71,21 @@ export interface EvidenceExportRequest {
   passportId: string
   paginator: HistoryPaginator
   engineStorage: Storage
-  /** EXPORT_SIGNING_KEY; the manifest's signer is its public key. */
+  /**
+   * EXPORTER_PRIVATE_KEY, the exporter's identity key: the manifest names its
+   * public key as `exporter.id` and is signed by its BRC-42 child for the
+   * passport (`evidencePackageSigningKey`), as every exporter's is
+   * (`spec/portable-evidence.md` section 2).
+   */
   signingKey: PrivateKey
   publisherPolicy?: PublisherPolicyConfig
   /** The operator profile this index runs, as its capability document names it (`operatorProfileFor`); the policy's own profile when unset. */
   operatorProfile?: string
+  custodyExportProfile?: typeof MANAGED_CUSTODY_EXPORT_PROFILE
   serviceIdentityKey?: string
-  ownerConsent?: boolean | { authorities: string[] }
   /** The version 2 options the node admits under (CONTROL_AUTHORITIES, ACCEPTANCE_COMMITMENT). */
   controlAuthorities?: string[]
   managedAcceptance?: boolean
-  /** INSTRUCTION_COMMITMENT=required: the report inside the package applies the profile's instruction rule (`spec/managed-custody.md` §6). */
-  managedInstruction?: boolean
   chainTracker?: ChainTracker | 'scripts only'
   /** The export instant, injected so a test can pin it. */
   now: Date
@@ -86,7 +93,7 @@ export interface EvidenceExportRequest {
   software: string
 }
 
-/** The version of the complete export's wrapper, `contracts/evidence-export.schema.json`. */
+/** The version of the complete export's wrapper, `packages/dpp-overlay/schemas/evidence-export.schema.json`. */
 export const EVIDENCE_EXPORT_VERSION = '1'
 
 /**
@@ -143,6 +150,12 @@ export function exportScopeText(passportId: string, snapshotId: string, index: n
   return index === 1 && final ? `passportId=${passportId}` : `passportId=${passportId}; sequences ${from}..${to} of snapshot ${snapshotId}; part ${index} of the complete export`
 }
 
+interface ExportInspectionOptions {
+  expectedPassportId?: string
+  expectedSigner?: string
+  requiredCustodyProfile?: typeof MANAGED_CUSTODY_EXPORT_PROFILE
+}
+
 export interface ExportPartInspection {
   /** The coverage signature verifies under the record's signer, or null when the record has no canonical form. */
   coverageAuthentic: boolean | null
@@ -159,11 +172,11 @@ export interface ExportPartInspection {
  * package itself. Only a part whose coverage is authentic and bound may say
  * anything about what an export covers.
  */
-export function inspectEvidenceExportPart(part: EvidenceExportPart, options: { expectedPassportId?: string; expectedSigner?: string } = {}): ExportPartInspection {
+export function inspectEvidenceExportPart(part: EvidenceExportPart, options: ExportInspectionOptions = {}): ExportPartInspection {
   const failures: string[] = []
   const label = `part ${part.part?.index}`
   const manifest = part.package?.manifest
-  const packageInspection = inspectEvidencePackage(manifest, envelopeFiles(part.package), { expectedPassportId: options.expectedPassportId ?? part.passportId, ...(options.expectedSigner == null ? {} : { expectedSigner: options.expectedSigner }) })
+  const packageInspection = inspectEvidencePackage(manifest, envelopeFiles(part.package), { ...options, expectedPassportId: options.expectedPassportId ?? part.passportId })
   for (const failure of packageInspection.failures) failures.push(`${label}: ${failure.detail}`)
   if (packageInspection.signatureValid !== true) failures.push(`${label}: the package signature does not verify`)
 
@@ -206,7 +219,7 @@ export function inspectEvidenceExportPart(part: EvidenceExportPart, options: { e
   return { coverageAuthentic, manifestBound, package: packageInspection, failures }
 }
 
-export interface EvidencePartRequest extends Omit<EvidenceExportRequest, 'chainTracker' | 'ownerConsent' | 'controlAuthorities' | 'managedAcceptance' | 'managedInstruction'> {
+export interface EvidencePartRequest extends Omit<EvidenceExportRequest, 'chainTracker' | 'controlAuthorities' | 'managedAcceptance'> {
   /** The nextCursor of the previous part; absent or empty for the first. */
   cursor?: string | null
   /** The bounds of one part; the limits module's numbers unless a test narrows them. */
@@ -273,6 +286,13 @@ class PackageFiles {
     this.merged.mergeBeef(held.parsed)
     this.add(`transactions/${held.row.txid}.tx`, 'transactions', OCTET_STREAM, held.raw, { represents: ref, representation: 'raw-transaction' })
     this.add(`proofs/${held.row.txid}.beef`, 'proofs', OCTET_STREAM, held.beef, { represents: ref, representation: 'beef' })
+    if (held.row.op === 'TRANSFER') {
+      const output = held.parsed.findTxid(held.row.txid)?.tx?.outputs[held.row.outputIndex]
+      const state = output == null ? undefined : tryParseDppOutput(output.lockingScript)?.state
+      if (state?.version === '2' && state.op === 'TRANSFER' && state.passportId === held.row.passportId && state.authorisationCommitment) {
+        this.absent.push(`acceptance:sha256:${state.authorisationCommitment}`)
+      }
+    }
     this.bytes += held.raw.length + held.beef.length
     // An unmined state has no merkle path anywhere yet; the reader's inclusion
     // check will say proof-absent, and the manifest says so first.
@@ -314,11 +334,31 @@ class PackageFiles {
 const policyIdOf = (policy: PublisherPolicyConfig | undefined): string => (policy == null ? IMPLICIT_POLICY_VERSION : `${PUBLISHER_POLICY_FORMAT}:${newestPolicy(policy).policyVersion}`)
 const operatorProfileOf = (policy: PublisherPolicyConfig | undefined): string => (policy == null ? SINGLE_OPERATOR_PROFILE : newestPolicy(policy).scope.operatorProfile)
 
+export class PublicDisclosureRefused extends Error {
+  readonly code = 'disclosure-contradiction'
+  readonly status = 422
+}
+
+async function signPublicPackage(
+  unsigned: UnsignedEvidenceManifest,
+  files: PackageFiles,
+  sign: (bytes: number[]) => Promise<number[]>
+): Promise<EvidencePackageManifest> {
+  const manifest = await signEvidenceManifest(unsigned, { sign })
+  if (manifest.profiles?.includes(MANAGED_CUSTODY_EXPORT_PROFILE)) {
+    const inspection = inspectEvidencePackage(manifest, files.files)
+    if (inspection.failures.length > 0) throw new PublicDisclosureRefused('The evidence could not be disclosed under the selected custody export profile.')
+  }
+  return manifest
+}
+
 /** A genesis is the state with no predecessor; the first held row is not one merely by being first. */
 const isGenesis = (row: DppRecord | undefined): row is DppRecord => row != null && row.previousTxid === ''
 
-function signedBy(signingKey: PrivateKey): { exporterId: string; sign: (preimage: number[]) => Promise<number[]> } {
-  return { exporterId: signingKey.toPublicKey().toString(), sign: async (preimage) => signingKey.sign(preimage).toDER() as number[] }
+/** The exporter's identity, which the manifest names, and its BRC-42 child for the passport, which signs the manifest and a part's coverage record. */
+function signedBy(identityKey: PrivateKey, passportId: string): { exporterId: string; signer: string; sign: (preimage: number[]) => Promise<number[]> } {
+  const child = evidencePackageSigningKey(identityKey, passportId)
+  return { exporterId: identityKey.toPublicKey().toString(), signer: child.toPublicKey().toString(), sign: async (preimage) => child.sign(preimage).toDER() as number[] }
 }
 
 /**
@@ -385,10 +425,8 @@ export async function buildEvidencePackage(request: EvidenceExportRequest): Prom
       : request.serviceIdentityKey != null && request.serviceIdentityKey !== ''
         ? { publisherKeys: [request.serviceIdentityKey] }
         : {}),
-    ownerConsent: request.ownerConsent,
     ...(request.controlAuthorities == null ? {} : { controlAuthorities: request.controlAuthorities }),
     ...(request.managedAcceptance == null ? {} : { managedAcceptance: { required: request.managedAcceptance } }),
-    ...(request.managedInstruction == null ? {} : { managedInstruction: { required: request.managedInstruction } }),
     chainTracker: request.chainTracker,
     checkedAt: exportedAt,
     observers: [observer],
@@ -398,7 +436,7 @@ export async function buildEvidencePackage(request: EvidenceExportRequest): Prom
     represents: `verification-report@${REPORT_VERSION} for ${passportId}`,
   })
 
-  const { exporterId, sign } = signedBy(request.signingKey)
+  const { exporterId, signer, sign } = signedBy(request.signingKey, passportId)
   const unsigned: UnsignedEvidenceManifest = {
     format: EVIDENCE_PACKAGE_FORMAT,
     version: EVIDENCE_PACKAGE_VERSION,
@@ -409,7 +447,7 @@ export async function buildEvidencePackage(request: EvidenceExportRequest): Prom
     ...(last == null ? {} : { selectedTip: { txid: last.txid, outputIndex: last.outputIndex } }),
     exportedAt,
     exporter: { id: exporterId, role: 'overlay', software: request.software },
-    profiles: [request.operatorProfile ?? operatorProfileOf(policy)],
+    profiles: [request.operatorProfile ?? operatorProfileOf(policy), ...(request.custodyExportProfile ? [request.custodyExportProfile] : [])],
     policyId,
     // Public scope, and therefore never a recovery backup: the restricted
     // tiers are not held here, so they are withheld by name, not implied.
@@ -417,16 +455,16 @@ export async function buildEvidencePackage(request: EvidenceExportRequest): Prom
     completeness: {
       snapshots: [{ source: DPP_SERVICE, snapshotId: snapshot.id, completeForSnapshot: omitted.length === 0, scope: `passportId=${passportId}` }],
       withheld: [...WITHHELD_TIERS],
-      absent: files.absent,
+      absent: request.custodyExportProfile ? [...new Set(files.absent)] : files.absent,
     },
     sources: [
       { id: DPP_SERVICE, kind: 'overlay-lookup', observedAt: exportedAt, result: spendResult },
       { id: DPP_SERVICE, kind: 'spend-status', observedAt: exportedAt, result: spendResult },
     ],
     inventory: files.inventory,
-    signature: { suite: 'bsv-ecdsa-der', signer: exporterId },
+    signature: { suite: 'bsv-ecdsa-der', signer },
   }
-  const manifest = await signEvidenceManifest(unsigned, { sign })
+  const manifest = await signPublicPackage(unsigned, files, sign)
   return { manifest, files: files.envelope() }
 }
 
@@ -482,7 +520,7 @@ export async function buildEvidenceExportPart(request: EvidencePartRequest): Pro
   const tip = more ? undefined : [...taken].reverse().find((row) => !row.spent)
   const observed = last ?? undefined
   const spendResult: SourceObservation['result'] = observed == null ? 'not-found' : observed.spent ? 'spent' : 'unspent'
-  const { exporterId, sign } = signedBy(request.signingKey)
+  const { exporterId, signer, sign } = signedBy(request.signingKey, passportId)
   const unsigned: UnsignedEvidenceManifest = {
     format: EVIDENCE_PACKAGE_FORMAT,
     version: EVIDENCE_PACKAGE_VERSION,
@@ -491,7 +529,7 @@ export async function buildEvidenceExportPart(request: EvidencePartRequest): Pro
     ...(tip == null ? {} : { selectedTip: { txid: tip.txid, outputIndex: tip.outputIndex } }),
     exportedAt,
     exporter: { id: exporterId, role: 'overlay', software: request.software },
-    profiles: [request.operatorProfile ?? operatorProfileOf(policy)],
+    profiles: [request.operatorProfile ?? operatorProfileOf(policy), ...(request.custodyExportProfile ? [request.custodyExportProfile] : [])],
     policyId: policyIdOf(policy),
     disclosure: { scope: 'public', recoveryBackup: false },
     completeness: {
@@ -505,13 +543,13 @@ export async function buildEvidenceExportPart(request: EvidencePartRequest): Pro
         scope: exportScopeText(passportId, snapshot.id, index, from, to, final),
       }],
       withheld: [...WITHHELD_TIERS],
-      absent: files.absent,
+      absent: request.custodyExportProfile ? [...new Set(files.absent)] : files.absent,
     },
     sources: [{ id: DPP_SERVICE, kind: 'spend-status', observedAt: exportedAt, result: spendResult }],
     inventory: files.inventory,
-    signature: { suite: 'bsv-ecdsa-der', signer: exporterId },
+    signature: { suite: 'bsv-ecdsa-der', signer },
   }
-  const manifest = await signEvidenceManifest(unsigned, { sign })
+  const manifest = await signPublicPackage(unsigned, files, sign)
   // The coverage record, signed by the same key and bound to the manifest
   // exactly as signed: the cursor stays outside it, being a resumption token
   // of this process and no statement about coverage.
@@ -522,7 +560,7 @@ export async function buildEvidenceExportPart(request: EvidencePartRequest): Pro
     part: { index, sequenceRange: { from, to }, states: taken.length },
     final,
     manifestSha256: exportManifestDigest(manifest),
-    signature: { suite: 'bsv-ecdsa-der', signer: exporterId, value: '' },
+    signature: { suite: 'bsv-ecdsa-der', signer, value: '' },
   }
   coverage.signature.value = Utils.toHex(await sign(exportCoveragePreimage(coverage)))
   return {
@@ -566,7 +604,7 @@ export interface JoinedEvidenceExport {
  * signature inside, and no signature proves the exporter held everything
  * that exists elsewhere.
  */
-export function joinEvidenceExport(parts: EvidenceExportPart[], options: { expectedPassportId?: string; expectedSigner?: string } = {}): JoinedEvidenceExport {
+export function joinEvidenceExport(parts: EvidenceExportPart[], options: ExportInspectionOptions = {}): JoinedEvidenceExport {
   const problems: string[] = []
   const files = new Map<string, number[]>()
   const manifests: EvidencePackageManifest[] = []
@@ -577,7 +615,7 @@ export function joinEvidenceExport(parts: EvidenceExportPart[], options: { expec
   const signer = options.expectedSigner ?? parts.find((p) => typeof p.signature?.signer === 'string')?.signature.signer
   const trusted: EvidenceExportPart[] = []
   for (const part of parts) {
-    const inspection = inspectEvidenceExportPart(part, { ...(options.expectedPassportId == null ? {} : { expectedPassportId: options.expectedPassportId }), ...(signer == null ? {} : { expectedSigner: signer }) })
+    const inspection = inspectEvidenceExportPart(part, { ...options, expectedSigner: signer })
     problems.push(...inspection.failures)
     if (inspection.coverageAuthentic === true && inspection.manifestBound && inspection.package.structureValid && inspection.package.inventoryVerified && inspection.package.signatureValid === true) trusted.push(part)
     else problems.push(`part ${part.part?.index}: its coverage is not established, so its range, index and finality are not counted`)

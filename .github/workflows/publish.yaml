@@ -1,5 +1,7 @@
-# Manual npm publication. The dry run prints a deterministic plan digest;
-# execution must reproduce that exact plan from the same committed revision.
+# The one npm publication path, run manually: npm trusted publishing through
+# GitHub OIDC, always with provenance. The dry run prints a deterministic plan
+# digest; execution must reproduce that exact plan from the same committed revision.
+# The set's images are published by publish-images.yaml under the same plan digest.
 name: Publish npm candidates
 on:
   workflow_dispatch:
@@ -15,10 +17,6 @@ on:
       approval:
         description: SHA-256 of the reviewed publication plan, required to publish
         required: false
-      provenance:
-        description: Provenance requires a public source repository; false must be explicitly reviewed
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -34,7 +32,6 @@ jobs:
     env:
       RELEASE_SET: ${{ inputs.releaseSet }}
       APPROVED_PLAN: ${{ inputs.approval }}
-      PROVENANCE: ${{ inputs.provenance }}
       GITHUB_REPOSITORY_VISIBILITY: ${{ github.event.repository.visibility }}
     steps:
       - uses: actions/checkout@v7
@@ -48,7 +45,7 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           if (!/^[a-f0-9]{64}$/.test(process.env.APPROVED_PLAN ?? '')) throw new Error('the exact publication plan digest is required')
-          if (process.env.PROVENANCE === 'true' && process.env.GITHUB_REPOSITORY_VISIBILITY !== 'public') throw new Error('npm provenance requires a public source repository')
+          if (process.env.GITHUB_REPOSITORY_VISIBILITY !== 'public') throw new Error('npm provenance requires a public source repository')
           for (const name of ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN']) {
             if (!process.env[name]) throw new Error(`GitHub OIDC is unavailable: ${name} is missing; check id-token: write permissions`)
           }
@@ -92,9 +89,9 @@ jobs:
           set -euo pipefail
           base=""
           for registry in mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library; do
-            if docker pull -q "$registry/node:22.23.4-slim"; then base="$registry/node:22.23.4-slim"; break; fi
+            if docker pull -q "$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; then base="$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; break; fi
           done
-          [ -n "$base" ] || { echo "No registry served node:22.23.4-slim" >&2; exit 1; }
+          [ -n "$base" ] || { echo "No registry served node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d" >&2; exit 1; }
           docker build --build-arg BASE_IMAGE="$base" -f packages/dpp-overlay/Dockerfile -t dpp-overlay:release-check .
           trap 'docker rm -f smoke >/dev/null 2>&1 || true' EXIT
           docker run -d --name smoke -p 18080:8080 \
@@ -106,7 +103,7 @@ jobs:
           curl -fsS http://127.0.0.1:18080/capabilities > /tmp/capabilities.json
           node -e 'const c = require("/tmp/capabilities.json"); if (!c.profiles?.length) process.exit(1)'
       - name: Prepare the exact publication plan
-        run: node scripts/publish-candidates.mjs --provenance="$PROVENANCE"
+        run: node scripts/publish-candidates.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: release-candidates
@@ -144,7 +141,7 @@ jobs:
           if [ -f "$npmrc" ]; then
             sed -i '/_authToken/d' "$npmrc"
           fi
-          node scripts/publish-candidates.mjs --execute --approval="$APPROVED_PLAN" --provenance="$PROVENANCE"
+          node scripts/publish-candidates.mjs --execute --approval="$APPROVED_PLAN"
       - name: Verify public registry consumption
         if: ${{ !inputs.dryRun }}
         run: node scripts/consumer-check.mjs --registry

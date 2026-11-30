@@ -1,17 +1,18 @@
 /**
- * The neutral EPCIS fixtures of the epcis-json@1 and epcis-vsc@1 profiles,
- * and the generator of fixtures/vectors/dpp/interoperability/epcis/v1.json.
+ * The neutral EPCIS fixtures of the epcis-json@1 profile, and the generator
+ * of the source exchange vectors in fixtures/vectors/dpp/interoperability/
+ * epcis/v1.json. The two mapping vectors in that file and the whole of v2.json
+ * belong to the parked epcis-vsc@1 and epcis-vsc@2 mappings, which left this
+ * package in 0.2.0-beta.6; their generators stay in the repository history
+ * and the files stay as published.
  * Every identifier is synthetic: the GS1 demonstration prefix 952, example.org
- * hosts, did:web:issuer.example issuers. Nothing here was copied from any
- * published event source; the shapes exercise the profile's rules, not a
- * vendor's encoding.
+ * hosts. Nothing here was copied from any published event source; the shapes
+ * exercise the profile's rules, not a vendor's encoding.
  */
 import {
-  EPCIS_CONTEXT_DIGEST,
   EPCIS_CONTEXT_IRI,
   classifyEventArrival,
   epcisEventBodyDigest,
-  epcisSourceReference,
   localEventIdentity,
   parseEpcisSource,
   pinnedContextDigests,
@@ -19,10 +20,7 @@ import {
   validateEpcisDocument,
   type EpcisLimits,
 } from '../src/epcis-source.js';
-import { mapEpcisEventWithReport } from '../src/epcis.js';
-import { validateSealStructure } from '../src/validation.js';
-import type { JsonObject, Seal } from '../src/types.js';
-import { ISSUER, unsignedSeal } from './fixtures.js';
+import type { JsonObject } from '../src/types.js';
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -114,21 +112,17 @@ export function refusedTransports(): Array<{ id: string; description: string; by
   ];
 }
 
-export const MAPPING_OPTIONS = () => {
-  const base = unsignedSeal();
-  return { issuer: ISSUER, assertionMethod: `${ISSUER}#ed`, actorRole: 'manufacturer', jurisdiction: 'AU', issuedAt: T0, credentialStatus: base.credentialStatus, chainOfCustody: base.chainOfCustody, transformationAction: 'ADD' as const };
-};
-
 export function contextDigestsOf(document: JsonObject): string[] {
   return pinnedContextDigests(document['@context']).digests;
 }
 
 /**
- * The published vector file: parse outcomes, digests, arrival rules,
- * validation findings and mapping outcomes for every fixture above, in the
- * stack's vector format, generated so the file cannot drift from the code.
+ * The source exchange vectors of the published v1.json, in its order: parse
+ * outcomes, digests, arrival rules and validation findings for every fixture
+ * above, in the stack's vector format, generated so they cannot drift from
+ * the code.
  */
-export function epcisInteroperabilityVectors(): Record<string, unknown> {
+export function epcisSourceVectors(): Array<Record<string, unknown>> {
   const vectors: Array<Record<string, unknown>> = [];
   const documentBytes = utf8(JSON.stringify(epcisDocument(fiveEventList()), null, 2) + '\n');
   const parsed = parseEpcisSource(documentBytes, { mediaType: 'application/ld+json' });
@@ -246,45 +240,5 @@ export function epcisInteroperabilityVectors(): Record<string, unknown> {
     });
   }
 
-  const options = MAPPING_OPTIONS();
-  const mappingVectors = fiveEventList().map((record, index) => {
-    const pointer = `/epcisBody/eventList/${index}`;
-    const reference = epcisSourceReference({ sourceSha256: parsed.sha256, mediaType: 'application/ld+json', pointer, ...(typeof record.eventID === 'string' ? { eventId: record.eventID } : {}), contextDigests });
-    const report = mapEpcisEventWithReport(record, { ...options, id: `urn:uuid:00000000-0000-4000-8000-0000000000f${index}` }, { sourceReference: reference });
-    return { pointer, type: record.type, mapping: report.mapping, missing: report.missing, unmapped: report.unmapped, ...(report.seal == null ? {} : { seal: report.seal, seal_structure_valid: validateSealStructure(report.seal, { requireProof: false }).valid }) };
-  });
-  vectors.push({
-    id: 'mapping-outcomes',
-    description: 'Every event of the five-event document mapped into the VSC profile with an explicit outcome: the commissioning ObjectEvent is lossless and yields a structurally valid unsigned SEAL carrying the source reference; events with parties, transactions, sensors, quantities or a caller-decided transformation action are transformed with their losses named; an in_progress disposition the custody model does not name is unsupported. No SEAL is issued, and nothing touches a token.',
-    input: { source_sha256_hex: parsed.sha256, context_digests_hex: contextDigests, issuer: ISSUER, transformation_action: 'ADD' },
-    expected: { outcomes: mappingVectors },
-    tags: ['epcis', 'vsc-mapping'],
-  });
-
-  const insufficient: JsonObject = { type: 'ObjectEvent', eventTime: T0, eventTimeZoneOffset: '+00:00', epcList: [PACK], action: 'OBSERVE', bizStep: 'inspecting' };
-  const partyOnly: JsonObject = { type: 'ObjectEvent', eventTime: T0, eventTimeZoneOffset: '+00:00', recordTime: T0, epcList: [PACK], action: 'OBSERVE', bizStep: 'storing', disposition: 'active', bizLocation: { id: ASSEMBLY_SITE }, sourceList: [{ type: 'owning_party', source: OWNING_PARTY_B }] };
-  const insufficientReport = mapEpcisEventWithReport(insufficient, options);
-  const partyReport = mapEpcisEventWithReport(partyOnly, { ...options, id: 'urn:uuid:00000000-0000-4000-8000-0000000000fa' });
-  vectors.push({
-    id: 'evidence-only-and-attribution',
-    description: 'Valid EPCIS that lacks a disposition is insufficient-data and stays evidence only; an event naming an owning party and a business location maps with the configured issuer as actor, never with the party or location the event names.',
-    input: { insufficient_event: insufficient, party_event: partyOnly, issuer: ISSUER },
-    expected: {
-      insufficient: { mapping: insufficientReport.mapping, missing: insufficientReport.missing },
-      party: { mapping: partyReport.mapping, unmapped: partyReport.unmapped, actor_did: (partyReport.seal as Seal).eventVector.who.actorDid, issuer: (partyReport.seal as Seal).issuer },
-    },
-    tags: ['epcis', 'vsc-mapping', 'error-case'],
-  });
-
-  return {
-    $schema: 'https://raw.githubusercontent.com/bsv-blockchain/ts-stack/main/conformance/schema/vector.schema.json',
-    id: 'dpp.interoperability.epcis.v1',
-    name: 'EPCIS 2.0.1 source exchange (epcis-json@1) and explicit VSC mapping (epcis-vsc@1)',
-    version: '1.0.0',
-    reference_impl: 'vsc@0.2.0',
-    parity_class: 'required',
-    brc: [],
-    notes: `Pinned EPCIS 2.0.1 JSON Schema 0f46ff694efffd8d8ce840a33dfde84228add11b516b8b258f3200740ae210af and context ${EPCIS_CONTEXT_DIGEST}. Every identifier uses the GS1 demonstration prefix 952 and example.org hosts.`,
-    vectors,
-  };
+  return vectors;
 }

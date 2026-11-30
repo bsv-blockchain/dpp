@@ -30,14 +30,14 @@ Readers, application teams and operators can use this glossary to interpret DPP 
 | Index | Admits passport states and claim anchors and answers lookups. Finds records but does not establish their truth. Preferred here over the BSV software term overlay. |
 | Lineage | All the states of one passport, from its genesis to its tip. |
 | Lookup | A question to an index, such as "every state of this passport" (`ls_dpp`) or "every anchor about this passport" (`ls_attestation`). |
-| Managed custody | Custody profile `managed-custody@2` (`managed-custody@1` in the published October set). A custodian holds keys, records and signs the recipient's acceptance of a hand-on; the `TRANSFER` commits to that record. |
+| Managed custody | Custody profile `managed-custody@2` (`managed-custody@1` in the October set). A custodian holds keys, records and signs the recipient's acceptance of a hand-on; the `TRANSFER` commits to that record. |
 | Merkle path | The proof that a transaction is in a block (also called a proof or a BUMP). |
 | Outpoint | One output, named by its transaction identifier and output index. |
 | Overlay | The BSV software name for an index. See Index. |
 | Owner tier | The passport's restricted data, every field not marked `public`. It is encrypted off chain; only its hash goes into the state. |
-| Profile | Product fields a passport carries for an industry, such as `battery@2` or `general@2`, with a JSON Schema for public and restricted parts. |
+| Profile | Product data a passport carries for an industry, such as `general@2`, a manifest with a JSON Schema for public and restricted parts, or `eu-battery@2`, a data model held by a binding. A retired profile keeps its definition and is no longer written or validated. |
 | Publisher key | The service key countersigning each state. An index admits only states countersigned by keys in its publisher policy. |
-| Publisher policy | An operator's signed list of the publisher keys it accepts and when each is active. |
+| Publisher policy | An operator's signed list of the publisher keys it accepts and when each is active: a feature of the overlay package, outside the standard, which asks only for the flat key list in the capability document. |
 | PushDrop | BSV script template used by every state: fields are pushed and dropped; the output locks to a key (BRC-48). Spending the tip unlocks its PushDrop output. |
 | Record version | The shape of a state: version 1 (fourteen fields, seven operations) or version 2 (seventeen fields, `ISSUE`, `UPDATE`, `TRANSFER`, `RETIRE`). New passports use version 2; version 1 passports still verify. |
 | Registry | Validates and stores signed claims and their exact bytes for readers to fetch and check. |
@@ -49,6 +49,6 @@ Readers, application teams and operators can use this glossary to interpret DPP 
 | Topic | The admission rules an index applies to one kind of record: `tm_dpp` for passport states, `tm_attestation` for claim anchors. |
 | Two rails | The passport's state chain and, separately, claims with their anchors. Each can be checked without the other. |
 | UHRP | A content address derived from a file's hash. The owner tier's hash is already its UHRP address; store its encrypted file anywhere serving that address. |
-| VSC | Verifiable Supply Chain, a W3C Community Group draft for supply-chain credentials called SEALs. `@bsv/dpp-credentials` implements a documented subset; it is not a W3C Standard. |
+| VSC | Verifiable Supply Chain, a W3C Community Group draft for supply-chain credentials called SEALs. `vsc-draft-compat/0.1.0` is a documented subset; it is not a W3C Standard. The subset is parked: required by no release, and from `@bsv/dpp-credentials` 0.2.0-beta.6 no longer in the package. |
 | W3C Verifiable Credential | A signed credential in the W3C format. The packages verify selected external formats beside the native claim. |
 | WhatsOnChain | The public BSV block explorer the packages use as their header source. |

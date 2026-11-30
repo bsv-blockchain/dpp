@@ -1,6 +1,6 @@
 /**
  * Manifest version 2 (`schemas/profile-manifest-v2.schema.json`,
- * `spec/passport-projections.md` §6): everything version 1 declares, plus a
+ * `spec/profiles.md` §2): everything version 1 declares, plus a
  * requirement status per field, a composable applicability rule that can say
  * `unresolved`, date precision, subject scope, override declarations, the
  * shared evidence value types and a succession record. A version 1 manifest
@@ -75,7 +75,9 @@ const packageRoot = new URL('../', import.meta.url)
 /**
  * The manifest of any published profile, version 1 or 2, by its `id@version`.
  * The identifier is checked against the manifest grammar before it names a
- * file, so nothing outside `manifests/` can be read through it.
+ * file, so nothing outside `manifests/` can be read through it. A retired
+ * profile is read too, as history: the file is returned as it was frozen,
+ * with the `status` it had then, and `isRetiredProfile` says it is retired.
  */
 export function readManifestAny(profile: string): AnyProfileManifest {
   if (!/^[a-z][a-z0-9-]*@[0-9]+$/.test(profile)) throw new Error(`${profile} is not a profile identifier of the form id@version`)

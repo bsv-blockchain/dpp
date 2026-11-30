@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
-import { Beef, PrivateKey, ProtoWallet, Transaction, Utils } from '@bsv/sdk'
-import { chainFromBeef, inspectEvidencePackage, type EvidencePackageManifest, type EvidenceReport } from '@bsv/dpp-protocol'
+import { Beef, MerklePath, PrivateKey, ProtoWallet, Transaction, Utils } from '@bsv/sdk'
+import { acceptanceCommitment, chainFromBeef, evidencePackageSigner, inspectEvidencePackage, type EvidencePackageManifest, type EvidenceReport } from '@bsv/dpp-protocol'
 import { envelopeFiles, type EvidencePackageEnvelope } from '../src/evidenceExport.js'
 import { startOverlayService, type RunningService } from '../src/index.js'
-import { bodyOf, eventTx, fixtureChain, genesisTx, lookupPassport, makeData, newNode, submitBeef, type TestNode } from './helpers.js'
+import { atomicOver, bodyOf, eventTx, fixtureChain, genesisTx, lookupPassport, makeData, newNode, submitBeef, type TestNode } from './helpers.js'
 import { K1, K2, OPERATORS, policyChain } from './policy-fixture.js'
 
 /**
@@ -25,9 +25,11 @@ const validateManifest = ajv.compile(schema)
 
 const HOST = '127.0.0.1'
 const EXPORT_KEY = PrivateKey.fromHex('77'.repeat(32))
-const EXPORTER = EXPORT_KEY.toPublicKey().toString()
+const IDENTITY = EXPORT_KEY.toPublicKey().toString()
 const NOW = new Date('2026-09-05T12:00:00Z')
 const F = fixtureChain()
+// The one signing model (spec/portable-evidence.md section 2): the manifest names the operator's identity key and is signed by its child for the passport.
+const EXPORTER = evidencePackageSigner(IDENTITY, F.passportId)
 
 let running: RunningService[] = []
 afterEach(async () => {
@@ -41,7 +43,7 @@ async function serve(node: TestNode, extra: Record<string, unknown> = {}): Promi
     port: 0,
     host: HOST,
     components: node.components,
-    exportSigningKey: EXPORT_KEY.toHex(),
+    exportIdentityKey: EXPORT_KEY.toHex(),
     now: () => NOW,
     ...extra,
   })
@@ -99,6 +101,8 @@ describe('GET /evidence-package', () => {
       ...F.txs.map((tx) => `transactions/${tx.id('hex')}.tx`),
     ].sort())
     expect(manifest.inventory.map((e) => e.path).sort()).toEqual(paths)
+    expect(manifest.signature.signer).toBe(EXPORTER)
+    expect(manifest.signature.signer).not.toBe(IDENTITY)
     expect(manifest).toMatchObject({
       format: 'dpp-evidence-package',
       version: '1',
@@ -106,7 +110,7 @@ describe('GET /evidence-package', () => {
       genesis: { txid: F.txs[0].id('hex'), outputIndex: F.outputIndexes[0] },
       selectedTip: { txid: F.txs[5].id('hex'), outputIndex: F.outputIndexes[5] },
       exportedAt: NOW.toISOString(),
-      exporter: { id: EXPORTER, role: 'overlay', software: expect.stringContaining('@bsv/dpp-overlay@') },
+      exporter: { id: IDENTITY, role: 'overlay', software: expect.stringContaining('@bsv/dpp-overlay@') },
       profiles: ['single-operator@1'],
       policyId: 'reference-node-environment',
       disclosure: { scope: 'public', recoveryBackup: false },
@@ -131,7 +135,7 @@ describe('GET /evidence-package', () => {
     expect(observations.snapshotId).toBe(manifest.completeness.snapshots[0].snapshotId)
 
     const report = parseJsonFile(envelope, 'reports/verification-report.json') as EvidenceReport
-    expect(report.reportVersion).toBe('1')
+    expect(report.reportVersion).toBe('2')
     expect(report.checkedAt).toBe(NOW.toISOString())
     expect(report.expectedSubject).toEqual({ passportId: F.passportId, source: 'request-context' })
     expect(report.suppliedTip).toEqual({ txid: F.txs[5].id('hex'), outputIndex: 0 })
@@ -234,9 +238,53 @@ describe('GET /evidence-package', () => {
     expect(report.checks.find((c) => c.name === 'inclusion')).toMatchObject({ status: 'unknown', reasonCode: 'proof-absent' })
   })
 
+  it('identifies the acceptance record missing from each export of a committed transfer', async () => {
+    const fixture = JSON.parse(readFileSync(new URL('fixtures/chain-v2.json', root), 'utf8'))
+    const node = newNode(fixture.custodianKey, { managedAcceptance: true })
+    node.components.managedAcceptance = true
+    node.components.custodyExportProfile = 'managed-custody@3'
+    const base = await serve(node)
+    const capabilities = await bodyOf(await fetch(`${base}/capabilities`))
+    expect(capabilities.profiles).toContainEqual(expect.objectContaining({ id: 'managed-custody', version: '3', options: { acceptanceCommitment: 'required', controlAuthorities: [] } }))
+    const beef = new Beef()
+    for (const [index, state] of fixture.states.entries()) {
+      const tx = Transaction.fromHex(state.rawTx)
+      tx.merklePath = MerklePath.fromCoinbaseTxidAndHeight(tx.id('hex'), 810_000 + index)
+      beef.mergeTransaction(tx)
+      const response = await submitBeef(base, atomicOver(beef, state.txid))
+      expect(response.headers.get('x-admission')).toBe('tm_dpp=admitted')
+    }
+    const passportId = fixture.acceptance.passportId
+    const bounded = await exportPackage(base, passportId)
+    const part = await fetch(`${base}/evidence-export?passportId=${encodeURIComponent(passportId)}`)
+    expect(bounded.status).toBe(200)
+    expect(part.status).toBe(200)
+    const complete = await bodyOf(part)
+    for (const envelope of [bounded.envelope, complete.package as EvidencePackageEnvelope]) {
+      expect(envelope.manifest.profiles).toContain('managed-custody@3')
+      expect(envelope.manifest.completeness.absent).toEqual([`acceptance:sha256:${acceptanceCommitment(fixture.acceptance)}`])
+      expect(inspectEvidencePackage(envelope.manifest, envelopeFiles(envelope)).signatureValid).toBe(true)
+    }
+  })
+
+  it('refuses both public exports when the carried transaction discloses a retained claim code', async () => {
+    const node = newNode()
+    node.components.managedAcceptance = true
+    node.components.custodyExportProfile = 'managed-custody@3'
+    const base = await serve(node)
+    const { tx } = await genesisTx({ payloadPublic: JSON.stringify({ claimCode: 'retained-handover-code' }) })
+    expect((await submitBeef(base, tx.toBEEF())).headers.get('x-admission')).toBe('tm_dpp=admitted')
+    for (const route of ['evidence-package', 'evidence-export']) {
+      const response = await fetch(`${base}/${route}?passportId=${encodeURIComponent(makeData().passportId)}`)
+      const body = await bodyOf(response)
+      expect(body).toMatchObject({ error: 'disclosure-contradiction' })
+      expect(JSON.stringify(body)).not.toContain('retained-handover-code')
+    }
+  })
+
   it('carries at most 500 states, the newest, and declares the rest absent by outpoint', async () => {
     const node = newNode()
-    const passportId = 'https://id.gs1.org/01/09506000134352/21/LONG-1'
+    const passportId = 'https://dpp.example.org/01/09521234000013/21/LONG-1'
     const txidOf = (n: number): string => `${n}`.padStart(64, '0')
     for (let n = 0; n < 505; n++) {
       await node.records.insert({
@@ -268,7 +316,7 @@ describe('GET /evidence-package', () => {
     expect(await bodyOf(refused)).toMatchObject({ status: 'error', error: 'export-unavailable' })
 
     const base = await serve(newNode())
-    const unknown = await fetch(`${base}/evidence-package?passportId=${encodeURIComponent('https://id.gs1.org/01/09506000134352/21/NOBODY')}`)
+    const unknown = await fetch(`${base}/evidence-package?passportId=${encodeURIComponent('https://dpp.example.org/01/09521234000013/21/NOBODY')}`)
     expect(unknown.status).toBe(404)
     expect((await bodyOf(unknown)).error).toBe('passport-unknown')
     const missing = await fetch(`${base}/evidence-package`)

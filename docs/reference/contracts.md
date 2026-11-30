@@ -1,6 +1,6 @@
 # Contracts and schemas
 
-This page lists every HTTP route of the index and the registry with what it takes and what it answers, and maps the JSON schemas to the documents they define. Implementers and operators can use it to make requests and interpret responses. The linked contracts take precedence where this page differs.
+This page lists every HTTP route of the index, the registry and the validator service with what it takes and what it answers, and maps the JSON schemas to the documents they define. Implementers and operators can use it to make requests and interpret responses. The linked contracts take precedence where this page differs.
 
 The index (overlay in the reference software) admits passport states and claim anchors and answers lookups. The registry validates and keeps signed claims. They are separate services; do not assume they share an address.
 
@@ -8,7 +8,7 @@ The index (overlay in the reference software) admits passport states and claim a
 
 | Procedure | Input and source |
 |---|---|
-| Check a service | `curl` and its URL from the operator. Start a local index with [Create an index](../packages/create-dpp-index.md), or use `https://dpp-overlay.bsvb.net`. |
+| Check a service | `curl` and its URL from the operator. Start a local index with [Run an index from source](../operate/README.md), or use `https://dpp-overlay.bsvb.net`. |
 | Run JavaScript requests | Node.js 22 or later. Use the checkout root after `npm ci` and `npm run build`; the lookup also runs in a project with `@bsv/sdk@2.8.10` installed. |
 | Look up records | Expected passport identifier from the caller, or its GTIN and serial. Select the index URL below. |
 | Validate a claim | A registry URL, secured native claim and expected product identifier from the caller. The example uses the checkout fixture and hosted registry. Validation is open. |
@@ -17,7 +17,7 @@ The index (overlay in the reference software) admits passport states and claim a
 
 ## Check a service
 
-1. Request the two open routes every service answers. These commands target your local index:
+1. The reference index offers both health and capability routes. To query a local instance, run the following commands.
 
 ```sh
 curl --fail http://localhost:8080/health
@@ -29,12 +29,12 @@ curl --fail http://localhost:8080/capabilities
 | Response | What it provides |
 |---|---|
 | `/health` | Topics and lookup services the index runs |
-| `/capabilities` | Roles, protocol versions, profiles, publisher policy, synchronisation, limits and unsupported functions, in the shape of [`contracts/capabilities.schema.json`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/capabilities.schema.json) |
+| `/capabilities` | Roles, protocol versions, profiles, publisher policy, synchronisation, limits and unsupported functions, in the shape of [`contracts/capabilities.schema.json`](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/capabilities.schema.json) |
 
 | Missing or unsettled fact | Source and stop condition |
 |---|---|
 | Publisher activation windows | `publisherPolicy.publisherKeys` lists only keys active at request time; the schema allows no other property there. Check the operator's signed policy chain before relying on a key's window. |
-| Registry capability shape | The registry contract defines its own `Capabilities`, different from `capabilities.schema.json`; the hosted registry serves the contract's shape. Which document a registry's `GET /capabilities` must answer is unsettled. Follow the [registry guide](../implement/roles/registry.md) before assuming one shape. |
+| Capability discovery | The overlay contract makes `GET /capabilities` optional. A registry must serve a declaration that satisfies the common schema and the registry role constraints. Validate the response from the instance you plan to use. [Registry guide](../implement/roles/registry.md) |
 
 ## Find passport records
 
@@ -45,7 +45,7 @@ curl --fail http://localhost:8080/capabilities
 import { Transaction } from '@bsv/sdk'
 
 const indexUrl = process.env.INDEX_URL ?? 'https://dpp-overlay.bsvb.net'
-const passportId = process.env.PASSPORT_ID ?? 'https://id.gs1.org/01/09506000134352/21/7AC18477503A'
+const passportId = process.env.PASSPORT_ID ?? 'https://dpp.bsvb.net/01/09529530005688/21/E18E296BB180'
 
 const response = await fetch(new URL('/lookup', indexUrl), {
   method: 'POST',
@@ -58,33 +58,31 @@ console.log(`${answer.type} with ${answer.outputs.length} outputs from ${indexUr
 for (const output of answer.outputs) console.log(`  ${Transaction.fromBEEF(output.beef).id('hex')} output ${output.outputIndex}`)
 ```
 
-2. Run `node lookup.mjs`. The default request returns this live version 1 passport:
+2. Run `node lookup.mjs`. The default request returns this live version 2 passport under the demonstration prefix 952:
 
 ```
-output-list with 5 outputs from https://dpp-overlay.bsvb.net
-  1730153134890f8c1223d92850ec5a9d4c9cc84242fdf56d05e08e407aadaada output 0
-  79d3f93d3b6c517ea67c411f775887f489ac5f915b0b5e92e494f59184b6fab4 output 0
-  1dea31ba2fdf78aedc6ce0692485e6309b38f8116703081d371939319461154c output 0
-  2a2693e6fa39bad3f2cf9d2acd21e161111759cba9f5aad86140d45f811ce528 output 0
-  1947027e0cd40613795bc2ec005defff03ada9695c1f1e323da26797b9bf4150 output 0
+output-list with 3 outputs from https://dpp-overlay.bsvb.net
+  debfc9c9125a490cb6642669fcc1da49ece52aff06ad52715abef1ca0c0091e2 output 0
+  52d31ed5272b874f1036712f55e32e5a075d3278027ed9ea7df87f1a4d26161c output 0
+  122bb72c201f115c81ab2313058ab164ba3ba7f4a09ecb360431afabc311221d output 0
 ```
 
 | Setting or selector | Value and result |
 |---|---|
 | `INDEX_URL` | Default `https://dpp-overlay.bsvb.net`; use `INDEX_URL=http://localhost:8080 node lookup.mjs` for a local index |
-| `PASSPORT_ID` | Select another passport; [hosted references](../deployment.md) lists three live ones |
+| `PASSPORT_ID` | Select another passport; [hosted references](../deployment.md#passports-to-try) lists live ones |
 | Empty result | `output-list with 0 outputs`, including from a new index holding no states for this passport |
-| GTIN and serial only | `query: { gs1Key: '01/09506000134352/21/7AC18477503A' }` |
+| GTIN and serial only | `query: { gs1Key: '01/09529530005688/21/E18E296BB180' }` |
 
-The tuple `01:09506000134352|21:7AC18477503A` is another GS1-key selector. A GS1-key query returns states for every matching passport under any host, each under its exact identifier. Verify those identifiers as [identifier handling](../identifiers.md#use-the-identifier-throughout-the-request) describes. An index on an earlier release refuses the query.
+The tuple `01:09529530005688|21:E18E296BB180` is another GS1-key selector. A GS1-key query returns states for every matching passport under any host, each under its exact identifier. Verify those identifiers as [identifier handling](../identifiers.md#use-the-identifier-throughout-the-request) describes. An index on an earlier release refuses the query.
 
 3. Verify the returned outputs with a [reader](../implement/roles/passport-reader.md), or `node examples/verify-passport.mjs <passportId> <indexUrl>`. Each output carries BEEF, which bundles a transaction, its ancestors and merkle proofs. HTTP 200 does not establish a valid history or inclusion.
 
-Compare indexes by transaction identifiers and proofs. The contract leaves lookup BEEF form open. For the passport above, the hosted index and a local index restored from its package returned the same five transactions, each 36 bytes apart.
+Compare indexes by transaction identifiers and proofs. The contract leaves lookup BEEF form open. For the passport above, the hosted index and a local index restored from its package returned the same three transactions, each 36 bytes apart.
 
 ## Index routes
 
-[`contracts/overlay.yaml`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/overlay.yaml) is a profile of the BSV ecosystem's overlay HTTP contract: BRC-22 submission and BRC-24 lookup as upstream defines them, plus the extensions below. The route table gives each token setting.
+[`contracts/overlay.yaml`](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/contracts/overlay.yaml) is a profile of the BSV ecosystem's overlay HTTP contract: BRC-22 submission and BRC-24 lookup as upstream defines them, plus the standard's additions. It has a core, `x-dpp-core-version` 1, which every index serves: `POST /submit` with `X-Admission`, `POST /lookup` with the passport identifier and data carrier queries, `POST /arc-ingest`, and the listing and documentation routes. Everything else is an optional extension with its own version under `x-dpp-extensions`, marked on its operations with `x-dpp-extension`: `discovery`, `admission-refusal`, `health`, `capabilities`, `publisher-policy`, `registration`, `retraction`, `gs1-key-lookup`, `evidence-package` and `sync`. The core version changes only when the record versions the topics admit change or a must changes. `GET /history` and `GET /evidence-export` are routes of the reference package, outside the contract. The route table gives each token setting.
 
 | Route | Access | Request | Success | Errors |
 |---|---|---|---|---|
@@ -92,9 +90,9 @@ Compare indexes by transaction identifiers and proofs. The contract leaves looku
 | `POST /lookup` | Open | JSON `{ "service": "ls_dpp", "query": { "passportId": "..." } }`, or `ls_attestation` with an anchor query | 200 `{ "type": "output-list", "outputs": [{ "beef", "outputIndex" }] }` | 400 |
 | `POST /arc-ingest` | `ARC_CALLBACK_TOKEN` when set, as a bearer or `X-Callback-Token` | JSON `{ "txid", "merklePath", "blockHeight" }`, the merkle path as BRC-74 BUMP hex: the shape an ARC-compatible broadcaster's callback carries | 200 `{ "status": "applied" }`, or `"ignored"` with `"reason": "no merkle path"` when none was sent | 400 when the proof does not contain the transaction or fails against headers, 401, 404 when the index does not hold the transaction, 503 when the header source cannot evaluate it |
 | `POST /retract` | Bearer `SUBMIT_TOKEN` | JSON `{ "txid", "outputIndex", "reason" }`, for a state the network refused after it was announced | 200 | 401, 404, 409 `retraction-refused` when the index holds a proof for the output, the network knows the transaction or the output is spent, 503 `chain-tracker-unavailable` |
-| `GET /history?passportId=` (or `uid=`), `&limit=&cursor=` | Open | Query string | 200, one page of a passport's history over a snapshot | 400 `cursor-invalid`, 410 `snapshot-expired` after ten minutes |
-| `GET /evidence-package?passportId=` | Open | Query string | 200, the signed package of the newest 500 states | 503 `export-unavailable` without `EXPORT_SIGNING_KEY` |
-| `GET /evidence-export?passportId=&cursor=` | Bearer `EXPORT_TOKEN` when set | Query string | 200, one signed part of the complete export | 401 `export-unauthorised`, 400, 410, 503 |
+| `GET /evidence-package?passportId=` | Open | Query string | 200, the package of the newest 500 states, signed by the child of `EXPORTER_PRIVATE_KEY` for the passport | 503 `export-unavailable` without `EXPORTER_PRIVATE_KEY` |
+| `GET /history?passportId=` (or `uid=`), `&limit=&cursor=`, reference package only | Open | Query string | 200, one page of a passport's history over a snapshot | 400 `cursor-invalid`, 410 `snapshot-expired` after ten minutes |
+| `GET /evidence-export?passportId=&cursor=`, reference package only | Bearer `EXPORT_TOKEN` when set | Query string | 200, one signed part of the complete export | 401 `export-unauthorised`, 400, 410, 503 |
 | `GET /publisher-policy` | Open | | 200, the signed publisher policy chain the index admits under, oldest first | 404 `no-publisher-policy` on an index under one identity key |
 | `GET /capabilities`, `GET /health` | Open | | 200 | |
 | `POST /requestSyncResponse`, `POST /requestForeignGASPNode` | Open, bounded | The synchronisation protocol's bodies | 200 | 404 for a transaction the index does not hold |
@@ -113,7 +111,7 @@ A well-formed, authorised `/submit` answers 200 even when nothing was admitted. 
 
 A refusal also carries `X-Admission-Refusal`, naming the failed check per topic. For the `none` answer above, the index's publisher key differed from the state's. An index on this release adds `X-Admission-Refusal: tm_dpp=publisher-not-authorised`.
 
-The contract lists every code under `x-refusal-codes`, and [when the index refuses a state](../packages/build-an-application.md#when-the-index-refuses-a-state) says what each asks of a writer. Writers and readers see the same code where a verification report names the same failure. Only `tm_dpp` records reasons: an anchor refused on `tm_attestation`, or a state refused by an index on an earlier release, comes back without the header, and then only the operator's log says why ([known limitations](../operate/limitations.md)).
+The header is the contract's `admission-refusal` extension, and its codes are informative: `x-refusal-codes` lists the words the reference index sends, and [when the index refuses a state](../packages/build-an-application.md#when-the-index-refuses-a-state) says what each asks of a writer. Read any code, listed or not, as a refusal. Writers and readers see the same code where a verification report names the same failure. Only `tm_dpp` records reasons: an anchor refused on `tm_attestation`, or a state refused by an index on an earlier release, comes back without the header, and then only the operator's log says why ([known limitations](../operate/limitations.md)).
 
 ## Validate a claim
 
@@ -140,47 +138,62 @@ JS
 
 2. Expect HTTP 200 and a report whose claim signature, subject, validity period and evidence checks pass. Checks needing omitted evidence, such as passport history, read `unknown` with a reason. Set `REGISTRY_URL` to use your own registry.
 
-The answer names its contract and checks, with a shared `report` when the subject can be determined. Read its checks and limits; transport success or a registry-level outcome does not establish each check. Historical claims use a different response contract ([historical claims](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/legacy-uora-anchor-v3.md)).
+The answer names its contract and checks, with a shared `report` when the subject can be determined. Read its checks and limits; transport success or a registry-level outcome does not establish each check. A body naming no current representation, a [historical claim](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/legacy-uora-anchor-v3.md) among them, answers with outcome `invalid` and the issue `unsupported representation; an explicit claimFormat or representation is required`: the contract has no legacy intake, and historical records are only read.
 
 | Condition | Interpretation |
 |---|---|
 | Validation only | Does not store or anchor the claim |
-| Optional `tokenHistory` | BEEF-encoded request context, removed before claim verification ([operation](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/registry.yaml#L773-L823)) |
+| Optional `tokenHistory` | BEEF-encoded request context, removed before claim verification ([operation](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml#L267-L301)) |
 | HTTP 400 | A malformed or ambiguous request, including unreadable token history; resolve it before interpreting verification |
 | Refused connection | No registry runs at the chosen URL |
 
 ## Registry routes
 
-[`contracts/registry.yaml`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/registry.yaml) defines the attestation registry. No public reference registry is published; the [registry guide](../implement/roles/registry.md) says what one must serve. The main routes:
+[`contracts/registry.yaml`](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml) defines the minimum every attestation registry serves, these seven operations. No public reference registry is published; the [registry guide](../implement/roles/registry.md) says what one must serve. A registry may serve more, and the reference registry documents its own further routes, such as a record's report, a passport's history, its GS1 resolver and its health.
 
 | Route | Access | What it does |
 |---|---|---|
 | `POST /validate?subject=` | Open | Verifies a claim without storing or anchoring it |
-| `POST /attestations` | Bearer write token when the registry sets one | Verifies and stores a claim, then reports its anchor; 422 when verification fails, with nothing stored |
-| `GET /attestations`, `GET /attestations/{id}/proof`, `GET /attestations/{id}/report` | Open | The stored claims in pages, everything a third party needs to check one claim's anchor, and its verification report |
-| `GET /history`, `GET /chain`, `GET /passports/{passportId}/evidence-package` | Open | A passport's lifecycle history and custody timeline, and its evidence package |
-| `POST /status`, `POST /status/{listId}/allocate`, `/revoke`, `/suspend`, `/clear`; `GET /status/{listId}` | Write routes need the write token; reading a list is open | Status lists for issued credentials |
-| `GET /capabilities`, `GET /health` | Open | The registry's own capability document, which may name its anchoring key as `anchoredBy`, and its health |
+| `POST /attestations` | Bearer write token when the registry sets one | Verifies and stores a claim, then reports its anchor; 422 when verification fails, the representation is unsupported, such as a parked `vsc-seal-json-v1` SEAL, or the body names no current representation, such as a historical UORA body, with nothing stored |
+| `GET /attestations`, `GET /attestations/{id}/proof` | Open | The stored claims in pages, and everything a third party needs to check one claim's anchor |
+| `GET /chain`, `GET /passports/{passportId}/evidence-package` | Open | A passport's custody timeline, and its evidence package, signed by the child of the registry's anchoring identity for the passport |
+| `GET /capabilities` | Open | The common capability declaration with the fields required by the registry role; it may name the registry's anchoring key under `publisherPolicy.anchoringServices` and, as `exporterIdentityKey`, the identity its evidence packages name as exporter |
 
-The registry contract also defines GS1 resolver routes; [GS1 discovery](../interoperability/gs1-discovery.md) covers them. The [interoperability contract](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/interoperability.yaml) defines EPCIS import and passport projection routes ([interoperability](../interoperability/README.md)).
+The GS1 resolver a registry may run is the [GS1 discovery](../interoperability/gs1-discovery.md) profile's, outside the registry contract. EPCIS import and passport projection routes are the reference application's own, not a contract of the standard ([interoperability](../interoperability/README.md)).
+
+## Validator service routes
+
+`contracts/validator.schema.json` defines every body of the `dpp-validator/1` contract: the validation engine for [profiles held by a binding](../packages/dpp-profiles.md#validate-a-profile-defined-outside-the-package), reached in another process. No role requires it. An application that runs its engines in process, an index and a registry never call it. [Run the engines as a service](../packages/dpp-profiles.md#run-the-engines-as-a-service) starts one.
+
+| Route | Access | Request | Success | Errors |
+|---|---|---|---|---|
+| `GET /health` | Open | | 200 `{ "contract": "dpp-validator/1", "ok": true }` | 503 `engine-unavailable` |
+| `GET /capabilities` | Open | | 200: the engine, the version of each library it runs, what it can check and its limits | |
+| `POST /expand` | Bearer token when the service sets one | JSON `{ "document", "contexts": [{ "uri", "sha256", "content" }] }`, each context as base64 beside its SHA-256 | 200 `{ "contract", "capabilities", "result" }`, the result being `{ "ok": true, "nquads" }` or `{ "ok": false, "reason", "detail" }` | 400 `request-invalid`, 401 `unauthorised`, 413 `request-too-large`, 415 `unsupported-media-type`, 422 `digest-mismatch`, 503 `busy` or `engine-unavailable` |
+| `POST /validate` | Bearer token when the service sets one | JSON `{ "nquads", "shapes": [...], "background": [...], "requires": [...] }`, each file as `{ "path", "mediaType", "sha256", "content" }` | 200 `{ "contract", "capabilities", "result" }`, the result being `{ "ok": true, "findings": [...] }` or `{ "ok": false, "reason", "detail" }` | As `/expand`, and 422 `capability-unavailable` when the engine lacks a capability in `requires` |
+
+A 200 carries the engine's own result, including one that says it could not finish: `timeout` or `engine-error`. Read anything other than a 200 that fits the schema as an operation that could not run, which a validator reports as `unknown` and never as `pass`. A redirect is such an answer: do not follow it. The service fetches no context and keeps nothing from a request.
 
 ## Schemas
 
 | Schema | Defines |
 |---|---|
-| [capabilities.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/capabilities.schema.json) | An index's or implementation's capability document |
-| [publisher-policy.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/publisher-policy.schema.json) | One version of a publisher policy, `dpp-publisher-policy@1` |
-| [verification-report.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/verification-report.schema.json) | The report a reader produces for one passport |
-| [paginated-history.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/paginated-history.schema.json) | One page of `GET /history` |
-| [evidence-package.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/evidence-package.schema.json) | The signed manifest of an evidence package, `dpp-evidence-package@1` |
-| [evidence-export.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/evidence-export.schema.json) | One part of the complete export, with its coverage record |
+| [capabilities.schema.json](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/capabilities.schema.json) | An index's, registry's or other implementation's capability document |
+| `contracts/registry-capabilities.schema.json` | Extends the common capability document with the required registry role, protocol and interoperability declarations |
+| [publisher-policy.schema.json](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/contracts/publisher-policy.schema.json) | One version of a publisher policy, `dpp-publisher-policy@1` |
+| [verification-report.schema.json](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/contracts/verification-report.schema.json) | The report a reader produces for one passport |
+| `contracts/verification-report-v1.schema.json` | Report version 1, for validating a stored version 1 report |
+| [paginated-history.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/paginated-history.schema.json) | One page of a snapshot, such as a registry's `GET /attestations` |
+| [evidence-package.schema.json](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/evidence-package.schema.json) | The signed manifest of an evidence package, `dpp-evidence-package@1`, the one export format |
 | [native-evidence-extension.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/native-evidence-extension.schema.json) | A reference, carried inside a credential in another representation, to evidence already on chain in the native records |
 | [epcis-import.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/epcis-import.schema.json) | The record of one retained EPCIS import and its per-event results |
-| [passport-source.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/passport-source.schema.json) | A source revision of a model, batch, item or component record, and a typed relationship between subjects |
-| [passport-projection.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/passport-projection.schema.json) | A passport projection, `passport-projection@1`: one passport's fields derived from pinned sources under a named policy |
-| [profile-evidence.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/profile-evidence.schema.json) | The shapes a profile field takes when its value is more than a scalar: a claim's evidence, a certification, a measurement |
+| `contracts/epcis-import-v1.schema.json` | Import record version 1, which the link above shows, for validating a stored version 1 record; `contracts/epcis-import.schema.json` in the tree is version 2, which requires the request digest, the idempotency rule and the document's validity |
+| `contracts/epcis-exchange-records.schema.json` | The other durable records of an EPCIS exchange, each with its own type and version: observations, conflict decisions, association index entries, retention entries, the journal of unfinished work, the state of each query pull with the pages it acknowledged, and the record of each recovery snapshot restored into a store with where each original was placed |
+| `contracts/epcis-recovery.schema.json` | The descriptor of an EPCIS exchange snapshot, `epcis-recovery.json`: every file the snapshot needs, the source scopes covered, the boundary it was taken at, what was left out and what is claimed, for an authorised recovery snapshot and for the public form |
+| `contracts/validator.schema.json` | Every body a validator service exchanges under `dpp-validator/1`: the two requests, their answers, the capability document, the health answer and the refusal |
+| [profile-evidence.schema.json](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/contracts/profile-evidence.schema.json) | The shapes a profile field takes when its value is more than a scalar: a claim's evidence, a certification, a measurement |
 | [release-set.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/release/release-set.schema.json) | A [release set](release-sets.md) |
-| [manifest.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.schema.json), [baseline.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/baseline.schema.json), [selection.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selection.schema.json) | The [conformance](conformance.md) ledger, a recommended baseline and a release's claim selection |
-| [packages/dpp-profiles/schemas](https://github.com/bsv-blockchain/dpp/tree/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-profiles/schemas) | The industry profiles' payload schemas |
+| [manifest.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.schema.json), [baseline.schema.json](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/conformance/baseline.schema.json), [selection.schema.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selection.schema.json) | The [conformance](conformance.md) ledger, a recommended baseline and a release's claim selection |
+| [packages/dpp-profiles/schemas](https://github.com/bsv-blockchain/dpp/tree/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-profiles/schemas) | The industry profiles' payload schemas, and from 12 November 2026 the source and projection schemas of the package's passport projections, a reference feature outside the standard that left `contracts/` that day |
 
 For how to build each service, see the [registry](../implement/roles/registry.md) and [overlay](../implement/roles/overlay.md) role guides. Next: read the [specification index](specifications.md) for the rules these shapes carry.

@@ -6,14 +6,52 @@
  * manifest's structure, the inventory against the files, and the signature,
  * and never folds them into one Boolean. A reader verifies every transaction,
  * proof and claim inside independently of who signed the package.
+ *
+ * One signing model for every exporter, an index or a registry: the manifest
+ * names the exporter's identity key as `exporter.id` and is signed by that
+ * key's BRC-42 child for `EVIDENCE_PACKAGE_PROTOCOL`, the passport identifier
+ * as key identifier and counterparty 'anyone', so a reader derives the signer
+ * from the identity key the exporter's capability document names
+ * (`evidencePackageSigner`). A package an index on an earlier release signed
+ * directly with its raw export key names that key as both `exporter.id` and
+ * `signature.signer`, and still inspects with it as `expectedSigner`.
  */
-import { Hash, PublicKey, Signature, Utils } from '@bsv/sdk'
+import { CachedKeyDeriver, Hash, PublicKey, Signature, Utils, type PrivateKey, type WalletProtocol } from '@bsv/sdk'
+import { inspectPublicCustody, MANAGED_CUSTODY_EXPORT_PROFILE, privateCustodyRepresentation } from './managedCustodyExport.js'
 import { canonicalJson, CanonicalJsonError } from './canonicalJson.js'
 import { MANAGED_ACCEPTANCE_FORMAT, MANAGED_ACCEPTANCE_FORMAT_V1, inspectManagedAcceptance, type ManagedAcceptanceRecord } from './acceptance.js'
+
+export { MANAGED_CUSTODY_EXPORT_PROFILE, publicCustodyTransfers } from './managedCustodyExport.js'
 
 export const EVIDENCE_PACKAGE_FORMAT = 'dpp-evidence-package'
 export const EVIDENCE_PACKAGE_VERSION = '1'
 export const EVIDENCE_PACKAGE_MANIFEST_PATH = 'manifest.json'
+
+/** The protocol under which an exporter's identity key derives the key that signs a manifest (`spec/portable-evidence.md` §2). */
+export const EVIDENCE_PACKAGE_PROTOCOL: WalletProtocol = [1, 'dpp evidence package v1']
+
+/** Deriver for counterparty-'anyone' verification keys: the verifier's own key is 1, so anyone computes the child. */
+const anyone = new CachedKeyDeriver('anyone')
+
+/**
+ * The key a package's manifest is signed by: the BRC-42 child of the
+ * exporter's identity key for `EVIDENCE_PACKAGE_PROTOCOL`, key identifier the
+ * passport identifier, counterparty 'anyone'. A reader computes it from the
+ * identity key alone and passes it to `inspectEvidencePackage` as
+ * `expectedSigner`.
+ */
+export function evidencePackageSigner(exporterIdentityKey: string, passportId: string): string {
+  return anyone.derivePublicKey(EVIDENCE_PACKAGE_PROTOCOL, passportId, exporterIdentityKey).toString()
+}
+
+/**
+ * The private half of `evidencePackageSigner`, for an exporter that holds its
+ * identity key itself; a BRC-100 wallet signs the same preimage as
+ * `createSignature` under the same protocol, key identifier and counterparty.
+ */
+export function evidencePackageSigningKey(identityKey: PrivateKey, passportId: string): PrivateKey {
+  return new CachedKeyDeriver(identityKey).derivePrivateKey(EVIDENCE_PACKAGE_PROTOCOL, passportId, 'anyone')
+}
 
 export type InventoryCategory = 'transactions' | 'proofs' | 'native-claims' | 'external-credentials' | 'evidence' | 'schemas' | 'authority' | 'status' | 'reports'
 export const INVENTORY_CATEGORIES: readonly InventoryCategory[] = ['transactions', 'proofs', 'native-claims', 'external-credentials', 'evidence', 'schemas', 'authority', 'status', 'reports']
@@ -67,6 +105,8 @@ export interface PackageSigner {
   sign(preimage: number[]): Promise<number[]> | number[]
 }
 
+const PROFILE = /^[a-z][a-z0-9.-]*@[0-9][0-9a-z.-]*$/
+const DISCLOSURE_SCOPES: readonly DisclosureScope[] = ['public', 'public-and-owner', 'public-and-legitimate', 'public-and-authority', 'all-tiers']
 const KEY = /^0[23][0-9a-f]{64}$/
 const HEX64 = /^[0-9a-f]{64}$/
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/
@@ -116,6 +156,7 @@ export type PackageFailureReason =
   | 'signer-unexpected'
   | 'disclosure-contradiction'
   | 'passport-mismatch'
+  | 'not-selected'
 
 export interface PackageFailure { reason: PackageFailureReason; path?: string; detail: string }
 
@@ -142,6 +183,7 @@ function structure(manifest: EvidencePackageManifest, failures: PackageFailure[]
     if (outpoint != null && (!HEX64.test(outpoint.txid ?? '') || !Number.isInteger(outpoint.outputIndex) || outpoint.outputIndex < 0)) fail('format', `${name} is not an outpoint`)
   }
   if (manifest.exporter == null || typeof manifest.exporter.id !== 'string' || manifest.exporter.id.length === 0) fail('format', 'exporter.id is required')
+  if (manifest.profiles !== undefined && (!Array.isArray(manifest.profiles) || !manifest.profiles.every(profile => typeof profile === 'string' && PROFILE.test(profile)))) fail('format', 'profiles must be an array of versioned profile identifiers')
   if (manifest.disclosure == null || typeof manifest.disclosure.recoveryBackup !== 'boolean') fail('format', 'disclosure.recoveryBackup must be declared')
   else if (manifest.disclosure.recoveryBackup && manifest.disclosure.scope !== 'all-tiers') fail('disclosure-contradiction', `a ${manifest.disclosure.scope} package cannot be a recovery backup`)
   if (manifest.completeness == null || !Array.isArray(manifest.completeness.snapshots) || !Array.isArray(manifest.completeness.withheld) || !Array.isArray(manifest.completeness.absent)) fail('format', 'completeness must declare snapshots, withheld and absent')
@@ -164,15 +206,39 @@ function structure(manifest: EvidencePackageManifest, failures: PackageFailure[]
   }
 }
 
+export interface PackageInspectionOptions {
+  expectedPassportId?: string
+  expectedSigner?: string
+  /** Refuse operations that require the successor when the signed manifest omits it. */
+  requiredCustodyProfile?: typeof MANAGED_CUSTODY_EXPORT_PROFILE
+}
+
 /**
  * Inspect a package: the manifest, the files by their inventory path (the
  * manifest itself is not among them), and what the reader expects. The
  * returned answers are separate on purpose; a caller that wants one word
  * chooses it knowingly.
  */
-export function inspectEvidencePackage(manifest: EvidencePackageManifest, files: Map<string, number[]>, options: { expectedPassportId?: string; expectedSigner?: string } = {}): PackageInspection {
+export function inspectEvidencePackage(manifest: EvidencePackageManifest, files: Map<string, number[]>, options: PackageInspectionOptions = {}): PackageInspection {
+  return inspectPackage(manifest, files, options, false)
+}
+
+function inspectPackage(manifest: EvidencePackageManifest, files: Map<string, number[]>, options: PackageInspectionOptions, nested: boolean): PackageInspection {
   const failures: PackageFailure[] = []
   structure(manifest, failures, options.expectedPassportId)
+  const selected = Array.isArray(manifest.profiles) && manifest.profiles.includes(MANAGED_CUSTODY_EXPORT_PROFILE)
+  if (options.requiredCustodyProfile != null && (options.requiredCustodyProfile !== MANAGED_CUSTODY_EXPORT_PROFILE || !selected)) failures.push({ reason: 'not-selected', detail: `The package must select ${options.requiredCustodyProfile}.` })
+  if (selected && !DISCLOSURE_SCOPES.includes(manifest.disclosure?.scope)) failures.push({ reason: 'format', detail: 'The custody package must declare a recognised disclosure scope.' })
+  // Historical packages can use the exporter's raw key. Successor packages always derive the signer.
+  if (failures.length === 0 && (selected || (nested && manifest.exporter.id !== manifest.signature.signer))) {
+    let signerMatches = false
+    try { signerMatches = evidencePackageSigner(manifest.exporter.id, manifest.passportId) === manifest.signature.signer } catch { /* Invalid exporter identity. */ }
+    if (!signerMatches) failures.push({ reason: 'signer-unexpected', detail: 'The advertised exporter identity does not derive the package signing key.' })
+  }
+  if (selected && failures.length === 0 && manifest.disclosure.scope === 'public') {
+    inspectPublicCustody(manifest, files, failures)
+    if (!nested) inspectNestedPublicPackages(manifest, files, failures)
+  }
   const structureValid = failures.length === 0
 
   let inventoryVerified = false
@@ -220,8 +286,38 @@ export function inspectEvidencePackage(manifest: EvidencePackageManifest, files:
   }
 }
 
-/** The representation an inventory entry carries for a managed acceptance record (`spec/managed-custody.md` §5). */
-/** The representation a custodian writes for the records it signs today: the record's own format literal. */
+/** Nested packages have their own inventory and signer. Each signed manifest speaks for the files in its folder. */
+function inspectNestedPublicPackages(manifest: EvidencePackageManifest, files: Map<string, number[]>, failures: PackageFailure[]): void {
+  const carried = new Map(manifest.inventory.map(entry => [entry.path, entry]))
+  for (const entry of manifest.inventory) {
+    if (entry.representation !== 'dpp-evidence-package@1') continue
+    const bytes = files.get(entry.path)
+    if (bytes == null) continue
+    try {
+      const nested: EvidencePackageManifest = JSON.parse(Utils.toUTF8(bytes))
+      if (nested.disclosure.scope !== 'public' || nested.disclosure.recoveryBackup !== false) throw new Error('The nested package must declare public disclosure.')
+      const folder = entry.path.slice(0, entry.path.lastIndexOf('/') + 1)
+      const nestedFiles = new Map<string, number[]>()
+      for (const member of nested.inventory) {
+        const path = folder + member.path
+        const outer = carried.get(path)
+        if (outer == null || outer.category !== member.category) throw new Error('The enclosing inventory must carry each nested file in its original category.')
+        if (privateCustodyRepresentation(member.representation)) throw new Error('The nested inventory lists a private custody record.')
+        if (member.representation === 'dpp-evidence-package@1' && outer.representation !== member.representation) throw new Error('A nested package manifest has been relabelled.')
+        if ((member.category === 'transactions' || member.category === 'proofs') && outer.represents != null && outer.represents !== member.represents) throw new Error('The enclosing and nested inventories disagree about the represented transaction.')
+        const content = files.get(path)
+        if (content != null) nestedFiles.set(member.path, content)
+      }
+      // All nested manifests are inventoried in the enclosing package. Each is inspected once.
+      const inspection = inspectPackage(nested, nestedFiles, { expectedPassportId: entry.represents }, true)
+      for (const failure of inspection.failures) failures.push({ ...failure, path: failure.path == null ? entry.path : folder + failure.path })
+    } catch (error) {
+      failures.push({ reason: 'disclosure-contradiction', path: entry.path, detail: error instanceof Error ? error.message : 'The nested public package could not be inspected.' })
+    }
+  }
+}
+
+/** The representation an inventory entry carries for a managed acceptance record a custodian signs today (`spec/managed-custody.md` §5): the record's own format literal. */
 export const ACCEPTANCE_RECORD_REPRESENTATION = MANAGED_ACCEPTANCE_FORMAT
 /** Every representation an acceptance record may be listed under: its format literal, one per version a reader reads. */
 export const ACCEPTANCE_RECORD_REPRESENTATIONS = [MANAGED_ACCEPTANCE_FORMAT_V1, MANAGED_ACCEPTANCE_FORMAT] as const

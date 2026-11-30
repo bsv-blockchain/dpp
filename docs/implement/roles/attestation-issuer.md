@@ -16,7 +16,14 @@ Live identity assurance is Ring 0: the platform vouches only for the account and
 
 ## Sign one claim with the packages
 
-`signLifecycleClaim(unsignedClaim, wallet)` from `@bsv/dpp-protocol` needs BRC-100 `createSignature`: use your application's wallet or, for tests, `ProtoWallet` from `@bsv/sdk`. Sign the fixture claim:
+`signLifecycleClaim(unsignedClaim, wallet)` from `@bsv/dpp-protocol` needs BRC-100 `createSignature`: use your application's wallet or, for tests, `ProtoWallet` from `@bsv/sdk`. It signs the native claim, `dpp-lifecycle-v1`, selected by the issuer role in `native-baseline@2`. New native claims identify the state by outpoint. Readers also accept the historical transaction-ID form. The application starter issues [EPCIS lifecycle claims](../../packages/add-a-claim.md#the-epcis-lifecycle-claim) instead. Before submitting either format, check that the registry accepts its secured representation. The following example signs the native fixture claim.
+
+| Operation | Representation and rule |
+| --- | --- |
+| A native baseline issuer signs a claim | Use `dpp-lifecycle-v1` with the full outpoint in `recordId`. |
+| The starter signs an EPCIS event | Use `dpp-epcis-lifecycle@1`. A separate import retains the source event without signing it. |
+| A reader opens a historical native claim | Verify the original signed bytes under the native rules, including the older transaction-ID form of `recordId`. |
+| A registry receives a submission | Consult its declared representations. Native and EPCIS claims have distinct byte and verification rules. |
 
 ```sh
 node --input-type=module <<'JS'
@@ -38,7 +45,7 @@ Expect `The signed claim matches the fixture.` Stop if either assertion fails.
 
 ## Sign one claim in your own code
 
-[Rules](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/rules.md) sections 3 and 4 define the claim, and `fixtures/attestation-anchor-v1.json` gives a value to compare at each step:
+[Rules](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md) sections 3 and 4 define the claim, and `fixtures/attestation-anchor-v1.json` gives a value to compare at each step:
 
 | Field | Source or rule | Fixture comparison |
 |---|---|---|
@@ -48,9 +55,8 @@ Expect `The signed claim matches the fixture.` Stop if either assertion fails.
 | `issuer`, `issuerKeyId` | Issuer identity and signing-key identifier | `unsignedClaim` |
 | `profile`, `profile_version` | The passport's declared product profile | `unsignedClaim` |
 | `issuerKeyDid` | Include only when the issuer is not a `did:key` | Rules section 3 |
-| `evidence` | Include when carrying the facets of rules section 2 | `claimWithEvidence.unsignedClaim` |
 
-1. Build the claim with exactly the properties of rules section 3 except `signature`, using the table. Compare with `unsignedClaim`, and with `claimWithEvidence.unsignedClaim` for the facets.
+1. Build the claim with exactly the properties of rules section 3 except `signature`, using the table. Compare with `unsignedClaim`.
 2. Serialise it as restricted canonical JSON: property names sorted, no whitespace, only string and safe-integer values. Compare with `canonicalUnsignedClaim`.
 3. Sign the SHA-256 of those bytes with the BRC-42 child of your identity key for protocol `[1, 'dpp attestation v1']`, key identifier the claim's `passportId`, counterparty `anyone` (invoice number `1-dpp attestation v1-<passportId>`), using a deterministic RFC 6979 nonce. Encode the DER signature as lower-case hex and compare with `claim.signature`; the test private key is `issuerPrivateKey`. A BRC-100 wallet does this as `createSignature` with the canonical bytes as `data`.
 4. Add `signature` and serialise the complete claim the same way. Those bytes are the secured representation `dpp-lifecycle-json-v1`: compare with `representationBytes`. Their SHA-256 is `digest`, the value an anchor commits to.
@@ -89,9 +95,9 @@ The fixture's values are test values. Replace them for a live claim:
 | Field | Live value and limit | Fixture value |
 |---|---|---|
 | `recordId` | State outpoint, `<txid>:<outputIndex>` (rules section 3). Any other spelling is refused. | Genesis of `fixtures/chain-v1.json` |
-| `profile`, `profile_version` | Product profile and version, such as `battery` and `2` for `battery@2` | `general@2` |
+| `profile`, `profile_version` | Product profile and version, such as `general` and `2` for `general@2`. Not a retired profile | `general@2` |
 | Registry identifier | `urn:sha256:` followed by your claim's own `digest` (rules section 6) | The anchor's `attestationId` identifies the fixture claim. |
-| `evidence` | References describing what was done, by whom and when, under rules section 2's facet names. Without them, a claim gives only event type and time; mappings needing facets report insufficient data. | `claimWithEvidence` shows repair facets and their nested canonical bytes. |
+| No `evidence` | A claim carries the event type and time, not what was done: rules section 3 names no evidence property, and `signLifecycleClaim` refuses one. A mapping needing the facets of rules section 2 reads them from other evidence, such as a state's `event_data`. | The fixture claim carries none. |
 
 These are open questions in the standard; [known limitations](../../operate/limitations.md) lists the reference service's limits. An issuer's identity and its authority to make the claim remain separate evidence questions for the verifier.
 
@@ -107,8 +113,8 @@ When the receiver needs a W3C credential instead, see [external credentials](../
 
 ## Exact implementation sources
 
-- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/rules.md)
+- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md)
 - [spec/identity.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/identity.md)
-- [fixtures/attestation-anchor-v1.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/fixtures/attestation-anchor-v1.json)
+- [fixtures/attestation-anchor-v1.json](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/fixtures/attestation-anchor-v1.json)
 
 Record results as [evidence reporting](../reporting.md) describes; the [source gaps](../fixture-runner.md#source-gaps) remain open.

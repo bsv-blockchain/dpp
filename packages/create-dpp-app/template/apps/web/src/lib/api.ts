@@ -2,16 +2,21 @@
 // answer into an Error, and a typed helper for every route in apps/api/API.md.
 // Reads are open; writes carry the session cookie, which a same-origin fetch
 // sends by itself.
+import type { EpcisEventsAnswer, EpcisImportAnswer, EpcisImportRecord, EpcisImportSummary, EpcisPullPage, EpcisPullQuery, EpcisPullResult, EpcisPullState, EpcisSource, EpcisStatus } from './epcis'
+import type { LifecycleClaimView, PassportClaimsReading } from './lifecycle'
 
 export class ApiError extends Error {
   readonly code: string
   readonly status: number
+  /** Everything else the API put in its answer: for a refused product document, the validation with its findings. */
+  readonly details: Record<string, unknown>
 
-  constructor(message: string, code: string, status: number) {
+  constructor(message: string, code: string, status: number, details: Record<string, unknown> = {}) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.status = status
+    this.details = details
   }
 }
 
@@ -23,7 +28,11 @@ async function request<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: u
     init.headers = { ...init.headers, 'content-type': 'application/json' }
     init.body = JSON.stringify(body)
   }
-  const response = await fetch(path, init)
+  return await answerOf<T>(await fetch(path, init))
+}
+
+/** The API's answer as a value, or as the error it describes. */
+async function answerOf<T>(response: Response): Promise<T> {
   const text = await response.text()
   let parsed: unknown
   try {
@@ -32,8 +41,9 @@ async function request<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: u
     parsed = undefined
   }
   if (!response.ok) {
-    const failure = (parsed ?? {}) as { error?: string; description?: string }
-    throw new ApiError(failure.description ?? `the API answered HTTP ${response.status}`, failure.error ?? `http-${response.status}`, response.status)
+    const failure = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as { error?: string; description?: string } & Record<string, unknown>
+    const { error: code, description, ...details } = failure
+    throw new ApiError(description ?? `the API answered HTTP ${response.status}`, code ?? `http-${response.status}`, response.status, details)
   }
   if (parsed === undefined) throw new ApiError('the API answered with something that is not JSON', 'not-json', response.status)
   return parsed as T
@@ -55,15 +65,23 @@ export interface Health {
   publisherKey: string
   wallet: 'toolbox' | 'test'
   livePublishing: boolean
+  /** False when the validation engine cannot be used: its libraries did not load, or the validator service did not answer. A profile held by a binding then cannot be written, and its readings say "not checked". */
+  validationEngine: boolean
+  /** Where the engine runs: in the API's own process, or in the validator service its settings name. */
+  validationEngineKind?: 'in-process' | 'service'
   identifiers: { host: string; prefix: string; demonstration: boolean }
   signIn: boolean
   devSession?: { name: string; brandIds: string[] }
 }
 
 export interface ProfileSummary {
+  /** The edition offered for new passports when this profile is historical. */
+  issueSuccessor?: string
   id: string
   title: string
   description?: string
+  /** `manifest`: a field list this application's form is drawn from. `binding`: a data model defined elsewhere, written as one product document. */
+  format: 'manifest' | 'binding'
 }
 
 export interface CodeList {
@@ -95,11 +113,83 @@ export interface ProfileField {
   cardinality?: 'one' | 'many'
 }
 
-export interface Profile extends ProfileSummary {
+export interface ManifestProfile extends ProfileSummary {
+  format: 'manifest'
   fields: ProfileField[]
   publicSchema: unknown
   restrictedSchema: unknown
   sample: Record<string, unknown>
+}
+
+/** A profile held by a binding: its product document is split by top-level property into a public part, on chain, and a restricted part, sealed off chain. */
+export interface BoundProfile extends ProfileSummary {
+  format: 'binding'
+  bindingDigest: string
+  steps: string[]
+  /** The binding's public list. Every other property is restricted. Absent when the binding makes no split: the whole document is then public. */
+  access?: { policy: string; public: string[] }
+  contexts: Array<{ path: string; uri: string }>
+  prefixes: Record<string, string>
+  engine: { available: boolean; kind?: 'in-process' | 'service'; problem?: string }
+  /** Complete product documents of invented data, minted for this deployment's host and prefix. */
+  examples: Array<{ title: string; itemReference: string; serial: string; passportId: string; product: Record<string, unknown> }>
+  demonstration: boolean
+}
+
+export type Profile = ManifestProfile | BoundProfile
+
+export type CodeLists = Record<string, Array<{ value: string; label: string }>>
+
+/** How a view of a payload came out. `not-checked` is never a pass. */
+export type ViewStatus = 'pass' | 'fail' | 'not-checked'
+
+export interface Finding {
+  severity: 'Violation' | 'Warning' | 'Info'
+  constraint: string
+  step: string
+  focusNode?: string
+  path?: string
+  message?: string
+  value?: string
+  /** A JSON pointer into the product document, when the finding could be placed. */
+  pointer?: string
+  property?: string
+}
+
+export interface ViewCheck {
+  view: 'public' | 'authorised' | 'whole'
+  status: ViewStatus
+  cause?: string
+  summary: string
+  steps: Array<{ step: string; status: ViewStatus; cause?: string; messages: string[] }>
+  findings: Finding[]
+  withheld: Array<{ step: string; property: string; constraint: string; message?: string }>
+}
+
+export interface PayloadCheck {
+  txid: string
+  stateIndex: number
+  profile: string
+  publicView: ViewCheck
+}
+
+export interface ProductReading {
+  profile: string
+  bindingDigest: string
+  notice?: string
+  publicProduct: Record<string, unknown>
+  access?: { policy: string; public: string[] }
+}
+
+/** The holder's view of a passport under a bound profile. The owner-tier check is the protocol's, and the only statement about the on-chain commitment. */
+export interface AuthorisedReading {
+  passportId: string
+  profile?: string
+  ownerTier: { status: ViewStatus; txid?: string; detail: string }
+  authorisedView: ViewCheck
+  restrictedProduct?: Record<string, unknown>
+  product?: Record<string, unknown>
+  access?: { policy: string; public: string[] }
 }
 
 export type CheckStatus = 'pass' | 'fail' | 'unknown' | 'not-applicable'
@@ -126,6 +216,10 @@ export interface Verification {
   checks: Check[]
   report: { checkedAt?: string; limits?: string[]; [key: string]: unknown }
   publisherKeys: string[]
+  /** One entry per state whose payload declares a profile, genesis first. */
+  payloadChecks?: PayloadCheck[]
+  /** Present when the newest state carries a product document under a binding. */
+  product?: ProductReading
 }
 
 export type Op = 'ISSUE' | 'UPDATE' | 'TRANSFER' | 'RETIRE'
@@ -154,7 +248,9 @@ export interface PassportView {
   passportId: string
   brandId: string
   profile: string
-  status: 'active' | 'retired'
+  /** Present when the passport's profile is retired: nothing further is written for it, and this names the profile that replaces it. */
+  profileRetired?: { replacedBy: string }
+  status: 'active' | 'retired' | 'awaiting-send' | 'not-issued'
   demonstration: boolean
   holder: { party: string; controllerKey: string }
   createdAt: string
@@ -162,18 +258,6 @@ export interface PassportView {
   journal: JournalSummary
   states: StateView[]
   acceptanceRecords: unknown[]
-}
-
-export interface ClaimView {
-  id: string
-  passportId: string
-  issuer: string
-  issuedBy: string
-  claim: { eventType: string; timestamp: string; recordId?: string; [key: string]: unknown }
-  registry?: { url: string; status: number; accepted: boolean; attestationId?: string; detail?: string }
-  createdAt: string
-  /** The signature check, on the list route only; the record a POST returns has none, and was refused if it did not verify. */
-  verified?: string
 }
 
 export type OfferStatus = 'open' | 'accepted' | 'transferred' | 'declined' | 'withdrawn' | 'expired'
@@ -231,6 +315,8 @@ export interface Duty {
 export interface Operations {
   duties: Duty[]
   passports: Array<{ passportId: string; brandId: string; status: string; journal: JournalSummary }>
+  /** The validation engine's problem as it is now, where bound profiles are read from, and each profile folder or bundle that was refused at start. */
+  profiles?: { engine: { available: boolean; kind?: 'in-process' | 'service'; problem?: string }; source?: 'package' | 'bundle'; refused: Array<{ source: string; code: string; detail: string }> }
 }
 
 export interface WalletView {
@@ -248,8 +334,12 @@ export interface FundingAddress {
   senderIdentityKey: string
 }
 
-export type EventType = 'Origin' | 'Transfer' | 'Transformation' | 'Disposition'
-export const EVENT_TYPES: EventType[] = ['Origin', 'Transfer', 'Transformation', 'Disposition']
+/** What a member sends to sign an EPCIS lifecycle claim: the event they entered, one the EPCIS exchange retained, or a claim to declare in error. */
+export type IssueClaimRequest = ({ event: Record<string, unknown> } | { imported: { importId: string; pointer: string } } | { correctionOf: string; reason?: 'did_not_occur' | 'incorrect_data' }) & {
+  assertedRole?: string
+  issuerParty?: string
+  submit?: boolean
+}
 
 // ------------------------------------------------------------------ routes
 
@@ -257,9 +347,10 @@ export const api = {
   health: () => get<Health>('/api/health'),
   profiles: () => get<ProfileSummary[]>('/api/profiles'),
   profile: (id: string) => get<Profile>(`/api/profiles/${encodeURIComponent(id)}`),
+  profileCodes: (id: string, classes: string[]) => (classes.length === 0 ? Promise.resolve<CodeLists>({}) : get<CodeLists>(`/api/profiles/${encodeURIComponent(id)}/codes?${classes.map((name) => `class=${encodeURIComponent(name)}`).join('&')}`)),
   verify: (passportId: string) => get<Verification>(`/api/verify?passportId=${encodeURIComponent(passportId)}`),
   passport: (passportId: string) => get<PassportView>(`/api/passports/${passportRef(passportId)}`),
-  passportClaims: (passportId: string) => get<ClaimView[]>(`/api/passports/${passportRef(passportId)}/claims`),
+  passportClaims: (passportId: string) => get<PassportClaimsReading>(`/api/passports/${passportRef(passportId)}/claims`),
   offer: (requestId: string) => get<OfferPreview>(`/api/offers/${encodeURIComponent(requestId)}`),
   acceptOffer: (requestId: string, claimCode: string) => post<AcceptResult>(`/api/offers/${encodeURIComponent(requestId)}/accept`, { claimCode }),
   declineOffer: (requestId: string, claimCode: string) => post<OfferView>(`/api/offers/${encodeURIComponent(requestId)}/decline`, { claimCode }),
@@ -268,20 +359,38 @@ export const api = {
   brands: () => get<Brand[]>('/api/brands'),
   createBrand: (name: string) => post<Brand>('/api/brands', { name }),
   brandPassports: (brandId: string) => get<PassportView[]>(`/api/brands/${encodeURIComponent(brandId)}/passports`),
-  issuePassport: (brandId: string, body: { profile: string; itemReference: string; serial: string; payload: Record<string, unknown>; ownerFields: Record<string, unknown> }) =>
+  issuePassport: (brandId: string, body: { profile: string; itemReference: string; serial: string } & ({ payload: Record<string, unknown>; ownerFields: Record<string, unknown> } | { product: Record<string, unknown> })) =>
     post<PassportView>(`/api/brands/${encodeURIComponent(brandId)}/passports`, body),
-  updatePassport: (passportId: string, body: { payload: Record<string, unknown>; ownerFields: Record<string, unknown>; eventData?: Record<string, unknown>; claimCode?: string }) =>
+  updatePassport: (passportId: string, body: ({ payload: Record<string, unknown>; ownerFields: Record<string, unknown> } | { product: Record<string, unknown> }) & { eventData?: Record<string, unknown>; claimCode?: string }) =>
     post<PassportView>(`/api/passports/${passportRef(passportId)}/update`, body),
-  offerPassport: (passportId: string, body: { terms: { word: string; note?: string }; claimCode?: string }) =>
+  authorisedView: (passportId: string, claimCode?: string) => post<AuthorisedReading>(`/api/passports/${passportRef(passportId)}/authorised-view`, claimCode == null ? {} : { claimCode }),
+  offerPassport: (passportId: string, body: { requestId?: string; terms: { word: string; note?: string }; claimCode?: string }) =>
     post<{ offer: OfferView; claimCode?: string }>(`/api/passports/${passportRef(passportId)}/offer`, body),
   passportOffers: (passportId: string) => get<OfferView[]>(`/api/passports/${passportRef(passportId)}/offers`),
   withdrawOffer: (requestId: string, claimCode?: string) => post<OfferView>(`/api/offers/${encodeURIComponent(requestId)}/withdraw`, claimCode == null ? {} : { claimCode }),
   retirePassport: (passportId: string, body: { reason: string; claimCode?: string }) => post<PassportView>(`/api/passports/${passportRef(passportId)}/retire`, body),
-  addClaim: (passportId: string, body: { eventType: EventType; submit?: boolean }) => post<ClaimView>(`/api/passports/${passportRef(passportId)}/claims`, body),
+  issueClaim: (passportId: string, body: IssueClaimRequest) => post<LifecycleClaimView>(`/api/passports/${passportRef(passportId)}/claims`, body),
 
   operations: () => get<Operations>('/api/operations'),
   runOperations: () => post<{ done: string[] }>('/api/operations/run'),
   wallet: () => get<WalletView>('/api/wallet'),
   fundingAddress: () => post<FundingAddress>('/api/wallet/funding-address'),
   internalize: (txid: string, funding: FundingAddress) => post<{ satoshis: number }>('/api/wallet/internalize', { txid, funding }),
+
+  // EPCIS exchange. An import or a pull retains data and changes no passport.
+  epcisStatus: () => get<EpcisStatus>('/api/epcis/status'),
+  epcisSources: () => get<EpcisSource[]>('/api/epcis/sources'),
+  /**
+   * Upload a document. The file is sent as the bytes it is, never read and written out again, so what is retained
+   * and later exported is exactly what was chosen. `requestId` is chosen once for a file: sending it again is the same request.
+   */
+  epcisImport: async (file: Blob, options: { requestId: string; mediaType: string; sourceId?: string; filename?: string }) => {
+    const query = new URLSearchParams({ requestId: options.requestId, ...(options.sourceId == null || options.sourceId === '' ? {} : { sourceId: options.sourceId }), ...(options.filename == null ? {} : { filename: options.filename }) })
+    return await answerOf<EpcisImportAnswer>(await fetch(`/api/epcis/imports?${query.toString()}`, { method: 'POST', headers: { accept: 'application/json', 'content-type': options.mediaType }, body: file }))
+  },
+  epcisImports: (after?: string) => get<{ imports: EpcisImportSummary[]; next?: string }>(`/api/epcis/imports?limit=200${after == null ? '' : `&after=${encodeURIComponent(after)}`}`),
+  epcisImportRecord: (importId: string) => get<EpcisImportRecord>(`/api/epcis/imports/${encodeURIComponent(importId)}`),
+  epcisPull: (sourceId: string, body: { queryId: string; query: EpcisPullQuery }) => post<EpcisPullResult>(`/api/epcis/sources/${encodeURIComponent(sourceId)}/pulls`, body),
+  epcisPullState: (sourceId: string, queryId: string) => get<{ pull: EpcisPullState; pages: EpcisPullPage[] }>(`/api/epcis/sources/${encodeURIComponent(sourceId)}/pulls/${encodeURIComponent(queryId)}`),
+  epcisEvents: (identifier: string, granularity: 'instance' | 'class' = 'instance') => get<EpcisEventsAnswer>(`/api/epcis/events?identifier=${encodeURIComponent(identifier)}&granularity=${granularity}`),
 }

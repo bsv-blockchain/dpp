@@ -1,5 +1,9 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  type EpcisParseOptions,
   EPCIS_CONTEXT_DIGEST,
   EPCIS_CONTEXT_IRI,
   EPCIS_DEFAULT_LIMITS,
@@ -13,14 +17,13 @@ import {
   parseEpcisSource,
   pinnedContextDigests,
   preservedEventExtensions,
-  readEpcisSourceReference,
   resolveEpcisLimits,
   unresolvedCorrections,
   validateEpcisDocument,
 } from '../src/epcis-source.js';
-import { mapEpcisEvent } from '../src/epcis.js';
+import { EPCIS_GS1_ARTEFACTS, Gs1ArtefactUnavailableError, readGs1Artefact } from '../src/gs1-artefacts.js';
 import type { JsonObject } from '../src/types.js';
-import { CELL_A, MAPPING_OPTIONS, PACK, PACK_LINK, correctionEvents, epcisDocument, epcisQueryDocument, fiveEventList, refusedTransports, schemaInvalidDocument } from './epcis-fixture.js';
+import { CELL_A, PACK, PACK_LINK, correctionEvents, epcisDocument, epcisQueryDocument, fiveEventList, refusedTransports, schemaInvalidDocument } from './epcis-fixture.js';
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 const bytesOf = (value: unknown, pretty = false): Uint8Array => utf8(pretty ? JSON.stringify(value, null, 2) + '\n' : JSON.stringify(value));
@@ -64,6 +67,33 @@ describe('parseEpcisSource', () => {
     expect(result.events[0]?.pointer).toBe('');
     expect(result.findings.map((f) => f.code)).toEqual(['single-event']);
     expect(result.context.document).toEqual([EPCIS_CONTEXT_IRI]);
+  });
+
+  it('keeps a standalone event uninterpreted without a recognised envelope and context declarations', () => {
+    const bytes = bytesOf(fiveEventList()[2]);
+    const envelope = { envelopeType: 'EPCISDocument' } as const;
+    const facts = { contextDeclarations: [EPCIS_CONTEXT_IRI] };
+    for (const singleEvent of [
+      {}, envelope, facts, { ...facts, envelopeType: 'ObjectEvent' },
+      ...[null, true, 3, '', 'relative', [], [EPCIS_CONTEXT_IRI, false], [[EPCIS_CONTEXT_IRI]]].map(contextDeclarations => ({ ...envelope, contextDeclarations })),
+    ]) {
+      const result = okOrThrow(parseEpcisSource(bytes, { mediaType: 'application/json', singleEvent: singleEvent as NonNullable<EpcisParseOptions['singleEvent']> }));
+      expect(result.envelope).toBeUndefined();
+      expect(result.events).toEqual([]);
+      expect(result.findings.map(f => f.code)).toEqual(['envelope-unrecognised']);
+    }
+  });
+
+  it('preserves the supplied IRI, inline context or ordered list for a standalone query result', () => {
+    const event = fiveEventList()[2];
+    const inline = { example: 'https://example.org/terms/' };
+    for (const contextDeclarations of [EPCIS_CONTEXT_IRI, inline, [EPCIS_CONTEXT_IRI, inline]]) {
+      const result = okOrThrow(parseEpcisSource(bytesOf(event), { mediaType: 'application/json', singleEvent: { envelopeType: 'EPCISQueryDocument', contextDeclarations } }));
+      expect(result.envelope?.type).toBe('EPCISQueryDocument');
+      expect(result.document).toEqual(event);
+      expect(result.context.document).toEqual(contextDeclarations);
+      expect(result.events.map(e => e.pointer)).toEqual(['']);
+    }
   });
 
   it('names what an envelope lacks without deciding for the caller', () => {
@@ -128,6 +158,42 @@ describe('validateEpcisDocument', () => {
     expect(document).toEqual(epcisDocument(fiveEventList()));
   });
 
+  it('refuses with the named error, and returns no findings, when the schema has not been provisioned', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'dpp-gs1-empty-'));
+    try {
+      let outcome: unknown;
+      let thrown: unknown;
+      try { outcome = validateEpcisDocument(epcisDocument(fiveEventList()), { artefactsDir: empty }); } catch (error) { thrown = error; }
+      expect(outcome).toBeUndefined();
+      expect(thrown).toBeInstanceOf(Gs1ArtefactUnavailableError);
+      expect(thrown).toMatchObject({ code: 'gs1-artefact-unavailable', artefactId: 'epcis-json-schema', dir: empty, status: 'missing' });
+      // A document the schema would reject is refused the same way: absence is never read as a failure either.
+      expect(() => validateEpcisDocument(schemaInvalidDocument(), { artefactsDir: empty })).toThrow(Gs1ArtefactUnavailableError);
+    } finally { rmSync(empty, { recursive: true, force: true }); }
+  });
+
+  it('refuses with the named error when the provisioned schema has been altered', () => {
+    const altered = mkdtempSync(join(tmpdir(), 'dpp-gs1-altered-'));
+    try {
+      const genuine = readGs1Artefact(EPCIS_GS1_ARTEFACTS[0]);
+      // Same length, one byte changed: a permissive schema must not be accepted in place of the pinned one.
+      const bytes = Buffer.from(genuine);
+      bytes[bytes.length - 2] = bytes[bytes.length - 2] === 0x20 ? 0x0a : 0x20;
+      writeFileSync(join(altered, EPCIS_GS1_ARTEFACTS[0].fileName), bytes);
+      expect(() => validateEpcisDocument(epcisDocument(fiveEventList()), { artefactsDir: altered })).toThrow(Gs1ArtefactUnavailableError);
+      try { validateEpcisDocument(epcisDocument([]), { artefactsDir: altered }); } catch (error) { expect(error).toMatchObject({ status: 'mismatch', dir: altered }); }
+    } finally { rmSync(altered, { recursive: true, force: true }); }
+  });
+
+  it('validates from an explicit folder once it holds the verified schema', () => {
+    const provisioned = mkdtempSync(join(tmpdir(), 'dpp-gs1-explicit-'));
+    try {
+      writeFileSync(join(provisioned, EPCIS_GS1_ARTEFACTS[0].fileName), readGs1Artefact(EPCIS_GS1_ARTEFACTS[0]));
+      expect(validateEpcisDocument(epcisDocument(fiveEventList()), { artefactsDir: provisioned }).schema).toBe('pass');
+      expect(validateEpcisDocument(schemaInvalidDocument(), { artefactsDir: provisioned }).schema).toBe('fail');
+    } finally { rmSync(provisioned, { recursive: true, force: true }); }
+  });
+
   it('fails the schema for a safely retained document and names the paths, repairing nothing', () => {
     const document = schemaInvalidDocument();
     const before = JSON.stringify(document);
@@ -149,6 +215,8 @@ describe('validateEpcisDocument', () => {
     expect(classifyEpcisIdentifier('/x', 'https://example.org/8006/095212341234580102/8026/1')).toEqual({ path: '/x', value: 'https://example.org/8006/095212341234580102/8026/1', scheme: 'other' });
     expect(classifyEpcisIdentifier('/x', 'did:web:products.example:item:1')).toEqual({ path: '/x', value: 'did:web:products.example:item:1', scheme: 'other' });
     expect(classifyEpcisIdentifier('/x', 'not a uri')).toMatchObject({ scheme: 'other', problem: 'not a URI' });
+    // A qualifier that cannot be percent-decoded is reported, not thrown: one bad identifier must not stop a validation.
+    expect(classifyEpcisIdentifier('/x', 'https://id.example.org/01/09521234123453/21/%E0%A4%A')).toMatchObject({ scheme: 'gs1-digital-link', gtin: '09521234123453', problem: 'a qualifier is not valid percent-encoding' });
     expect(classifyEpcisIdentifier('/x', 42)).toMatchObject({ scheme: 'other', problem: 'not a URI' });
   });
 
@@ -216,13 +284,10 @@ describe('digests, identities and references', () => {
     expect(contextReferences(undefined)).toEqual([]);
   });
 
-  it('builds and reads the source-reference extension a mapped SEAL carries', () => {
+  it('builds the source reference with the base media type, sorted context digests and the named or default mapping profile', () => {
     const reference = epcisSourceReference({ sourceSha256: 'd'.repeat(64), mediaType: 'application/ld+json; charset=utf-8', pointer: '/epcisBody/eventList/2', eventId: 'urn:uuid:1', contextDigests: ['b'.repeat(64), 'a'.repeat(64)] });
     expect(reference).toEqual({ vocabularyUrn: 'urn:bsv:dpp:epcis-source:1', sourceDigest: 'd'.repeat(64), mediaType: 'application/ld+json', eventPointer: '/epcisBody/eventList/2', eventId: 'urn:uuid:1', contextDigests: ['a'.repeat(64), 'b'.repeat(64)], mappingProfile: 'epcis-vsc@1' });
-    const seal = mapEpcisEvent(commissioning, MAPPING_OPTIONS());
-    expect(readEpcisSourceReference(seal)).toBeUndefined();
-    seal.extensions['+Dn']['urn:bsv:dpp:epcis-source:1'] = reference;
-    expect(readEpcisSourceReference(seal)).toEqual(reference);
+    expect(epcisSourceReference({ sourceSha256: 'd'.repeat(64), mediaType: 'application/json', pointer: '', contextDigests: [], mappingProfile: 'epcis-vsc@2' })).toEqual({ vocabularyUrn: 'urn:bsv:dpp:epcis-source:1', sourceDigest: 'd'.repeat(64), mediaType: 'application/json', eventPointer: '', contextDigests: [], mappingProfile: 'epcis-vsc@2' });
     expect(() => epcisSourceReference({ sourceSha256: 'x', mediaType: 'application/json', pointer: '', contextDigests: [] })).toThrow();
     expect(() => epcisSourceReference({ sourceSha256: 'd'.repeat(64), mediaType: 'application/xml', pointer: '', contextDigests: [] })).toThrow();
   });

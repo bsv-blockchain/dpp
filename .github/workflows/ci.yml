@@ -16,6 +16,10 @@ permissions:
 jobs:
   packages:
     runs-on: ubuntu-latest
+    env:
+      # The folder the tests, the command and the EPCIS example read GS1's
+      # files from. It is under node_modules, so it is never part of the tree.
+      DPP_GS1_ARTEFACTS_DIR: ${{ github.workspace }}/node_modules/.cache/dpp-gs1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,10 +28,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # GS1 publishes its EPCIS and resolver files under its own terms, so the
+      # repository does not contain them. They are obtained from GS1 once and
+      # checked against the pinned digests; the folder is cached under a key
+      # made of the two tables that hold those digests, so a changed pin is a
+      # new cache. Restored after npm ci, which replaces node_modules. The
+      # command fetches the EPCIS files and the test set-up the resolver
+      # files; with a warm cache neither fetches anything. A file that cannot
+      # be obtained fails the job here or in the test set-up, never a skip.
+      - uses: actions/cache@v5
+        with:
+          path: node_modules/.cache/dpp-gs1
+          key: gs1-artefacts-${{ hashFiles('packages/dpp-credentials/src/gs1-artefacts.ts', 'packages/dpp-profiles/src/gs1-artefacts.ts') }}
+      - run: node packages/dpp-credentials/dist/gs1-artefacts-cli.js fetch
       - run: npm run typecheck
       - run: npm test
+      - run: node packages/dpp-credentials/dist/gs1-artefacts-cli.js verify
       - run: node examples/verify-passport.mjs --fixture
-      - run: node examples/verify-passport.mjs --fixture --owner-consent
       - run: node examples/verify-passport.mjs --fixture --report
       - run: node examples/verify-passport.mjs --fixture --version=2
       - run: node examples/verify-passport.mjs --fixture --version=2 --report
@@ -42,9 +59,18 @@ jobs:
       # The interoperability profiles, each from the built packages alone.
       - run: node examples/resolve-digital-link.mjs
       - run: node examples/import-epcis.mjs
+      # The query pull, against a stand-in source the example starts on the runner and stops again.
+      - run: node examples/pull-epcis.mjs
+      # An exchange taken out of one store as a recovery snapshot and restored into another, with the refusals.
+      - run: node examples/recover-epcis.mjs
       - run: node examples/verify-external-credential.mjs
       - run: node examples/project-passport.mjs
-      - run: python3 conformance/independent/python/dpp_verify.py
+      # A profile held by a binding, registered from its folder and checked against its own vectors.
+      - run: node examples/custom-profile.mjs
+      # The same profiles carried in a signed evidence package and validated from it with the network off.
+      - run: node examples/portable-profile.mjs
+      # A binding checked against changed files: the report, the proposed next version and the registry's refusals.
+      - run: node examples/check-binding-update.mjs
       # The documentation site: navigation, links, pinned repository paths,
       # example commands, version references and the two generated pages.
       - run: node scripts/docs-check.mjs
@@ -63,7 +89,6 @@ jobs:
       - run: npm ci
       - run: node scripts/release-candidates.mjs
       - run: node scripts/consumer-check.mjs
-      - run: npm run index-starter:check
       # The implementer bundle assembles from the same tree, so a file it
       # would refuse to carry is caught here.
       - run: node scripts/implementer-bundle.mjs
@@ -75,33 +100,124 @@ jobs:
       # The base image comes from the first registry that serves it: Google's
       # Docker Hub mirror, Amazon ECR Public, then Docker Hub. All three serve
       # the same manifest digests, so one registry's anonymous pull limit or
-      # outage cannot fail this job; the Dockerfile default stays node:22.23.4-slim
-      # for platform and local builds.
+      # outage cannot fail this job. The image is named by the digest the
+      # Dockerfile default and the release set record.
       - run: |
           set -euo pipefail
           base=""
           for registry in mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library; do
-            if docker pull -q "$registry/node:22.23.4-slim"; then base="$registry/node:22.23.4-slim"; break; fi
+            if docker pull -q "$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; then base="$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; break; fi
           done
-          [ -n "$base" ] || { echo "No registry served node:22.23.4-slim" >&2; exit 1; }
+          [ -n "$base" ] || { echo "No registry served node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d" >&2; exit 1; }
           docker build --build-arg BASE_IMAGE="$base" -f packages/dpp-overlay/Dockerfile -t dpp-overlay:ci .
       # A versioned smoke of the image: it boots on configuration alone,
-      # answers /health and names its capabilities.
+      # answers /health and names its capabilities, under the operator
+      # preset's container settings (node user, read-only, no capabilities, init).
       - run: |
           set -euo pipefail
           docker run -d --name smoke -p 18080:8080 \
+            --user node --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
             -e SERVICE_IDENTITY_KEY=02466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27 \
             -e SUBMIT_TOKEN=smoke -e ARC_CALLBACK_TOKEN=smoke -e CHAIN_TRACKER=scripts-only \
             dpp-overlay:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:18080/health && break; sleep 2; done
           curl -fsS http://127.0.0.1:18080/capabilities | head -c 400
           docker rm -f smoke
+      # The operator preset pins its images by digest. From its own example
+      # configuration, whose images are unpublished, it must refuse to start;
+      # with a digest for each image it resolves; and with the build file it
+      # resolves to a build from this checkout. Then the image's connection
+      # command writes the four settings an application reads.
+      - run: |
+          set -euo pipefail
+          digest="sha256:$(printf 'a%.0s' $(seq 1 64))"
+          if grep -q '^OVERLAY_IMAGE_DIGEST=$' deploy/operator.env.example; then
+            if docker compose -f deploy/compose.yml --env-file deploy/operator.env.example config --quiet; then
+              echo "The preset resolved with no digest for its images; it must refuse." >&2
+              exit 1
+            fi
+          else
+            docker compose -f deploy/compose.yml --env-file deploy/operator.env.example config --quiet
+          fi
+          OVERLAY_IMAGE_DIGEST="$digest" VALIDATOR_IMAGE_DIGEST="$digest" docker compose -f deploy/compose.yml --env-file deploy/operator.env.example config --quiet
+          docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env.example --env-file deploy/build.env config --quiet
+          docker run --rm --user node --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -e SERVICE_IDENTITY_KEY=02466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27 \
+            -e PUBLISHER_TOKENS_FILE=/tmp/publisher-tokens.json -e PUBLIC_URL=http://localhost:8080 -e NETWORK=test \
+            dpp-overlay:ci node packages/dpp-overlay/dist/cli.js connection > connection.env
+          grep -Eq '^INDEX_SUBMIT_TOKEN=[0-9a-f]{64}$' connection.env
+          grep -Eq '^INDEX_CALLBACK_TOKEN=[0-9a-f]{64}$' connection.env
+          grep -qx 'INDEX_URL=http://localhost:8080' connection.env
+          rm connection.env
+
+  # The validator service's image: built from the repository root, then held
+  # to what it is said to be. The check runs it as the node user on a
+  # read-only file system with no capability, once with no network at all and
+  # once reached from outside the container, runs the vectors the package's
+  # tests run against it both times, and reads what the image contains
+  # against its licence inventory. Nothing is pushed.
+  validator-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.4
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # The base image comes from the first registry that serves it, in the
+      # same order as the index image above.
+      - run: |
+          set -euo pipefail
+          base=""
+          for registry in mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library; do
+            if docker pull -q "$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; then base="$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; break; fi
+          done
+          [ -n "$base" ] || { echo "No registry served node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d" >&2; exit 1; }
+          docker build --build-arg BASE_IMAGE="$base" -f packages/dpp-profiles/validator-image/Dockerfile -t dpp-validator:ci .
+      - run: node scripts/validator-image-check.mjs --image dpp-validator:ci
+
+  # Delivery parity: the index and the validator service are each delivered
+  # as npm packages and as an image, and this job holds the two to one
+  # another. It packs the candidates, builds both images labelled with this
+  # revision and the release set, reads what each image and each archive
+  # contains, and then runs the same contract, refusal, restart and export
+  # checks against an index a clean consumer starts from the packed packages
+  # and against the operator preset started from the images, and the same
+  # profile vectors through the consumer's validator client against the
+  # preset's validator service, a replacement for it, and no service at all.
+  # Nothing is pushed.
+  delivery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.4
+          cache: npm
+      - run: npm ci
+      - run: node scripts/release-candidates.mjs
+      - run: node scripts/release-images.mjs check
+      # The base image comes from the first registry that serves it, in the
+      # same order as the index image above.
+      - run: |
+          set -euo pipefail
+          base=""
+          for registry in mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library; do
+            if docker pull -q "$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; then base="$registry/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"; break; fi
+          done
+          [ -n "$base" ] || { echo "No registry served node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d" >&2; exit 1; }
+          node scripts/release-images.mjs build --prefix ci- --tag parity --base-image "$base"
+      - run: node scripts/image-contents-check.mjs --overlay-image ci-dpp-overlay:parity --validator-image ci-dpp-validator:parity
+      - run: node scripts/delivery-parity.mjs --overlay-image ci-dpp-overlay:parity --validator-image ci-dpp-validator:parity
 
   # The starter: @bsv/create-dpp-app scaffolds an application from its bundled
   # template, pinned to the current release set. The CLI builds and tests,
   # then a scaffold in a temporary directory installs packed runtime candidates,
-  # typechecks, builds and runs the template's offline lifecycle test, on the
-  # oldest supported Node and the current LTS.
+  # typechecks, builds and runs the template's tests, on the oldest supported
+  # Node and the current LTS. The template's EPCIS tests fetch the pinned GS1
+  # files and a MongoDB test binary once.
   starter:
     runs-on: ubuntu-latest
     strategy:

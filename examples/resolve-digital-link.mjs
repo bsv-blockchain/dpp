@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Resolve a GS1 Digital Link the way spec/gs1-discovery.md says a resolver
- * and a discovery client do, from the packaged helpers alone: read the URI,
+ * Resolve a GS1 Digital Link the way GS1-Conformant Resolver 1.2.1 says a
+ * resolver and a discovery client do, from the packaged reference helpers alone: read the URI,
  * decompress it when it carries an EPC binary string, resolve it against a
  * few demonstration records, build the linkset a GS1-Conformant Resolver
  * would return, and select one link from that linkset as a client would.
  *
  *   node examples/resolve-digital-link.mjs
- *   node examples/resolve-digital-link.mjs https://id.example.org/01/09521234000013/21/SER-0001?linkType=gs1:pip
+ *   node examples/resolve-digital-link.mjs https://dpp.example.org/01/09521234000013/21/SER-0001?linkType=gs1:pip
  *   node examples/resolve-digital-link.mjs https://example.com/exMBZFlvQMDly-mRqD
  *
  * Every host is an example name and every GTIN is under the demonstration
@@ -27,11 +27,13 @@ import {
   parseAcceptLanguage,
   parseGs1DigitalLinkUri,
   resolutionRecordProblems,
+  resolutionSetProblems,
   resolveLinks,
   selectLink,
 } from '@bsv/dpp-profiles'
 
-const ROOT = 'https://id.example.org'
+// The resolver answers at the host the identifiers are minted under (spec/gs1-discovery.md §1).
+const ROOT = 'https://dpp.example.org'
 const GTIN = '09521234000013'
 const input = process.argv[2] ?? `${ROOT}/01/${GTIN}/10/LOT-2026-01/21/SER-0001`
 
@@ -42,6 +44,8 @@ const say = (ok, sentence) => {
 }
 
 // The records one demonstration resolver holds: the model, one lot and one item.
+// The item's single default is its passport page, at a path of its own rather
+// than the identifier's; the model's default answers every other request.
 const records = [
   {
     key: { ai: '01', value: GTIN },
@@ -52,7 +56,7 @@ const records = [
       { rel: GS1_LINK_TYPES.pip, href: 'https://products.example.org/cell-pack', title: 'Product information', default: 'single', disclosure: 'public' },
       { rel: GS1_LINK_TYPES.pip, href: 'https://products.example.org/fr/cell-pack', title: 'Fiche produit', hreflang: ['fr'], default: 'multi', disclosure: 'public' },
       { rel: GS1_LINK_TYPES.sustainabilityInfo, href: 'https://products.example.org/cell-pack/sustainability', title: 'Sustainability', type: 'text/html', disclosure: 'public' },
-      { rel: GS1_LINK_TYPES.epcis, href: 'https://epcis.example.org/events', title: 'Event query service', type: 'application/json', disclosure: 'restricted' },
+      { rel: GS1_LINK_TYPES.epcisRepository, href: 'https://epcis.example.org/events', title: 'Event query service', type: 'application/json', disclosure: 'restricted' },
     ],
   },
   {
@@ -64,16 +68,23 @@ const records = [
   {
     key: { ai: '01', value: GTIN },
     qualifiers: [{ ai: '21', value: 'SER-0001' }],
-    passportId: `https://dpp.example.org/01/${GTIN}/21/SER-0001`,
+    passportId: `${ROOT}/01/${GTIN}/21/SER-0001`,
     bindingRef: 'the genesis state that carries this identifier',
     configurationRevision: 'example-1',
-    links: [{ rel: DPP_EVIDENCE_PACKAGE_LINK_TYPE, href: 'https://registry.example.org/passports/example/evidence-package', title: 'Evidence package', type: 'application/json', disclosure: 'public' }],
+    links: [
+      { rel: GS1_LINK_TYPES.dpp, href: `${ROOT}/passport/01/${GTIN}/21/SER-0001`, title: 'Digital product passport', default: 'single', disclosure: 'public' },
+      { rel: DPP_EVIDENCE_PACKAGE_LINK_TYPE, href: 'https://registry.example.org/passports/example/evidence-package', title: 'Evidence package', type: 'application/json', disclosure: 'public' },
+    ],
   },
 ]
 for (const record of records) {
   const problems = resolutionRecordProblems(record)
   say(problems.length === 0, `the record at ${record.qualifiers.map((q) => `${q.ai}=${q.value}`).join(' ') || 'the GTIN level'} is admissible${problems.length === 0 ? '' : `: ${problems.join('; ')}`}.`)
 }
+// The set as a whole: the GTIN-level record's one public default is what a
+// request for a lot or serial nobody registered walks up to (§2.5.9).
+const setProblems = resolutionSetProblems(records)
+say(setProblems.length === 0, `the records are admissible as a set: the GTIN has one public default at the GTIN level for every request under it to walk up to${setProblems.length === 0 ? '' : `: ${setProblems.join('; ')}`}.`)
 
 // 1. The URI, read or decompressed.
 let parsed = parseGs1DigitalLinkUri(input)
@@ -96,7 +107,7 @@ switch (outcome.outcome) {
     say(true, 'this resolver holds nothing under that key: 404, with nothing beside it.')
     break
   case 'redirect':
-    say(true, `the resolver redirects to ${outcome.link.href}, a ${outcome.link.granularity}-level link anchored at ${outcome.link.anchor}${outcome.link.granularity !== 'item' && key.qualifiers.some((q) => q.ai === '21') ? ', so it is model information the item inherits, not an item fact' : ''}.`)
+    say(true, `the resolver redirects to ${outcome.link.href}, ${outcome.link.granularity === 'item' ? 'an' : 'a'} ${outcome.link.granularity}-level link anchored at ${outcome.link.anchor}${outcome.link.granularity !== 'item' && key.qualifiers.some((q) => q.ai === '21') ? ', so it is model information the item inherits, not an item fact' : ''}.`)
     break
   case 'multiple-choices':
     say(true, `the resolver cannot choose between ${outcome.candidates.length} links of that type: 300 with the candidates.`)
@@ -120,7 +131,7 @@ if (linkset != null) {
   say(selected.outcome === 'selected', selected.outcome === 'selected' ? `a client asking for gs1:pip in French selects ${selected.link.href}, whose anchor is ${selected.scope.granularity}-level.` : `a client asking for gs1:pip in French gets ${selected.outcome}.`)
   const evidence = selectLink(linkset, { rel: DPP_EVIDENCE_PACKAGE_LINK_TYPE })
   say(true, evidence.outcome === 'selected' ? `the evidence package link is ${evidence.link.href}, at the ${evidence.scope.granularity} level.` : `no evidence package link is registered at any level this request reaches; available relations: ${evidence.outcome === 'not-found' ? evidence.available.join(', ') : 'ambiguous'}.`)
-  const events = selectLink(linkset, { rel: 'gs1:epcis' })
+  const events = selectLink(linkset, { rel: 'gs1:epcisRepository' })
   say(events.outcome === 'not-found', 'the restricted event service is absent from the public linkset, and the client learns only that the relation is unavailable.')
 }
 

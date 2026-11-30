@@ -39,19 +39,21 @@ This example refuses nothing; use [the cases to run](#the-cases-to-run) for refu
 
 ## Build the verifier
 
-1. **Keep the bytes** ([rules](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/rules.md) section 4). Store the received bytes before decoding, and refuse duplicate JSON keys.
+1. **Keep the bytes** ([rules](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md) section 4). Store the received bytes before decoding, and refuse duplicate JSON keys.
 2. **Dispatch on the representation** using the table below. Each format has different proof rules. Report an unimplemented representation as `unknown` with `representation-unsupported`, never a pass.
 3. **Verify a native claim** (rules section 3). Accept exactly the allowed properties. Serialise all except `signature` as restricted canonical JSON, hash with SHA-256, and verify the DER signature under the issuer key's BRC-42 child: protocol `[1, 'dpp attestation v1']`, key identifier `passportId`, counterparty `anyone`. A `did:key` issuer names the key; otherwise `issuerKeyDid` names it, and its relationship to the issuer needs separate evidence.
 4. **Decode the anchor** (rules section 5). Check every layout and derivation rule in the anchor table below.
-5. **Bind the anchor to the claim** (rules section 6). Field 2 must equal the complete secured bytes' SHA-256; for native claims, hash restricted canonical JSON including `signature`. The anchor's issuer, subject, type, representation and media type must equal the verified claim's.
-6. **Compare the subject** ([verification](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/verification.md) section 3) with the identifier your caller expects.
+5. **Bind the anchor to the claim** (rules section 6). Field 2 must equal the complete secured bytes' SHA-256; for native claims, hash restricted canonical JSON including `signature`. For the native representation, field 3 must be `urn:sha256:` followed by that digest in lower-case hexadecimal. Compare the anchor's issuer, subject, type, representation and media type with the verified claim.
+6. **Compare the subject** ([verification](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/verification.md) section 3) with the identifier your caller expects.
 7. **Report each check separately** (verification section 4): `nativeAttestationSignature`, `anchorSignature`, `anchorKeyDerivation`, `anchorDigestAndMetadataBinding`, `subjectBinding`, `issuerAuthority` and `evidenceAvailability`, among the sixteen. A valid claim without an anchor is not a completed anchor check; a valid anchor without the claim cannot establish what the claim says.
 
 | Representation | Format and proof rules |
 |---|---|
 | `dpp-lifecycle-json-v1` | Native claim, rules section 3 |
-| `vsc-seal-json-v1` | SEAL, the event credential of the Verifiable Supply Chain (VSC) profile |
+| `dpp-epcis-lifecycle-json@1` | Optional secured EPCIS event. Verify the exact bytes, event and product bindings, and report role authority and corrections under the [EPCIS lifecycle rules](../../interoperability/epcis.md). |
+| `vsc-seal-json-v1` | SEAL, the event credential of the parked Verifiable Supply Chain (VSC) profile; a verifier need not implement it |
 | `vc-di-ecdsa-rdfc-2019@1` | [External W3C credential](../../interoperability/external-credentials.md) |
+| `epcis-event-vc@1` | Directly signed EPCIS event, parked while its representation is reconsidered; a verifier need not implement it. `spec/epcis-event-profile.md` sections 3 to 7 give the rules as they stood: recompute the CBV 2.0 Event Hash ID from the subject, verify the ES256K compact JWS against the key its `kid` names, and bind the anchor to the exact JWS bytes ([parked: sign an event](../../interoperability/epcis.md#parked-sign-an-event)) |
 | `legacy-uora-json` | Record predating the native format; [legacy UORA anchors](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/legacy-uora-anchor-v3.md) sections 3 to 5 |
 
 | Anchor element | Required value or check |
@@ -67,6 +69,8 @@ Present the [individual findings](../../learn/evidence-and-freshness.md), includ
 
 ## The cases to run
 
+Run the three records in `fixtures/vectors/dpp/attestation-anchor/native-binding-v1.json`. Supply each locking script and the exact secured bytes, then compare the named signature, binding and availability findings. A valid anchoring signature can coexist with a failed native identifier or encoding check.
+
 | File | Case | Your verifier must |
 |---|---|---|
 | `fixtures/attestation-anchor-v1.json` | The whole file | Reproduce `canonicalUnsignedClaim`, verify `claim.signature`, get `digest` from `representationBytes`, decode `lockingScript` to the nine `fields`, verify `signature` over `signingPreimage`, and derive `lockingKey` |
@@ -78,7 +82,7 @@ Present the [individual findings](../../learn/evidence-and-freshness.md), includ
 | The same file | `refuse-uncompressed-key` | Refuse: the locking key pushed as 65 bytes |
 | The same file | `refuse-invalid-utf8` | Refuse: the subject as invalid UTF-8 |
 | `fixtures/evidence-v1.json` | `anchor-and-claim`, `anchor-and-claim-authorised` | Pass every claim and anchor check; `issuerAuthority` reads `unknown` `policy-missing` without a policy and `pass` with one |
-| The same file | `anchor-tampered-bytes` | Report `anchorDigestAndMetadataBinding` `fail` `digest-mismatch` |
+| The same file | `anchor-supplied-bytes-digest-mismatch` | Report `anchorDigestAndMetadataBinding` as `fail` with `digest-mismatch` and `evidenceAvailability` as `fail` with `referenced-artefact-mismatch`. The catalogue records the superseded case as skipped. |
 | The same file | `anchor-metadata-mismatch` | Report `anchorDigestAndMetadataBinding` `fail` `metadata-mismatch` and `subjectBinding` `fail` `subject-mismatch` |
 | The same file | `anchor-unsupported-representation` | Report `anchorDigestAndMetadataBinding` `unknown` `representation-unsupported` |
 | The same file | `anchor-bytes-absent` | Report `anchorDigestAndMetadataBinding` `unknown` `secured-bytes-absent` and `evidenceAvailability` `unknown` `referenced-artefact-unavailable` |
@@ -86,13 +90,15 @@ Present the [individual findings](../../learn/evidence-and-freshness.md), includ
 
 No fixture case alters the native claim's own signature; add one to your own tests. [Run the fixtures](../fixture-runner.md#what-a-matching-report-is) says which parts of a report must match. Add [external credentials](../../interoperability/external-credentials.md) only for the representations you support.
 
+Follow the two-party example when the registry offers a credential or profile your reader cannot verify. [Capability mismatch and version selection](../reporting.md#check-what-two-parties-can-verify).
+
 ## What not to copy from the fixtures
 
-- The fixture claim is about the genesis of `fixtures/chain-v1.json`, named by its outpoint, under `general@2`; `claimWithEvidence` is a second claim carrying the repair facets, whose canonical form nests one object ([fields for a live claim](attestation-issuer.md#fields-for-a-live-claim)).
+- The fixture claim is about the genesis of `fixtures/chain-v1.json`, named by its outpoint, under `general@2` ([fields for a live claim](attestation-issuer.md#fields-for-a-live-claim)).
 
 ## Run an anchor proof page
 
-A proof page checks claims without trusting their registry. The registry supplies stored bytes and names each anchor transaction; everything else comes from the chain. The [hosted reference](../../deployment.md#the-hosted-reference) reads `GET /showcase/attestations` and `GET /showcase/verify/{id}`, under the `showcase` tag of the [registry contract](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/contracts/registry.yaml).
+A proof page checks claims without trusting their registry. The registry supplies stored bytes and names each anchor transaction; everything else comes from the chain. The [hosted reference](../../deployment.md#the-hosted-reference) reads `GET /showcase/attestations` and `GET /showcase/verify/{id}`, two routes the reference registry serves and documents beyond the minimum of the [registry contract](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml).
 
 1. Enable both showcase routes in the registry deployment; they are off until enabled.
 2. Set the proof page's RESOLVER field to your registry URL. It defaults to the hosted registry.
@@ -106,11 +112,12 @@ node examples/check-registry.mjs --fixture
 node examples/check-registry.mjs https://dpp-resolver.bsvb.net
 ```
 
-The first runs offline on repository test data and ends `Every sentence above holds.` The second checks a live registry's first 10 records.
+The first runs offline on repository test data and ends `Every sentence above holds.` The second checks a live registry's first 10 records. For a testnet registry, pass its URL and `--network=test` to fetch its transactions, merkle proofs and headers from testnet.
 
 | Option or output | Meaning |
 |---|---|
 | `--subject=<passportId>` | Select one passport. |
+| `--network=test` | Select testnet for chain evidence. Omit the option or use `--network=main` for mainnet. |
 | `--limit=<n>` | Check more records. |
 | `--anchoring-services=<key>,<key>` | Name the anchoring services you accept. |
 | `WOC_API_KEY` | Raise WhatsOnChain's rate limit. |
@@ -120,20 +127,22 @@ The first runs offline on repository test data and ends `Every sentence above ho
 | Check | What it does | Where the evidence comes from |
 |---|---|---|
 | `digest` | Hashes the stored bytes with SHA-256 and compares the result with the registry's `digest` | `GET /attestations/{id}/proof`: `securedBytes`, or `canonical` on a `legacy-uora-json` record |
-| `claim signature` | Verifies a native claim with `verifyLifecycleClaim` from `@bsv/dpp-protocol` | The stored bytes |
+| `claim signature` | Verifies a historical native claim with `verifyLifecycleClaim` or a signed EPCIS lifecycle claim with `verifyEpcisLifecycleClaim` | The stored bytes |
 | `anchor` | Decode using the first field's format; verify signature and locking key | WhatsOnChain transaction (`/tx/<txid>/hex`), located by the proof's `anchor.recordId` and `anchor.outputIndex`. Any registry-supplied script must match. |
 | `binding` | The anchor commits to the digest and names the claim's identifier, issuer, subject and type | The decoded anchor and the claim |
+| `anchor coverage` | Reports how many distinct passports in the signed EPCIS bindings have a matching anchor output. | The secured claim and the chain outputs located by the registry’s `anchors` list. |
 | `inclusion` | Verify the transaction's merkle path against headers. A registry-supplied path counts only if its root matches the header. | The proof's `anchor.merklePath`, otherwise WhatsOnChain's `/tx/<txid>/proof/bump`. Both are BUMPs read unchanged by `MerklePath.fromHex` from `@bsv/sdk`. Block headers come from your header source. |
-| `anchoring service` | Compare the anchor's signing key with accepted services; without your own list, use the registry's keys. | Decoded anchor and `--anchoring-services`, otherwise `GET /capabilities` keys in `anchoredBy` or `publisherPolicy.anchoringServices`. |
+| `anchoring service` | Compare the anchor's signing key with accepted services; without your own list, use the registry's keys. | Decoded anchor and `--anchoring-services`, otherwise `GET /capabilities` keys in `publisherPolicy.anchoringServices`, or `anchoredBy` from a registry on the earlier contract. |
 
 What each kind of record can establish:
 
 | Record | Anchor | What can be established |
 |---|---|---|
 | `dpp-lifecycle-json-v1`, a native claim | `bsv-attestation-anchor-v1`, read with `inspectAttestationAnchor` from `@bsv/dpp-protocol` | Every check |
+| `dpp-epcis-lifecycle-json@1` | `bsv-attestation-anchor-v1`, one output per bound passport | Checks the secured bytes, claim signature, anchor commitments, service keys and inclusion. A supplied subject must occur in the signed bindings. Product identity comparison, issuer role authority and EPCIS schema validation require separate evidence. |
 | `legacy-uora-json` | `uora-anchor-v3`, read with `tryParseUoraAnchor` from `@bsv/dpp-overlay` | Every check but the claim signature, which the example does not check |
 | `legacy-uora-json` | `uora-anchor-v1` | The digest, inclusion, and that the output is signed by its own locking key. A v1 anchor names no issuer and no anchoring service, so who anchored it cannot be established |
-| `vsc-seal-json-v1`, a SEAL credential | `bsv-attestation-anchor-v1` | The digest, anchor and inclusion; verify the credential itself with [`@bsv/dpp-credentials`](../../packages/dpp-credentials.md) |
+| `vsc-seal-json-v1`, a SEAL credential | `bsv-attestation-anchor-v1` | The digest, anchor and inclusion; the credential itself is the parked VSC profile's, which [`@bsv/dpp-credentials`](../../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile) verified up to 0.2.0-beta.5 |
 
 ## Known gaps
 
@@ -152,10 +161,10 @@ Live identity assurance is Ring 0: the platform vouches only for the account and
 
 ## Exact implementation sources
 
-- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/rules.md)
+- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md)
 - [spec/identity.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/identity.md)
-- [spec/verification.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/verification.md)
+- [spec/verification.md](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/verification.md)
 - [spec/legacy-uora-anchor-v3.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/legacy-uora-anchor-v3.md), for the historical anchor
-- [fixtures/attestation-anchor-v1.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/fixtures/attestation-anchor-v1.json) and its [vector form](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/fixtures/vectors/dpp/attestation-anchor/v1.json)
+- [fixtures/attestation-anchor-v1.json](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/fixtures/attestation-anchor-v1.json) and its [vector form](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/fixtures/vectors/dpp/attestation-anchor/v1.json)
 
 Record results as [evidence reporting](../reporting.md) describes; the [source gaps](../fixture-runner.md#source-gaps) remain open. Next: the [registry](registry.md), which stores claims and serves the bytes a verifier needs.

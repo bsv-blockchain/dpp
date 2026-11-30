@@ -16,7 +16,7 @@
  *                  and, for a refused state, X-Admission-Refusal naming why
  *                  (topic=code, the codes in tmDpp.ts)
  *                  Authorization: Bearer <token>   when SUBMIT_TOKEN is set
- *   POST /lookup   {"service":"ls_dpp","query":{"passportId"|"uid"|"tokenId"|"gs1Key": "..."}}
+ *   POST /lookup   {"service":"ls_dpp","query":{"passportId"|"uid"|"gs1Key": "..."}}
  *                  {"service":"ls_uora_dpp","query":{"issuer":"did:key:z..."}}
  *                                                  -> {type:"output-list",
  *                                                      outputs:[{beef,outputIndex}]}
@@ -31,22 +31,27 @@
  *
  *   GET  /publisher-policy                         -> the signed
  *                  dpp-publisher-policy@1 chain this index admits under, oldest
- *                  first, as it verified it at boot; 404 without a policy. A
- *                  reader verifies it against operator keys it got elsewhere
+ *                  first, as it verified it at boot and, where it registers
+ *                  publishers, with every version appended since, verified as
+ *                  an extension of the chain; 404 without a policy. A reader
+ *                  verifies it against operator keys it got elsewhere
  *   GET  /capabilities                             -> the capability document
  *                  (contracts/capabilities.schema.json), built from constants
  *                  and configuration, never typed by hand
  *   GET  /history?passportId=|uid=&limit=&cursor=  -> one page of a stable
  *                  snapshot (contracts/paginated-history.schema.json), the
- *                  export beside the bounded lookup
+ *                  export beside the bounded lookup; a reference feature of
+ *                  this package, not part of the overlay contract
  *   GET  /evidence-package?passportId=             -> dpp-evidence-package@1
  *                  as {manifest, files} (contracts/evidence-package.schema.json),
- *                  signed with EXPORT_SIGNING_KEY; 503 when it is unset;
- *                  bounded to the newest 500 states, the rest declared absent
+ *                  signed by the BRC-42 child of EXPORTER_PRIVATE_KEY for the
+ *                  passport; 503 when it is unset; bounded to the newest 500
+ *                  states, the rest declared absent
  *   GET  /evidence-export?passportId=&cursor=      -> one part of the complete
- *                  export (contracts/evidence-export.schema.json): a package
- *                  over a contiguous sequence range of one snapshot, oldest
- *                  first, bounded by states and bytes, resumed by cursor;
+ *                  export (schemas/evidence-export.schema.json), a reference
+ *                  feature of this package: a package over a contiguous
+ *                  sequence range of one snapshot, oldest first, bounded by
+ *                  states and bytes, resumed by cursor;
  *                  Authorization: Bearer <token> when EXPORT_TOKEN is set
  *   POST /retract  {"txid","outputIndex","reason"} -> removes a state the
  *                  network refused, behind the /submit bearer; 409 when the
@@ -98,7 +103,7 @@ import { Engine, type LookupService } from '@bsv/overlay'
 import { DppTopicManager, DPP_TOPIC, type AdmissionRefusals } from './tmDpp.js'
 import { DppLookupService, DPP_SERVICE } from './lsDpp.js'
 import { InMemoryDppStorage, MongoDppStorage, type DppRecordStore } from './storage.js'
-import { findDppOutputs, verifyServerSignature } from '@bsv/dpp-protocol'
+import { MANAGED_CUSTODY_EXPORT_PROFILE, findDppOutputs, verifyServerSignature } from '@bsv/dpp-protocol'
 import { tokenDigest, tokenStoreFromEnvironment, writeAccessWarnings, type PublisherTokenStore, type TokenUse } from './publisherTokens.js'
 import { identityKeyFromDidKey, tryParseUoraAnchor } from './uoraAnchor.js'
 import { decodeAttestationAnchor } from './attestationAnchor.js'
@@ -116,7 +121,7 @@ import {
 import { MAX_BODY_BYTES, MAX_PAGE_SIZE } from './limits.js'
 import { buildCapabilities, declaredCustodyProfile, implementationIdentity, operatorProfileFor } from './capabilities.js'
 import { HistoryError, HistoryPaginator } from './history.js'
-import { buildEvidenceExportPart, buildEvidencePackage } from './evidenceExport.js'
+import { buildEvidenceExportPart, buildEvidencePackage, PublicDisclosureRefused } from './evidenceExport.js'
 import { RetractionRefused, retractOutput } from './retraction.js'
 import { policyKeysFor, publisherPolicyFromEnvironment, type PublisherPolicyConfig } from './policyConfig.js'
 import { inspectRegistration } from '@bsv/dpp-protocol'
@@ -165,11 +170,10 @@ export interface NodeComponents {
   publisherPolicy?: PublisherPolicyConfig
   serviceIdentityKey?: string
   anchorServiceKeys?: string[]
-  ownerConsent?: boolean | { authorities: string[] }
-  /** CONTROL_AUTHORITIES, ACCEPTANCE_COMMITMENT and INSTRUCTION_COMMITMENT, the version 2 admission options (`spec/record-model-v2.md` §6, `spec/managed-custody.md`). */
+  /** CONTROL_AUTHORITIES and ACCEPTANCE_COMMITMENT, the version 2 admission options (`spec/record-model-v2.md` §6, `spec/managed-custody.md`). */
   controlAuthorities?: string[]
   managedAcceptance?: boolean
-  managedInstruction?: boolean
+  custodyExportProfile?: typeof MANAGED_CUSTODY_EXPORT_PROFILE
   /**
    * SYNC_PEERS and SYNC_INTERVAL_MS, reported by the capability document; the
    * Engine holds the same peers as its syncConfiguration. With discovery,
@@ -248,12 +252,16 @@ export interface OverlayHttpOptions {
   /** What the extension routes work on; see `NodeComponents`. */
   components?: NodeComponents
   /**
-   * EXPORT_SIGNING_KEY: the private key, hex, that signs evidence-package
-   * manifests. Unset, GET /evidence-package answers 503 export-unavailable and
-   * the capability document lists the export as unsupported. Malformed, the
+   * EXPORTER_PRIVATE_KEY: the exporter's identity key, hex, a key of its own.
+   * Every evidence-package manifest names its public key as exporter.id and
+   * is signed by its BRC-42 child for [1, 'dpp evidence package v1'], the
+   * passport identifier and counterparty anyone (spec/portable-evidence.md
+   * section 2), and the capability document names it as exporterIdentityKey.
+   * Unset, GET /evidence-package answers 503 export-unavailable and the
+   * capability document lists the export as unsupported. Malformed, the
    * handler refuses to be built, which is the boot.
    */
-  exportSigningKey?: string
+  exportIdentityKey?: string
   /**
    * EXPORT_TOKEN: shared secret required as `Authorization: Bearer` on GET
    * /evidence-export, the complete export, whose parts are each bounded but
@@ -695,9 +703,9 @@ export function createRequestHandler(
   // The paginator holds this process's cursor secret, so it lives as long as
   // the handler: one per node, drawn at boot.
   const paginator = components == null ? undefined : new HistoryPaginator(components.records, { now })
-  const exportSigner =
-    options.exportSigningKey != null && options.exportSigningKey !== ''
-      ? PrivateKey.fromHex(options.exportSigningKey)
+  const exportIdentity =
+    options.exportIdentityKey != null && options.exportIdentityKey !== ''
+      ? PrivateKey.fromHex(options.exportIdentityKey)
       : undefined
   const exportToken =
     options.exportToken != null && options.exportToken !== '' ? options.exportToken : undefined
@@ -712,7 +720,7 @@ export function createRequestHandler(
     now,
     components,
     paginator,
-    exportSigner,
+    exportIdentity,
     exportToken,
     knownOnChain: options.knownOnChain,
     ...(registrationLimiter == null ? {} : { registrationLimiter }),
@@ -732,7 +740,8 @@ interface HandlerOptions {
   now: () => Date
   components?: NodeComponents
   paginator?: HistoryPaginator
-  exportSigner?: PrivateKey
+  /** The exporter's identity key, whose BRC-42 child per passport signs every package. */
+  exportIdentity?: PrivateKey
   exportToken?: string
   knownOnChain?: (txid: string) => Promise<boolean>
   software: string
@@ -781,7 +790,7 @@ async function handle(
     if (route === 'GET /publisher-policy') {
       // The chain, and never the operator keys that authorise it: a reader
       // takes those from the operator, because a chain checked against keys
-      // the same index supplied proves nothing (spec/services.md section 1).
+      // the same index supplied proves nothing (the README's publisher key policy).
       const policy = options.components?.publisherPolicy
       const chain = policy?.chain
       if (policy == null || chain == null) {
@@ -806,12 +815,12 @@ async function handle(
         publisherPolicy: components?.publisherPolicy,
         serviceIdentityKey: components?.serviceIdentityKey,
         anchorServiceKeys: components?.anchorServiceKeys,
-        ownerConsent: components?.ownerConsent,
         controlAuthorities: components?.controlAuthorities,
         managedAcceptance: components?.managedAcceptance,
-        managedInstruction: components?.managedInstruction,
+        custodyExportProfile: components?.custodyExportProfile,
         registration: components?.registration?.mode,
-        exportAvailable: options.exportSigner != null,
+        exportAvailable: options.exportIdentity != null,
+        ...(options.exportIdentity == null ? {} : { exporterIdentityKey: options.exportIdentity.toPublicKey().toString() }),
         completeExportBearer: options.exportToken != null,
         networkOracleConfigured: options.knownOnChain != null,
         at: options.now(),
@@ -896,8 +905,8 @@ async function handle(
           `POST /submit admitted nothing on ${refused.join(', ')} for ${txidOf(beef)}: ` +
             (reasons.length === 0 ? '' : `${reasons.map(([topic, code]) => `${topic} says ${code}`).join(', ')}; `) +
             'not a duplicate, so the submission was refused (wrong identity key, a ' +
-            'predecessor this instance never admitted, or, when OWNER_CONSENT is set, a ' +
-            'TRANSFER whose actor did not prove they are the previous owner). Re-announce after repair, ' +
+            'predecessor this instance never admitted, or a rule of the custody profile ' +
+            'this instance selects). Re-announce after repair, ' +
             'oldest state first: an index that never admitted a predecessor ' +
             'refuses every later state.' +
             (again.length === 0 ? '' : ` This transaction was announced and refused before on ${again.join(', ')} and was re-evaluated now, not skipped.`)
@@ -916,8 +925,8 @@ async function handle(
     }
 
     if (route === 'POST /register') {
-      // A publisher key registers itself (spec/services.md section 2,
-      // registration.ts): the request is checked from itself before the
+      // A publisher key registers itself (the request of spec/services.md
+      // section 2; registration.ts and the README for the rest): the request is checked from itself before the
       // index's own expectations, each refusal is named, and a limiter per
       // source address bounds what a stranger can make the operator key sign.
       const registration = options.components?.registration
@@ -1159,8 +1168,8 @@ async function handle(
       // spec/portable-evidence.md section 2. The signer is the switch: without
       // one there is no manifest anyone could hold this node to, so the route
       // says so rather than serving an unsigned bundle.
-      if (options.exportSigner == null) {
-        throw new NamedError(503, 'export-unavailable', 'EXPORT_SIGNING_KEY is unset, so this node signs no evidence package; GET /history and POST /lookup remain')
+      if (options.exportIdentity == null) {
+        throw new NamedError(503, 'export-unavailable', 'EXPORTER_PRIVATE_KEY is unset, so this node signs no evidence package; GET /history and POST /lookup remain')
       }
       if (options.components == null || options.paginator == null) {
         throw new NamedError(503, 'export-unavailable', 'this node was started without its stores; GET /evidence-package is not served')
@@ -1173,14 +1182,13 @@ async function handle(
         passportId,
         paginator: options.paginator,
         engineStorage: options.components.engineStorage,
-        signingKey: options.exportSigner,
+        signingKey: options.exportIdentity,
         publisherPolicy: options.components.publisherPolicy,
         operatorProfile: operatorProfileFor(options.components.publisherPolicy, synchronisingIn(options.components)),
+        custodyExportProfile: options.components.custodyExportProfile,
         serviceIdentityKey: options.components.serviceIdentityKey,
-        ownerConsent: options.components.ownerConsent,
         controlAuthorities: options.components.controlAuthorities,
         managedAcceptance: options.components.managedAcceptance,
-        managedInstruction: options.components.managedInstruction,
         chainTracker: options.chainTracker,
         now: options.now(),
         software: options.software,
@@ -1193,15 +1201,15 @@ async function handle(
     }
 
     if (route === 'GET /evidence-export') {
-      // The complete export (spec/portable-evidence.md section 2): parts over
+      // The complete export, a reference feature of this package: parts over
       // one snapshot, oldest first, each bounded, resumed by cursor. The same
       // signer switch as the bounded package, plus the bearer when the
       // deployment sets one, checked before any store is read.
       if (options.exportToken != null && !bearerAccepted(request, options.exportToken)) {
         throw new NamedError(401, 'export-unauthorised', 'GET /evidence-export requires the EXPORT_TOKEN bearer; the bounded GET /evidence-package and GET /history remain open')
       }
-      if (options.exportSigner == null) {
-        throw new NamedError(503, 'export-unavailable', 'EXPORT_SIGNING_KEY is unset, so this node signs no evidence package; GET /history and POST /lookup remain')
+      if (options.exportIdentity == null) {
+        throw new NamedError(503, 'export-unavailable', 'EXPORTER_PRIVATE_KEY is unset, so this node signs no evidence package; GET /history and POST /lookup remain')
       }
       if (options.components == null || options.paginator == null) {
         throw new NamedError(503, 'export-unavailable', 'this node was started without its stores; GET /evidence-export is not served')
@@ -1215,9 +1223,10 @@ async function handle(
         cursor: url.searchParams.get('cursor'),
         paginator: options.paginator,
         engineStorage: options.components.engineStorage,
-        signingKey: options.exportSigner,
+        signingKey: options.exportIdentity,
         publisherPolicy: options.components.publisherPolicy,
         operatorProfile: operatorProfileFor(options.components.publisherPolicy, synchronisingIn(options.components)),
+        custodyExportProfile: options.components.custodyExportProfile,
         serviceIdentityKey: options.components.serviceIdentityKey,
         now: options.now(),
         software: options.software,
@@ -1287,7 +1296,7 @@ async function handle(
     json(response, 404, { status: 'error', description: `no route for ${route}` })
   } catch (cause) {
     const description = cause instanceof Error ? cause.message : 'unknown error'
-    if (cause instanceof NamedError || cause instanceof HistoryError || cause instanceof RetractionRefused) {
+    if (cause instanceof NamedError || cause instanceof HistoryError || cause instanceof PublicDisclosureRefused || cause instanceof RetractionRefused) {
       // Named refusals are the client's to branch on and are not failures of
       // this node, so they are logged as a line rather than a stack.
       console.warn(`${route} refused (${cause.code}): ${description}`)
@@ -1404,34 +1413,23 @@ export function anchorServiceKeys(): string[] {
 }
 
 /**
- * The owner-signed transfer (`spec/custody.md` §4) is a profile's choice, and
- * a deployment selects it with OWNER_CONSENT=required. TRANSFER_AUTHORITIES
- * then names, comma-separated, the identity keys that may move ownership
- * without proving consent (recovery); public keys only, as for
- * ANCHOR_SERVICE_KEYS, and validated when the topic manager is built. Any
- * other value of OWNER_CONSENT fails the boot rather than being read as a
- * guess, and authorities set without the policy are a misconfiguration worth a
- * warning, because they would silently do nothing.
+ * Settings an earlier release read and this one does not: OWNER_CONSENT and
+ * TRANSFER_AUTHORITIES selected the owner-signed transfer for version 1
+ * lineages, which the standard no longer defines, and INSTRUCTION_COMMITMENT
+ * selected the managed-custody instruction rule, which is parked outside it.
+ * An index deployed with one set expected a rule this release does not run, so
+ * the boot fails rather than admitting what the operator meant to refuse.
  */
-export function ownerConsentPolicy(): boolean | { authorities: string[] } {
-  const declared = (process.env.OWNER_CONSENT ?? '').trim()
-  const authorities = (process.env.TRANSFER_AUTHORITIES ?? '')
-    .split(',')
-    .map((key) => key.trim())
-    .filter((key) => key !== '')
-  if (declared === '') {
-    if (authorities.length > 0) {
-      console.warn(
-        'TRANSFER_AUTHORITIES is set but OWNER_CONSENT is not: the authorities are ignored, ' +
-          'because there is no consent rule for them to be exempt from'
-      )
-    }
-    return false
+const REMOVED_CUSTODY_SETTINGS: Array<{ name: string; why: string }> = [
+  { name: 'OWNER_CONSENT', why: 'the owner-signed transfer for version 1 lineages was removed from the standard; name recovery keys for version 2 states in CONTROL_AUTHORITIES' },
+  { name: 'TRANSFER_AUTHORITIES', why: 'the owner-signed transfer for version 1 lineages was removed from the standard; where CONTROL_AUTHORITIES was unset, these keys were also the index\'s control authorities, so move them to CONTROL_AUTHORITIES to keep admitting the same states' },
+  { name: 'INSTRUCTION_COMMITMENT', why: 'the instruction rule of the managed-custody profile is parked outside the standard' },
+]
+
+export function refuseRemovedCustodySettings(env: NodeJS.ProcessEnv = process.env): void {
+  for (const { name, why } of REMOVED_CUSTODY_SETTINGS) {
+    if ((env[name] ?? '').trim() !== '') throw new Error(`${name} is no longer read: ${why}. Unset it.`)
   }
-  if (declared !== 'required') {
-    throw new Error(`OWNER_CONSENT must be "required" or unset, got "${declared}"`)
-  }
-  return authorities.length === 0 ? true : { authorities }
 }
 
 /**
@@ -1439,50 +1437,68 @@ export function ownerConsentPolicy(): boolean | { authorities: string[] } {
  * `spec/managed-custody.md`). ACCEPTANCE_COMMITMENT=required selects the
  * managed-custody profile: a version 2 TRANSFER is admitted only with its
  * acceptance commitment. CONTROL_AUTHORITIES names, comma-separated, the
- * identity keys whose version 2 UPDATE, TRANSFER or RETIRE is admitted without
- * a control proof; absent, the TRANSFER_AUTHORITIES serve both versions.
- * INSTRUCTION_COMMITMENT=required selects the profile's instruction rule
- * (`spec/managed-custody.md` §6): after a committed TRANSFER, an UPDATE or
- * RETIRE is admitted only with its instruction commitment; it needs the
- * acceptance commitment to be required too, because the rule is defined on
- * the profile and not on the baseline. Public keys only, validated when the
- * topic manager is built; any other value of either setting fails the boot.
+ * identity keys whose version 2 UPDATE, TRANSFER or RETIRE is admitted
+ * without equality or linkage (recovery); unset, there are none. Public keys
+ * only, validated when the topic manager is built; any other value of
+ * ACCEPTANCE_COMMITMENT fails the boot.
  */
-export function versionTwoAdmission(): { managedAcceptance: boolean; managedInstruction: boolean; controlAuthorities?: string[] } {
+export function versionTwoAdmission(): { managedAcceptance: boolean; controlAuthorities?: string[]; custodyExportProfile?: typeof MANAGED_CUSTODY_EXPORT_PROFILE } {
   const declared = (process.env.ACCEPTANCE_COMMITMENT ?? '').trim()
   if (declared !== '' && declared !== 'required') {
     throw new Error(`ACCEPTANCE_COMMITMENT must be "required" or unset, got "${declared}"`)
   }
-  const instruction = (process.env.INSTRUCTION_COMMITMENT ?? '').trim()
-  if (instruction !== '' && instruction !== 'required') {
-    throw new Error(`INSTRUCTION_COMMITMENT must be "required" or unset, got "${instruction}"`)
+  const custodyExportProfile = (process.env.CUSTODY_EXPORT_PROFILE ?? '').trim()
+  if (custodyExportProfile && custodyExportProfile !== MANAGED_CUSTODY_EXPORT_PROFILE) {
+    throw new Error(`CUSTODY_EXPORT_PROFILE must be ${MANAGED_CUSTODY_EXPORT_PROFILE} or unset`)
   }
-  if (instruction === 'required' && declared !== 'required') {
-    throw new Error('INSTRUCTION_COMMITMENT=required needs ACCEPTANCE_COMMITMENT=required: the instruction rule belongs to the managed-custody profile')
+  if (custodyExportProfile && declared !== 'required') {
+    throw new Error('CUSTODY_EXPORT_PROFILE requires ACCEPTANCE_COMMITMENT=required')
   }
   const authorities = (process.env.CONTROL_AUTHORITIES ?? '')
     .split(',')
     .map((key) => key.trim())
     .filter((key) => key !== '')
-  return { managedAcceptance: declared === 'required', managedInstruction: instruction === 'required', ...(authorities.length === 0 ? {} : { controlAuthorities: authorities }) }
+  return {
+    managedAcceptance: declared === 'required',
+    ...(custodyExportProfile ? { custodyExportProfile: MANAGED_CUSTODY_EXPORT_PROFILE } : {}),
+    ...(authorities.length === 0 ? {} : { controlAuthorities: authorities }),
+  }
 }
 
 /**
- * EXPORT_SIGNING_KEY: the private key that signs evidence-package manifests
- * (`spec/portable-evidence.md` section 2). Optional, because a node that
- * exports nothing needs no key; malformed, it fails the boot, because a key
- * that cannot sign is a promise the capability document would break.
+ * EXPORTER_PRIVATE_KEY, the exporter's identity key, a key of its own: each
+ * evidence-package manifest names its public key and is signed by its BRC-42
+ * child for the passport (`spec/portable-evidence.md` section 2). It is never
+ * the publisher key, and it is read apart from OPERATOR_SIGNING_KEY, so
+ * exporting does not need the key that signs publisher-policy versions on
+ * the node and registration does not switch exports on. Optional, because
+ * a node that exports nothing needs no key; malformed, it fails the boot,
+ * because a key that cannot sign is a promise the capability document would
+ * break.
+ *
+ * EXPORT_SIGNING_KEY, which an earlier release signed manifests with
+ * directly, is refused: a node booted with it expected packages signed by
+ * that key, and they are no longer. Moving its value to EXPORTER_PRIVATE_KEY
+ * keeps the exporter identity readers hold, and a package the old key signed
+ * still inspects under its own signer.
  */
-export function exportSigningKey(): string | undefined {
-  const declared = (process.env.EXPORT_SIGNING_KEY ?? '').trim()
+export function exportIdentityKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  if ((env.EXPORT_SIGNING_KEY ?? '').trim() !== '') {
+    throw new Error(
+      'EXPORT_SIGNING_KEY is no longer read: evidence packages are signed by the BRC-42 child of EXPORTER_PRIVATE_KEY, ' +
+        'which the capability document names as exporterIdentityKey (spec/portable-evidence.md section 2). ' +
+        'Move the key to EXPORTER_PRIVATE_KEY, or set a new one there, and unset EXPORT_SIGNING_KEY; packages the old key signed still verify under its public half.'
+    )
+  }
+  const declared = (env.EXPORTER_PRIVATE_KEY ?? '').trim()
   if (declared === '') {
-    console.warn('EXPORT_SIGNING_KEY is unset: GET /evidence-package answers 503 export-unavailable')
+    console.warn('EXPORTER_PRIVATE_KEY is unset: GET /evidence-package answers 503 export-unavailable')
     return undefined
   }
   try {
     PrivateKey.fromHex(declared)
   } catch {
-    throw new Error('EXPORT_SIGNING_KEY is not a private key in hex')
+    throw new Error('EXPORTER_PRIVATE_KEY is not a private key in hex')
   }
   return declared
 }
@@ -1523,10 +1539,35 @@ export function whatsOnChainKnows(network: 'main' | 'test', apiKey?: string): (t
   }
 }
 
-/** The engine as the environment describes it, plus what the routes work on and whatever it has to close. */
+/**
+ * The engine as the environment describes it, plus what the routes work on and whatever it has to close.
+ *
+ * A setting refused after the database connection is open closes that
+ * connection before the refusal is thrown. Left open, it keeps the process
+ * alive: the `dpp-index` command would print the refusal and never exit,
+ * where the same code started as `node dist/index.js` exits at once.
+ */
 async function engineFromEnvironment(
   network: 'main' | 'test',
   tracker: ChainTracker | 'scripts only'
+): Promise<{
+  engine: Engine
+  components: NodeComponents
+  close: () => Promise<void>
+}> {
+  const opened: Array<() => Promise<void>> = []
+  try {
+    return await buildEngineFromEnvironment(network, tracker, opened)
+  } catch (cause) {
+    for (const close of opened) await close().catch(() => {})
+    throw cause
+  }
+}
+
+async function buildEngineFromEnvironment(
+  network: 'main' | 'test',
+  tracker: ChainTracker | 'scripts only',
+  opened: Array<() => Promise<void>>
 ): Promise<{
   engine: Engine
   components: NodeComponents
@@ -1554,6 +1595,7 @@ async function engineFromEnvironment(
 
   if (mongoUrl != null && mongoUrl !== '') {
     const client = new MongoClient(mongoUrl)
+    opened.push(async () => { await client.close() })
     await client.connect()
     db = client.db(process.env.MONGO_DB)
     const mongoRecords = new MongoDppStorage(db)
@@ -1618,8 +1660,13 @@ async function engineFromEnvironment(
         `${ATTESTATION_TOPIC} admits any well-formed anchor, whoever wrote it. Name the anchoring services on any deployment a stranger can reach.`
     )
   }
+  // The historical rail reads the list the other way round (spec/rules.md §7):
+  // it is closed to new writes, so an empty list admits nothing there.
+  if (acceptedAnchorServices.length === 0) {
+    console.log(`${UORA_TOPIC} is historical and closed: ANCHOR_SERVICE_KEYS names no anchoring service, so it admits nothing new and serves what it already holds.`)
+  }
 
-  const ownerConsent = ownerConsentPolicy()
+  refuseRemovedCustodySettings()
   const versionTwo = versionTwoAdmission()
   const registration = registrationSettingsFromEnvironment(process.env, publisherPolicy, registrationStore, declaredCustodyProfile(versionTwo.managedAcceptance))
   if (registration != null && publisherTokens == null) {
@@ -1637,21 +1684,8 @@ async function engineFromEnvironment(
       ? `${TOPIC} admits a version 2 TRANSFER only with its acceptance commitment (ACCEPTANCE_COMMITMENT=required, the managed-custody profile)`
       : `${TOPIC} admits a version 2 TRANSFER with or without an acceptance commitment (ACCEPTANCE_COMMITMENT is unset)`
   )
-  if (versionTwo.managedInstruction) {
-    console.log(`${TOPIC} admits a version 2 UPDATE or RETIRE after a committed TRANSFER only with its instruction commitment (INSTRUCTION_COMMITMENT=required)`)
-  }
   if (versionTwo.controlAuthorities != null) {
-    console.log(`${TOPIC} admits version 2 states by the control authorities ${versionTwo.controlAuthorities.join(', ')} without a control proof`)
-  }
-  if (ownerConsent === false) {
-    console.log(`${TOPIC} admits any signed TRANSFER that spends the tip (OWNER_CONSENT is unset)`)
-  } else {
-    console.log(
-      `${TOPIC} requires the owner-signed transfer on every TRANSFER` +
-        (typeof ownerConsent === 'object'
-          ? `, except by the transfer authorities ${ownerConsent.authorities.join(', ')}`
-          : ', with no transfer authorities')
-    )
+    console.log(`${TOPIC} admits version 2 states by the control authorities ${versionTwo.controlAuthorities.join(', ')} without equality or linkage`)
   }
 
   const sync = syncSettingsFromEnvironment()
@@ -1677,7 +1711,7 @@ async function engineFromEnvironment(
       // The engine's storage is handed to tm_dpp so a state whose BEEF omits
       // its admitted predecessor (a proven state announced alone, or one a
       // peer offers) is judged against the predecessor this index holds.
-      [TOPIC]: new DppTopicManager(identityKey ?? '', { ownerConsent, ...versionTwo, publisherPolicy: publisherPolicy?.chain, admittedOutputs: engineStorage }),
+      [TOPIC]: new DppTopicManager(identityKey ?? '', { ...versionTwo, publisherPolicy: publisherPolicy?.chain, admittedOutputs: engineStorage }),
       [ATTESTATION_TOPIC]: new AttestationTopicManager(acceptedAnchorServices, { publisherPolicy: publisherPolicy?.chain }),
       [UORA_TOPIC]: new UoraAnchorTopicManager(acceptedAnchorServices),
     },
@@ -1701,9 +1735,8 @@ async function engineFromEnvironment(
     publisherPolicy,
     serviceIdentityKey: identityKey,
     anchorServiceKeys: acceptedAnchorServices,
-    ownerConsent,
     managedAcceptance: versionTwo.managedAcceptance,
-    managedInstruction: versionTwo.managedInstruction,
+    custodyExportProfile: versionTwo.custodyExportProfile,
     ...(versionTwo.controlAuthorities == null ? {} : { controlAuthorities: versionTwo.controlAuthorities }),
     sync: { peers: [...sync.peers], staticPeers: [...sync.peers], intervalMs: sync.intervalMs, legacy: sync.legacy, ...(discovery.enabled ? { discovery } : {}) },
     ...(publisherTokens == null ? {} : { publisherTokens }),
@@ -1730,7 +1763,7 @@ export async function runFromEnvironment(): Promise<void> {
   if (knownOnChain == null) {
     console.warn('CHAIN_TRACKER=scripts-only: POST /retract cannot ask the network about a transaction; its answers say so')
   }
-  const signingKey = exportSigningKey()
+  const signingKey = exportIdentityKey()
   const exportToken = process.env.EXPORT_TOKEN
   if (signingKey != null && (exportToken == null || exportToken === '')) {
     console.warn(
@@ -1751,7 +1784,7 @@ export async function runFromEnvironment(): Promise<void> {
     chainTracker: tracker,
     network,
     components,
-    exportSigningKey: signingKey,
+    exportIdentityKey: signingKey,
     exportToken,
     knownOnChain,
   }).catch(async (error: unknown) => {
@@ -1785,12 +1818,12 @@ export async function runFromEnvironment(): Promise<void> {
           publisherPolicy: components.publisherPolicy,
           serviceIdentityKey: components.serviceIdentityKey,
           anchorServiceKeys: components.anchorServiceKeys,
-          ownerConsent: components.ownerConsent,
           controlAuthorities: components.controlAuthorities,
           managedAcceptance: components.managedAcceptance,
-          managedInstruction: components.managedInstruction,
+          custodyExportProfile: components.custodyExportProfile,
           registration: components.registration?.mode,
           exportAvailable: signingKey != null,
+          ...(signingKey == null ? {} : { exporterIdentityKey: PrivateKey.fromHex(signingKey).toPublicKey().toString() }),
           completeExportBearer: exportToken != null && exportToken !== '',
           networkOracleConfigured: knownOnChain != null,
           at: new Date(),

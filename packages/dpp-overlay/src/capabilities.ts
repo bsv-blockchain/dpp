@@ -13,9 +13,9 @@ import {
   LIFECYCLE_MEDIA_TYPE,
   LIFECYCLE_REPRESENTATION,
   MANAGED_CUSTODY_PROFILE,
+  MANAGED_CUSTODY_EXPORT_PROFILE,
   STANDARD_VERSION,
   STANDARD_VERSION_V2,
-  STANDARD_VERSION_V3,
   policyInForceAt,
 } from '@bsv/dpp-protocol'
 import { DPP_TOPIC } from './tmDpp.js'
@@ -71,8 +71,8 @@ export const FEDERATED_OPERATORS_PROFILE = 'federated-operators@1'
  * The operator profile an index runs, which its capability document and its
  * evidence packages both name. A publisher policy's own `scope.operatorProfile`
  * names the administration the policy governs and does not change when the
- * index adds peers; this is what the index does with it (`spec/services.md`
- * section 6).
+ * index adds peers; this is what the index does with it (this package's
+ * README, operator profiles).
  */
 /** The custody profile this index admits version 2 states under, as the document declares it and as a registration request must name it. */
 export function declaredCustodyProfile(managedAcceptance: boolean): string {
@@ -85,13 +85,29 @@ export function operatorProfileFor(policy: PublisherPolicyConfig | undefined, sy
 }
 
 /**
- * The VSC seal representation this node indexes commitments to. Its rules live
- * in the `@bsv/dpp-credentials` workspace, which this package does not depend on, so the
- * two identifiers are repeated here; a test holds them equal to
- * `conformance/baseline-native-1.json`.
+ * The VSC seal representation this node indexes commitments to. Its rules are
+ * those of the parked profile in `spec/vsc-profile.md`, which no package in this
+ * repository implements, so the two identifiers are repeated here; a test
+ * holds them equal to `conformance/baseline-native-1.json`.
  */
 export const VSC_SEAL_REPRESENTATION = 'vsc-seal-json-v1'
 export const VSC_SEAL_MEDIA_TYPE = 'application/vc+ld+json'
+
+/**
+ * The EPCIS lifecycle claim representation this node indexes commitments to
+ * (`spec/epcis-lifecycle-claim.md`). Its rules live in `@bsv/dpp-credentials`,
+ * which this package does not depend on, so the two identifiers are repeated
+ * here; a test holds them equal to the claim's published vectors. They are
+ * not exported: the document is where a consumer reads them.
+ *
+ * The parked directly signed event representation, `epcis-event-vc@1`, is not
+ * declared. The declaration describes what this node is run to index and
+ * gates nothing: `tm_attestation` admits a well-formed anchor whatever
+ * representation it names, so an anchor written under a representation that
+ * is no longer declared is still admitted and still found.
+ */
+const EPCIS_LIFECYCLE_REPRESENTATION = 'dpp-epcis-lifecycle-json@1'
+const EPCIS_LIFECYCLE_MEDIA_TYPE = 'application/json'
 
 export type CapabilityRole = 'passport-reader' | 'attestation-verifier' | 'passport-writer' | 'attestation-issuer' | 'registry' | 'overlay'
 
@@ -116,10 +132,10 @@ export interface CapabilityDocument {
     policyVersion: string
     publisherKeys: string[]
     anchoringServices: string[]
-    ownerConsent: 'not-selected' | 'required'
-    transferAuthorities: string[]
   }
   synchronisation: { profile: string; discovery: 'none' | 'ship-slap' | 'static-peers'; gasp: boolean; peers: string[] }
+  /** The exporter's identity key every evidence package names as exporter.id; its BRC-42 child per passport signs the manifest. Absent when the node signs no package. */
+  exporterIdentityKey?: string
   limits: Record<string, number | string>
   unsupported: Array<{ id: string; reason: string }>
 }
@@ -133,15 +149,15 @@ export interface CapabilityInput {
   serviceIdentityKey?: string
   /** ANCHOR_SERVICE_KEYS: the anchoring services admitted when no chain is configured. */
   anchorServiceKeys?: string[]
-  ownerConsent?: boolean | { authorities: string[] }
-  /** CONTROL_AUTHORITIES: identity keys whose version 2 UPDATE, TRANSFER or RETIRE is admitted without a control proof. */
+  /** CONTROL_AUTHORITIES: identity keys whose version 2 UPDATE, TRANSFER or RETIRE is admitted without equality or linkage; none when unset. */
   controlAuthorities?: string[]
   /** ACCEPTANCE_COMMITMENT=required: the managed-custody profile is selected, so a version 2 TRANSFER must carry its acceptance commitment. */
   managedAcceptance?: boolean
-  /** INSTRUCTION_COMMITMENT=required: the profile's instruction rule is selected, so an UPDATE or RETIRE after a committed TRANSFER must carry its instruction commitment. */
-  managedInstruction?: boolean
-  /** Whether EXPORT_SIGNING_KEY is set. */
+  custodyExportProfile?: typeof MANAGED_CUSTODY_EXPORT_PROFILE
+  /** Whether EXPORTER_PRIVATE_KEY is set, so evidence packages are signed. */
   exportAvailable: boolean
+  /** The public half of EXPORTER_PRIVATE_KEY, which the document names so a reader derives each package's signer from it. */
+  exporterIdentityKey?: string
   /** Whether EXPORT_TOKEN is set, so GET /evidence-export needs a bearer. */
   completeExportBearer?: boolean
   /** Whether POST /retract can ask the network about a transaction (false under CHAIN_TRACKER=scripts-only). */
@@ -202,11 +218,12 @@ export function buildCapabilities(input: CapabilityInput): CapabilityDocument {
   // topic and no static list, every well-formed anchor is. The second is
   // named under unsupported so the list is never read as the first.
   const anchorsUnrestricted = anchorPolicyKeys == null && anchoringServices.length === 0
-  const consentSelected = input.ownerConsent != null && input.ownerConsent !== false
-  const transferAuthorities = typeof input.ownerConsent === 'object' ? [...input.ownerConsent.authorities] : []
-  const controlAuthorities = input.controlAuthorities ?? transferAuthorities
+  const controlAuthorities = [...(input.controlAuthorities ?? [])]
   const managedAcceptance = input.managedAcceptance === true
-  const managedInstruction = managedAcceptance && input.managedInstruction === true
+  const custodyProfiles = [declaredCustodyProfile(managedAcceptance)]
+  if (managedAcceptance && input.exportAvailable && input.custodyExportProfile === MANAGED_CUSTODY_EXPORT_PROFILE) {
+    custodyProfiles.push(MANAGED_CUSTODY_EXPORT_PROFILE)
+  }
 
   const unsupported: CapabilityDocument['unsupported'] = [
     ...(input.syncDiscovery === true
@@ -247,7 +264,7 @@ export function buildCapabilities(input: CapabilityInput): CapabilityDocument {
   if (!input.exportAvailable) {
     unsupported.push({
       id: 'evidence-package-export',
-      reason: 'EXPORT_SIGNING_KEY is unset, so GET /evidence-package and GET /evidence-export answer 503 export-unavailable; the bounded lookup and GET /history remain.',
+      reason: 'EXPORTER_PRIVATE_KEY is unset, so GET /evidence-package and GET /evidence-export answer 503 export-unavailable; the bounded lookup and GET /history remain.',
     })
   }
   if (!input.networkOracleConfigured) {
@@ -270,7 +287,6 @@ export function buildCapabilities(input: CapabilityInput): CapabilityDocument {
     protocols: [
       { id: 'dpp-record', version: STANDARD_VERSION },
       { id: 'dpp-record', version: STANDARD_VERSION_V2 },
-      { id: 'dpp-record', version: STANDARD_VERSION_V3 },
       protocolFromPrefix(ATTESTATION_ANCHOR_PREFIX),
       { id: 'overlay-http', version: OVERLAY_HTTP_CONTRACT_VERSION },
     ],
@@ -290,19 +306,19 @@ export function buildCapabilities(input: CapabilityInput): CapabilityDocument {
       // managed-custody profile when its acceptance commitment is required,
       // else the record model baseline, named so a writer learns which rule
       // applies from the document and not from a refusal.
-      {
-        ...profileEntry(declaredCustodyProfile(managedAcceptance)),
-        kind: 'custody',
+      ...custodyProfiles.map((profile) => ({
+        ...profileEntry(profile),
+        kind: 'custody' as const,
         options: {
           acceptanceCommitment: managedAcceptance ? 'required' : 'not-selected',
-          instructionCommitment: managedInstruction ? 'required' : 'not-selected',
           controlAuthorities,
         },
-      },
+      })),
     ],
     representations: [
       { id: LIFECYCLE_REPRESENTATION, mediaType: LIFECYCLE_MEDIA_TYPE, verification: 'commitment-only' },
       { id: VSC_SEAL_REPRESENTATION, mediaType: VSC_SEAL_MEDIA_TYPE, verification: 'commitment-only' },
+      { id: EPCIS_LIFECYCLE_REPRESENTATION, mediaType: EPCIS_LIFECYCLE_MEDIA_TYPE, verification: 'commitment-only' },
     ],
     proofSuites: [],
     anchorFormats: [
@@ -317,10 +333,9 @@ export function buildCapabilities(input: CapabilityInput): CapabilityDocument {
       policyVersion: policy == null ? IMPLICIT_POLICY_VERSION : String((inForce ?? newestPolicy(policy)).policyVersion),
       publisherKeys,
       anchoringServices,
-      ownerConsent: consentSelected ? 'required' : 'not-selected',
-      transferAuthorities,
     },
     synchronisation: { profile: operatorProfile, discovery, gasp: synchronising, peers },
+    ...(input.exportAvailable && input.exporterIdentityKey != null ? { exporterIdentityKey: input.exporterIdentityKey } : {}),
     limits: {
       maxLookupResults: MAX_LOOKUP_RESULTS,
       defaultAnchorPageSize: DEFAULT_ATTESTATION_RESULTS,

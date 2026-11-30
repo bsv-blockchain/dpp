@@ -2,7 +2,7 @@
 
 **Experimental prerelease:** For implementation and interoperability testing. APIs may change significantly before a stable release. Pin exact package versions and retain your lockfile. This package is not declared production-ready. Package versions are separate from the specification, wire-format and frozen profile versions they implement.
 
-The DPP standard's reference implementation for record versions 1, 2 and 3, the
+The DPP standard's reference implementation for record versions 1 and 2, the
 attestation rail and the verification report, and the only place in this
 repository the standard's rules are implemented. Everything else in the
 reference implementation imports it: the overlay topic manager admits outputs
@@ -18,11 +18,13 @@ rather than rewritten.
 
 ## Install and consume
 
-This is a pre-1.0 source candidate. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. The new name is not yet published. [Install the local candidate archives](../../docs/packages/README.md#use-the-renamed-source-candidate) to test it. After publication, install these exact versions from npm:
+This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. The published version is `@bsv/dpp-protocol@0.3.0-beta.10`, selected by the November set, `dpp-release-2026-11`, and on npm since 27 November 2026. Install these exact versions:
 
 ```sh
 npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10 @bsv/sdk@2.8.10
 ```
+
+The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 Node >=22 and ECMAScript modules are supported. Browser use of the runtime is untested. The installed archive includes the built package.
 
@@ -34,7 +36,7 @@ const key = PrivateKey.fromRandom()
 const claim = await signLifecycleClaim({
   claimFormat: 'dpp-lifecycle-v1',
   passportId: 'https://example.com/01/09521000000018/21/EXAMPLE',
-  recordId: '0'.repeat(64), // Synthetic record identifier for this offline example.
+  recordId: `${'0'.repeat(64)}:0`, // Synthetic outpoint, <txid>:<outputIndex>, for this offline example.
   eventType: 'Origin',
   timestamp: new Date().toISOString(),
   issuer: didKeyFromIdentityKey(key.toPublicKey().toString()),
@@ -45,7 +47,7 @@ const claim = await signLifecycleClaim({
 console.log(verifyLifecycleClaim(claim))
 ```
 
-This offline example creates a temporary key and signs a claim. Production callers supply their authorised signing capability. Signature verification alone does not establish authority, current status or blockchain inclusion.
+This offline example creates a temporary key and signs a native claim, `dpp-lifecycle-v1`. An issuer implementing `native-baseline@2` can produce this format with `signLifecycleClaim`. The application starter uses `@bsv/dpp-credentials/epcis-lifecycle` to sign new EPCIS events as `dpp-epcis-lifecycle@1`. Production callers supply their authorised signing capability. Signature verification alone does not establish authority, current status or blockchain inclusion.
 
 The `@bsv/dpp-protocol/schemas/*` export carries the standard's JSON schemas. For example, load `@bsv/dpp-protocol/schemas/verification-report.schema.json` using a JSON import or Node's `createRequire`. The evidence export schema and its referenced evidence package schema are shipped together. They are data files and may also be used by other runtimes.
 
@@ -56,12 +58,12 @@ specifier anything needs:
 
 | Module | What it owns |
 |---|---|
-| `codec.ts` | The 14-field version 1 layout and the 17-field version 2 layout, selected by field count: encode and decode per `spec/record-model.md` §3 and `spec/record-model-v2.md` §3; and the version 3 token prefix of `spec/token-carrier.md` §2 and §3, read and built with the body: `parseDppOutput` returns the `carrier` of a carried state beside the state and the locking key, and `buildLockingScript` derives the prefix from the state or takes one as its optional third argument |
-| `signatures.ts` | The canonical signature preimages: unframed for version 1 (§5), framed and domain-tagged for version 2 (`record-model-v2.md` §5), the same framing under the version 3 tags and `[1, 'dpp token v3']` for a carried state (`token-carrier.md` §4) |
-| `transition.ts` | Which operation may change what, state by state, for every version: the version 2 control proof, the terminal `RETIRE`, the single upgrade transition, and for version 3 a carried state behind a carried state only |
-| `carrier.ts` | The carrier invariants of `spec/token-carrier.md` §6 that need the transaction and the lineage: `checkCarrier` holds the prefix's role to the state's position and its token id to the lineage genesis, and `tokenIdOf` gives a lineage's token id in display form, `<deploy txid>_0` |
-| `owner.ts` | The owner and controller key, the linkage scalar, the owner-signed transfer of version 1 and the control proof of version 2 |
+| `codec.ts` | The 14-field version 1 layout and the 17-field version 2 layout, selected by field count: encode and decode per `spec/record-model.md` §3 and `spec/record-model-v2.md` §3 |
+| `signatures.ts` | The canonical signature preimages: unframed for version 1 (§5), framed and domain-tagged for version 2 (`record-model-v2.md` §5) |
+| `transition.ts` | Which operation may change what, state by state, for every version: the version 2 control proof, the terminal `RETIRE` and the single upgrade transition |
+| `owner.ts` | The owner and controller key, the linkage scalar and the control proof of version 2 |
 | `acceptance.ts` | The managed acceptance record `dpp-managed-acceptance@2` (`spec/managed-custody.md` §3), signed with the custodian's derived key: inspect, sign, commit and bind to the `TRANSFER`; the superseded `@1` is read under §9 |
+| `evidencePackage.ts`, `managedCustodyExport.ts` | Signed manifest and inventory inspection. Pass `{ requiredCustodyProfile: 'managed-custody@3' }` to `inspectEvidencePackage` when an operation requires the proposed custody export rules. A missing selection yields `not-selected`. |
 | `verifyChain.ts` | Chain verification from genesis, including SPV inclusion; `inspectChain` is the same loop reported finding by finding |
 | `evidence.ts` | `verifyPassportEvidence`, the one verification contract of `spec/verification.md`: sixteen named checks, four answers each, an expected subject and a latest-state observation, across the token, attestation, anchor and credential rails |
 | `anchor.ts` | The generic complete-representation anchor `bsv-attestation-anchor-v1` (`spec/rules.md` §5): build, strict decode and check-by-check inspection |
@@ -69,6 +71,10 @@ specifier anything needs:
 | `blob.ts` | Owner-tier blob hash binding (§7) |
 | `canonical.ts` | The canonical bytes an attestation is signed and hashed over: a refusing subset of JCS (`spec/rules.md` §4) |
 | `constants.ts`, `types.ts` | The shared vocabulary both of the above are written against |
+
+For a public package selecting `managed-custody@3`, inspection checks the declared acceptance dispositions against the carried transfer outputs. It checks the nested package inventories, BEEF transactions, signed record representations and recognisable custody records in text and JSON. Exporters must also check any application-specific encodings they carry and their own records of which acceptances they hold. Supply a trusted `expectedSigner` when the operation depends on a particular exporter.
+
+The package reads no event format and no product identifier scheme. The EPCIS lifecycle claim `dpp-epcis-lifecycle@1` is in `@bsv/dpp-credentials/epcis-lifecycle`, and `verifyPassportEvidence` is given it through `credentialVerifier`. `test/entry-point-scope.test.ts` holds that boundary.
 
 ## Working on it
 

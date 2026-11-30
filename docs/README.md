@@ -1,4 +1,14 @@
-# Build with the open DPP standard
+# Create your first digital product passport app
+
+```sh
+npm create @bsv/dpp-app
+```
+
+Paste the command into a terminal with Node.js 22.23.4 and npm installed. It creates your app in `my-dpp`.
+
+**Launch the app** with `cd my-dpp && npm run dev`, then open the **Local** URL printed in the terminal. [Issue your first test passport](start/app-quick-start.md#issue-and-view-a-local-passport). When you are ready to write to the blockchain, follow [Testnet and mainnet setup](packages/create-dpp-app.md#run-on-testnet-or-mainnet).
+
+## Explore the standard
 
 Application teams and service owners can use this guide to choose a route: build a digital product passport platform, add passport features to an application, or supply services other implementations can use.
 
@@ -25,7 +35,7 @@ Choose your intended outcome from the routes below. Optional demonstration acces
 | Run services or use a provider | [Deploy and operate](operate/overview.md) | Service choices, access requirements, deployment and recovery guidance |
 | Find precise rules or implement independently | [Technical reference](reference/README.md) | Specifications, contracts, package interfaces and conformance evidence |
 
-Starting from nothing? [Create an application](packages/create-dpp-app.md) or [create an index](packages/create-dpp-index.md): each generates a project in one command. Use [choose packages and services](start/choose-components-and-services.md) to select the pieces. AI agents should also read [the agent guide](start/for-agents.md); returning readers can use [all tasks](start/choose-your-path.md).
+Starting from nothing? [Create an application](packages/create-dpp-app.md), which generates a project in one command, or [run your own index](operate/README.md) from the repository's Docker Compose preset. Use [choose packages and services](start/choose-components-and-services.md) to select the pieces. AI agents should also read [the agent guide](start/for-agents.md); returning readers can use [all tasks](start/choose-your-path.md).
 
 ## Try the hosted demonstration
 
@@ -48,7 +58,7 @@ The demonstration is not a service for real products or a conformance reference 
 
 A valid signature identifies the key that signed the bytes. It does not establish product authenticity, the statement's truth or the signer's authority.
 
-Battery and textile profiles include these field mappings:
+The battery and textile profiles name these regulations, and no mapping to either is assessed:
 
 | Regulation | Mapping status |
 |---|---|
@@ -80,7 +90,7 @@ Consult the [glossary](start/glossary.md) as needed; you need not learn every te
 |---|---|
 | Standard | Working draft before version 1.0 |
 | Reference packages | Published under the Apache 2.0 licence |
-| Version choice | Pin exact versions from the [selected release](reference/release-sets.md); repository source may contain unpublished or undeployed changes |
+| Version choice | Pin exact versions from the [selected release](reference/release-sets.md); repository source may contain unreleased or undeployed changes |
 
 Before committing to a production design, read [current status](start/status.md) and your route's limits. [Plan your platform](start/plan-your-platform.md) puts those dependencies in the initial brief.
 

@@ -1,9 +1,8 @@
 /**
  * External credential verification: the `vc-di-ecdsa-rdfc-2019@1` exchange
- * profile (`spec/external-credential-profile.md`), a separate entry point
- * (`@bsv/dpp-credentials/exchange`) from the SEAL verifier so that a foreign credential
- * is never routed through `verifySeal` and the main entry's proof verifier
- * keeps its pinned SEAL context allowlist.
+ * profile (`spec/external-credential-profile.md`), the entry point
+ * `@bsv/dpp-credentials/exchange`. The root entry point does not re-export it,
+ * so importing the EPCIS source helpers never loads the proof suites.
  *
  * What is verified, each as its own check and never folded into one word:
  * exact-byte parsing, the context set, the owned structural schema, the
@@ -30,8 +29,8 @@ import { contexts as multikeyContexts } from '@digitalbazaar/multikey-context';
 import { contexts as didContexts } from 'did-context';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { parseStrictJsonBytes } from './validation.js';
-import { verifyTemporal } from './verification.js';
+import { parseStrictJsonBytes } from './strict-json.js';
+import { verifyTemporal } from './temporal.js';
 import { createDidWebResolver } from './did-web.js';
 import type { Check, Credential, DocumentLoader, Issue, JsonObject, Proof, StatusPolicy } from './types.js';
 
@@ -88,9 +87,9 @@ export interface ExternalLoaderOptions {
  * The profile's document loader: the maintained VC 2.0, Data Integrity,
  * Multikey and DID contexts, the owned payload context from the package's
  * own bytes, and the caller's pinned documents (issuer DID documents, keys,
- * status list credentials). Nothing else is served: a context or document a
- * credential names that is not pinned is unavailable, and the SEAL profile
- * context is refused by name so a foreign credential cannot borrow it.
+ * status list credentials). If configured, the did:web resolver also serves
+ * unpinned issuer documents and their verification methods. Contexts come
+ * from pins, and the parked SEAL profile's owned context is refused.
  */
 export function createExternalDocumentLoader(documents: ReadonlyMap<string, JsonObject> = new Map(), options: ExternalLoaderOptions = {}): DocumentLoader {
   const builtins = new Map<string, JsonObject>([
@@ -142,6 +141,8 @@ export interface ExternalVerificationPolicy {
   contextPolicy?: ExternalContextPolicy;
   /** A compiled JSON Schema 2020-12 validator; defaults to the owned external passport schema. */
   payloadSchema?: ValidateFunction;
+  /** Operator's evidence reference for a configured schema without a $id. An anonymous validator yields a finding without a schema reference. */
+  payloadSchemaRef?: string;
   issuerPolicy?: ExternalIssuerPolicy;
   statusPolicy?: StatusPolicy;
   /** Only with no status policy: a profile option recording that a credential without status is accepted with a stated limitation. */
@@ -185,9 +186,16 @@ function contextsCheck(credential: JsonObject, policy: ExternalContextPolicy): C
   return good(contexts as string[]);
 }
 
-function schemaCheck(credential: JsonObject, validate: ValidateFunction): Check {
-  if (validate(credential)) return good([EXTERNAL_PASSPORT_SCHEMA_ID]);
-  return { outcome: 'invalid', issues: (validate.errors ?? []).map(e => ({ code: 'schema', path: e.instancePath, message: e.message ?? 'Invalid field' })) };
+function schemaCheck(credential: JsonObject, policy: ExternalVerificationPolicy): Check {
+  const validate = policy.payloadSchema ?? externalPassportSchemaValidator();
+  const schemaId = typeof validate.schema === 'object' ? validate.schema?.$id : undefined;
+  const reference = schemaId?.trim() || policy.payloadSchemaRef?.trim();
+  if (validate(credential)) return good(reference ? [reference] : undefined);
+  return {
+    outcome: 'invalid',
+    issues: (validate.errors ?? []).map(e => ({ code: 'schema', path: e.instancePath, message: e.message ?? 'Invalid field' })),
+    ...(policy.payloadSchema != null && reference ? { evidence: [reference] } : {}),
+  };
 }
 
 interface Resolved { didDocument?: JsonObject; unavailable: string[]; available: string[] }
@@ -297,8 +305,8 @@ function subjectBindingCheck(credential: JsonObject, policy: ExternalVerificatio
 }
 
 /**
- * The W3C Bitstring Status List rules of the SEAL verifier, with the proof
- * verifier a parameter so the list is checked under this profile's suite.
+ * The W3C Bitstring Status List rules, with the proof verifier a parameter
+ * so the list is checked under this profile's suite.
  * Identifier, authorised list issuer, proof, validity, signed freshness,
  * purpose, canonical encoding, bounded decompression and the bit are
  * separate refusals; a stale list stays stale however recently fetched.
@@ -352,8 +360,7 @@ function authorityCheck(issuer: string | undefined, policy: ExternalAuthorityPol
 /**
  * Verify one external credential from its exact bytes under the profile.
  * Every check answers for itself; `issues` is the union of their issues.
- * Nothing here consults a trust list the credential carries, and nothing
- * here reads the credential under the SEAL profile's rules.
+ * Nothing here consults a trust list the credential carries.
  */
 export async function verifyExternalCredential({ bytes, representation, policy }: { bytes: Uint8Array; representation: string; policy: ExternalVerificationPolicy }): Promise<ExternalVerification> {
   const digest = createHash('sha256').update(bytes).digest('hex');
@@ -377,7 +384,7 @@ export async function verifyExternalCredential({ bytes, representation, policy }
   const proofs = proofArray(credential);
 
   const contexts = contextsCheck(credential, policy.contextPolicy ?? { allowedContextSets: DEFAULT_CONTEXT_SETS });
-  const schema = schemaCheck(credential, policy.payloadSchema ?? externalPassportSchemaValidator());
+  const schema = schemaCheck(credential, policy);
   const issuerBinding = await issuerBindingCheck(credential, proofs, policy, resolved);
   // The proof is evaluated under pinned contexts and a resolved, supported
   // issuer binding. An unsupported key or an unresolved document leaves the
@@ -413,7 +420,7 @@ export async function verifyExternalCredential({ bytes, representation, policy }
 
 /* ------------------------- the report adapter ------------------------- */
 
-/** A check's answer in the verification report's vocabulary (`spec/verification.md`); the shape mirrors `PartialCheck` in @bsv/dpp-core, restated here because this package does not depend on it. */
+/** A check's answer in the verification report's vocabulary (`spec/verification.md`); the shape mirrors `PartialCheck` in @bsv/dpp-core, restated here because this entry point does not import it. */
 export interface ReportPartialCheck { status: 'pass' | 'fail' | 'unknown' | 'not-applicable'; reasonCode?: string; evidenceRefs?: string[]; detail?: unknown }
 /** What the report's credential verifier slot returns; mirrors `ExternalCredentialVerification` in @bsv/dpp-core. */
 export interface ReportCredentialVerification {

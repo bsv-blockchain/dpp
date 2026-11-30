@@ -1,13 +1,14 @@
 {
   "selectionVersion": "1",
   "selectionId": "dpp-release-2026-11",
-  "purpose": "The claims required for the seventh October 2026 candidate set, in which the packages read and write record version 3, the token carrier; the required component claims are those of the preceding set with the version 3 passport reader claim added. Two index nodes under one administration exercise the synchronisation mechanism and do not establish federated operation.",
+  "purpose": "The claims required for the November 2026 candidate set from 12 November 2026: one component claim per role under native-baseline@2, the one baseline a claim names, whose rows are exactly the baseline's requires list for the role, and gs1-identifier-discipline and profile-governance, which guard live records. From 14 November 2026 profile-governance also requires the retirement rule of spec/profiles.md section 4, and no claim the selection names rests on a retired sector profile: the one row that applied to battery@2 is in the ledger archive. Every other claim the selection names is withheld, each with its reason: a claim scoped to the historical native-baseline@1, or an optional profile or governance condition this release does not claim.",
   "releaseSet": "dpp-release-2026-11",
   "claims": [
     {
       "id": "passport-reader-native-baseline-1",
       "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "Historical: native-baseline@1 is no longer a claim target, and passport-reader-native-baseline-2 requires every row this claim does."
     },
     {
       "id": "passport-reader-native-baseline-2",
@@ -15,38 +16,46 @@
       "disposition": "required"
     },
     {
-      "id": "passport-reader-native-baseline-3",
+      "id": "attestation-verifier-native-baseline-1",
       "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "Historical: native-baseline@1 is no longer a claim target, and attestation-verifier-native-baseline-2 requires the same rows."
     },
     {
-      "id": "attestation-verifier-native-baseline-1",
+      "id": "attestation-verifier-native-baseline-2",
       "kind": "component",
       "disposition": "required"
     },
     {
       "id": "passport-writer-reference-example",
       "kind": "component",
+      "disposition": "withheld",
+      "rationale": "Historical: native-baseline@1 is no longer a claim target, and passport-writer-native-baseline-2 requires every row this claim does."
+    },
+    {
+      "id": "passport-writer-native-baseline-2",
+      "kind": "component",
       "disposition": "required"
     },
     {
-      "id": "overlay-single-operator-1",
+      "id": "attestation-issuer-native-baseline-2",
+      "kind": "component",
+      "disposition": "required"
+    },
+    {
+      "id": "overlay-native-baseline-2",
       "kind": "component",
       "disposition": "required"
     },
     {
       "id": "registry-current-intake",
       "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "Historical: native-baseline@1 is no longer a claim target, and registry-native-baseline-2 is the registry's claim."
     },
     {
-      "id": "authenticated-status-service",
+      "id": "registry-native-baseline-2",
       "kind": "component",
-      "disposition": "required"
-    },
-    {
-      "id": "vsc-draft-compat-0.1.0-implemented-subset",
-      "kind": "draft-compatibility",
       "disposition": "required"
     },
     {
@@ -62,93 +71,54 @@
     {
       "id": "exchange-profiles-groundwork",
       "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "The exchange profile groundwork serves optional profiles this release does not claim."
     },
     {
       "id": "managed-custody-1",
       "kind": "component",
-      "disposition": "required"
-    },
-    {
-      "id": "managed-custody-1-writer",
-      "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "managed-custody@1 is a superseded custody profile whose records are read and never written, and this release does not claim it."
     },
     {
       "id": "managed-custody-2",
       "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "managed-custody@2 is an optional custody profile this release does not claim."
     },
     {
       "id": "managed-custody-2-writer",
       "kind": "component",
-      "disposition": "required"
-    },
-    {
-      "id": "gs1-discovery-1",
-      "kind": "component",
-      "disposition": "required"
-    },
-    {
-      "id": "epcis-source-exchange-1",
-      "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "managed-custody@2 is an optional custody profile this release does not claim."
     },
     {
       "id": "external-credential-ecdsa-1",
       "kind": "component",
-      "disposition": "required"
+      "disposition": "withheld",
+      "rationale": "vc-di-ecdsa-rdfc-2019@1 is an optional exchange profile this release does not claim."
     },
     {
-      "id": "passport-projection-1",
+      "id": "epcis-source-import-1",
       "kind": "component",
-      "disposition": "required"
-    },
-    {
-      "id": "overlay-federated-operators-1",
-      "kind": "operation",
       "disposition": "withheld",
-      "rationale": "Two processes under one administration prove the synchronisation mechanism and never independence; EXPORT-3-durable-publication is a gap until separately administered operators exercise replication and recovery."
-    },
-    {
-      "id": "vsc-draft-compat-0.1.0-full",
-      "kind": "draft-compatibility",
-      "disposition": "withheld",
-      "rationale": "The upstream context and executable suite are unavailable at the pinned revision; only the implemented subset is claimed."
+      "rationale": "epcis-json@1 is an optional interoperability profile this release does not claim."
     },
     {
       "id": "untp-0.7.0-pilot",
       "kind": "component",
       "disposition": "withheld",
-      "rationale": "The UNTP 0.7.0 schemas and context are pinned by digest, and the reference application's pilot is function-level: its credential names the pinned context and validates against the pinned schema only when the caller supplies artefact bytes that hash to the pinned digest, no route exposes it, and it is secured with ES256K, which UNTP's own tooling does not verify (Ed25519 under did:web only). None of that is public evidence, so the profile remains proposed and the claim withheld."
-    },
-    {
-      "id": "eu-dpp-system-conformance",
-      "kind": "system",
-      "disposition": "withheld",
-      "rationale": "No normative EN text has been read; every EN row is unassessed or a gap, and the release set makes no European conformity statement. The selection eu-dpp-system-2026-09 is the gate for that claim."
-    },
-    {
-      "id": "eu-dpp-draft-security-integrity-compatibility",
-      "kind": "draft-compatibility",
-      "disposition": "withheld",
-      "rationale": "prEN 18239:2025 and prEN 18246:2025 are drafts whose text has not been read; nothing is claimed against them."
-    },
-    {
-      "id": "battery-passport-qualification",
-      "kind": "product",
-      "disposition": "withheld",
-      "rationale": "battery@3 and battery@4 remain draft profiles. Product-data qualification, full standards assessment and deployed access and lifecycle evidence are separate gates from this package release."
+      "rationale": "untp-0.7.0-jose@1 is a proposed optional exchange profile this release does not claim."
     },
     {
       "id": "version-1-0-readiness",
       "kind": "governance",
       "disposition": "withheld",
-      "rationale": "No implementation by another implementing party has passed every fixture; the programme-authored Python reader is engineering evidence, not independence."
+      "rationale": "No implementation by another implementing party has passed every fixture, and the plan that would demonstrate one is parked at docs/reference/parked/independent-implementation-2026-09.json until such an implementer appears."
     }
   ],
   "exclusions": [],
-  "reviewedAt": "2026-09-27",
+  "reviewedAt": "2026-11-14",
   "reviewOwner": "dpp maintainers",
   "notes": "The qualification of this selection says which claims the ledger's evidence supports for the packages of the candidate set. It is not a statement about the deployed index, the registry runtime, the application, product compliance or any European standard."
 }

@@ -8,7 +8,6 @@ Application teams can use this page to select and verify supported World Wide We
 |---|---|
 | Runtime | Node 22 or later; the package runs server side only. |
 | Run exercises | Use the [checkout](../quick-start.md#get-the-code) root after `npm ci` and `npm run build`. Tests supply local identity documents and status evidence; no wallet or funds. |
-| Issue a SEAL | Your event and product subject, issuer DID document, status entry and a signing key that document authorises for assertion. The suites need their own keys; a wallet's BSV key is not interchangeable. |
 | Verify a credential | The received credential, contexts and issuer documents through a document loader, observation time, status policy and authority policy. For an external credential, retain its exact received bytes. |
 | Bind the subject | Take the expected product identifier from your own request, never from the credential. |
 
@@ -22,21 +21,19 @@ Native lifecycle claims and W3C credentials are different formats. Signing a nat
 
 ## What the packages support
 
-`@bsv/dpp-credentials` supports two representations, each with its own data model, proof suite, identity rules and entry point.
+`@bsv/dpp-credentials` verifies one representation, the external passport credential, the one to use with partners. The VSC SEAL is parked and no longer in the package ([parked](#parked-the-vsc-seal)).
 
 | Representation | What you can do | Entry point and functions | Ledger status |
 |---|---|---|---|
-| Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0` | Issue and verify, with `Ed25519Signature2020` or `bbs-2023` proofs | `@bsv/dpp-credentials`: `issueSealEd25519`, `issueSealBbs`, `verifySeal` | `tested`: rows `VSC-2-structure`, `VSC-3-proofs` |
 | External passport credential, profile `vc-di-ecdsa-rdfc-2019@1` | Verify only, with `ecdsa-rdfc-2019` proofs; this profile has no issuance API | `@bsv/dpp-credentials/exchange`: `verifyExternalCredential`, and `externalCredentialVerifierFor` to feed the passport report | `tested`: rows `EXTC-1-representation`, `EXTC-5-registry-intake` |
 
-The terms in that table:
+The proof suite in that table:
 
-- A **SEAL** is the credential the VSC profile uses to carry a signed supply chain event, its subjects and supporting references.
-- **`Ed25519Signature2020`** is an Ed25519 signature over the credential's canonical form.
-- **`bbs-2023`** is a BBS signature that lets a holder later present only some of the claims, through a derived proof bound to one presentation request. Proving that the presenter is the holder, and an HTTPS transport for presentations, are not implemented.
 - **`ecdsa-rdfc-2019`** is an ECDSA signature with a P-256 key over the credential's canonical form. The external profile uses it with VC Data Model 2.0 and `did:web` issuers.
 
 `verifyExternalCredential` comes from `@bsv/dpp-credentials/exchange`, not from the root entry point: importing it from `@bsv/dpp-credentials` gives `undefined`.
+
+A third representation is parked: `epcis-event-vc@1`, a GS1 EPCIS event signed by the party that observed it as a VC 2.0 credential under ES256K, keyed by the event's CBV 2.0 Event Hash ID and anchored by its exact bytes. The directly signed EPCIS event profile is parked while its representation is reconsidered. The module stays in the repository and is no longer exported from `@bsv/dpp-protocol`, no release claims it, and its rows are in the ledger archive ([parked: sign an event](../interoperability/epcis.md#parked-sign-an-event)).
 
 The ledger rows are in the [conformance ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json); [conformance and the ledger](../reference/conformance.md) explains how to read and check them.
 
@@ -45,14 +42,14 @@ The ledger rows are in the [conformance ledger](https://github.com/bsv-blockchai
 1. Run both exercises from the prepared checkout:
 
 ```sh
-npm run test -w @bsv/dpp-credentials -- test/crypto.test.ts test/verification.test.ts
 npm run test -w @bsv/dpp-credentials -- test/exchange.test.ts test/exchange-vectors.test.ts
+npm run test -w @bsv/dpp-credentials -- test/strict-json.test.ts test/temporal.test.ts
 ```
 
 | Command above | Coverage | Expected result |
 |---|---|---|
-| First | SEAL issuance, proof verification and evidence checks | `Tests  20 passed (20)` |
-| Second | External credentials: valid, altered, expired, revoked and unsupported | `Tests  60 passed (60)` |
+| First | External credentials: valid, altered, expired, revoked and unsupported | `Tests  60 passed (60)` |
+| Second | Strict parsing of exact bytes and the validity interval the verifier shares | `Tests  5 passed (5)` |
 
 Passing tests include refusals of deliberately invalid inputs.
 
@@ -70,10 +67,8 @@ node examples/verify-external-credential.mjs
 ## Connect an issuer or verifier
 
 1. Install [@bsv/dpp-credentials](../packages/dpp-credentials.md) at its exact version: `npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.6`.
-2. **Issue a SEAL:** pass the prepared issuance inputs to `issueSealEd25519` or `issueSealBbs` from `@bsv/dpp-credentials`. The [package guide](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/packages/dpp-credentials/README.md#issuance-and-verification) shows the call with its document loader and policies.
-3. **Verify a SEAL:** call `verifySeal` from `@bsv/dpp-credentials` with the credential and verification inputs above.
-4. **Verify an external credential:** pass the retained bytes to `verifyExternalCredential` from `@bsv/dpp-credentials/exchange`. [External credential verification](../interoperability/external-credentials.md) supplies the complete call, policy and vector mapping.
-5. **Include it in a passport report:** pass exact bytes as `externalCredentials` evidence to `verifyPassportEvidence`. Supply a policy `credentialVerifier` made with `externalCredentialVerifierFor` from `@bsv/dpp-credentials/exchange`.
+2. **Verify an external credential:** pass the retained bytes to `verifyExternalCredential` from `@bsv/dpp-credentials/exchange`. [External credential verification](../interoperability/external-credentials.md) supplies the complete call, policy and vector mapping.
+3. **Include it in a passport report:** pass exact bytes as `externalCredentials` evidence to `verifyPassportEvidence`. Supply a policy `credentialVerifier` made with `externalCredentialVerifierFor` from `@bsv/dpp-credentials/exchange`.
 
 Read proof, issuer authority, subject binding, time and status separately. Stop short of claiming verification for a finding left `unknown` by missing status or authority evidence, even if the proof passes ([evidence and its limits](evidence-and-freshness.md)). Anchor only the original secured bytes: a derived presentation or reformatted copy has different bytes and a different commitment.
 
@@ -85,12 +80,27 @@ The reference application, whose source is not public, issues and verifies compa
 
 | Capability | Ledger status and remaining work |
 |---|---|
-| The exact upstream VSC context and its test suite | `unassessed` (rows `VSC-context-upstream`, `VSC-conformance-suite`): the reviewed upstream context and an executable suite are unavailable, so the package uses its own declared context |
 | United Nations Transparency Protocol (UNTP) 0.7.0 passport | `gap` (row `UNTP-0.7.0-dpp`): a function-level application pilot exists whose credential names the pinned UNTP context and validates against the pinned schema only when the caller supplies the artefact bytes; no route exposes it, and none of it is public evidence |
 | UNTP traceability event | `gap` (row `UNTP-0.7.0-dte`): no event export exists, and the mapping needs actual event evidence |
 | An optional ES256 application signer | Not implemented; the tested ES256K signer does not provide it (row `EXCH-4-signer`) |
 
-The [VSC profile](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/vsc-profile.md) and the [external credential profile](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/external-credential-profile.md) define the two representations. The BSV DID method does not replace the DID method, proof purpose or curve a profile selects.
+The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/external-credential-profile.md) defines the external representation. The BSV DID method does not replace the DID method, proof purpose or curve a profile selects.
+
+## Parked: the VSC SEAL
+
+The Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0`, is an optional compatibility profile that no release requires and the programme does not currently develop. Its code left `@bsv/dpp-credentials` in 0.2.0-beta.6 and stays in the repository history ([parked profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)), the current set, `dpp-release-2026-11`, does not claim it, and the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) defines it.
+
+| Representation | What you could do | Entry point | Ledger |
+|---|---|---|---|
+| VSC SEAL, profile `vsc-draft-compat/0.1.0` | Issue and verify, with `Ed25519Signature2020` or `bbs-2023` proofs, in the earlier 0.2.0-beta.5 only | None from 0.2.0-beta.6 | Rows `VSC-2-structure` and `VSC-3-proofs`, in the ledger archive from 12 November 2026 |
+
+- A **SEAL** is the credential the VSC profile uses to carry a signed supply chain event, its subjects and supporting references.
+- **`Ed25519Signature2020`** is an Ed25519 signature over the credential's canonical form.
+- **`bbs-2023`** is a BBS signature that lets a holder later present only some of the claims, through a derived proof bound to one presentation request. Proving that the presenter is the holder, and an HTTPS transport for presentations, are not implemented.
+
+Issuing a SEAL takes the event and product subject, the issuer's DID document, a status entry and a signing key that document authorises for assertion. The suites need their own keys; a wallet's BSV key is not interchangeable. An existing caller of `issueSealEd25519`, `issueSealBbs` or `verifySeal` stays on the earlier `0.2.0-beta.5`; the [package guide](https://github.com/bsv-blockchain/dpp/blob/8c82c5e6ca31cd991e701d1051047153c7395eae/packages/dpp-credentials/README.md) at commit `8c82c5e`, which carries the profile, shows the calls with their document loader and policies.
+
+The exact upstream VSC context and its test suite were never available, so the parked profile declared its own context; rows `VSC-context-upstream` and `VSC-conformance-suite`, never assessable, are in the ledger archive with the profile.
 
 ## Next
 

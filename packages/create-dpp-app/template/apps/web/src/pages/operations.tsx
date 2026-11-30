@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CopyButton, ErrorNotice, Loading, Mono, PageTitle, Section, ToneBadge, statusTone } from '@/components/bits'
 import { RequireAccount } from '@/components/layout'
 import { api, passportRef } from '@/lib/api'
-import { formatTime, publicPathOf, shortTxid } from '@/lib/format'
+import { formatTime, identifierPathOf, shortTxid } from '@/lib/format'
 import { useLoad } from '@/lib/use-load'
 
 export function Operations() {
@@ -68,6 +68,25 @@ function OperationsPage() {
         <ErrorNotice error={ops.error ?? new Error('no answer')} title="Could not load the operations" />
       ) : (
         <>
+          {ops.data.profiles == null || (ops.data.profiles.engine.available && ops.data.profiles.refused.length === 0) ? null : (
+            <Section title="Profiles">
+              {ops.data.profiles.engine.available ? null : <ErrorNotice error={new Error(ops.data.profiles.engine.problem ?? 'The validation engine cannot be used: its libraries did not load, or the validator service did not answer.')} title="The validation engine is not available" />}
+              {ops.data.profiles.refused.length === 0 ? null : (
+                <ul className="divide-y rounded-lg border text-sm">
+                  {ops.data.profiles.refused.map((refusal) => (
+                    <li key={refusal.source} className="space-y-1 p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ToneBadge tone="fail">Not registered</ToneBadge>
+                        <Mono>{refusal.source}</Mono>
+                        <Mono className="text-muted-foreground">{refusal.code}</Mono>
+                      </div>
+                      <p className="text-muted-foreground">{refusal.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+          )}
           <Section title="Duties">
             {ops.data.duties.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing is owed.</p>
@@ -87,7 +106,7 @@ function OperationsPage() {
                     <TableRow key={`${duty.txid}-${duty.duty}`}>
                       <TableCell>
                         <Link to={`/passports/${passportRef(duty.passportId)}`} className="font-mono text-xs underline-offset-4 hover:underline">
-                          {publicPathOf(duty.passportId) ?? duty.passportId}
+                          {identifierPathOf(duty.passportId) ?? duty.passportId}
                         </Link>
                       </TableCell>
                       <TableCell>
@@ -127,7 +146,7 @@ function OperationsPage() {
                     <TableRow key={p.passportId}>
                       <TableCell>
                         <Link to={`/passports/${passportRef(p.passportId)}`} className="font-mono text-xs underline-offset-4 hover:underline">
-                          {publicPathOf(p.passportId) ?? p.passportId}
+                          {identifierPathOf(p.passportId) ?? p.passportId}
                         </Link>
                       </TableCell>
                       <TableCell>{p.brandId}</TableCell>

@@ -26,11 +26,13 @@ Choose a route before gathering inputs. Docker, index secrets and index header s
 | A passport identifier under GS1 prefix 952, on a host you control | It is written into every state and cannot change afterwards | "Make an identifier", below |
 | Two secrets for your index, a submit token and a callback token | The index refuses writes and proofs without them | Generated in step 2 |
 
-Repository examples use the packages the checkout links. For your own application, [pack the source candidate](README.md#use-the-renamed-source-candidate), then install these exact versions. Replace `/absolute/path/to/dpp` with the checkout path. This uses source archives rather than published versions and leaves upgrades to you:
+Repository examples use the packages the checkout links. For your own application, install these exact versions from npm. Pinning leaves upgrades to you:
 
 ```sh
-npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.10.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.10.tgz @bsv/sdk@2.8.10
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10 @bsv/dpp-profiles@0.3.0-beta.10 @bsv/sdk@2.8.10
 ```
+
+To test unreleased source instead, [pack and install local archives](README.md#test-unreleased-source).
 
 Validate the payload against its declared profile with the [profile checker](dpp-profiles.md#check-a-payload-against-its-profile); signatures and linkage do not validate product data. Keep the journal and evidence from steps 3 and 5. The packages do not supply your full application, permissions or background scheduler.
 
@@ -44,7 +46,7 @@ Use a [supported wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet) 
 | Live write | A real, permanent BSV mainnet transaction with a miner fee, as the example's first line warns |
 | Example cost | Two states of about one kilobyte each cost a little over 200 satoshis at the `@bsv/wallet-toolbox` default of 100 satoshis per kilobyte |
 | Current output | One satoshi stays in the passport's current output |
-| Network choice | The programme runs no test network. The example writes to whichever chain the wallet uses |
+| Network choice | Use a wallet and index on the same network. The generated app can register with the [hosted testnet index](../deployment.md#registration-and-operator-keys) |
 | Untested rehearsal | A test-network wallet and index with `NETWORK=test` should run without real money; the example has not been run that way |
 
 ### Make an identifier
@@ -68,7 +70,7 @@ It prints `https://passports.example.com/01/09521234567899/21/DEMO0001`. Never u
 1. Create an application from the published starter:
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.1 my-app
+npm create @bsv/dpp-app@0.1.0-beta.2 my-app
 ```
 
 The command installs the generated application's dependencies from npm.
@@ -83,7 +85,7 @@ npm run dev
 
 Complete the offline exercise before proceeding to live deployment in the generated README.
 
-To test a source candidate instead, run these commands from the DPP repository root with a new app directory:
+To test unreleased source instead, run these commands from the DPP repository root with a new app directory:
 
 ```sh
 npm ci
@@ -91,9 +93,26 @@ npm run build
 npm run starter:check -- --directory ../my-app
 ```
 
-The candidate check installs the packed generator, creates the app at the chosen directory, installs local runtime archives, then builds, typechecks and tests it. Both starters pin `dpp-release-2026-11`, including `@bsv/dpp-protocol`; keep those versions together. Local archives test unpublished source independently of the public npm command.
+The source check installs the packed generator, creates the app at the chosen directory, installs local runtime archives, then builds, typechecks and tests it. The application starter pins `dpp-release-2026-11`, including `@bsv/dpp-protocol`; keep those versions together. Local archives test unreleased source independently of the public npm command.
 
-For deployment, connect a compatible index or create a separate project with [the index starter](create-dpp-index.md). The app's Compose file starts its database; the index starter includes its maintained runtime and needs no additional overlay installation. Offline success does not establish production readiness: complete the generated guide and [production checks](../operate/production-readiness.md).
+The generated application also writes and reads product documents under `eu-battery@2`, `eu-textile@2` and a bound profile of your own, with the document split into a public and a restricted part ([product documents under a binding](create-dpp-app.md#product-documents-under-a-binding)).
+
+It also imports EPCIS 2.0 documents, pulls events from a source you configure and exports what it received, byte for byte ([EPCIS exchange](create-dpp-app.md#epcis-exchange)). It does this by calling `@bsv/dpp-credentials/epcis-exchange` and supplies only the storage, the routes and the pages. Keep that boundary when you build on it:
+
+It chooses its validation engine by setting: with no `VALIDATOR_URL` the engines run in the API's process, and with one a validator service is asked through `@bsv/dpp-profiles/validator-client` ([the validation engine](create-dpp-app.md#the-validation-engine)). A service that does not answer blocks a write under a bound profile exactly as missing libraries do, and never reads as a pass.
+
+It can be moved. Its `export` command writes the whole application as one signed `dpp-evidence-package@1`, and its `restore` command verifies such a package against what the new deployment trusts before it writes anything ([export and restore](create-dpp-app.md#export-and-restore)). Both call `exportProfileBundle`, `exportEpcisRecovery` and their counterparts and add only the application's own records. Neither is a passport operation: a restore writes no state, and continuing to write needs the keys, which no package carries.
+
+| Rule | Why |
+|---|---|
+| Call the module for import, pull, export and recovery | A second implementation drifts from the first, and from the records the contract describes |
+| Hand the EPCIS routes the exchange and the sign-in check, and nothing else | An import or a pull then cannot reach the wallet, the writer or the index. The starter's tests fail if the code those routes are built from can |
+| Show an event as supplied data | A valid document passed a check of its format. It is not signed, and it is not evidence of the passport |
+| Keep a source's credential on the server | It never belongs in the database, an answer, a log line or the browser |
+
+The application's first `npm test` fetches the three pinned GS1 files and a MongoDB test binary once, for the EPCIS tests. The passport lifecycle exercise itself needs no network.
+
+For deployment, connect a compatible index or [run your own](../operate/README.md) from the repository's Compose preset. The app's Compose file starts its database; the preset pulls the published index image. Offline success does not establish production readiness: complete the generated guide and [production checks](../operate/production-readiness.md).
 
 ## What you are building
 
@@ -106,11 +125,11 @@ For deployment, connect a compatible index or create a separate project with [th
 | Journal | Your record of every operation, so a retry continues instead of repeating | For writing |
 | Claim issuer, registry and anchoring service | Sign a claim, retain it and publish a separate anchor; these roles can be supplied together or separately | Only for the selected claim workflow |
 
-[Words you will meet](../README.md#words-you-will-meet) defines the core terms; this page defines the rest as they appear. You write record version 2 under `managed-custody@2`, the custody profile the November source candidate selects; the published October set selects `managed-custody@1`. Version 1 lineages still verify ([custody](../learn/custody.md) explains the difference).
+[Words you will meet](../README.md#words-you-will-meet) defines the core terms; this page defines the rest as they appear. You write record version 2 under `managed-custody@2`, the custody profile the November release selects; the October set selects `managed-custody@1`. Version 1 lineages still verify ([custody](../learn/custody.md) explains the difference).
 
 ## 1. Read a passport
 
-Save this as `read-passport.mjs` in the checkout root and run `node read-passport.mjs`. With no settings it reads a version 1 demonstration passport from the [hosted reference](../deployment.md#the-hosted-reference), which serves lookups to anyone. Later it checks what you write.
+Save this as `read-passport.mjs` in the checkout root and run `node read-passport.mjs`. With no settings it reads a version 2 demonstration passport under the prefix 952 from the [hosted reference](../deployment.md#the-hosted-reference), which serves lookups to anyone. Later it checks what you write.
 
 ```js
 import { Beef, WhatsOnChain } from '@bsv/sdk'
@@ -137,7 +156,7 @@ function pacedTracker(inner, gapMs = 400) {
 
 // Which index to ask, and about which passport. Section 3 sets both to read your own back.
 const index = process.env.INDEX_URL ?? 'https://dpp-overlay.bsvb.net'
-const passportId = process.env.PASSPORT_ID ?? 'https://id.gs1.org/01/09506000134352/21/7AC18477503A'
+const passportId = process.env.PASSPORT_ID ?? 'https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8'
 
 const { publisherPolicy } = await (await fetch(`${index}/capabilities`)).json()
 const response = await fetch(`${index}/lookup`, {
@@ -175,7 +194,7 @@ inclusion pass
 
 | Other result | Meaning and action |
 |---|---|
-| Claim checks: `unknown`, `no-evidence` | This passport carries no claim |
+| Claim checks: `unknown`, `no-evidence` | This reader supplies no claims or anchors; [gather a passport's evidence](dpp-protocol.md#gather-a-passports-evidence) adds them |
 | `issuerAuthority`: `unknown`, `policy-missing` | No issuer policy was supplied |
 | `inclusion`: `unknown`, `header-source-unavailable` | The header source refused a question. Retry after a few seconds or prefix the command with `WOC_API_KEY=<your key>` |
 
@@ -188,8 +207,7 @@ Choose one index route:
 | Route | Procedure and completion check |
 |---|---|
 | Arranged provider | Verify the provider inputs listed above, then continue to step 3 with its settings |
-| New index project | Follow [Create an index](create-dpp-index.md) for runtime and deployment files; obtain the wallet key in 2.1 if needed. After `npm run doctor -- --online` passes, take its URL, submit token and proof callback token to step 3. Skip 2.2 to 2.5 |
-| Source deployment | Follow 2.1 to 2.5 below |
+| Your own index | Follow 2.1 to 2.5 below: the repository's Compose preset, [run an index from source](../operate/README.md) in brief |
 
 The hosted reference admits the programme's two publisher keys. It provides no general write entitlement or general-use `POST /submit` and `POST /arc-ingest` tokens ([access details](../deployment.md#what-is-open-and-what-needs-a-token)).
 
@@ -211,8 +229,6 @@ Expect 66 hexadecimal characters. `localhost` is the originator, the hostname by
 
 ### 2.2 Create the settings file and two secrets
 
-Continue here only for the repository's source deployment. A generated index already has its own configuration and secrets.
-
 If `deploy/operator.env` already exists, edit it instead of overwriting it. The two secrets must differ.
 
 ```sh
@@ -228,12 +244,11 @@ Set these in `deploy/operator.env` and leave the rest as the example has them:
 | Setting | Value | Why |
 |---|---|---|
 | `SERVICE_IDENTITY_KEY` | The 66 characters from 2.1 | The publisher key the index admits. It is a public key; leave `SERVER_PRIVATE_KEY` empty |
-| `SUBMIT_TOKEN` | The first secret | Guards `POST /submit` and `POST /retract`. Compose will not start without it |
-| `ARC_CALLBACK_TOKEN` | The second secret | Guards `POST /arc-ingest`, where a writer pushes a mined state's merkle path. Compose will not start without it |
+| `SUBMIT_TOKEN` | The first secret | Guards `POST /submit` and `POST /retract` for any publisher. Optional in the preset; `dpp-index connection` can instead issue tokens bound to your key ([connect an application](../operate/README.md#connect-an-application)) |
+| `ARC_CALLBACK_TOKEN` | The second secret | Guards `POST /arc-ingest`, where a writer pushes a mined state's merkle path. Optional in the same way |
 | `WOC_API_KEY` | Your WhatsOnChain key | The header source for every state the index admits |
 | `NETWORK` | `main`, the default | The chain the index checks headers on. It must be your wallet's chain |
-| `ACCEPTANCE_COMMITMENT` | `required`, the default | Selects the managed custody profile, `managed-custody@2` in this candidate: a version 2 `TRANSFER` is admitted only with its acceptance commitment |
-| `INSTRUCTION_COMMITMENT` | `required`, or unset | Selects the profile's instruction rule: after a committed `TRANSFER`, an `UPDATE` or `RETIRE` is admitted only with its instruction commitment, unless a control authority made it. Needs `ACCEPTANCE_COMMITMENT=required` |
+| `ACCEPTANCE_COMMITMENT` | `required`, the default | Selects the managed custody profile, `managed-custody@2` in this release: a version 2 `TRANSFER` is admitted only with its acceptance commitment |
 | `CHAIN_TRACKER` | Empty | `scripts-only` is a fixture setting that admits unproven history and claims no inclusion |
 
 `SERVICE_IDENTITY_KEY` alone is an implicit policy with no activation windows: every state is checked against that key whatever its date. To admit several keys or retire one, give the index a signed publisher policy ([sign a publisher policy](../operate/federation.md#3-sign-a-publisher-policy)). [Run an index from source](../operate/README.md) explains the other settings.
@@ -241,11 +256,11 @@ Set these in `deploy/operator.env` and leave the rest as the example has them:
 ### 2.4 Start the index
 
 ```sh
-docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d --build
+docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d
 curl --fail http://localhost:8080/health
 ```
 
-Your index is at `http://localhost:8080`, or the `OVERLAY_PORT` you set. The first run builds the image, so it is slower. If `curl` is refused, the index may still be starting: retry after a few seconds, and if it stays down, read the logs as [run an index from source](../operate/README.md) shows.
+Your index is at `http://localhost:8080`, or the `OVERLAY_PORT` you set. The preset pulls the index and validator images by digest. To run changes from your checkout, follow the [source build](../operate/README.md#build-from-source). If `curl` is refused, the index may still be starting: retry after a few seconds, and if it stays down, read the logs as [run an index from source](../operate/README.md) shows.
 
 ### 2.5 Confirm it names your key
 
@@ -261,7 +276,7 @@ You should see the key from 2.1 under `publisher keys`, and the custody profile 
 
 ## 3. Write a passport
 
-Every state goes through six steps, in this order ([writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/writing.md)):
+Every state goes through six steps, in this order ([writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/writing.md)):
 
 1. Build the state and its transaction unsent: signed by the wallet but not sent, so it spends nothing yet.
 2. Check it with the reader's own rules.
@@ -310,13 +325,13 @@ node examples/write-passport-v2.mjs <passportId> http://localhost:8080 \
 |---|---|
 | `<passportId>` | Your identifier. Required, and refused unless it is under prefix 952 |
 | `<indexUrl>` | Your own index. Required, and never defaulted to the hosted reference |
-| `--submit-token=<t>` | The index's `SUBMIT_TOKEN`. A 401 or 403 from the index stops the run |
-| `--callback-token=<t>` | The index's `ARC_CALLBACK_TOKEN`, sent as `X-Callback-Token` when a proof is pushed |
+| `--submit-token=<t>` | The index's `SUBMIT_TOKEN`, or the submit token issued for your key. A 401 or 403 from the index stops the run |
+| `--callback-token=<t>` | The index's `ARC_CALLBACK_TOKEN`, or the callback token issued for your key, sent as `X-Callback-Token` when a proof is pushed |
 | `--wait-proof=<minutes>` | How long to wait for each state's merkle path from the wallet. Default 0. Use 30: a state is proven once a block holds it, about ten minutes on average |
 | `--originator=<host>` | The hostname your wallet knows the program by. Default `localhost` |
 | `--journal=<dir>` | Where the journal goes. Default `./dpp-journal` |
 
-For an index made with the starter, use `INDEX_URL`, `INDEX_SUBMIT_TOKEN` and `INDEX_CALLBACK_TOKEN` from its generated `.app.env` as the URL, submit-token and callback-token arguments. These are connection settings for the existing index; the writer does not need a separate installation of its runtime.
+For an index whose operator issued you a connection file with `dpp-index connection`, use its `INDEX_URL`, `INDEX_SUBMIT_TOKEN` and `INDEX_CALLBACK_TOKEN` as the URL, submit-token and callback-token arguments. These are connection settings for the existing index; the writer does not need a separate installation of its runtime.
 
 | Live-run condition | Action or expected result |
 |---|---|
@@ -345,11 +360,13 @@ To build the same writer into your own application, follow [how the writer examp
 
 A lifecycle claim is a signed statement about a passport, such as a repair or a recycling. It travels on its own track and never spends the passport:
 
-1. The issuer signs it with `signLifecycleClaim`, naming itself as `issuer`, for example as `didKeyFromIdentityKey(identityKey)`, the state it is about by its outpoint in `recordId`, and under `evidence` the references a mapping needs, such as what a repair did and who did it ([add a claim](add-a-claim.md)). A `did:key` is enough at Ring 0, where the platform vouches for the account and nobody checks the issuer's real-world identity ([identity and authority](../learn/identity-and-authority.md)).
+1. The issuer signs it with `signLifecycleClaim`, naming itself as `issuer`, for example as `didKeyFromIdentityKey(identityKey)`, and the state it is about by its outpoint in `recordId` ([add a claim](add-a-claim.md)). The claim carries no evidence facets; a mapping that needs them reads them from other evidence. A `did:key` is enough at Ring 0, where the platform vouches for the account and nobody checks the issuer's real-world identity ([identity and authority](../learn/identity-and-authority.md)).
 2. A registry validates it (`POST /validate` is open on the hosted registry) and, if you run one or hold its write token, stores it.
 3. An anchoring service builds `buildAttestationAnchor` over `lifecycleClaimDigest(claim)` with `attestationId` `urn:sha256:<digest>`, and announces and sends it like a passport state on `tm_attestation`, the index's topic for anchors. The anchor transaction comes from the service's own wallet, and `anchoredBy` names its key.
 
 `examples/lifecycle-v2.mjs` ends with this claim and anchor, `examples/verify-attestation-anchor.mjs` checks one, and the [registry guide](../implement/roles/registry.md) covers running a registry. An anchor does not name its registry, so a reader on another stack learns which registry holds a claim out of band.
+
+These steps use `signLifecycleClaim` for the native attestation-issuer role. The generated application issues an EPCIS lifecycle claim, `dpp-epcis-lifecycle@1`. It carries one EPCIS event bound to every passport whose product it names, signed with `signEpcisLifecycleClaim` and anchored once per bound passport with `buildEpcisLifecycleAnchors` ([the EPCIS lifecycle claim](add-a-claim.md#the-epcis-lifecycle-claim), [the starter's lifecycle claims](create-dpp-app.md#lifecycle-claims)). It keeps reading the native claims it issued before. A reader verifies each format by its `claimFormat`.
 
 ## 5. Keep what you wrote
 
@@ -383,7 +400,6 @@ A refused state gets HTTP 200, `X-Admission: tm_dpp=none` and nothing admitted. 
 | `control-not-proven` | A version 2 `UPDATE`, `TRANSFER` or `RETIRE` does not prove control of the predecessor | Act as the controller, or carry `control_linkage` |
 | `lineage-retired` | The passport ended with a `RETIRE` | Nothing may follow it |
 | `version-transition-invalid` | The version changed other than by the one upgrade, a version 2 `UPDATE` that spends a version 1 tip | Keep the predecessor's version, or upgrade with that `UPDATE` |
-| `consent-not-proven` | The index runs the owner-signed transfer, and the `TRANSFER`'s actor does not prove it is the previous owner | Act as the previous owner, or carry `owner_linkage` |
 | `acceptance-commitment-absent` | The index runs managed custody, and the version 2 `TRANSFER` has no `authorisation_commitment` | Commit to the acceptance record the custodian keeps |
 | `genesis-spends-passport-output` | A genesis spends a passport state's DPP output | Fund the genesis from other outputs; change from another passport's transaction is fine |
 | `predecessor-not-admitted` | The state does not spend the tip the index holds | Announce the predecessor first, oldest state first, and compare your tip with the index's `ls_dpp` lookup |
@@ -407,9 +423,9 @@ To run a second index and exchange records with it, see [federation](../operate/
 
 | Question | Page |
 |---|---|
-| What each field of a version 2 state means | [Record model version 2](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model-v2.md) |
-| What a writer must do, step by step | [Writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/writing.md) |
-| Where the lock sits and who may spend it | [Custody](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/custody.md) |
-| What a reader checks | [Verification](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/verification.md) |
-| What the index admits and serves | [Services](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/services.md) and the [HTTP contracts](../reference/contracts.md) |
+| What each field of a version 2 state means | [Record model version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) |
+| What a writer must do, step by step | [Writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/writing.md) |
+| Where the lock sits and who may spend it | [Custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md) |
+| What a reader checks | [Verification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/verification.md) |
+| What the index admits and serves | [Services](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/services.md) and the [HTTP contracts](../reference/contracts.md) |
 | Which wallet to use | [Choose a wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet) |
