@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
-import { Beef, PrivateKey, ProtoWallet, Transaction, Utils } from '@bsv/sdk'
-import { chainFromBeef, evidencePackageSigner, inspectEvidencePackage, type EvidencePackageManifest, type EvidenceReport } from '@bsv/dpp-protocol'
+import { Beef, MerklePath, PrivateKey, ProtoWallet, Transaction, Utils } from '@bsv/sdk'
+import { acceptanceCommitment, chainFromBeef, evidencePackageSigner, inspectEvidencePackage, type EvidencePackageManifest, type EvidenceReport } from '@bsv/dpp-protocol'
 import { envelopeFiles, type EvidencePackageEnvelope } from '../src/evidenceExport.js'
 import { startOverlayService, type RunningService } from '../src/index.js'
-import { bodyOf, eventTx, fixtureChain, genesisTx, lookupPassport, makeData, newNode, submitBeef, type TestNode } from './helpers.js'
+import { atomicOver, bodyOf, eventTx, fixtureChain, genesisTx, lookupPassport, makeData, newNode, submitBeef, type TestNode } from './helpers.js'
 import { K1, K2, OPERATORS, policyChain } from './policy-fixture.js'
 
 /**
@@ -236,6 +236,50 @@ describe('GET /evidence-package', () => {
     expect(report.policyId).toBe('dpp-publisher-policy@1:2')
     expect(report.checks.find((c) => c.name === 'publisherSignatures')?.status).toBe('pass')
     expect(report.checks.find((c) => c.name === 'inclusion')).toMatchObject({ status: 'unknown', reasonCode: 'proof-absent' })
+  })
+
+  it('identifies the acceptance record missing from each export of a committed transfer', async () => {
+    const fixture = JSON.parse(readFileSync(new URL('fixtures/chain-v2.json', root), 'utf8'))
+    const node = newNode(fixture.custodianKey, { managedAcceptance: true })
+    node.components.managedAcceptance = true
+    node.components.custodyExportProfile = 'managed-custody@3'
+    const base = await serve(node)
+    const capabilities = await bodyOf(await fetch(`${base}/capabilities`))
+    expect(capabilities.profiles).toContainEqual(expect.objectContaining({ id: 'managed-custody', version: '3', options: { acceptanceCommitment: 'required', controlAuthorities: [] } }))
+    const beef = new Beef()
+    for (const [index, state] of fixture.states.entries()) {
+      const tx = Transaction.fromHex(state.rawTx)
+      tx.merklePath = MerklePath.fromCoinbaseTxidAndHeight(tx.id('hex'), 810_000 + index)
+      beef.mergeTransaction(tx)
+      const response = await submitBeef(base, atomicOver(beef, state.txid))
+      expect(response.headers.get('x-admission')).toBe('tm_dpp=admitted')
+    }
+    const passportId = fixture.acceptance.passportId
+    const bounded = await exportPackage(base, passportId)
+    const part = await fetch(`${base}/evidence-export?passportId=${encodeURIComponent(passportId)}`)
+    expect(bounded.status).toBe(200)
+    expect(part.status).toBe(200)
+    const complete = await bodyOf(part)
+    for (const envelope of [bounded.envelope, complete.package as EvidencePackageEnvelope]) {
+      expect(envelope.manifest.profiles).toContain('managed-custody@3')
+      expect(envelope.manifest.completeness.absent).toEqual([`acceptance:sha256:${acceptanceCommitment(fixture.acceptance)}`])
+      expect(inspectEvidencePackage(envelope.manifest, envelopeFiles(envelope)).signatureValid).toBe(true)
+    }
+  })
+
+  it('refuses both public exports when the carried transaction discloses a retained claim code', async () => {
+    const node = newNode()
+    node.components.managedAcceptance = true
+    node.components.custodyExportProfile = 'managed-custody@3'
+    const base = await serve(node)
+    const { tx } = await genesisTx({ payloadPublic: JSON.stringify({ claimCode: 'retained-handover-code' }) })
+    expect((await submitBeef(base, tx.toBEEF())).headers.get('x-admission')).toBe('tm_dpp=admitted')
+    for (const route of ['evidence-package', 'evidence-export']) {
+      const response = await fetch(`${base}/${route}?passportId=${encodeURIComponent(makeData().passportId)}`)
+      const body = await bodyOf(response)
+      expect(body).toMatchObject({ error: 'disclosure-contradiction' })
+      expect(JSON.stringify(body)).not.toContain('retained-handover-code')
+    }
   })
 
   it('carries at most 500 states, the newest, and declares the rest absent by outpoint', async () => {

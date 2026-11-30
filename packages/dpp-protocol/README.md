@@ -18,17 +18,13 @@ rather than rewritten.
 
 ## Install and consume
 
-This is a pre-1.0 source candidate. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. The published version under the new name is `@bsv/dpp-protocol@0.3.0-beta.9`, selected by the October set since 16 October 2026:
+This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. The published version is `@bsv/dpp-protocol@0.3.0-beta.10`, selected by the November set, `dpp-release-2026-11`, and on npm since 27 November 2026. Install these exact versions:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.9 @bsv/sdk@2.8.10
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10 @bsv/sdk@2.8.10
 ```
 
-This source tree is the November candidate, `0.3.0-beta.10`, not yet published. [Install the local candidate archives](../../docs/packages/README.md#use-the-renamed-source-candidate) to test it. After publication, install these exact versions from npm:
-
-```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10 @bsv/sdk@4.1.2
-```
+The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 Node >=22 and ECMAScript modules are supported. Browser use of the runtime is untested. The installed archive includes the built package.
 
@@ -67,6 +63,7 @@ specifier anything needs:
 | `transition.ts` | Which operation may change what, state by state, for every version: the version 2 control proof, the terminal `RETIRE` and the single upgrade transition |
 | `owner.ts` | The owner and controller key, the linkage scalar and the control proof of version 2 |
 | `acceptance.ts` | The managed acceptance record `dpp-managed-acceptance@2` (`spec/managed-custody.md` §3), signed with the custodian's derived key: inspect, sign, commit and bind to the `TRANSFER`; the superseded `@1` is read under §9 |
+| `evidencePackage.ts`, `managedCustodyExport.ts` | Signed manifest and inventory inspection. Pass `{ requiredCustodyProfile: 'managed-custody@3' }` to `inspectEvidencePackage` when an operation requires the proposed custody export rules. A missing selection yields `not-selected`. |
 | `verifyChain.ts` | Chain verification from genesis, including SPV inclusion; `inspectChain` is the same loop reported finding by finding |
 | `evidence.ts` | `verifyPassportEvidence`, the one verification contract of `spec/verification.md`: sixteen named checks, four answers each, an expected subject and a latest-state observation, across the token, attestation, anchor and credential rails |
 | `anchor.ts` | The generic complete-representation anchor `bsv-attestation-anchor-v1` (`spec/rules.md` §5): build, strict decode and check-by-check inspection |
@@ -74,6 +71,8 @@ specifier anything needs:
 | `blob.ts` | Owner-tier blob hash binding (§7) |
 | `canonical.ts` | The canonical bytes an attestation is signed and hashed over: a refusing subset of JCS (`spec/rules.md` §4) |
 | `constants.ts`, `types.ts` | The shared vocabulary both of the above are written against |
+
+For a public package selecting `managed-custody@3`, inspection checks the declared acceptance dispositions against the carried transfer outputs. It checks the nested package inventories, BEEF transactions, signed record representations and recognisable custody records in text and JSON. Exporters must also check any application-specific encodings they carry and their own records of which acceptances they hold. Supply a trusted `expectedSigner` when the operation depends on a particular exporter.
 
 The package reads no event format and no product identifier scheme. The EPCIS lifecycle claim `dpp-epcis-lifecycle@1` is in `@bsv/dpp-credentials/epcis-lifecycle`, and `verifyPassportEvidence` is given it through `credentialVerifier`. `test/entry-point-scope.test.ts` holds that boundary.
 

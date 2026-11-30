@@ -33,7 +33,8 @@ export interface Platform {
   chainTracker: ChainTracker | 'scripts only'
   /** The profiles held by a binding, the validation engine and anything refused at start-up. */
   profiles: BoundProfiles
-  read(passportId: string): Promise<PassportReading>
+  /** Exporters can limit verification to the acceptance records carried in this disclosure. */
+  read(passportId: string, acceptanceRecords?: PassportRecord['acceptanceRecords']): Promise<PassportReading>
   /** The holder's view of a passport under a bound profile: the owner-tier check, then the two parts rejoined and checked whole. */
   readAuthorised(record: PassportRecord, holder: Party): Promise<AuthorisedReading>
   close(): Promise<void>
@@ -101,13 +102,13 @@ export async function openPlatform(options: PlatformOptions): Promise<Platform> 
   let devIndex: DevIndex | undefined
   let index: IndexClient
   if (config.index.joined) {
-    index = new IndexClient({ url: config.index.url!, submitToken: config.index.submitToken, callbackToken: config.index.callbackToken })
+    index = new IndexClient({ url: config.index.url!, submitToken: config.index.submitToken, callbackToken: config.index.callbackToken, supportsRetraction: config.index.supportsRetraction })
   } else {
     // An address with no tokens is an index this app has not joined yet: it
     // would answer 401 to every write. The in-process index stands in until
     // go-live registers the key and stores the tokens.
     devIndex = await startDevIndex({ publisherKey: wallet.identityKey, network: config.network, chainTracker: wallet.testChain ?? headerSource(config.network, config.wallet.wocApiKey) })
-    index = new IndexClient({ url: devIndex.url, submitToken: devIndex.submitToken, callbackToken: devIndex.callbackToken })
+    index = new IndexClient({ url: devIndex.url, submitToken: devIndex.submitToken, callbackToken: devIndex.callbackToken, supportsRetraction: true })
     if (mode === 'live') {
       log(
         config.index.url == null
@@ -160,11 +161,11 @@ export async function openPlatform(options: PlatformOptions): Promise<Platform> 
     async readAuthorised(record, holder) {
       return await readAuthorised({ record, holder, index, profiles })
     },
-    async read(passportId) {
+    async read(passportId, acceptanceRecords) {
       // A passport this platform wrote: its brand is the genesis issuer the policy names, and its acceptance records are supplied. Another platform's passport is read with what the index holds, and authority stays unknown.
       const own = await store.getPassport(passportId)
       const genesisIssuers = own == null ? [] : [parties.brand(own.brandId).identityKey]
-      return await readPassport(passportId, { index, chainTracker, acceptanceCustodians: [wallet.identityKey], genesisIssuers, profiles }, { acceptanceRecords: own?.acceptanceRecords ?? [] })
+      return await readPassport(passportId, { index, chainTracker, acceptanceCustodians: [wallet.identityKey], genesisIssuers, profiles }, { acceptanceRecords: acceptanceRecords ?? own?.acceptanceRecords ?? [] })
     },
     async close() {
       await wallet.close()

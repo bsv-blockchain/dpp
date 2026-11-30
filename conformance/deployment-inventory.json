@@ -4,7 +4,7 @@
   "generatedBy": "scripts/deployment-inventory.mjs",
   "releaseSet": "dpp-release-2026-11",
   "releaseSetPath": "release/dpp-release-2026-11.json",
-  "lockfileSha256": "7d913f9fb0f3fa8aecc9312c804699e6a01db3d7fb002ce9b9a059a46776a638",
+  "lockfileSha256": "a1d12e44b6e5948f09062e5b8db0f60a3855f66d89a8af7e7710bda526a8e923",
   "npmPackages": [
     {
       "name": "@bsv/dpp-protocol",
@@ -483,10 +483,10 @@
         "artifacts"
       ],
       "installs": {
-        "packageCount": 31,
+        "packageCount": 32,
         "licences": {
           "BSD-3-Clause": 13,
-          "MIT": 10,
+          "MIT": 11,
           "Apache-2.0": 3,
           "BSD-3-Clause for the package, and the W3C Software and Document License for the context files it carries": 2,
           "ISC": 2,
@@ -738,6 +738,14 @@
             "licence": "MIT",
             "disposition": "npm-permissive",
             "integrity": "sha512-EvRlUt/QqAEvXdQeRMYUfwOQsfzpDztykrG2owGEE/rBOBoYv9uF39ZzsNDh4lTFHhTr2XOZjKkYgueD12ZmGA=="
+          },
+          {
+            "name": "undici",
+            "version": "8.13.1",
+            "relation": "direct",
+            "licence": "MIT",
+            "disposition": "npm-permissive",
+            "integrity": "sha512-Kt7EaPjh0s93lJH/PmW3d5rhkcpUa6fS3jqZ7+YGxNd9L7Xy/i827xe4C2uhhq+pJebM4tQOl5AgHmW11G5Skg=="
           },
           {
             "name": "yallist",

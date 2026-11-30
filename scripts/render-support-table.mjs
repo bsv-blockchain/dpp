@@ -46,7 +46,7 @@ lines.push('`@bsv/dpp-profiles` reads its manifests and schemas from its own dir
 lines.push('')
 lines.push('## Runtime dependencies per package')
 lines.push('')
-lines.push('Source: `conformance/licences.json` in the same source checkout. See the [licence guide](../contribute/licence.md).')
+lines.push('Source: `conformance/licences.json` in this checkout. For npm installations, use the [published versions](README.md#install-from-npm). See the [licence guide](../contribute/licence.md).')
 lines.push('')
 for (const pkg of set.packages) lines.push(`- \`${pkg.name}\` ${pkg.version}: ${deps(pkg.name)}`)
 lines.push('')

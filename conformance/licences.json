@@ -1,7 +1,7 @@
 {
   "description": "Direct runtime dependencies of each workspace package with the licence each declares in its installed manifest, recorded so the checker notices a change. The repository and all workspace packages use the Apache License, Version 2.0 (Apache-2.0; see LICENSE). Third-party dependencies and artefacts retain their own terms and notices.",
   "repositoryLicence": "Apache-2.0",
-  "pinnedAt": "2026-11-24",
+  "pinnedAt": "2026-11-26",
   "components": [
     {
       "name": "@bsv/create-dpp-app",
@@ -85,6 +85,12 @@
           "range": "11.6.0",
           "version": "11.6.0",
           "licence": "BSD-3-Clause"
+        },
+        {
+          "name": "undici",
+          "range": "8.13.1",
+          "version": "8.13.1",
+          "licence": "MIT"
         }
       ]
     },

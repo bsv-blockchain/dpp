@@ -9,7 +9,7 @@ This profile accepts VC Data Model 2.0, a `did:web` issuer, one identified subje
 | Input or setup | Source and requirement |
 |---|---|
 | Example runtime | Node 22 or later; [set up the checkout](../quick-start.md#get-the-code) with `npm ci` and `npm run build`. Run the commands from its root. |
-| Package provenance | In the checkout, `@bsv/dpp-credentials` resolves to the workspace build. The same code gives the same answers against candidate version 0.2.0-beta.6. |
+| Package provenance | In the checkout, `@bsv/dpp-credentials` resolves to the workspace build. The same code gives the same answers against the published version 0.2.0-beta.6. |
 | Credential bytes | Keep the exact received bytes from the issuer. A proof covers meaning; an anchor commits to these bytes. |
 | Expected product identifier | Your caller's own context. |
 | Issuer DID document | Retrieve it in advance or use a bounded `did:web` resolver you configure. |
@@ -17,6 +17,8 @@ This profile accepts VC Data Model 2.0, a `did:web` issuer, one identified subje
 | Evaluation and trust policies | Supply the evaluation time, a status policy and status-list fetcher, and an authority policy naming trusted issuers or explicitly requiring none. |
 
 Use `@bsv/dpp-credentials/exchange`; the root `@bsv/dpp-credentials` does not re-export it. A Verifiable Supply Chain (VSC) SEAL is a different representation with different rules, whose parked profile is no longer in the package. JSON parsing alone does not select the representation.
+
+To enable live issuer lookup, pass `{ didWeb: { allowedOrigins: ['https://issuer.example'] } }` as the second argument to `createExternalDocumentLoader`, using the issuer's HTTPS origin. Pinned documents take precedence. The default transport checks all resolved addresses, refuses redirects and gives headers and body a combined five seconds. It limits both the wire body and decoded document to 256 KiB by default. Supply status list credentials through `statusPolicy.resolve`.
 
 ## Verify the vector file's credentials
 
@@ -85,6 +87,8 @@ The vector file and API use different policy names:
 | Omitted `statusOptional` | `status-missing-optional` prints `differs on status`: `indeterminate` instead of the expected `not-required`. |
 
 `verifyExternalCredential` evaluates the credential's own checks; `externalCredentialVerifierFor` adapts them to the shared passport report, where they answer `externalCredentialProof`, `schema`, `credentialTime`, `credentialStatus`, `issuerAuthority` and `evidenceAvailability`. Missing status or authority sources can leave those findings `unknown` even when the proof verifies.
+
+When the operator supplies a compiled JSON Schema validator through `payloadSchema`, the schema finding cites that validator’s `$id`. For an anonymous validator, supply `payloadSchemaRef` to identify the policy artefact used. Without either identifier, the finding records its result without a schema reference. The built-in validator cites the external passport schema.
 
 ## Run the example and the tests
 
