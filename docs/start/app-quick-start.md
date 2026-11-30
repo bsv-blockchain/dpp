@@ -18,7 +18,7 @@ The tests exercise the passport lifecycle locally using a development wallet. Th
 npm run dev
 ```
 
-Open the **Local** URL printed in the terminal. With the development defaults, choose **Your brands**, **Development brand**, then **Issue a passport**. Select `general@2`, enter `000000001` for **Item reference** and `DEMO-001` for **Serial**, and issue the sample. Open **Public page** to see the product and its verification results. The development wallet and index keep this exercise off chain.
+Open the **Local** URL printed in the terminal. With the development defaults, choose **Brands**, **Sample brand**, then **Issue a passport**. Choose **General product passport** (`general@2`), select **Load example** to fill the form with invented data, confirm the public list and issue it. Open the menu (**⋯**) beside **Hand on** and choose **Open the public page** to see the product and its verification results. The development wallet and index keep this exercise off chain.
 
 ## Go live on testnet
 

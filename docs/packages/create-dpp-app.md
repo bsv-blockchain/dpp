@@ -39,7 +39,7 @@ npm test
 npm run dev
 ```
 
-Open the **Local** URL. To issue a first test passport with the development defaults, choose **Your brands**, **Development brand**, then **Issue a passport**. Select `general@2`, enter `000000001` for **Item reference** and `DEMO-001` for **Serial**, keep the sample product details and click **Issue the passport**.
+Open the **Local** URL. To issue a first test passport with the development defaults, choose **Brands**, **Sample brand**, then **Issue a passport**. Choose **General product passport** (`general@2`) and select **Load example**, which fills the form with invented data, the item reference and the serial included. Confirm the public list under **Before you write it** and click **Issue the passport**.
 
 If another service uses port `3000`, stop the starter with `Ctrl+C`. On macOS or Linux, run `PORT=3001 API_URL=http://127.0.0.1:3001 npm run dev` from the generated app folder to use port `3001` for the API.
 
