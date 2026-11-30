@@ -6,7 +6,7 @@ Most of what the starter set up has a place in the preset. The rows marked as di
 
 | The starter gave you | The preset gives you |
 | --- | --- |
-| `npm create @bsv/dpp-index` | A [source checkout](README.md#source-access) with `deploy/compose.yml`, which runs the image of `packages/dpp-overlay/Dockerfile` pinned by digest, or builds it with `deploy/compose.build.yml` while the images are unpublished |
+| `npm create @bsv/dpp-index` | A [source checkout](README.md#source-access) with `deploy/compose.yml`, which runs the image of `packages/dpp-overlay/Dockerfile` pinned by digest, or builds it from source with `deploy/compose.build.yml` |
 | A generated `.env` | `deploy/operator.env`, copied from `deploy/operator.env.example` and filled in |
 | Persistent MongoDB | The bundled MongoDB Community Server on a named volume, pinned by digest and private to the Compose network, or another database through `MONGO_URL`. It is under the Server Side Public License ([the operator preset](../contribute/licence.md#the-operator-preset)) |
 | Operator-wide `SUBMIT_TOKEN` and `ARC_CALLBACK_TOKEN`, copied into `.app.env` | The same settings, now optional, or per-publisher tokens that `dpp-index connection` issues, stored hashed in the preset's MongoDB |
@@ -22,7 +22,7 @@ Most of what the starter set up has a place in the preset. The rows marked as di
 
 ## The published starter
 
-`@bsv/create-dpp-index@0.1.0-beta.1` stays on npm and still creates the project it always did, pinned to the superseded `dpp-release-2026-10-10` runtime. It receives no further versions, and its unpublished source candidate is withdrawn. Marking the package deprecated on npm, with a message pointing here, is a maintainer action.
+`@bsv/create-dpp-index@0.1.0-beta.1` stays on npm and still creates the project it always did, pinned to the superseded `dpp-release-2026-10-10` runtime. It receives no further versions, and its unpublished source was withdrawn. Marking the package deprecated on npm, with a message pointing here, is a maintainer action.
 
 ## Move a generated project
 

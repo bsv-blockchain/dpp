@@ -27,17 +27,17 @@ curl -s http://localhost:8080/health
 curl -s http://localhost:8080/capabilities
 ```
 
-The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and the digest of each of the two images this repository publishes. The images of the current release set are **not published yet**, so that block has no digests and the command above stops with `required variable OVERLAY_IMAGE_DIGEST is missing a value`. Until they are published, [build from source](#build-from-source).
+The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and the digest of each of the two images this repository publishes. The November images are available for `linux/amd64` and `linux/arm64`.
 
 To run the index and its database without the validator service, name the index: `docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d overlay` starts `overlay` and `mongo` and nothing else.
 
-`/health` names the topics and services; `/capabilities` is the capability document (`contracts/capabilities.schema.json`), which says which custody profiles this node admits (`managed-custody@2` when `ACCEPTANCE_COMMITMENT=required` in this source candidate, `managed-custody@1` in the published October set, otherwise the record model's baseline), whether it exports, and whether it synchronises.
+`/health` names the topics and services; `/capabilities` is the capability document (`contracts/capabilities.schema.json`), which says which custody profiles this node admits (`managed-custody@2` when `ACCEPTANCE_COMMITMENT=required` in this release, `managed-custody@1` in the October set, otherwise the record model's baseline), whether it exports, and whether it synchronises.
 
 The header source is the trust boundary of the inclusion check. Left empty, `CHAIN_TRACKER` is WhatsOnChain on `NETWORK`, a third party's headers; the node has no setting for another header service yet, and `WOC_API_KEY` raises WhatsOnChain's rate limit. `CHAIN_TRACKER=scripts-only` is a local fixture and demonstration setting: it admits unproven ancestry, verifies no merkle path, and every state it serves reads `pending` to a verifier. It never claims inclusion, and a reachable deployment must not run it.
 
 ## Build from source
 
-A contributor, or an operator before the images are published, builds both images from a checkout of the repository with the same preset:
+To build both images from your checkout, run the same preset with the build override.
 
 ```
 docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env --env-file deploy/build.env up -d --build

@@ -1,31 +1,31 @@
 {
   "check": "scripts/image-contents-check.mjs",
-  "recordedAt": "2026-11-18",
-  "docker": "29.1.3",
+  "recordedAt": "2026-11-28",
+  "docker": "29.4.2",
   "releaseSet": "dpp-release-2026-11",
-  "sourceRevision": "f9683628a6ff281f4600aee4ec06cc4b04015a45",
+  "sourceRevision": "7b697a385c13890768cea5c8b2c36029671b8291",
   "sourceState": "committed",
   "failures": 0,
   "forbidden": {
     "gs1Digests": 6,
-    "profileFileDigests": 49,
-    "testFileDigests": 212
+    "profileFileDigests": 53,
+    "testFileDigests": 228
   },
   "images": {
     "dpp-overlay": {
-      "reference": "ev-dpp-overlay:test",
-      "id": "sha256:c6ad8cca7671b0a7113688678d0f38265365897452a334890b8781ea449a2471",
-      "platform": "linux/arm64",
+      "reference": "ghcr.io/bsv-blockchain/dpp-overlay@sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7",
+      "id": "sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7",
+      "platform": "linux/amd64",
       "root": "/repo",
-      "files": 12019,
+      "files": 12044,
       "gs1": 0,
       "profileFiles": 0,
       "environmentFiles": 0,
       "testFiles": 0,
       "mongoServerFiles": 0,
       "privateFiles": 0,
-      "bytes": 299915393,
-      "ownFiles": 422,
+      "bytes": 280375820,
+      "ownFiles": 443,
       "installedPackages": 49,
       "packagesWithLicenceFile": 49,
       "packagesWithoutLicenceFile": [],
@@ -1417,18 +1417,18 @@
       ]
     },
     "dpp-validator": {
-      "reference": "ev-dpp-validator:test",
-      "id": "sha256:a2694f3784f50e5246d70a9114d75583fd4fc9cda9a140be0c5407a92859b67b",
-      "platform": "linux/arm64",
+      "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653",
+      "id": "sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653",
+      "platform": "linux/amd64",
       "root": "/app",
-      "files": 16683,
+      "files": 16687,
       "gs1": 0,
       "profileFiles": 0,
       "environmentFiles": 0,
       "testFiles": 0,
       "mongoServerFiles": 0,
       "privateFiles": 0,
-      "bytes": 313936704,
+      "bytes": 294299640,
       "ownFiles": 15,
       "installedPackages": 413,
       "packagesWithLicenceFile": 339,
@@ -2931,8 +2931,8 @@
     "@bsv/dpp-protocol": {
       "version": "0.3.0-beta.10",
       "filename": "bsv-dpp-protocol-0.3.0-beta.10.tgz",
-      "sha256": "e4f6411eb06331b982a8c1d38c0b9072d71b6433e47b5a4b2b4271f97dea169f",
-      "files": 95,
+      "sha256": "4532fffc0758e1ce10507914ed06fd1c620a533612f5014035986f31d630af4c",
+      "files": 104,
       "gs1": 0,
       "profileFiles": 0,
       "environmentFiles": 0,
@@ -2946,7 +2946,7 @@
     "@bsv/dpp-overlay": {
       "version": "0.4.0-beta.13",
       "filename": "bsv-dpp-overlay-0.4.0-beta.13.tgz",
-      "sha256": "992a425af6b22cec151fbfa08d56a73e821c89dad2bce5ca18fef52b121a78f3",
+      "sha256": "d0b4f8fdd33f6d332cf4d01e02b358eca70fd64aaf668224ac56faff711be223",
       "files": 130,
       "gs1": 0,
       "profileFiles": 0,
@@ -2966,17 +2966,19 @@
     "@bsv/dpp-profiles": {
       "version": "0.3.0-beta.10",
       "filename": "bsv-dpp-profiles-0.3.0-beta.10.tgz",
-      "sha256": "7fc65d9bb507ab77fb74cfcd3bb5623b5376001b2a73fdfc14373381688188ed",
-      "files": 219,
+      "sha256": "0293a0e42fc0f838fc1dbbc6498a723636200fb9bd354f7fff8fdb549af6fb1e",
+      "files": 233,
       "gs1": 0,
-      "profileFiles": 16,
+      "profileFiles": 18,
       "environmentFiles": 0,
       "testFiles": 0,
       "mongoServerFiles": 0,
       "privateFiles": 0,
       "bundledBindings": [
         "eu-battery@1",
-        "eu-textile@1"
+        "eu-battery@2",
+        "eu-textile@1",
+        "eu-textile@2"
       ],
       "dependencies": [
         "canonicalize"
@@ -2985,8 +2987,8 @@
     "@bsv/dpp-credentials": {
       "version": "0.2.0-beta.6",
       "filename": "bsv-dpp-credentials-0.2.0-beta.6.tgz",
-      "sha256": "293c42d556b848ec7652b615442fb7ef3508e243baffbfc3c2d8fc46105c70b4",
-      "files": 118,
+      "sha256": "c525fcb95e18f0c5ac7b7fa8987ba26b3c3f80848b2cd87741350d63d068e4fc",
+      "files": 122,
       "gs1": 0,
       "profileFiles": 0,
       "environmentFiles": 0,
@@ -3005,7 +3007,8 @@
         "ajv",
         "ajv-formats",
         "did-context",
-        "jsonld-signatures"
+        "jsonld-signatures",
+        "undici"
       ]
     }
   },

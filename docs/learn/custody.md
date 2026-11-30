@@ -13,7 +13,7 @@ The transfer walkthrough uses the November runtime packages published on 27 Nove
 
 | Task | Required input and source |
 |---|---|
-| Connect or change writers | Index `GET /capabilities`; follow the [migration checks](../migration.md#test-the-november-source-candidate) |
+| Connect or change writers | Index `GET /capabilities`; follow the [November migration](../migration.md#move-to-the-november-release) |
 | Follow the managed transfer | Custodian's BRC-100 wallet, holder's request, recipient acceptance and retained acceptance record |
 | Check acceptance authority | Reader's own `acceptanceCustodians` list and the retained record |
 | Run the optional offline exercise | Node.js 22 or later; checkout prepared with `npm ci` and `npm run build` |

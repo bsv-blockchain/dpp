@@ -74,7 +74,7 @@ node --input-type=module -e "import { PrivateKey } from '@bsv/sdk'; const key = 
 
 The hosted reference supports this route. Its passports require the replacement to admit `0325a17b2c87de853f7b2f54f82db80f49f189810379170693261dc6fa0a06da24` and `03c8850a79a6fba2ea48b9419d7490bae6b6dcf3521e1f75aa98ed4939d1cab89f`.
 
-1. Save this as `restore-package.mjs` at the checkout root, or in a project with the [protocol candidate archive](../packages/README.md#use-the-renamed-source-candidate) installed:
+1. Save this as `restore-package.mjs` at the checkout root, or in a project with [`@bsv/dpp-protocol@0.3.0-beta.10`](../packages/README.md#install-from-npm) installed:
 
 ```js
 // Copy one passport from an index's bounded evidence package into another index.
@@ -109,7 +109,12 @@ for (const [path, bytes] of files) {
     body: new Uint8Array(bytes),
   })
   if (!answer.ok) throw new Error(`POST /submit answered ${answer.status} for ${path}: ${await answer.text()}`)
-  console.log(path, answer.status, answer.headers.get('x-admission'))
+  const admission = answer.headers.get('x-admission')
+  if (admission !== 'tm_dpp=admitted' && admission !== 'tm_dpp=duplicate') {
+    const reason = answer.headers.get('x-admission-refusal') ?? admission ?? 'missing X-Admission'
+    throw new Error(`Restore stopped at ${path} (${reason})`)
+  }
+  console.log(path, answer.status, admission)
 }
 ```
 
@@ -133,7 +138,7 @@ The package lists states oldest first, so `proofs/` files restore each predecess
 | Result | Meaning and action |
 |---|---|
 | `tm_dpp=duplicate` | The replacement already holds the state; rerunning produces this on each line. |
-| `tm_dpp=none` | The replacement refused the state, most often because it does not admit its publisher key; the reason is only in the replacement's log. Stop and inspect that log. |
+| `Restore stopped at proofs/...` | Check the reported refusal reason or the replacement's log. If the admission header is missing, check the transaction in the replacement's history. Once the cause is resolved, rerun the restore. Previously admitted states return `tm_dpp=duplicate`. |
 | `signatureValid` | The manifest was signed by the key it names. This alone does not check the expected signer. |
 | `failures` containing `signer-unexpected` | The signer differs from the expected key. Check `failures`, not only `signatureValid`, and do not restore a refused package. |
 
@@ -187,7 +192,12 @@ for (const [path, bytes] of joined.files) {
     body: new Uint8Array(bytes),
   })
   if (!answer.ok) throw new Error(`POST /submit answered ${answer.status} for ${path}: ${await answer.text()}`)
-  console.log(path, answer.status, answer.headers.get('x-admission'))
+  const admission = answer.headers.get('x-admission')
+  if (admission !== 'tm_dpp=admitted' && admission !== 'tm_dpp=duplicate') {
+    const reason = answer.headers.get('x-admission-refusal') ?? admission ?? 'missing X-Admission'
+    throw new Error(`Restore stopped at ${path} (${reason})`)
+  }
+  console.log(path, answer.status, admission)
 }
 ```
 
