@@ -4,10 +4,25 @@ export const shortTxid = (txid: string): string => (txid.length <= 20 ? txid : `
 
 export const shortKey = (key: string): string => (key.length <= 16 ? key : `${key.slice(0, 8)}...${key.slice(-6)}`)
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const two = (n: number): string => String(n).padStart(2, '0')
+
+/** A date and time as the pages write it, in the reader's own time zone: `28 Nov 2026, 05:10`. The same on every machine, whatever its locale. Text that is not a date is returned as it is. */
 export function formatTime(iso: string | undefined): string {
   if (iso == null || iso === '') return ''
   const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
+  if (Number.isNaN(date.getTime())) return iso
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}, ${two(date.getHours())}:${two(date.getMinutes())}`
+}
+
+/** A calendar date with no time: `28 Nov 2026`. A date written as `YYYY-MM-DD` is not moved by the time zone. */
+export function formatDate(iso: string | undefined): string {
+  if (iso == null || iso === '') return ''
+  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (plain != null) return `${Number(plain[3])} ${MONTHS[Number(plain[2]) - 1] ?? plain[2]} ${plain[1]}`
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
 }
 
 /** `endOfLife` becomes `End of life`; `profile_version` becomes `Profile version`. */

@@ -6,8 +6,11 @@
 // the host comes from /api/health before the origin is assumed.
 import { Link, useLocation, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { CopyButton, ErrorNotice, Loading, Mono, PageTitle } from '@/components/bits'
+import { Copyable, ErrorNotice, Loading, Mono, Notice, Section } from '@/components/bits'
+import { Page } from '@/components/page'
+import { DevNote, ReadMore } from '@/components/guide'
 import { ReadPassport } from '@/components/read-passport'
+import { VerifyForm } from '@/components/verify-form'
 import { PAGE_PREFIX } from '@/lib/format'
 import { useHealth } from '@/lib/session'
 
@@ -23,13 +26,37 @@ function useIdentifier(): { identifier: string; loading: boolean; error: unknown
 export function PublicPassport() {
   const { identifier, loading, error } = useIdentifier()
 
-  if (loading) return <Loading what="Reading the passport" />
-
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      {error == null ? null : <ErrorNotice error={error} title="The API is not answering" />}
-      <ReadPassport passportId={identifier} />
-    </div>
+    <Page width="form" documentTitle={loading ? 'Passport' : false}>
+      {loading ? (
+        <Loading what="Reading the passport" />
+      ) : (
+        <>
+          {error == null ? null : <ErrorNotice error={error} title="The API is not answering" />}
+          <ReadPassport
+            passportId={identifier}
+            heading="h1"
+            wayBack={
+              <Button asChild variant="outline" size="sm">
+                <Link to="/verify">Verify a different identifier</Link>
+              </Button>
+            }
+          />
+          <ReadMore refs={['standard']} />
+          <DevNote
+            title="How a scan reaches this page"
+            flow={[['QR code', 'holds the identifier'], ['Resolver', 'the API redirects'], ['This page', '/passport/...'], ['Reader', 'runs the checks'], ['Report', 'drawn here']]}
+            summary="The code holds an address, not this page. The API answers that address and sends a browser here."
+            routes={['GET /01/:gtin/21/:serial', 'GET /api/verify']}
+            files={[
+              ['src/components/reading.tsx', 'Draws the report'],
+              ['apps/api/src/resolver.ts', 'Answers the scan'],
+            ]}
+            refs={['identifiers', 'api']}
+          />
+        </>
+      )}
+    </Page>
   )
 }
 
@@ -38,27 +65,20 @@ export function PublicProduct() {
   const { identifier, loading, error } = useIdentifier()
   const { gtin } = useParams()
 
-  if (loading) return <Loading />
-
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <Page width="reading" eyebrow="Product identifier" title={`GTIN ${gtin ?? ''}`} identifier={loading ? undefined : <Copyable text={identifier} label="Copy the identifier" sunk />}>
       {error == null ? null : <ErrorNotice error={error} title="The API is not answering" />}
-      <PageTitle
-        title={`GTIN ${gtin ?? ''}`}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <Mono>{identifier}</Mono>
-            <CopyButton text={identifier} label="Copy the identifier" />
-          </span>
-        }
-      />
-      <p className="text-sm leading-relaxed">
-        This identifier names a product, not one item of it. A passport belongs to one item and is found under the item's own identifier, which ends with its serial: <Mono>{identifier}/21/&lt;serial&gt;</Mono>. Scan the code on the item, or paste its
-        identifier to verify it.
-      </p>
-      <Button asChild variant="outline">
-        <Link to="/verify">Verify a passport</Link>
-      </Button>
-    </div>
+      <Notice title="This identifier names a product, not one item of it">
+        <p>
+          A passport belongs to one item and is found under the item's own identifier, which ends with its serial: <Mono>{loading ? '' : identifier}/21/&lt;serial&gt;</Mono>
+        </p>
+      </Notice>
+      <Section title="Verify an item's passport" description="Scan the code on the item, or paste its identifier here.">
+        <div className="rounded-card border bg-card p-4 shadow-elevation-2 sm:p-6">
+          <VerifyForm />
+        </div>
+      </Section>
+      <ReadMore refs={['standard', 'digitalLink']} />
+    </Page>
   )
 }

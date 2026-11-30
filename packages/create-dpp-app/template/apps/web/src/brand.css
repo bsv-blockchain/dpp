@@ -1,0 +1,38 @@
+/*
+ * The brand layer: the only values a company's style guide sets. Everything else in the look
+ * of the app is derived from these in index.css, so a rebrand is an edit to this file and to
+ * nothing else. The generator writes this file once and an upgrade of the package never
+ * overwrites it.
+ *
+ * The other two brand-owned pieces are the logo (public/icons, shown by
+ * src/components/brand-mark.tsx) and the app's name (SITE_NAME in src/lib/site.ts).
+ */
+:root {
+  /* The accent: what can be acted on, and the focus ring. Text on it must reach 4.5:1. */
+  --primary: #003fff;
+  --primary-foreground: #ffffff;
+
+  /* The corner of a button or a field. Cards, dialogs and sheets round in step with it. */
+  --radius: 0.375rem;
+
+  /*
+   * Font stacks. The system's own fonts, so a generated app carries no web font it did not
+   * choose. To use one, install it (for example @fontsource/ibm-plex-sans), import it in
+   * src/main.tsx, and put its name first in the stack here.
+   */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* The tint of the greys: a hue, and how strong it is (0 is pure grey, 1 the default, 2 stronger). */
+  --neutral-hue: 265;
+  --neutral-tint: 1;
+}
+
+/* Dark mode: a lighter accent that reads on a dark surface, and the near-black text that sits on it. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #4384ff;
+    --primary-foreground: #0b0e14;
+  }
+}

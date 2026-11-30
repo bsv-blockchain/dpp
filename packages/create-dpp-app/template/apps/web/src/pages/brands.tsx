@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Building2, ChevronRight, Plus } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { CopyButton, ErrorNotice, Loading, Mono, PageTitle } from '@/components/bits'
+import { Copyable, EmptyState, ErrorNotice, Field, Loading, Time } from '@/components/bits'
+import { DevNote } from '@/components/guide'
+import { Page } from '@/components/page'
 import { RequireAccount } from '@/components/layout'
 import { api } from '@/lib/api'
-import { formatTime, shortKey } from '@/lib/format'
-import { useLoad } from '@/lib/use-load'
+import { useBrands } from '@/lib/brands'
+import { shortKey } from '@/lib/format'
 
 export function Brands() {
   return (
@@ -19,7 +22,77 @@ export function Brands() {
 }
 
 function BrandsPage() {
-  const brands = useLoad(() => api.brands(), [])
+  const brands = useBrands({ fresh: true })
+  const [creating, setCreating] = useState(false)
+  const newBrand = (
+    <Button onClick={() => setCreating(true)}>
+      <Plus aria-hidden />
+      New brand
+    </Button>
+  )
+
+  return (
+    <Page title="Brands" description="A brand is who passports are issued by. Only its members can act for it." actions={newBrand}>
+      {brands.loading ? (
+        <Loading what="Loading your brands" shape="table" />
+      ) : brands.error != null || brands.data == null ? (
+        <ErrorNotice
+          error={brands.error ?? new Error('no answer')}
+          title="Your brands could not be loaded"
+          action={
+            <Button variant="outline" size="sm" onClick={brands.reload}>
+              Try again
+            </Button>
+          }
+        />
+      ) : brands.data.length === 0 ? (
+        <EmptyState icon={Building2} title="You are not a member of any brand yet" action={newBrand}>
+          Create one and you become its first member. Then you can issue its first passport.
+        </EmptyState>
+      ) : (
+        <ul className="divide-y overflow-hidden rounded-card border bg-card shadow-elevation-1">
+          {brands.data.map((brand) => (
+            <li key={brand.id} className="relative flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-accent sm:px-5">
+              <div className="min-w-0 flex-1 space-y-1">
+                {/* The link covers the row, so the whole row opens the brand; the copy button sits above it. */}
+                <Link to={`/brands/${encodeURIComponent(brand.id)}`} className="type-label after:absolute after:inset-0">
+                  {brand.name}
+                </Link>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-meta text-muted-foreground">
+                  <span>
+                    Created <Time iso={brand.createdAt} date />
+                  </span>
+                  <span className="relative z-10 inline-flex items-center gap-1">
+                    Identity key
+                    <Copyable text={brand.identityKey} label={`Copy the identity key of ${brand.name}`}>
+                      {shortKey(brand.identityKey)}
+                    </Copyable>
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </li>
+          ))}
+        </ul>
+      )}
+      {brands.data == null || brands.data.length === 0 ? null : (
+        <p className="type-meta text-muted-foreground">The identity key is what readers see as the issuer of a brand's passports.</p>
+      )}
+      <DevNote
+        title="Where brands come from"
+        flow={[['Sign-in', 'an organisation'], ['Brand', 'its members act for it'], ['Key', 'derived by the platform']]}
+        summary="With no database there is one stand-in brand and everyone is its member."
+        routes={['GET /api/brands', 'POST /api/brands']}
+        settings={['BRAND_ROOT_SECRET']}
+        refs={['custody', 'api']}
+      />
+      {creating ? <NewBrandDialog onClose={() => setCreating(false)} onCreated={brands.reload} /> : null}
+    </Page>
+  )
+}
+
+function NewBrandDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const navigate = useNavigate()
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
@@ -29,76 +102,38 @@ function BrandsPage() {
     setBusy(true)
     setError(undefined)
     try {
-      await api.createBrand(name.trim())
-      setName('')
-      brands.reload()
+      const brand = await api.createBrand(name.trim())
+      onCreated()
+      toast.success(`${brand.name} created`)
+      void navigate(`/brands/${encodeURIComponent(brand.id)}`)
     } catch (cause) {
       setError(cause)
-    } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="space-y-10">
-      <PageTitle title="Brands" description="A brand issues passports and holds them until it hands them on. Its identity key is derived by the platform." />
-      {brands.loading ? (
-        <Loading what="Loading your brands" />
-      ) : brands.error != null || brands.data == null ? (
-        <ErrorNotice error={brands.error ?? new Error('no answer')} title="Could not load your brands" />
-      ) : brands.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">You are not a member of any brand yet. Create one below.</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Identity key</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {brands.data.map((brand) => (
-              <TableRow key={brand.id}>
-                <TableCell>
-                  <Link to={`/brands/${encodeURIComponent(brand.id)}`} className="font-medium underline-offset-4 hover:underline">
-                    {brand.name}
-                  </Link>
-                  <div className="text-xs text-muted-foreground">{brand.id}</div>
-                </TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-1">
-                    <Mono>{shortKey(brand.identityKey)}</Mono>
-                    <CopyButton text={brand.identityKey} label="Copy the identity key" />
-                  </span>
-                </TableCell>
-                <TableCell>{formatTime(brand.createdAt)}</TableCell>
-                <TableCell className="text-right">
-                  <Button asChild variant="outline" size="sm">
-                    <Link to={`/brands/${encodeURIComponent(brand.id)}`}>Passports</Link>
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-      <Card className="max-w-md">
-        <CardHeader>
-          <CardTitle>Create a brand</CardTitle>
-          <CardDescription>You become its first member.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <form onSubmit={create} className="flex gap-2">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Brand name" required aria-label="Brand name" />
-            <Button type="submit" disabled={busy || name.trim() === ''}>
-              {busy ? 'Working' : 'Create'}
-            </Button>
-          </form>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>New brand</DialogTitle>
+          <DialogDescription>You become its first member.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={create} className="space-y-4">
+          <Field label="Brand name" htmlFor="brand-name" required help="The name people know the brand by. It is shown wherever the brand is.">
+            <Input id="brand-name" value={name} onChange={(e) => setName(e.target.value)} required disabled={busy} autoComplete="organization" />
+          </Field>
           {error == null ? null : <ErrorNotice error={error} title="The brand was not created" />}
-        </CardContent>
-      </Card>
-    </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy || name.trim() === ''}>
+              {busy ? 'Working' : 'Create the brand'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

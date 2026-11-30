@@ -1,56 +1,112 @@
 @import "tailwindcss";
+@import "./brand.css";
 
-/* shadcn/ui theme on Tailwind v4: the colour tokens the components use. Edit here to rebrand. */
-@custom-variant dark (&:is(.dark *));
+/*
+ * The look of the app, in three layers.
+ *
+ *   Brand    brand.css. The accent, the corner radius, the font stacks and the tint of the
+ *            greys. The only layer a company edits.
+ *   System   Below, derived from the brand layer: surfaces, text, lines and shadows. Depth is
+ *            four surface steps: --well (cut in), --background (the canvas), --card (resting
+ *            on it) and --popover (floating over it). --rule is the heavier line between the
+ *            sections of a page.
+ *   Meaning  Below, fixed across brands: the colours that carry the product's rules. A pass
+ *            and a failure, the caution kept for the Demonstration notice and the warning
+ *            that public data is permanent, and the environment bar. A brand's palette never
+ *            restyles them, and the accent is never used as a status.
+ *
+ * Dark mode follows the reader's system setting (prefers-color-scheme). The `dark:` variant
+ * is Tailwind's default, which reads the same setting.
+ */
+
+/* Styles for a touch screen, where a control needs a larger target. */
+@custom-variant touch (@media (pointer: coarse));
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  color-scheme: light dark;
+
+  /* System layer. Lightness is fixed, so contrast holds whatever hue a brand picks. */
+  --ring: var(--primary);
+  --radius-inner: calc(var(--radius) * 1.333);
+  --radius-card: calc(var(--radius) * 1.667);
+  --radius-dialog: calc(var(--radius) * 2);
+  --radius-sheet: calc(var(--radius) * 2.333);
+  --background: oklch(0.958 calc(0.006 * var(--neutral-tint)) var(--neutral-hue));
+  --foreground: oklch(0.17 calc(0.025 * var(--neutral-tint)) var(--neutral-hue));
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: oklch(0.925 calc(0.009 * var(--neutral-tint)) var(--neutral-hue));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.945 calc(0.007 * var(--neutral-tint)) var(--neutral-hue));
+  --well: var(--muted);
+  --muted-foreground: oklch(0.47 calc(0.03 * var(--neutral-tint)) var(--neutral-hue));
+  /* The hover tint is mixed from the accent, so it follows a rebrand with no other edit. */
+  --accent: color-mix(in oklab, var(--primary) 7%, var(--card));
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.89 calc(0.011 * var(--neutral-tint)) var(--neutral-hue));
+  --rule: oklch(0.8 calc(0.02 * var(--neutral-tint)) var(--neutral-hue));
+  /* The edge of a field, and of anything drawn as a dashed outline: 3:1 against the card and against the well, so it can be found on either. */
+  --input: oklch(0.62 calc(0.03 * var(--neutral-tint)) var(--neutral-hue));
+  --elevation-1: 0 1px 2px rgb(10 15 30 / 0.07), 0 1px 1px rgb(10 15 30 / 0.03);
+  --elevation-2: 0 10px 28px -6px rgb(10 15 30 / 0.14), 0 2px 5px rgb(10 15 30 / 0.07);
+  --elevation-3: 0 16px 48px rgb(10 15 30 / 0.18), 0 2px 6px rgb(10 15 30 / 0.08);
+
+  /* Meaning layer. */
+  --destructive: #c4122f;
+  --destructive-surface: #fdecee;
+  --positive: #0b7a4b;
+  --positive-surface: #e7f5ee;
+  --caution: #7a4a00;
+  --caution-surface: #fff4da;
+  --caution-border: #e9b949;
+  --neutral-status: oklch(0.4 calc(0.03 * var(--neutral-tint)) var(--neutral-hue));
+  --environment: var(--foreground);
+  --environment-foreground: oklch(0.94 calc(0.008 * var(--neutral-tint)) var(--neutral-hue));
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.14 calc(0.012 * var(--neutral-tint)) var(--neutral-hue));
+    --foreground: oklch(0.94 calc(0.008 * var(--neutral-tint)) var(--neutral-hue));
+    --card: oklch(0.205 calc(0.018 * var(--neutral-tint)) var(--neutral-hue));
+    --popover: oklch(0.225 calc(0.02 * var(--neutral-tint)) var(--neutral-hue));
+    --secondary: oklch(0.25 calc(0.02 * var(--neutral-tint)) var(--neutral-hue));
+    --muted: oklch(0.235 calc(0.02 * var(--neutral-tint)) var(--neutral-hue));
+    /* In the dark a field is cut into its card, so the well is darker than the card. */
+    --well: oklch(0.165 calc(0.014 * var(--neutral-tint)) var(--neutral-hue));
+    --muted-foreground: oklch(0.72 calc(0.025 * var(--neutral-tint)) var(--neutral-hue));
+    --accent: color-mix(in oklab, var(--primary) 14%, var(--card));
+    --border: oklch(0.29 calc(0.025 * var(--neutral-tint)) var(--neutral-hue));
+    --rule: oklch(0.4 calc(0.03 * var(--neutral-tint)) var(--neutral-hue));
+    --input: oklch(0.52 calc(0.03 * var(--neutral-tint)) var(--neutral-hue));
+    --elevation-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --elevation-2: 0 4px 16px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+    --elevation-3: 0 16px 48px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+
+    --destructive: #ff6b7a;
+    --destructive-surface: #2e1519;
+    --positive: #4cc38a;
+    --positive-surface: #10291f;
+    --caution: #f2b84b;
+    --caution-surface: #2a2113;
+    --caution-border: #6b4e16;
+    --neutral-status: oklch(0.84 calc(0.015 * var(--neutral-tint)) var(--neutral-hue));
+    --environment: oklch(0.27 calc(0.025 * var(--neutral-tint)) var(--neutral-hue));
+  }
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* A control is rounded by --radius itself; what holds controls rounds a step more. */
+  --radius-sm: calc(var(--radius) * 0.667);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-inner);
+  --radius-xl: var(--radius-card);
+  --radius-inner: var(--radius-inner);
+  --radius-card: var(--radius-card);
+  --radius-dialog: var(--radius-dialog);
+  --radius-sheet: var(--radius-sheet);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -66,16 +122,251 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-surface: var(--destructive-surface);
   --color-border: var(--border);
+  --color-rule: var(--rule);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-well: var(--well);
+  --color-positive: var(--positive);
+  --color-positive-surface: var(--positive-surface);
+  --color-caution: var(--caution);
+  --color-caution-surface: var(--caution-surface);
+  --color-caution-border: var(--caution-border);
+  --color-neutral-status: var(--neutral-status);
+  --color-environment: var(--environment);
+  --color-environment-foreground: var(--environment-foreground);
+  --shadow-elevation-1: var(--elevation-1);
+  --shadow-elevation-2: var(--elevation-2);
+  --shadow-elevation-3: var(--elevation-3);
+}
+
+/*
+ * Page widths. Every page sits in the same shell and starts at the same left edge; what
+ * changes is how far it runs to the right. Use them as max-w-reading, max-w-form, max-w-data.
+ */
+@theme {
+  --container-reading: 42rem;
+  --container-form: 60rem;
+  --container-data: 72rem;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+}
+
+/*
+ * The type scale, used by name. One level, one job: display on a cover, title once per page,
+ * section on the canvas, heading on a card, label inside one. They are `type-*` and not
+ * `text-*` so the class merger never mistakes one for a text colour and drops it.
+ */
+@utility type-display {
+  font-family: var(--font-heading);
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: 2.5rem;
+    line-height: 2.875rem;
+  }
+}
+@utility type-title {
+  font-family: var(--font-heading);
+  font-size: 1.625rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: 2rem;
+    line-height: 2.5rem;
+  }
+}
+@utility type-section {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: 1.375rem;
+    line-height: 1.875rem;
+  }
+}
+@utility type-heading {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@utility type-label {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+}
+@utility type-lead {
+  font-size: 1rem;
+  line-height: 1.625rem;
+  color: var(--muted-foreground);
+  max-width: 40rem;
+  text-wrap: pretty;
+  @media (width >= 40rem) {
+    font-size: 1.0625rem;
+    line-height: 1.75rem;
+  }
+}
+@utility type-body {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+@utility type-meta {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+@utility type-eyebrow {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+/* The shell every page shares: one centred column, one left edge. */
+@utility shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: calc(var(--container-data) + 3rem);
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 1rem;
+    /* Room for a form's action bar, so a field the page scrolls to is never under it. */
+    scroll-padding-bottom: 5rem;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground type-body antialiased;
+  }
+  /* A long identifier or address must never widen the page. */
+  code,
+  pre {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+}
+
+@layer components {
+  /*
+   * A grid of fields. Each field is three rows (its label, its control, and
+   * what is said under it) and shares those rows with the field beside it, so
+   * two controls on one line stay level even when one label wraps or only one
+   * of them has a note under it. Columns come from grid-cols-* beside it.
+   */
+  .field-grid {
+    display: grid;
+    column-gap: 1.5rem;
+    row-gap: 1.25rem;
+  }
+  .field-grid > [data-slot="field"] {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    row-gap: 0.375rem;
+    align-content: start;
+  }
+  .field-grid > [data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  /* A plain select drawn as the app's own one is: no system arrow, and a chevron at the end of the box. */
+  .select-arrow {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+  }
+
+  /* Touch targets: on a touch screen every control is at least 44px in the direction a finger lands. */
+  /* A term set inside a sentence is left at the height of its line, so the lines around it stay evenly spaced. */
+  @media (pointer: coarse) {
+    /* Every button, whatever wraps it: a menu or popover trigger replaces the button's own data-slot, so the element is matched too. A toast's own controls are left as its library draws them, and a checkbox is a small box whose label carries the target. */
+    button:where(:not([data-sonner-toaster] *, [role="checkbox"], [data-inline])),
+    [data-slot="button"],
+    [data-slot="input"],
+    [data-slot="select-trigger"],
+    [data-slot="dropdown-menu-item"],
+    select,
+    summary {
+      min-height: 2.75rem;
+    }
+    [data-size^="icon"] {
+      min-width: 2.75rem;
+    }
+    [data-slot="tabs-list"] {
+      height: auto;
+    }
+    input[type="checkbox"],
+    input[type="radio"] {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+}
+
+/*
+ * Focus. One ring for everything a keyboard can reach: 2px, in the accent, set off from the
+ * control. It is outside every layer on purpose, so no component's own outline rule hides it.
+ */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* A field wears the ring on its own edge, where its border is. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[data-slot="select-trigger"]:focus-visible {
+  outline-offset: -1px;
+}
+/*
+ * A place the page moves the focus to, and that is not itself a control, shows no ring: the main
+ * region after a navigation, a form's section or group of fields after a jump to it, and the
+ * summary of a refused submit. The keyboard goes on from there to the controls, which do show it.
+ */
+main:focus,
+main:focus-visible,
+section[tabindex="-1"]:focus-visible,
+fieldset[tabindex="-1"]:focus-visible,
+[role="alert"][tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -5,31 +5,57 @@
 // document passed a check of its format and is not signed, and the list must
 // not look like the passport's own evidence, which is checked against the
 // chain.
-import { Download } from 'lucide-react'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { ErrorNotice, Loading, Mono, ToneBadge, ValueView } from '@/components/bits'
+import { ChevronRight, Download, FileText, FileUp, PenOff, ScanSearch } from 'lucide-react'
+import { ErrorNotice, Loading, Mono, Notice, Tag, Time, ToneBadge, ValueView } from '@/components/bits'
+import { FactStrip, sentencesOf } from '@/components/guide'
 import { api } from '@/lib/api'
 import { SUPPLIED_DATA_NOTICE, extensionMembers, originalPath, provenanceLabel, validityLabel, type Described, type EpcisEventEntry } from '@/lib/epcis'
-import { formatTime, humanise } from '@/lib/format'
+import { humanise } from '@/lib/format'
 import { useLoad } from '@/lib/use-load'
+
+/**
+ * The notice's own sentences, a fact to a cell. Should the notice ever be
+ * reworded into another number of sentences, it is shown whole instead.
+ */
+function SuppliedFacts() {
+  const said = sentencesOf(SUPPLIED_DATA_NOTICE)
+  if (said.length !== 5) return <p className="text-muted-foreground">{SUPPLIED_DATA_NOTICE}</p>
+  return (
+    <FactStrip
+      plain
+      className="pt-1.5"
+      facts={[
+        { icon: FileUp, label: 'Where they come from', text: said[0] },
+        { icon: PenOff, label: 'Who signed them', text: `${said[1]} ${said[2]}` },
+        { icon: ScanSearch, label: 'What "valid format" means', text: `${said[3]} ${said[4]}` },
+      ]}
+    />
+  )
+}
 
 export function SuppliedDataNotice() {
   return (
-    <Alert>
-      <AlertTitle>Supplied data. Not signed, and not verified.</AlertTitle>
-      <AlertDescription>
-        <p>{SUPPLIED_DATA_NOTICE}</p>
-      </AlertDescription>
-    </Alert>
+    // A dashed edge and no fill: data from outside the passport's own record. Never a success colour.
+    <Notice tone="supplied" title="Supplied data. Not signed, and not verified." aside={<Tag variant="supplied" icon={FileText}>Supplied</Tag>}>
+      {/* The statement itself is always in view. What it means, in the notice's own sentences, is one press away, so the page under it is not pushed down by it. */}
+      <details className="group">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 type-meta font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+          What this means
+        </summary>
+        <SuppliedFacts />
+      </details>
+    </Notice>
   )
 }
 
 /** An outcome in words: a title, a tone and the sentences under it. */
 export function DescribedBox({ described }: { described: Described }) {
   return (
-    <div className="space-y-2 rounded-lg border p-4" role="status">
+    <div className="space-y-2 rounded-card border bg-card p-4 shadow-elevation-1" role="status">
       <div className="flex flex-wrap items-center gap-2">
-        <ToneBadge tone={described.tone}>{described.title}</ToneBadge>
+        {/* An import that went well is still supplied data, so its outcome is never drawn in the success colour. */}
+        <ToneBadge tone={described.tone === 'pass' ? 'neutral' : described.tone}>{described.title}</ToneBadge>
       </div>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {described.lines.map((line, i) => (
@@ -54,13 +80,13 @@ function EventRow({ entry }: { entry: EpcisEventEntry }) {
         <ToneBadge tone={validity.tone}>{validity.label}</ToneBadge>
         {association.errorDeclared ? <ToneBadge tone="warn">Declared an error by its source</ToneBadge> : null}
         {event?.conflict == null ? null : <ToneBadge tone="warn">{event.conflict.state === 'open' ? 'Another body is held under this identifier' : 'Conflict decided'}</ToneBadge>}
-        <span className="text-muted-foreground">{formatTime(association.eventTime)}</span>
+        <Time iso={association.eventTime} className="text-muted-foreground" />
       </div>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[10rem_1fr]">
         <dt className="text-muted-foreground">Source</dt>
         <dd className="min-w-0">
           <Mono>{source.sourceId}</Mono>
-          <span className="text-muted-foreground"> · {provenanceLabel(source.provenance)} · received {formatTime(source.receivedAt)}</span>
+          <span className="text-muted-foreground"> · {provenanceLabel(source.provenance)} · received <Time iso={source.receivedAt} /></span>
         </dd>
         <dt className="text-muted-foreground">Event identifier</dt>
         <dd className="min-w-0">{event == null ? <span className="text-muted-foreground">not recorded</span> : event.identityKind === 'event-id' ? <Mono>{event.identity}</Mono> : <span className="text-muted-foreground">The event declares none. A local identity was assigned on import.</span>}</dd>
@@ -102,7 +128,7 @@ function EventRow({ entry }: { entry: EpcisEventEntry }) {
 export function EpcisEventList({ entries }: { entries: EpcisEventEntry[] }) {
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">No retained event names this identifier.</p>
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="divide-y rounded-card border border-dashed border-input">
       {entries.map((entry, i) => (
         <EventRow key={`${entry.source.importId}-${entry.association.pointer}-${entry.association.role}-${i}`} entry={entry} />
       ))}
@@ -114,6 +140,6 @@ export function EpcisEventList({ entries }: { entries: EpcisEventEntry[] }) {
 export function EventsNaming({ identifiers, granularity = 'instance' }: { identifiers: string[]; granularity?: 'instance' | 'class' }) {
   const found = useLoad(async () => (await Promise.all(identifiers.map((identifier) => api.epcisEvents(identifier, granularity)))).flatMap((answer) => answer.events), [identifiers.join('\n'), granularity])
   if (found.loading) return <Loading what="Looking for events" />
-  if (found.error != null || found.data == null) return <ErrorNotice error={found.error ?? new Error('no answer')} title="Could not look for events" />
+  if (found.error != null || found.data == null) return <ErrorNotice error={found.error ?? new Error('no answer')} title="The events could not be looked up" />
   return <EpcisEventList entries={found.data} />
 }

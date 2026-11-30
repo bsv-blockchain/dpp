@@ -4,17 +4,27 @@
 // Everything on this page is data a source supplied. Nothing here signs,
 // issues or changes a passport, and the page says so wherever an outcome is
 // shown.
-import { Fragment, useState, type FormEvent } from 'react'
-import { Download } from 'lucide-react'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+//
+// One job to a tab, in the order they are done: bring events in, find what
+// they say about an item, see what was received. Whatever is only needed
+// sometimes (the source name, a pull, its filters) is folded until asked for,
+// and a sample document lets the page be tried with no file to hand.
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
+import { ChevronRight, Download, FileUp, Search } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { ErrorNotice, Field, Loading, Mono, PageTitle, Section, ToneBadge } from '@/components/bits'
+import { EmptyState, ErrorNotice, Field, Loading, Mono, Notice, Section, Time, ToneBadge } from '@/components/bits'
+import { CodeChip, DevNote, RefLink } from '@/components/guide'
+import { Page } from '@/components/page'
+import { PageTab, usePageTab } from '@/components/page-tabs'
 import { DescribedBox, EventsNaming, SuppliedDataNotice } from '@/components/epcis-events'
 import { RequireAccount } from '@/components/layout'
+import { TermHint } from '@/components/term-hint'
 import { ApiError, api } from '@/lib/api'
 import {
   countsLine,
@@ -36,7 +46,7 @@ import {
   type EpcisImportSummary,
   type EpcisSource,
 } from '@/lib/epcis'
-import { formatTime } from '@/lib/format'
+import { humanise } from '@/lib/format'
 import { useLoad } from '@/lib/use-load'
 
 export function Events() {
@@ -53,58 +63,170 @@ const newRequestId = (): string => `upload-${crypto.randomUUID()}`
 /** An error the API did not describe is shown as it is. */
 const unexpected = (cause: unknown, what: string): Described => ({ tone: 'fail', title: what, lines: [cause instanceof Error ? cause.message : String(cause)] })
 
-function EventsPage() {
-  const status = useLoad(() => api.epcisStatus(), [])
-  const imports = useLoad(async () => latestFirst((await api.epcisImports()).imports), [])
+const TABS = ['import', 'find', 'history'] as const
 
+/** The item the sample document is about: invented, under the demonstration prefix 952. */
+const SAMPLE_IDENTIFIER = 'urn:epc:id:sgtin:9521234.012345.SAMPLE-1'
+
+/**
+ * A small EPCIS 2.0 document, made here so the page can be tried with no
+ * file to hand: one invented item, made and then shipped. It is the same
+ * bytes every time, so sending it twice shows what a repeat looks like.
+ */
+function sampleDocument(): File {
+  const event = (n: number, eventTime: string, action: string, bizStep: string, disposition: string) => ({ type: 'ObjectEvent', eventID: `urn:uuid:6f2a1c5e-0b7d-4c1e-9a54-1d2b3c4d5e0${n}`, eventTime, eventTimeZoneOffset: '+00:00', epcList: [SAMPLE_IDENTIFIER], action, bizStep, disposition })
+  const document = {
+    // The context this application checks documents against. Another version is kept as declared, with a warning.
+    '@context': ['https://ref.gs1.org/standards/epcis/2.0.1/epcis-context.jsonld'],
+    type: 'EPCISDocument',
+    schemaVersion: '2.0',
+    creationDate: '2026-03-03T07:00:00.000Z',
+    epcisBody: { eventList: [event(1, '2026-03-02T08:00:00.000Z', 'ADD', 'commissioning', 'active'), event(2, '2026-03-02T15:30:00.000Z', 'OBSERVE', 'shipping', 'in_transit')] },
+  }
+  return new File([JSON.stringify(document, null, 2)], 'sample-events.json', { type: 'application/json' })
+}
+
+/** Something needed only sometimes, folded under its name until asked for. */
+function Fold({ summary, children, className }: { summary: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className="space-y-10">
-      <PageTitle
-        title="Events"
-        description="EPCIS events this application holds: documents you upload, and pages pulled from a source your server is configured for. An import keeps the exact bytes it was given. It signs nothing and changes no passport."
-      />
-      <SuppliedDataNotice />
-      {status.data?.artefacts.state === 'unavailable' ? (
-        <Alert variant="destructive">
-          <AlertTitle>Imports and pulls are refused until the GS1 files are provided</AlertTitle>
-          <AlertDescription>
-            <p>
-              Documents are checked against the EPCIS files GS1 publishes, and this server does not have them in <Mono>{status.data.artefacts.dir}</Mono>. {status.data.artefacts.remedy}
-            </p>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {status.data?.storage === 'memory' ? <p className="text-sm text-muted-foreground">Without MongoDB, what is imported here is held in memory and is gone when the API stops.</p> : null}
-
-      <Upload onDone={imports.reload} />
-      <Pull sources={status.data?.sources} loading={status.loading} error={status.error} onDone={imports.reload} />
-      <Find />
-
-      <Section title="Imports">
-        {imports.loading ? (
-          <Loading what="Loading the imports" />
-        ) : imports.error != null || imports.data == null ? (
-          <ErrorNotice error={imports.error ?? new Error('no answer')} title="Could not load the imports" />
-        ) : imports.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing has been imported.</p>
-        ) : (
-          <ImportTable imports={imports.data} />
-        )}
-      </Section>
-    </div>
+    <details className={`group ${className ?? ''}`}>
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+        {summary}
+      </summary>
+      <div className="pt-4">{children}</div>
+    </details>
   )
 }
 
-function Upload({ onDone }: { onDone: () => void }) {
+function EventsPage() {
+  const status = useLoad(() => api.epcisStatus(), [])
+  const imports = useLoad(async () => latestFirst((await api.epcisImports()).imports), [])
+  const [tab, setTab] = usePageTab(TABS)
+  // An identifier handed from one tab to the next: the sample's, once it is uploaded.
+  const [seed, setSeed] = useState<string>()
+  const nothingYet = imports.data != null && imports.data.length === 0
+
+  return (
+    <Page
+      title="Events"
+      description={
+        <>
+          What happened to your products along the supply chain, such as a shipment or an inspection, brought in from other systems as <TermHint term="EPCIS" inline>GS1&apos;s standard format for recording what happened to a product, where and when.</TermHint> files. Importing signs nothing and changes no passport.
+        </>
+      }
+      tabs={{
+        value: tab,
+        onValueChange: setTab,
+        list: (
+          <>
+            <PageTab value="import">Import</PageTab>
+            <PageTab value="find">Find events</PageTab>
+            <PageTab value="history" count={imports.data == null || imports.data.length === 0 ? undefined : imports.data.length}>
+              History
+            </PageTab>
+          </>
+        ),
+      }}
+    >
+      {/* Said once, above every tab: whatever the tab shows is supplied data. */}
+      <SuppliedDataNotice />
+
+      <TabsContent value="import" className="max-w-form space-y-6">
+        {status.data?.artefacts.state === 'unavailable' ? (
+          <Notice tone="negative" title="Imports and pulls are refused until the GS1 files are provided">
+            <p>
+              Documents are checked against the EPCIS files GS1 publishes, and this server does not have them in <Mono>{status.data.artefacts.dir}</Mono>. {status.data.artefacts.remedy}
+            </p>
+          </Notice>
+        ) : null}
+        <Upload
+          inMemory={status.data?.storage === 'memory'}
+          onDone={imports.reload}
+          onFind={(identifier) => {
+            setSeed(identifier)
+            setTab('find')
+          }}
+        />
+        <Pull sources={status.data?.sources} loading={status.loading} error={status.error} onDone={imports.reload} />
+      </TabsContent>
+
+      <TabsContent value="find" className="max-w-form space-y-6">
+        {nothingYet ? (
+          <EmptyState
+            icon={Search}
+            title="Nothing to search yet"
+            action={
+              <Button size="sm" onClick={() => setTab('import')}>
+                Import a document
+              </Button>
+            }
+          >
+            Events are found in the documents this application holds. Import one first.
+          </EmptyState>
+        ) : (
+          <Find key={seed ?? ''} initial={seed} />
+        )}
+      </TabsContent>
+
+      <TabsContent value="history" className="space-y-6">
+        {imports.loading ? (
+          <Loading what="Loading the imports" shape="table" />
+        ) : imports.error != null || imports.data == null ? (
+          <ErrorNotice
+            error={imports.error ?? new Error('no answer')}
+            title="The imports could not be loaded"
+            action={
+              <Button variant="outline" size="sm" onClick={imports.reload}>
+                Try again
+              </Button>
+            }
+          />
+        ) : imports.data.length === 0 ? (
+          <EmptyState
+            icon={FileUp}
+            title="Nothing has been imported"
+            action={
+              <Button size="sm" variant="outline" onClick={() => setTab('import')}>
+                Import a document
+              </Button>
+            }
+          >
+            Every document received is listed here, newest first, with what was found in it.
+          </EmptyState>
+        ) : (
+          <ImportTable imports={imports.data} />
+        )}
+      </TabsContent>
+
+      <DevNote
+        title="How the events exchange works"
+        flow={[['File or source', 'EPCIS 2.0'], ['Import', 'exact bytes kept'], ['Search', 'by identifier'], ['Claim', 'if a member signs one']]}
+        summary="Imported events are never mapped to a passport and never signed here. A member who vouches for one signs a lifecycle claim on the passport's page."
+        files={[
+          ['apps/api/src/epcis/', 'Import, pull and search'],
+          ['local/gs1/', 'The GS1 files documents are checked against'],
+        ]}
+        settings={['EPCIS_SOURCES', 'EPCIS_STORAGE']}
+        routes={['POST /api/epcis/imports', 'GET /api/epcis/events']}
+        refs={['epcisExchange', 'epcis', 'api']}
+      />
+    </Page>
+  )
+}
+
+function Upload({ inMemory, onDone, onFind }: { inMemory: boolean; onDone: () => void; onFind: (identifier: string) => void }) {
   const [file, setFile] = useState<File>()
+  const [isSample, setIsSample] = useState(false)
   const [requestId, setRequestId] = useState('')
   const [sourceId, setSourceId] = useState('upload')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Described>()
   const [record, setRecord] = useState<EpcisImportRecord>()
 
-  function choose(chosen: File | undefined) {
+  function choose(chosen: File | undefined, sample = false) {
     setFile(chosen)
+    setIsSample(sample && chosen != null)
     setOutcome(undefined)
     setRecord(undefined)
     // A new file is a new request. The same file sent again keeps the identifier it was given here.
@@ -121,6 +243,7 @@ function Upload({ onDone }: { onDone: () => void }) {
       const answer = await api.epcisImport(file, { requestId, mediaType: mediaTypeOf(file), sourceId: sourceId.trim(), filename: file.name })
       setOutcome(describeRetained(answer))
       setRecord(answer.record)
+      toast.success('Document received')
       onDone()
     } catch (cause) {
       setOutcome(cause instanceof ApiError ? describeRefusal(cause) : unexpected(cause, 'The upload did not reach the API. Send it again: it is the same request.'))
@@ -130,20 +253,63 @@ function Upload({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Section title="Upload a document">
-      <form onSubmit={send} className="grid gap-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-        <Field label="EPCIS 2.0 document" htmlFor="epcis-file" help="A JSON or JSON-LD file. It is sent and kept as the bytes it is.">
-          <Input id="epcis-file" type="file" accept=".json,.jsonld,application/json,application/ld+json" onChange={(event) => choose(event.target.files?.[0])} />
-        </Field>
-        <Field label="Source name" htmlFor="epcis-source" help="Events are filed under it. Two sources are never merged.">
-          <Input id="epcis-source" value={sourceId} onChange={(event) => setSourceId(event.target.value)} />
-        </Field>
-        <Button type="submit" disabled={file == null || busy}>
-          {busy ? 'Uploading' : 'Upload'}
-        </Button>
+    <Section title="Upload a document" description="One EPCIS 2.0 file, in JSON or JSON-LD. It is kept exactly as the bytes it is.">
+      <form onSubmit={send} className="space-y-4 rounded-card border bg-card p-4 shadow-elevation-2 sm:p-6">
+        {/* The file input drawn as a drop target. The native input covers it, so a click, a drop and the keyboard all reach it. */}
+        <div className="relative flex min-h-[6.5rem] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input bg-well px-4 py-4 text-center text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:border-foreground">
+          <FileUp className="size-5 text-muted-foreground" aria-hidden />
+          <label htmlFor="epcis-file" className="font-medium [overflow-wrap:anywhere]">
+            {file == null ? 'Choose a file, or drop one here' : file.name}
+          </label>
+          {file == null ? null : <span className="type-meta text-muted-foreground tabular-nums">{file.size.toLocaleString('en-AU')} bytes</span>}
+          <input
+            id="epcis-file"
+            type="file"
+            accept=".json,.jsonld,application/json,application/ld+json"
+            onChange={(event) => {
+              choose(event.target.files?.[0])
+              // The same file can be chosen again after a sample was loaded in its place.
+              event.target.value = ''
+            }}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button type="submit" disabled={file == null} loading={busy}>
+            {busy ? 'Uploading' : 'Upload'}
+          </Button>
+          {file != null ? null : (
+            <p className="text-sm text-muted-foreground">
+              No file to hand?{' '}
+              <button type="button" onClick={() => choose(sampleDocument(), true)} className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+                Use a sample
+              </button>
+            </p>
+          )}
+          {file == null ? null : (
+            <Button type="button" variant="ghost" onClick={() => choose(undefined)} disabled={busy}>
+              Clear
+            </Button>
+          )}
+        </div>
+        <Fold summary="Options">
+          <div className="max-w-sm">
+            <Field label="Source name" htmlFor="epcis-source" help="Events are filed under it. Two sources are never merged.">
+              <Input id="epcis-source" value={sourceId} onChange={(event) => setSourceId(event.target.value)} />
+            </Field>
+          </div>
+        </Fold>
       </form>
+      {inMemory ? <p className="type-meta text-muted-foreground">No database is configured, so what is imported here lasts until the API stops.</p> : null}
       {outcome == null ? null : <DescribedBox described={outcome} />}
-      {record == null ? null : <ImportFindings record={record} />}
+      {/* The outcome above already gives the digest and the counts, so only what was found is added here. */}
+      {record == null ? null : <ImportFindings record={record} findingsOnly />}
+      {record != null && isSample ? (
+        <Button type="button" variant="outline" size="sm" onClick={() => onFind(SAMPLE_IDENTIFIER)}>
+          <Search aria-hidden />
+          Find the sample&apos;s events
+        </Button>
+      ) : null}
     </Section>
   )
 }
@@ -171,19 +337,25 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
     }
   }
 
+  if (loading) return null
+  if (error != null || sources == null) return <ErrorNotice error={error ?? new Error('no answer')} title="The sources could not be loaded" />
+  if (sources.length === 0 || selected == null) {
+    // Setting a source up is the operator's job, on the server: one quiet line says so, and where.
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+        <span className="font-medium text-foreground">Pull from a source</span>
+        <span>None is configured. One is set on the server with</span>
+        <CodeChip>EPCIS_SOURCES</CodeChip>
+        <RefLink to="epcisExchange">How</RefLink>
+      </p>
+    )
+  }
   return (
-    <Section title="Pull from a source">
-      {loading ? (
-        <Loading what="Loading the sources" />
-      ) : error != null || sources == null ? (
-        <ErrorNotice error={error ?? new Error('no answer')} title="Could not load the sources" />
-      ) : sources.length === 0 || selected == null ? (
-        <p className="text-sm text-muted-foreground">
-          No source is configured. A source is set on the server, in <Mono>.env</Mono>: its name in <Mono>EPCIS_SOURCES</Mono>, then its address and, if it needs one, its credential. The README says how.
-        </p>
-      ) : (
-        <form onSubmit={run} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+    <Fold summary={`Pull from a source instead (${sources.length} configured)`} className="rounded-card border bg-card px-4 py-3.5 shadow-elevation-1 sm:px-6">
+      <p className="pb-4 text-sm text-muted-foreground">Ask a source the server is configured for, one bounded run at a time.</p>
+      {(
+        <form onSubmit={run} className="space-y-5">
+          <div className="field-grid grid-cols-1 sm:grid-cols-2">
             <Field label="Source" htmlFor="pull-source">
               <Select value={selected.sourceId} onValueChange={setSourceId}>
                 <SelectTrigger id="pull-source" className="w-full">
@@ -202,7 +374,7 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
               <Input id="pull-query" value={queryId} onChange={(event) => setQueryId(event.target.value)} required />
             </Field>
           </div>
-          <div className="space-y-1 rounded-lg border p-3 text-sm">
+          <div className="space-y-1 rounded-lg bg-well p-3.5 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Mono>{selected.sourceId}</Mono>
               {selected.localTest ? <ToneBadge tone="warn">Local test</ToneBadge> : null}
@@ -216,7 +388,8 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
               ))}
             </ul>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Fold summary="Filters">
+          <div className="field-grid grid-cols-1 sm:grid-cols-2">
             <Field label="Product identifiers" htmlFor="pull-identifiers" help="One a line, exactly as the source writes them. Empty asks for every event.">
               <Textarea id="pull-identifiers" rows={2} value={form.identifiers} onChange={(event) => setForm({ ...form, identifiers: event.target.value })} />
             </Field>
@@ -233,6 +406,7 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
               <Input id="pull-per-page" inputMode="numeric" value={form.perPage} onChange={(event) => setForm({ ...form, perPage: event.target.value })} />
             </Field>
           </div>
+          </Fold>
           <Button type="submit" disabled={busy || queryId.trim() === ''}>
             {busy ? 'Pulling' : 'Run one pull'}
           </Button>
@@ -240,14 +414,15 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
         </form>
       )}
       {outcome == null ? null : <DescribedBox described={outcome} />}
-    </Section>
+    </Fold>
   )
 }
 
-function Find() {
-  const [text, setText] = useState('')
+function Find({ initial }: { initial?: string }) {
+  const [text, setText] = useState(initial ?? '')
   const [granularity, setGranularity] = useState<'instance' | 'class'>('instance')
-  const [asked, setAsked] = useState<{ identifier: string; granularity: 'instance' | 'class' }>()
+  // Handed an identifier, the search for it is already made.
+  const [asked, setAsked] = useState<{ identifier: string; granularity: 'instance' | 'class' } | undefined>(initial == null ? undefined : { identifier: initial, granularity: 'instance' })
 
   function find(event: FormEvent) {
     event.preventDefault()
@@ -255,8 +430,8 @@ function Find() {
   }
 
   return (
-    <Section title="Events that name an identifier">
-      <form onSubmit={find} className="grid gap-4 sm:grid-cols-[3fr_1fr_auto] sm:items-end">
+    <Section title="Find events about a product" description="What the documents held here say about one item, or about a class or a lot.">
+      <form onSubmit={find} className="field-grid grid-cols-1 rounded-card border bg-card p-4 shadow-elevation-2 sm:grid-cols-[3fr_1fr_auto] sm:p-6">
         <Field label="Identifier" htmlFor="find-identifier" help="Exactly as events write it. Another spelling of the same product is another search.">
           <Input id="find-identifier" value={text} onChange={(event) => setText(event.target.value)} placeholder="urn:epc:id:sgtin:9521234.012345.SER1" />
         </Field>
@@ -271,7 +446,8 @@ function Find() {
             </SelectContent>
           </Select>
         </Field>
-        <Button type="submit" variant="outline" disabled={text.trim() === ''}>
+        {/* On the line of the two boxes, not of their labels. */}
+        <Button type="submit" disabled={text.trim() === ''} className="sm:col-start-3 sm:row-start-2">
           Find
         </Button>
       </form>
@@ -302,7 +478,9 @@ function ImportTable({ imports }: { imports: EpcisImportSummary[] }) {
           return (
             <Fragment key={entry.importId}>
               <TableRow>
-                <TableCell>{formatTime(entry.receivedAt)}</TableCell>
+                <TableCell>
+                  <Time iso={entry.receivedAt} />
+                </TableCell>
                 <TableCell className="whitespace-normal">
                   <Mono>{entry.sourceId}</Mono>
                   <div className="text-xs text-muted-foreground">{provenanceLabel(entry.provenance)}</div>
@@ -317,7 +495,7 @@ function ImportTable({ imports }: { imports: EpcisImportSummary[] }) {
                 </TableCell>
                 <TableCell className="text-right">{entry.events}</TableCell>
                 <TableCell className="text-right">{entry.findings}</TableCell>
-                <TableCell className="text-right">{entry.byteLength}</TableCell>
+                <TableCell className="text-right tabular-nums">{entry.byteLength.toLocaleString('en-AU')}</TableCell>
                 <TableCell>
                   <a href={originalPath(entry.importId)} download className="inline-flex items-center gap-1 text-sm underline underline-offset-4">
                     <Download className="size-3.5" aria-hidden />
@@ -348,19 +526,24 @@ function ImportTable({ imports }: { imports: EpcisImportSummary[] }) {
 function ImportDetail({ importId }: { importId: string }) {
   const record = useLoad(() => api.epcisImportRecord(importId), [importId])
   if (record.loading) return <Loading what="Loading the import" />
-  if (record.error != null || record.data == null) return <ErrorNotice error={record.error ?? new Error('no answer')} title="Could not load the import" />
+  if (record.error != null || record.data == null) return <ErrorNotice error={record.error ?? new Error('no answer')} title="The import could not be loaded" />
   return <ImportFindings record={record.data} />
 }
 
-function ImportFindings({ record }: { record: EpcisImportRecord }) {
+function ImportFindings({ record, findingsOnly = false }: { record: EpcisImportRecord; /** Leave out the digest and the counts, where they are already said beside this. */ findingsOnly?: boolean }) {
   const findings = findingsOf(record)
+  if (findingsOnly && findings.length === 0 && record.preservedExtensions.length === 0) return null
   return (
     <div className="space-y-2 py-2 text-sm">
-      <p>
-        <span className="text-muted-foreground">SHA-256 of the bytes as received </span>
-        <Mono>{record.sha256}</Mono>
-      </p>
-      <p>{countsLine(eventCounts(record))}</p>
+      {findingsOnly ? null : (
+        <>
+          <p>
+            <span className="text-muted-foreground">SHA-256 of the bytes as received </span>
+            <Mono>{record.sha256}</Mono>
+          </p>
+          <p>{countsLine(eventCounts(record))}</p>
+        </>
+      )}
       {record.preservedExtensions.length === 0 ? null : (
         <p>
           <span className="text-muted-foreground">Document members outside the EPCIS schema, kept as received: </span>
@@ -370,11 +553,11 @@ function ImportFindings({ record }: { record: EpcisImportRecord }) {
       {findings.length === 0 ? (
         <p className="text-muted-foreground">No findings.</p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-lg bg-well">
           {findings.map((finding, i) => (
             <li key={i} className="space-y-1 p-2">
               <div className="flex flex-wrap items-center gap-2">
-                <ToneBadge tone={finding.severity === 'error' ? 'fail' : finding.severity === 'warning' ? 'warn' : 'muted'}>{finding.severity}</ToneBadge>
+                <ToneBadge tone={finding.severity === 'error' ? 'fail' : finding.severity === 'warning' ? 'warn' : 'muted'}>{humanise(finding.severity)}</ToneBadge>
                 <Mono>{finding.code}</Mono>
                 {finding.path === '' ? null : <Mono className="text-muted-foreground">{finding.path}</Mono>}
               </div>

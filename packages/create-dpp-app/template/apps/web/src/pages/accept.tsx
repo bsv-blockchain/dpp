@@ -1,17 +1,56 @@
 import { useState, type ReactNode } from 'react'
+import { ExternalLink } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { CopyButton, DefinitionList, ErrorNotice, Field, Loading, Mono, PageTitle, ToneBadge, ValueView, statusTone } from '@/components/bits'
+import { Copyable, DefinitionList, ErrorNotice, Field, Loading, Notice, Section, StatusBadge, Time, ValueView } from '@/components/bits'
+import { DevNote, ReadMore } from '@/components/guide'
+import { Page } from '@/components/page'
 import { api, type AcceptResult, type OfferView } from '@/lib/api'
-import { formatTime, humanise, offerIdFromPath, publicPathOf } from '@/lib/format'
+import { humanise, offerIdFromPath, publicPathOf, shortTxid } from '@/lib/format'
+import { productNameOf, serialTitleOf } from '@/lib/reading'
 import { useLoad } from '@/lib/use-load'
+
+const TITLE = 'A passport is offered to you'
 
 export function Accept() {
   const requestId = offerIdFromPath(useLocation().pathname)
-  if (requestId == null) return <ErrorNotice error={new Error('The offer link contains an invalid request ID.')} title="Could not load the offer" />
+  if (requestId == null) {
+    return (
+      <Page width="reading" title="This offer link does not work">
+        <ErrorNotice error={new Error('The offer link contains an invalid request ID.')} title="The offer could not be loaded" />
+        <p className="text-sm text-muted-foreground">Check that the whole link was copied, or ask the person who sent it for a new one.</p>
+      </Page>
+    )
+  }
   return <AcceptOffer key={requestId} requestId={requestId} />
+}
+
+/** The passport an offer is for, so a recipient can look before deciding. The name is read from this platform's journal when it has the passport; the link works either way. */
+function OfferedPassport({ passportId }: { passportId: string }) {
+  const journal = useLoad(() => api.passport(passportId).catch(() => undefined), [passportId])
+  const publicPath = publicPathOf(passportId)
+  return (
+    <Section title="The passport" description="Read it before you decide. Looking at it accepts nothing.">
+      <div className="space-y-3 rounded-card border bg-card p-4 shadow-elevation-1 sm:p-5">
+        <div className="space-y-1.5">
+          {journal.loading ? <Loading shape="line" what="Reading the passport" /> : <p className="type-heading [overflow-wrap:anywhere]">{productNameOf(journal.data?.payload) ?? serialTitleOf(passportId)}</p>}
+          <Copyable text={passportId} label="Copy the identifier" sunk />
+        </div>
+        {publicPath == null ? null : (
+          <Button asChild variant="outline" size="sm">
+            <Link to={publicPath} target="_blank" rel="noopener">
+              Read the passport
+              <ExternalLink aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </Link>
+          </Button>
+        )}
+      </div>
+    </Section>
+  )
 }
 
 function AcceptOffer({ requestId }: { requestId: string }) {
@@ -22,8 +61,29 @@ function AcceptOffer({ requestId }: { requestId: string }) {
   const [accepted, setAccepted] = useState<AcceptResult>()
   const [declined, setDeclined] = useState<OfferView>()
 
-  if (offer.loading) return <Loading what="Loading the offer" />
-  if (offer.error != null || offer.data == null) return <ErrorNotice error={offer.error ?? new Error('no answer')} title="Could not load the offer" />
+  if (offer.loading) {
+    return (
+      <Page width="reading" title={TITLE}>
+        <Loading what="Loading the offer" />
+      </Page>
+    )
+  }
+  if (offer.error != null || offer.data == null) {
+    return (
+      <Page width="reading" title="This offer could not be loaded">
+        <ErrorNotice
+          error={offer.error ?? new Error('no answer')}
+          title="The offer could not be loaded"
+          action={
+            <Button variant="outline" size="sm" onClick={offer.reload}>
+              Try again
+            </Button>
+          }
+        />
+        <p className="text-sm text-muted-foreground">If the link is old, the offer may have been withdrawn or replaced. Ask the person who sent it.</p>
+      </Page>
+    )
+  }
   const preview = offer.data
   const publicPath = publicPathOf(preview.passportId)
   const open = preview.status === 'open' && accepted == null && declined == null
@@ -33,8 +93,13 @@ function AcceptOffer({ requestId }: { requestId: string }) {
     setBusy(kind)
     setError(undefined)
     try {
-      if (kind === 'accept') setAccepted(await api.acceptOffer(requestId, claimCode.trim()))
-      else setDeclined(await api.declineOffer(requestId, claimCode.trim()))
+      if (kind === 'accept') {
+        setAccepted(await api.acceptOffer(requestId, claimCode.trim()))
+        toast.success('Accepted. You now hold this passport.')
+      } else {
+        setDeclined(await api.declineOffer(requestId, claimCode.trim()))
+        toast.success('Declined. Nothing was written.')
+      }
       offer.reload()
     } catch (cause) {
       setError(cause)
@@ -44,30 +109,34 @@ function AcceptOffer({ requestId }: { requestId: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-8">
-      <PageTitle title="A passport is offered to you" description={<Mono>{preview.passportId}</Mono>} />
-      <DefinitionList
-        entries={[
-          ['Terms', <span key="w" className="font-medium">{String(word ?? '')}</span>],
-          ...(typeof note === 'string' && note !== '' ? [['Note', note] as [string, string]] : []),
-          ...Object.entries(otherTerms).map(([k, v]) => [humanise(k), <ValueView key={k} value={v} />] as [string, ReactNode]),
-          ['Expires', formatTime(preview.expiresAt)],
-          ['Status', <ToneBadge key="s" tone={statusTone(preview.status)}>{preview.status}</ToneBadge>],
-        ]}
-      />
+    <Page width="reading" title={TITLE} description="Someone who holds a product's passport wants to hand it on to you. You can accept it or decline it with the claim code they gave you.">
+      <OfferedPassport passportId={preview.passportId} />
+
+      <Section title="The offer">
+        <div className="rounded-card border bg-card px-4 py-1 shadow-elevation-1 sm:px-5">
+        <DefinitionList
+          entries={[
+            ['Terms', <span key="w" className="font-medium">{String(word ?? '')}</span>],
+            ...(typeof note === 'string' && note !== '' ? [['Note', note] as [string, string]] : []),
+            ...Object.entries(otherTerms).map(([k, v]) => [humanise(k), <ValueView key={k} value={v} />] as [string, ReactNode]),
+            ['Expires', <Time key="e" iso={preview.expiresAt} />],
+            ['Status', <StatusBadge key="s" status={preview.status} family="offer" />],
+          ]}
+        />
+        </div>
+      </Section>
 
       {accepted != null ? (
-        <Card className="border-emerald-300 dark:border-emerald-800">
+        <Card className="border-[color-mix(in_oklab,var(--positive)_45%,var(--border))]">
           <CardHeader>
             <CardTitle>Accepted</CardTitle>
             <CardDescription>The transfer was written.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Field label="Transfer txid">
-              <span className="flex items-center gap-2">
-                <Mono>{accepted.transferTxid}</Mono>
-                <CopyButton text={accepted.transferTxid} label="Copy the txid" />
-              </span>
+              <Copyable text={accepted.transferTxid} label="Copy the txid">
+                {shortTxid(accepted.transferTxid)}
+              </Copyable>
             </Field>
             <p className="text-sm">You now hold this passport. Keep your claim code: it is how you act on the passport from here, including handing it on or retiring it.</p>
             {publicPath == null ? null : (
@@ -85,19 +154,34 @@ function AcceptOffer({ requestId }: { requestId: string }) {
           </CardHeader>
         </Card>
       ) : !open ? (
-        <p className="text-sm text-muted-foreground">This offer is {preview.status}; nothing can be done with it.</p>
+        <Notice title={`This offer is ${humanise(preview.status).toLowerCase()}`}>
+          <p>Nothing can be done with it.</p>
+        </Notice>
       ) : (
         <Card>
           <CardHeader>
             <CardTitle>Your claim code</CardTitle>
             <CardDescription>The code the current holder gave you. Accepting writes the transfer to you; declining writes nothing.</CardDescription>
+            <ul className="list-disc space-y-1 pt-1 pl-5 text-sm text-muted-foreground">
+              <li>
+                <span className="font-medium text-foreground">Accept:</span> the passport is yours. Keep the code, it is how you act on it later.
+              </li>
+              <li>
+                <span className="font-medium text-foreground">Decline:</span> the offer closes and nothing changes.
+              </li>
+            </ul>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="Claim code" htmlFor="claimCode" required>
-              <Input id="claimCode" value={claimCode} onChange={(e) => setClaimCode(e.target.value)} autoComplete="off" spellCheck={false} />
+            <Field
+              label="Claim code"
+              htmlFor="claimCode"
+              required
+              help="A claim code is a secret that was made with this offer. The holder passes it to you apart from the link, and whoever has it can accept or decline, so keep it to yourself. This page cannot show it or recover it: if you do not have it, ask the person who sent you the link."
+            >
+              <Input id="claimCode" value={claimCode} onChange={(e) => setClaimCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
             </Field>
             {error == null ? null : <ErrorNotice error={error} title="Refused" />}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button onClick={() => act('accept')} disabled={busy != null || claimCode.trim() === ''}>
                 {busy === 'accept' ? 'Working' : 'Accept'}
               </Button>
@@ -108,6 +192,14 @@ function AcceptOffer({ requestId }: { requestId: string }) {
           </CardContent>
         </Card>
       )}
-    </div>
+      <ReadMore refs={['standard']} />
+      <DevNote
+        title="How acceptance is written"
+        flow={[['Claim code', 'recipient enters it'], ['Platform', 'signs for them'], ['Transfer', 'written to the passport']]}
+        summary="Only a hash of the code is stored, so a lost code cannot be recovered."
+        routes={['POST /api/offers/:requestId/accept', 'POST /api/offers/:requestId/decline']}
+        refs={['custody', 'api']}
+      />
+    </Page>
   )
 }

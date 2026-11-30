@@ -3,12 +3,47 @@
 // line, and historical native claims, labelled as historical, apart from
 // them. No claim gets an overall verdict, and an anchor is never shown as
 // proof of the event, of ownership or of compliance.
-import { Download } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Anchor, ChevronRight, CircleSlash, Download, FileSignature, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Mono, ToneBadge, ValueView } from '@/components/bits'
-import { formatTime, humanise } from '@/lib/format'
+import { Mono, Time, ToneBadge, ValueView } from '@/components/bits'
+import { FactStrip, sentencesOf } from '@/components/guide'
+import { humanise } from '@/lib/format'
 import { HISTORICAL_LABEL, HISTORICAL_NOTICE, LIFECYCLE_NOTICE, correctionLabel, findingRows, participationLabel, roleWords, type LifecycleClaimView, type PassportClaimsReading, type RegistryAnswer } from '@/lib/lifecycle'
+
+/**
+ * What every list of claims says above it. Its point is always in view, in
+ * one line; the notice's own sentences are one press away, a fact to a cell.
+ * Reworded into another number of sentences, the notice is shown whole.
+ */
+function LifecycleFacts() {
+  const said = sentencesOf(LIFECYCLE_NOTICE)
+  if (said.length !== 5) return <p className="text-sm text-muted-foreground">{LIFECYCLE_NOTICE}</p>
+  return (
+    <div className="flex gap-3 rounded-lg border bg-well px-4 py-3 text-sm leading-[1.375rem]">
+      <CircleSlash className="mt-0.5 size-[1.125rem] shrink-0 text-muted-foreground" aria-hidden />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="font-semibold">Neither a valid signature nor an anchor proves the event happened, who owns the product, or that anything complies with a rule.</p>
+        <details className="group">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1 type-meta font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+            What a claim does say
+          </summary>
+          <FactStrip
+            className="mt-2.5"
+            facts={[
+              { icon: FileSignature, label: 'A claim', text: `${said[0]} ${said[1]}` },
+              { icon: KeyRound, label: 'A valid signature', text: said[2] },
+              { icon: Anchor, label: 'An anchor', text: said[3] },
+              { icon: CircleSlash, label: 'What neither proves', text: said[4] },
+            ]}
+          />
+        </details>
+      </div>
+    </div>
+  )
+}
 
 function Registry({ answer }: { answer?: RegistryAnswer }) {
   if (answer == null) return <span className="text-muted-foreground">Not sent to a registry.</span>
@@ -17,6 +52,20 @@ function Registry({ answer }: { answer?: RegistryAnswer }) {
       <ToneBadge tone={answer.accepted ? 'neutral' : 'fail'}>{answer.accepted ? 'Accepted by the registry' : `Registry answered HTTP ${answer.status}`}</ToneBadge>
       {answer.detail == null ? null : <span className="ml-2 text-muted-foreground">{answer.detail}</span>}
     </span>
+  )
+}
+
+/** A part of a claim that is read only when wanted, folded under its name: an arrow that turns, the name, and a word on how much is inside. */
+function Unfold({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
+  return (
+    <details className="group overflow-hidden rounded-lg border bg-well">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium hover:bg-muted [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
+        <span className="min-w-0 flex-1">{title}</span>
+        {aside == null ? null : <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">{aside}</span>}
+      </summary>
+      <div className="border-t bg-card">{children}</div>
+    </details>
   )
 }
 
@@ -29,14 +78,14 @@ function LifecycleClaimItem({ claim, passportId, onDeclareError }: { claim: Life
   const others = claim.boundPassports.filter((passportId) => !claim.bindingsHere.some((b) => b.passportId === passportId))
   const canDeclare = onDeclareError != null && claim.record != null && !claim.declaresError && claim.findings?.correction.status !== 'declared-in-error'
   return (
-    <li className="space-y-3 p-4 text-sm">
+    <li className="space-y-4 p-4 text-sm sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{claim.eventType ?? 'EPCIS lifecycle claim'}</span>
+        <span className="type-label">{claim.eventType ?? 'EPCIS lifecycle claim'}</span>
         {text(event.bizStep) == null ? null : <ToneBadge tone="muted">{humanise(text(event.bizStep)!)}</ToneBadge>}
         {text(event.action) == null ? null : <ToneBadge tone="muted">{text(event.action)}</ToneBadge>}
         <ToneBadge tone={participation.tone}>{participation.label}</ToneBadge>
         {correction == null ? null : <ToneBadge tone={correction.tone}>{correction.label}</ToneBadge>}
-        {text(event.eventTime) == null ? null : <span className="text-muted-foreground">{formatTime(text(event.eventTime)!)}</span>}
+        <Time iso={text(event.eventTime)} className="text-muted-foreground" />
       </div>
       <p className="text-muted-foreground">{participation.sentence}</p>
       {!claim.held ? (
@@ -45,7 +94,7 @@ function LifecycleClaimItem({ claim, passportId, onDeclareError }: { claim: Life
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[10rem_1fr]">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
             <dt className="text-muted-foreground">Signed by</dt>
             <dd className="min-w-0">
               <Mono>{claim.issuer}</Mono> <span className="text-muted-foreground">{roleWords(claim.assertedRole)}</span>
@@ -100,28 +149,27 @@ function LifecycleClaimItem({ claim, passportId, onDeclareError }: { claim: Life
               </>
             )}
           </dl>
-          <details className="rounded-md border p-3">
-            <summary className="cursor-pointer">Findings, one by one</summary>
+          {/* Each finding is a line of three: what was looked at, the answer, and what the answer means. No line is summed into a verdict. */}
+          <Unfold title="Findings, one by one" aside={claim.findings == null ? undefined : `${findingRows(claim.findings).length} findings`}>
             {claim.findings == null ? null : (
-              <ul className="mt-3 divide-y">
+              <ul className="divide-y">
                 {findingRows(claim.findings).map((row) => (
-                  <li key={row.key} className="grid gap-1 py-2 sm:grid-cols-[9rem_8rem_1fr] sm:gap-3">
-                    <span>{row.key === 'authority' ? 'Authority for declared scope' : row.label}</span>
-                    <span>
+                  <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[11rem_8.5rem_minmax(0,1fr)]">
+                    <span className="leading-6 font-medium">{row.key === 'authority' ? 'Authority for declared scope' : row.label}</span>
+                    <span className="flex min-h-6 items-center justify-self-end sm:justify-self-start">
                       <ToneBadge tone={row.tone}>{humanise(row.status)}</ToneBadge>
                     </span>
-                    <span className="text-muted-foreground">{row.sentence}</span>
+                    <span className="col-span-2 leading-6 text-pretty text-muted-foreground sm:col-span-1">{row.sentence}</span>
                   </li>
                 ))}
               </ul>
             )}
-          </details>
-          <details className="rounded-md border p-3">
-            <summary className="cursor-pointer">The signed event</summary>
-            <div className="mt-3">
+          </Unfold>
+          <Unfold title="The signed event">
+            <div className="px-4 py-3">
               <ValueView value={claim.event} />
             </div>
-          </details>
+          </Unfold>
           <div className="flex flex-wrap items-center gap-3">
             {claim.record == null ? null : (
               <a href={`/api/lifecycle-claims/${encodeURIComponent(claim.attestationId)}`} download className="inline-flex items-center gap-1 underline underline-offset-4">
@@ -156,8 +204,8 @@ export function LifecycleClaims({ reading, onDeclareError, emptyText }: { readin
       {incomplete ? <p className="text-sm text-muted-foreground">Claim discovery was incomplete. This list shows the claims found so far.</p> : null}
       {reading.lifecycle.length === 0 ? null : (
         <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">{LIFECYCLE_NOTICE}</p>
-          <ul className="divide-y rounded-lg border">
+          <LifecycleFacts />
+          <ul className="divide-y overflow-hidden rounded-card border bg-card shadow-elevation-1">
             {reading.lifecycle.map((claim) => (
               <LifecycleClaimItem key={claim.attestationId} claim={claim} passportId={reading.passportId} onDeclareError={onDeclareError} />
             ))}
@@ -183,10 +231,12 @@ export function LifecycleClaims({ reading, onDeclareError, emptyText }: { readin
                   <TableCell>
                     {claim.claim.eventType} <ToneBadge tone="muted">{HISTORICAL_LABEL}</ToneBadge>
                   </TableCell>
-                  <TableCell>{formatTime(claim.claim.timestamp)}</TableCell>
+                  <TableCell>
+                    <Time iso={claim.claim.timestamp} />
+                  </TableCell>
                   <TableCell>{claim.issuedBy}</TableCell>
                   <TableCell>
-                    <ToneBadge tone={claim.signature === 'verified' ? 'pass' : 'fail'}>{claim.signature}</ToneBadge>
+                    <ToneBadge tone={claim.signature === 'verified' ? 'pass' : 'fail'}>{humanise(claim.signature)}</ToneBadge>
                   </TableCell>
                 </TableRow>
               ))}
