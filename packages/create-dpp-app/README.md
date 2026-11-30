@@ -2,10 +2,10 @@
 
 Scaffold a Digital Product Passport application on BSV in one command.
 
-The published version is `@bsv/create-dpp-app@0.1.0-beta.2`, on npm since 27 November 2026 and pinned to the November runtime set. To test unreleased changes, use the development commands below from a checkout.
+The starter pins the November runtime set. To test unreleased changes, use the development commands below from a checkout.
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.2 my-app
+npm create @bsv/dpp-app@latest my-app
 cd my-app
 npm test
 npm run dev
