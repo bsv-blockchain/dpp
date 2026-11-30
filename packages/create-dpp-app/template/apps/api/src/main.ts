@@ -17,12 +17,12 @@ const role = process.env.WORKER ?? 'with-api'
 const platform = await openPlatform({ config, mode: 'live' })
 
 const auth = platform.db == null ? undefined : createAuth({ db: platform.db, secret: config.authSecret, baseURL: config.publicUrl, trustedOrigins: ['http://localhost:5173'] })
-// No MongoDB means no sign-in: a development session stands in, with one development brand, so the pages work with no services.
+// No MongoDB means no sign-in: a development session stands in, with one sample brand, so the pages work with no services.
 const devSession = auth != null || process.env.NODE_ENV === 'production' ? undefined : { userId: 'developer', email: 'developer@localhost', name: 'Developer', brandIds: ['dev-brand'] }
 if (devSession != null) {
   const party = platform.parties.brand('dev-brand')
-  await platform.store.saveBrand({ id: 'dev-brand', name: 'Development brand', identityKey: party.identityKey, did: party.did, createdAt: new Date().toISOString() })
-  console.log('Sign-in is off: every request is the developer, a member of "Development brand". Configure MongoDB for sign-in and persistence.')
+  await platform.store.saveBrand({ id: 'dev-brand', name: 'Sample brand', identityKey: party.identityKey, did: party.did, createdAt: new Date().toISOString() })
+  console.log('Sign-in is off: every request is the developer, a member of "Sample brand". Configure MongoDB for sign-in and persistence.')
 }
 
 // The EPCIS exchange belongs to the API: its GS1 files are provisioned and its recovery has run before a request is accepted.

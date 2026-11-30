@@ -32,7 +32,7 @@ export interface ServerOptions {
   auth?: Auth
   /**
    * Without sign-in (no MongoDB), every request is this developer, a member of
-   * one development brand. Never set in production: it is what makes
+   * one sample brand. Never set in production: it is what makes
    * `npm run dev` work with no services, and nothing else.
    */
   devSession?: Session
