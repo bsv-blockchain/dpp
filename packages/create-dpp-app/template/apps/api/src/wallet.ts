@@ -8,9 +8,9 @@
 // Funding needs nothing from the person paying: the wallet derives a BRC-29
 // receive key for a random prefix and suffix with the "anyone" sender, hands
 // out its address, and takes the payment in with internalizeAction.
-import { mkdirSync } from 'node:fs'
+import { lstatSync, mkdirSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname } from 'node:path'
+import { dirname, isAbsolute, resolve } from 'node:path'
 import {
   Beef,
   LockingScript,
@@ -110,6 +110,23 @@ export interface ToolboxWalletOptions {
   arcUrl?: string
 }
 
+/** The CLI starts in the project root and npm starts the development API in apps/api. Keep both on the same SQLite file. */
+export function resolveWalletFile(file: string, projectRoot = resolve(import.meta.dirname, '../../..'), cwd = process.cwd()): string {
+  if (isAbsolute(file) || file === ':memory:') return file
+  const projectFile = resolve(projectRoot, file)
+  const apiFile = resolve(projectRoot, 'apps/api', file)
+  const candidates = [...new Set([projectFile, apiFile, resolve(cwd, file)])]
+  const existing = candidates.filter((candidate) => lstatSync(candidate, { throwIfNoEntry: false }) != null)
+  const [first] = existing
+  if (first == null) return projectFile
+  const wallet = realpathSync(first)
+  // Symlinks resolve to one database. Hard links can have separate SQLite journal files.
+  if ((first !== projectFile && first !== apiFile) || existing.some((candidate) => realpathSync(candidate) !== wallet)) {
+    throw new Error(`Set an absolute WALLET_FILE to select the intended wallet database. Existing paths: ${existing.join(', ')}`)
+  }
+  return wallet
+}
+
 export async function openToolboxWallet(options: ToolboxWalletOptions): Promise<PlatformWallet> {
   // CommonJS, loaded once here: the toolbox carries its own copy of the SDK,
   // so its objects cross into this module as bytes and hex, never as instances.
@@ -121,8 +138,9 @@ export async function openToolboxWallet(options: ToolboxWalletOptions): Promise<
   const rootKey = PrivateKey.fromHex(options.rootKeyHex)
   const identityKey = rootKey.toPublicKey().toString()
 
-  mkdirSync(dirname(options.filePath), { recursive: true })
-  const knex = Setup.createSQLiteKnex(options.filePath)
+  const file = resolveWalletFile(options.filePath)
+  mkdirSync(dirname(file), { recursive: true })
+  const knex = Setup.createSQLiteKnex(file)
   const storage = new StorageKnex({
     chain,
     knex,
