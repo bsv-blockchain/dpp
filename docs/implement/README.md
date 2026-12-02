@@ -2,6 +2,8 @@
 
 Implementers can use this starting kit to write the DPP rules in any language without the `@bsv/dpp-*` packages. It defines permitted dependencies, build order and completion evidence. To call the packages from JavaScript or TypeScript, use the faster [application route](../packages/build-an-application.md).
 
+For the version 1.0 fixture trial, start with the [candidate edition](editions/v1-candidate/README.md). It pins the fixture bytes, contracts and expected results. Both implementations use this edition.
+
 ## Before you start
 
 | Compatibility target | Source and rule |
@@ -25,6 +27,7 @@ To get the checkout, run this in the directory that should hold it:
 ```sh
 git clone https://github.com/bsv-blockchain/dpp.git
 cd dpp
+git switch --detach 5dd12d0703354bbbcf8510c3869c4a74dee97206
 npm ci
 npm run build
 ```
@@ -33,7 +36,7 @@ npm run build
 
 ## What you may reuse
 
-The rule is in [conformance](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/conformance.md) section 6: an implementation counts as independently tested when it is written by another implementing party and "imports none of this repository's code for the property" it claims.
+The rule is in [conformance](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/conformance.md) section 6: an implementation counts as independently tested when it is written by another implementing party and "imports none of this repository's code for the property" it claims.
 
 | You may use | You may not use for a property you claim |
 |---|---|
@@ -50,18 +53,18 @@ A second implementation needs these building blocks. The SDKs above carry BRC-42
 
 | Building block | Standard | Where the rule is | From a BSV SDK? |
 |---|---|---|---|
-| secp256k1 keys, SHA-256, ECDSA with DER signatures. Deterministic (RFC 6979) nonces let your signatures reproduce the fixture bytes. | | [Record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md) section 5 | Yes |
-| Key derivation. Every verification key is a child of a published key for an invoice number such as `1-dpp token v2-<passport_id>`, with counterparty `anyone`, so anyone can recompute it. | [BRC-42](https://bsv.brc.dev/key-derivation/0042), [BRC-43](https://bsv.brc.dev/key-derivation/0043) | [Record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md) section 5, [version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) section 5, [rules](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/rules.md) sections 3 and 5 | Yes |
-| The control proof: a 32-byte scalar showing that one key derives from another (`child = parent + scalar × G`) | [BRC-69](https://bsv.brc.dev/key-derivation/0069) | [Version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) section 6, [custody](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/custody.md) section 4 | The point arithmetic, yes; the rule, no |
-| The output layout: a locking key, `OP_CHECKSIG`, the fields as pushes, then a drop tail (`OP_2DROP` per pair of fields, plus `OP_DROP` for an odd count) | [BRC-48](https://bsv.brc.dev/scripts/0048) (PushDrop) | [Record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md) sections 2 and 3, [version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) sections 2 and 3, [rules](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/rules.md) section 5 for the anchor | To build an output, yes. To read one, no: a general PushDrop decoder accepts outputs a conforming reader must refuse, so the strict reading rules are your own code |
+| secp256k1 keys, SHA-256, ECDSA with DER signatures. Deterministic (RFC 6979) nonces let your signatures reproduce the fixture bytes. | | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md) section 5 | Yes |
+| Key derivation. Every verification key is a child of a published key for an invoice number such as `1-dpp token v2-<passport_id>`, with counterparty `anyone`, so anyone can recompute it. | [BRC-42](https://bsv.brc.dev/key-derivation/0042), [BRC-43](https://bsv.brc.dev/key-derivation/0043) | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md) section 5, [version 2](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model-v2.md) section 5, [rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) sections 3 and 5 | Yes |
+| The control proof: a 32-byte scalar showing that one key derives from another (`child = parent + scalar × G`) | [BRC-69](https://bsv.brc.dev/key-derivation/0069) | [Version 2](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model-v2.md) section 6, [custody](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/custody.md) section 4 | The point arithmetic, yes; the rule, no |
+| The output layout: a locking key, `OP_CHECKSIG`, the fields as pushes, then a drop tail (`OP_2DROP` per pair of fields, plus `OP_DROP` for an odd count) | [BRC-48](https://bsv.brc.dev/scripts/0048) (PushDrop) | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md) sections 2 and 3, [version 2](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model-v2.md) sections 2 and 3, [rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) section 5 for the anchor | To build an output, yes. To read one, no: a general PushDrop decoder accepts outputs a conforming reader must refuse, so the strict reading rules are your own code |
 | Signature preimages: plain concatenation for version 1; for version 2 and the anchor, a domain tag and then every item prefixed with its length as a Bitcoin VarInt | | The same sections | No |
-| Restricted canonical JSON for the native claim: property names sorted, no whitespace, only string and safe-integer values, duplicate keys refused | | [Rules](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/rules.md) section 4; the nested form for the acceptance record is in [managed custody](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/managed-custody.md) section 3 | No |
-| Transactions and BEEF (Background Evaluation Extended Format), the binary form in which an index or a wallet hands you transactions with their ancestors and proofs | [BRC-62](https://bsv.brc.dev/transactions/0062) | [Record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md) section 8 | Yes |
-| Merkle paths in BUMP (BSV Unified Merkle Path) form, checked against block headers by a header source that answers "valid", "not valid" or "no answer" | [BRC-74](https://bsv.brc.dev/transactions/0074) | [Record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md) section 8 | Paths, yes. Headers come from a header service or your own node |
-| Chain invariants: the genesis rules, spends of the tip (the newest state), the predecessor and genesis outpoints a version 2 state names, which operation may change which field, nothing after a retirement | | [Record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md) section 6, [version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) section 6 | No |
-| The verification report: sixteen checks in a fixed order, four statuses, shared reason codes | | [Verification](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/verification.md), [report schema](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/contracts/verification-report.schema.json) | No |
-| Index requests, to submit a transaction and look records up: only for reading live passports, writing, or the index role | [BRC-22](https://bsv.brc.dev/overlays/0022), [BRC-24](https://bsv.brc.dev/overlays/0024) | [Overlay contract](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/contracts/overlay.yaml) | Clients, yes |
-| Wallet calls to sign, fund and send: only for a writer | [BRC-100](https://bsv.brc.dev/wallet/0100) | [Writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/writing.md) | Use any BRC-100 wallet; [choose a wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet) |
+| Restricted canonical JSON for the native claim: property names sorted, no whitespace, only string and safe-integer values, duplicate keys refused | | [Rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) section 4; the nested form for the acceptance record is in [managed custody](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/managed-custody.md) section 3 | No |
+| Transactions and BEEF (Background Evaluation Extended Format), the binary form in which an index or a wallet hands you transactions with their ancestors and proofs | [BRC-62](https://bsv.brc.dev/transactions/0062) | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md) section 8 | Yes |
+| Merkle paths in BUMP (BSV Unified Merkle Path) form, checked against block headers by a header source that answers "valid", "not valid" or "no answer" | [BRC-74](https://bsv.brc.dev/transactions/0074) | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md) section 8 | Paths, yes. Headers come from a header service or your own node |
+| Chain invariants: the genesis rules, spends of the tip (the newest state), the predecessor and genesis outpoints a version 2 state names, which operation may change which field, nothing after a retirement | | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md) section 6, [version 2](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model-v2.md) section 6 | No |
+| The verification report: sixteen checks in a fixed order, four statuses, shared reason codes | | [Verification](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md), [report schema](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/contracts/verification-report.schema.json) | No |
+| Index requests, to submit a transaction and look records up: only for reading live passports, writing, or the index role | [BRC-22](https://bsv.brc.dev/overlays/0022), [BRC-24](https://bsv.brc.dev/overlays/0024) | [Overlay contract](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/contracts/overlay.yaml) | Clients, yes |
+| Wallet calls to sign, fund and send: only for a writer | [BRC-100](https://bsv.brc.dev/wallet/0100) | [Writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/writing.md) | Use any BRC-100 wallet; [choose a wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet) |
 
 A reader handles both versions, reading each state under its own version, and a history can mix them. Record version 3, the token carrier, is parked outside the standard ([parked material](../reference/parked/token-carrier/README.md)).
 
@@ -87,9 +90,9 @@ Steps 2 to 5 make a passport reader. Start there whatever you build: every other
 5. **Produce the report.** Read every case in `fixtures/evidence-v2.json` and `fixtures/evidence-v1.json` and produce, for each, a report that matches on the parts [run the fixtures](fixture-runner.md#what-a-matching-report-is) lists.
 6. **Add the other roles you need**, from the table below.
 7. **Report what you did**, as [reporting](reporting.md) describes.
-8. **Exchange fresh records** with the reference, as [implementing parties](../contribute/implementing-parties.md) describes. The interoperability trial that would record such an exchange is parked until an independent implementer appears ([parked material](../reference/parked/interoperability-trial/README.md)).
+8. **Exchange fresh records** with the reference, as [implementing parties](../contribute/implementing-parties.md) describes. Use the [candidate trial plan](editions/v1-candidate/trial.md) and [provenance record](editions/v1-candidate/provenance.md) for this edition.
 
-Keep the harness in your own language. Record every case, its expected result and your result; stop on a mismatch and retain both values. [Run the fixtures](fixture-runner.md) says what each file gives as input, what must match and how to record a difference. [Source gaps](fixture-runner.md#source-gaps)
+Keep the harness in your own language. Record every case, its expected result and your result. Retain both values on a mismatch and identify any cases that did not run. [Run the fixtures](fixture-runner.md) says what each file gives as input, what must match and how to record a difference. [Source gaps](fixture-runner.md#source-gaps)
 
 ## Parked: the Python reader
 
@@ -97,18 +100,18 @@ The programme wrote a reader in standard-library Python from the specification t
 
 ## Pick your role
 
-The [baseline](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/conformance/baseline-native-2.json), `native-baseline@2`, is the recommended selection of current formats and the one baseline a claim names; `native-baseline@1` is historical. It lists required ledger rows under `roles.<role>.requires` and tests under `testTargets`, copied below. The ledger, [`conformance/manifest.json`](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/conformance/manifest.json), lists every requirement with its source clause, the roles it binds and its status.
+The [baseline](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/conformance/baseline-native-2.json), `native-baseline@2`, is the recommended selection of current formats and the one baseline a claim names; `native-baseline@1` is historical. It lists required ledger rows under `roles.<role>.requires` and tests under `testTargets`, copied below. The ledger, [`conformance/manifest.json`](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/conformance/manifest.json), lists every requirement with its source clause, the roles it binds and its status.
 
 | Role | What it does | Fixtures and tests | Page |
 |---|---|---|---|
 | Passport reader | Rebuilds a passport's history from transaction bytes and reports what it establishes | `record-v1.json`, `chain-v1.json`, `evidence-v1.json`, `record-v2.json`, `chain-v2.json`, `managed-acceptance-v2.json`, historical `managed-acceptance-v1.json`, `evidence-v2.json` | [Passport reader](roles/passport-reader.md) |
 | Attestation verifier | Checks a signed claim and its on-chain anchor | `attestation-anchor-v1.json`, `fixtures/vectors/dpp/attestation-anchor/`, the active anchor cases of `evidence-v1.json` and the historical `anchor-v3.json` | [Attestation verifier](roles/attestation-verifier.md) |
 | Attestation issuer | Signs a claim about a product, such as a repair | `attestation-anchor-v1.json` | [Attestation issuer](roles/attestation-issuer.md) |
-| Passport writer | Builds each new state, checks it, announces it, sends it, proves it and keeps it | The record and chain files, with the test keys published beside them so your writer reproduces the pinned bytes ([run the fixtures](fixture-runner.md#the-vector-form)); then a self-report, one sentence per rule of [writing](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/writing.md) section 11 | [Passport writer](roles/passport-writer.md) |
+| Passport writer | Builds each new state, checks it, announces it, sends it, proves it and keeps it | The record and chain files, with the test keys published beside them so your writer reproduces the pinned bytes ([run the fixtures](fixture-runner.md#the-vector-form)); then a self-report, one sentence per rule of [writing](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/writing.md) section 11 | [Passport writer](roles/passport-writer.md) |
 | Registry | Validates, stores and serves signed claims | `contracts/registry.yaml`, `attestation-anchor-v1.json` | [Registry](roles/registry.md) |
 | Index (the overlay role) | Admits passport and anchor transactions and answers lookups | `contracts/overlay.yaml`, `attestation-anchor-v1.json`, `chain-v2.json`, the files under `fixtures/vectors/` | [Overlay](roles/overlay.md) |
 
-One program can fill several roles; each role is claimed separately. The fixture files are in [`fixtures/`](https://github.com/bsv-blockchain/dpp/tree/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/fixtures).
+One program can fill several roles; each role is claimed separately. The fixture files are in [`fixtures/`](https://github.com/bsv-blockchain/dpp/tree/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures).
 
 ## When you are done
 
@@ -124,13 +127,13 @@ For each role you claim:
 
 | Material | Source |
 |---|---|
-| Rules and participation | [Specification index](../reference/specifications.md), [governance](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/GOVERNANCE.md) |
+| Rules and participation | [Specification index](../reference/specifications.md), [governance](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/GOVERNANCE.md) |
 | Interfaces | [Contracts](../reference/contracts.md) |
-| Bytes and test cases | [Fixture guide](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/fixtures/README.md) |
-| Requirements and their status | [Ledger](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/conformance/manifest.json) |
-| Industry profile data | [Frozen profiles](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/packages/dpp-profiles/frozen.json) |
+| Bytes and test cases | [Fixture guide](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/README.md) |
+| Requirements and their status | [Ledger](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/conformance/manifest.json) |
+| Industry profile data | [Frozen profiles](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/packages/dpp-profiles/frozen.json) |
 
-To take the material somewhere without the code:
+For the candidate trial, obtain and verify the [candidate edition](editions/v1-candidate/README.md). For a fresh data-only bundle of your own checkout, follow the steps below.
 
 1. Assemble the data-only bundle at the checkout root:
 

@@ -2,6 +2,8 @@
 
 **Out of the main documentation.** This page keeps the guide to the interoperability trial, `independent-implementation-2026-09`, an exchange of fresh records between the reference implementation and an independent one. Its plan was parked on 12 November 2026, to be rewritten against the slimmed standard when an independent implementer appears, and stays beside this folder as [`independent-implementation-2026-09.json`](../independent-implementation-2026-09.json). No trial has completed, no claim rests on one, and the claims the plan names are those of the day it was parked. An exchange with the hosted reference outside the trial is arranged as [implementing parties](../../../contribute/implementing-parties.md) describes.
 
+For a new trial use the [candidate edition and case manifest](../../../implement/editions/v1-candidate/README.md) and its [trial plan](../../../implement/editions/v1-candidate/trial.md). The guide below preserves the September target.
+
 ## The last working revision
 
 Commit [`c678cf9`](https://github.com/bsv-blockchain/dpp/blob/c678cf9281168179d16d599e5fdb3846ddbbaf61/docs/implement/demonstration.md), the last commit on `main` before the guide was parked, carries it at `docs/implement/demonstration.md`. A trial that comes back starts from the plan and from the guide below, rewritten against the standard as it then stands.

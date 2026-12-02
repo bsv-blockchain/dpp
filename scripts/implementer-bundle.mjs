@@ -52,8 +52,9 @@ cpSync(join(root, 'docs'), join(out, 'docs'), {
   recursive: true,
   filter: (source) => {
     const path = relative(join(root, 'docs'), source)
+    const editionData = /^implement\/editions\/v1-candidate\/(?:edition|cases)\.json$/.test(path)
     return path !== 'private' && !path.startsWith('private/') &&
-      (statSync(source).isDirectory() || source.endsWith('.md') || /^reference\/publication-history\/beta-\d+-publication-plan\.json$/.test(path) || /^reference\/parked\/.+\.json$/.test(path))
+      (statSync(source).isDirectory() || source.endsWith('.md') || editionData || /^reference\/publication-history\/beta-\d+-publication-plan\.json$/.test(path) || /^reference\/parked\/.+\.json$/.test(path))
   },
 })
 for (const file of ['GOVERNANCE.md', 'SECURITY.md', 'LICENSE', 'NOTICE', 'PATENTS']) copy(file)

@@ -14,6 +14,8 @@ A fixture is a JSON file of inputs and expected results, including required refu
 
 ## Select cases from the implementer bundle
 
+For a version 1.0 trial use the [candidate case manifest](editions/v1-candidate/cases.json) and [trial plan](editions/v1-candidate/trial.md). The declaration covers every fixture in `fixtures/`, including refusals. The case standing describes its use in the standard. A role selection or a parked label cannot remove it from the directory.
+
 The bundle includes `fixture-catalogue.json`. Its `files` object lists every JSON file under `fixtures/`, the SHA-256 of its exact bytes and an array of case IDs and JSON Pointers. An empty pointer selects the whole fixture. Retain the containing file when resolving a pointer because cases can use shared keys, predecessor states or observations. For policy controls, apply the listed `policy` as described below. Source fixtures with explicit case identifiers keep those identifiers. A superseded case retains its pointer and carries `skip` and `skipReason`. Record the skip and run the replacement case.
 
 Record the bundle's release set, the fixture path and digest, the case ID, the implementation revision and its actual result. Count a case only after comparing the required outputs. The catalogue includes historical and parked formats distributed in `fixtures/`. Reconcile their individual results with the claimed role and the declaration rules. The bundle manifest separately lists archived materials under `docs/reference/parked/`.
@@ -81,7 +83,7 @@ For each evidence case, check `skip` before running the comparison. Record a ski
 
 | Part of the report | How to compare |
 |---|---|
-| `checks`: `name`, `status` and `reasonCode` | Must match. Sixteen entries, in the order of [verification](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/verification.md) section 4. A pass may carry no `reasonCode`. |
+| `checks`: `name`, `status` and `reasonCode` | Must match. Sixteen entries, in the order of [verification](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md) section 4. A pass may carry no `reasonCode`. |
 | `checks[].scope` | Must match where the fixture gives one, such as `{"stateIndex":2}` |
 | `reportVersion`, `checkedAt`, `expectedSubject`, `suppliedTip`, `policyId` | Must match |
 | `observations.latestState` and `observations.candidateOutpoints` | Must match |
@@ -91,7 +93,7 @@ For each evidence case, check `skip` before running the comparison. Record a ski
 
 A history-wide result covers the chain inspection. In the version 1 cases `proof-refuted` and `missing-middle`, inspection stops at state index 2. The first case fails inclusion and the second fails linkage. The report gives `unknown` with `not-inspected` for record encoding and both selected signature checks because later supplied states were never inspected. In `wrong-publisher`, publisher verification fails at index 0 and the encoding and actor checks likewise remain unknown. If decoding itself fails, use `decode-failed`; if the policy selected no publisher, its signature check remains `not-applicable` with `publisher-not-selected`. A separate signature calculation on an individual transaction can still be retained in per-state detail.
 
-This is the equivalence the parked [interoperability trial](../reference/parked/interoperability-trial/README.md) asks for in its `reader-equivalence` scenario: "the same check statuses and reason codes". Verification section 8 asks a conforming verifier for "equivalent reports for the pinned fixture cases"; the [fixture guide](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/fixtures/README.md)'s "equal to `report`" is what the reference itself meets.
+Apply these comparisons in the [candidate trial](editions/v1-candidate/trial.md) when both readers receive the same inputs. Verification section 8 asks a conforming verifier for "equivalent reports for the pinned fixture cases"; the [fixture guide](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/README.md)'s "equal to `report`" is what the reference itself meets.
 
 To check a caller's genesis selection, use the two histories from `duplicate-genesis` in `fixtures/evidence-v1.json` as alternatives and omit the primary history. Add the signed native claim from `anchor-and-claim`. With an independently expected genesis from one of the histories, the reader can identify that lineage. Repeat with the second outpoint of the six-state history as the expected genesis. The subject check must report a mismatch, even though the claim names the correct passport. With no selected genesis, the two distinct genesis records leave the subject ambiguous.
 
@@ -143,7 +145,7 @@ The formats that have no top-level file are published in the BSV stack's cross-l
 - A refusal in `attestation-anchor/v1.json` expects `{ "accepted": false }`.
 - Vector identifiers are permanent while their file is published: a corrected expectation is a new vector, and the old one is marked skipped with a reason. A runner runs no skipped vector. A file retired whole takes its identifiers with it, and they are not reused.
 
-Until 12 November 2026 the record, chain, historical anchor, acceptance and registration files were also published in the vector form. Those copies restated the top-level files and were removed. The [fixture guide](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/fixtures/README.md) lists the synthetic test private keys they published, so that a writer reproduces every pinned byte, and says how to build the four historical anchor refusals only `anchor/v3.json` carried.
+Until 12 November 2026 the record, chain, historical anchor, acceptance and registration files were also published in the vector form. Those copies restated the top-level files and were removed. The [fixture guide](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/README.md) lists the synthetic test private keys they published, so that a writer reproduces every pinned byte, and says how to build the four historical anchor refusals only `anchor/v3.json` carried.
 
 Optionally check the vector structure with the stack runner:
 
@@ -158,17 +160,17 @@ The programme's Python reader, written from the specification, was parked on 12 
 
 | Need | Source |
 |---|---|
-| Fixture inventory and generation policy | [Fixture guide](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/fixtures/README.md) |
-| Baseline role and test selection | [Native baseline](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/conformance/baseline-native-2.json) |
+| Fixture inventory and generation policy | [Fixture guide](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/README.md) |
+| Baseline role and test selection | [Native baseline](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/conformance/baseline-native-2.json) |
 | Cross-language vector format | [Vector format](https://github.com/bsv-blockchain/ts-stack/blob/83a7117b8a02aa16d5a364f186449292810adbd8/conformance/VECTOR-FORMAT.md) |
-| Interoperability vectors | [Interoperability fixture guide](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/fixtures/vectors/dpp/interoperability/README.md) |
-| Record bytes and signing | [Record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md), [version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) |
-| Native claims and anchors | [Attestation rules](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/rules.md) |
-| Acceptance and portable evidence | [Managed custody](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/managed-custody.md), [portable evidence](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/portable-evidence.md) |
-| The report | [Verification](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/verification.md), [report schema](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/contracts/verification-report.schema.json) |
+| Interoperability vectors | [Interoperability fixture guide](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/vectors/dpp/interoperability/README.md) |
+| Record bytes and signing | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md), [version 2](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model-v2.md) |
+| Native claims and anchors | [Attestation rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) |
+| Acceptance and portable evidence | [Managed custody](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/managed-custody.md), [portable evidence](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/portable-evidence.md) |
+| The report | [Verification](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md), [report schema](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/contracts/verification-report.schema.json) |
 
 ## Source gaps
 
-Record the input, both readings and each observed outcome when the text, a fixture and an implementation disagree. The pre-1.0 rule in governance gives the reference implementation precedence unless the specification identifies the behaviour as a defect. After publication the normative specification, contracts and fixtures govern. Record unresolved cases and follow the disagreement process. [Governance](https://github.com/bsv-blockchain/dpp/blob/155a71df1132e53ef78ce9e4f8f77f25f76a8eea/GOVERNANCE.md#what-is-normative), [reporting a disagreement](../contribute/disagreements.md), [known limitations](../operate/limitations.md).
+Record the input, both readings and each observed outcome when the text, a fixture and an implementation disagree. The pre-1.0 rule in governance gives the reference implementation precedence unless the specification identifies the behaviour as a defect. After publication the normative specification, contracts and fixtures govern. Record unresolved cases and follow the disagreement process. [Governance](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/GOVERNANCE.md#what-is-normative), [reporting a disagreement](../contribute/disagreements.md), [known limitations](../operate/limitations.md).
 
 Next: the [passport reader](roles/passport-reader.md) guide, then [report your results](reporting.md).

@@ -1,0 +1,131 @@
+{
+  "edition": "v1-candidate-5dd12d0",
+  "normativeSourceRevision": "5dd12d0703354bbbcf8510c3869c4a74dee97206",
+  "normativeFilesSha256": "214daf0901709a2b316afb1e75805f7a7f8ed6e81dbcd92a35ed9d70e94ec33c",
+  "normativeFiles": 75,
+  "governance": "GOVERNANCE.md#declaring-version-10",
+  "releaseSet": "release/dpp-release-2026-11.json",
+  "releaseSetSha256": "fb6a9649fd01279da068670f9e380c2f9e4efd1c94958755373d3a711b965158",
+  "baseline": "native-baseline@2",
+  "contracts": [
+    {
+      "path": "contracts/capabilities.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/capabilities.schema.json",
+      "versionDeclaration": "DPP capability document, version 1",
+      "sha256": "93b45960333dbb4f6e07c32863ab9e27f75a7cf6ec7a6fd89f00a9890a159dea",
+      "version": "1"
+    },
+    {
+      "path": "contracts/epcis-exchange-records.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/epcis-exchange-records.schema.json",
+      "versionDeclaration": "DPP EPCIS exchange records, version 1",
+      "sha256": "dbbc4ab52d87a5fcbfb2fd44342550851f401b676e53e8a0bdae7658b8d6a925",
+      "version": "1"
+    },
+    {
+      "path": "contracts/epcis-import-v1.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/epcis-import-v1.schema.json",
+      "versionDeclaration": "DPP EPCIS import record, version 1",
+      "sha256": "730e848347246ddd783a7cbbbe423a56fab016d3ba1e67811cf09579dc36c706",
+      "version": "1"
+    },
+    {
+      "path": "contracts/epcis-import.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/epcis-import.schema.json",
+      "versionDeclaration": "DPP EPCIS import record, version 2",
+      "sha256": "323abe890bc84bbef81eacbbfc9b3573314f6a98da6f0b8a9cc523c37c3557bf",
+      "version": "2"
+    },
+    {
+      "path": "contracts/epcis-recovery.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/epcis-recovery.schema.json",
+      "versionDeclaration": "DPP EPCIS exchange recovery descriptor, format 1",
+      "sha256": "d52dd5f452bc4b4182e5e50dbd6fbbd06dd70c5de3d8781b3a15ba8bea5e54ad",
+      "version": "1"
+    },
+    {
+      "path": "contracts/evidence-package.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/evidence-package.schema.json",
+      "versionDeclaration": "DPP evidence package manifest, version 1",
+      "sha256": "b55ed739493936aa647ef3606c1875686224f1163801eddb41e009a99317f5bb",
+      "version": "1"
+    },
+    {
+      "path": "contracts/index-registration.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/index-registration.schema.json",
+      "versionDeclaration": "dpp-index-registration@1",
+      "sha256": "eb24289031594cd4d9f5c6a0d6e182d715e48440ca1bb0dd91a3c93c1049972f",
+      "version": "1"
+    },
+    {
+      "path": "contracts/native-evidence-extension.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/native-evidence-extension.schema.json",
+      "versionDeclaration": "DPP native evidence extension, version 1",
+      "sha256": "da3324b0abe3d138dc1bced0d6d32afad82f41e7c30d5557e55acc021a222ff6",
+      "version": "1"
+    },
+    {
+      "path": "contracts/overlay.yaml",
+      "identifier": "DPP overlay profile",
+      "versionDeclaration": "0.14.0-draft",
+      "sha256": "1fece76017562506f047b6cfd349557982682c54491939437a8289e8dd03d73e",
+      "version": "0.14.0-draft"
+    },
+    {
+      "path": "contracts/paginated-history.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/paginated-history.schema.json",
+      "versionDeclaration": "DPP paginated history page, version 1",
+      "sha256": "a857fa7e00f4b781b3398c07ed98a906cdf5cc96acc84f46d89d200b5b4e2ca0",
+      "version": "1"
+    },
+    {
+      "path": "contracts/profile-evidence.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/profile-evidence.schema.json",
+      "versionDeclaration": "DPP profile evidence shapes, version 1",
+      "sha256": "adc9327eb19767c974b851ddd11a99f26b8de52f5cf9fa1e7f92e96e15bc9bc8",
+      "version": "1"
+    },
+    {
+      "path": "contracts/publisher-policy.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/publisher-policy.schema.json",
+      "versionDeclaration": "DPP publisher key policy, version 1",
+      "sha256": "5fd24df677e3771c381b1b9f1130cfe29c25f4edfad4bfcf02bb7211545e9215",
+      "version": "1"
+    },
+    {
+      "path": "contracts/registry-capabilities.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/registry-capabilities.schema.json",
+      "versionDeclaration": "capabilitiesVersion 1, attestation-registry 1",
+      "sha256": "d87ef93bbe749f74169b260d8ba459374a1bf8ce52bdeb93c30250fb9c4bc020",
+      "version": "1"
+    },
+    {
+      "path": "contracts/registry.yaml",
+      "identifier": "Attestation registry API",
+      "versionDeclaration": "0.6.0",
+      "sha256": "19ffe32eb6e134c4315bd342b653aac6301bd3986096252c48ab81822c98d6ab",
+      "version": "0.6.0"
+    },
+    {
+      "path": "contracts/validator.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/validator.schema.json",
+      "versionDeclaration": "DPP validator service contract, dpp-validator/1",
+      "sha256": "e6dedc9ed9f1173363e961682592692465ee8563c077b591330d84747fa3aceb",
+      "version": "1"
+    },
+    {
+      "path": "contracts/verification-report-v1.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/verification-report-v1.schema.json",
+      "versionDeclaration": "DPP verification report, version 1",
+      "sha256": "8ef6a93aee82f7a38f9434c4719bbcacdb14e283d08e313638e20f73f3b9c4bd",
+      "version": "1"
+    },
+    {
+      "path": "contracts/verification-report.schema.json",
+      "identifier": "https://bsv-blockchain.github.io/dpp/contracts/verification-report.schema.json",
+      "versionDeclaration": "DPP verification report, version 2",
+      "sha256": "1f3d33ea7d23b3e445e197f4e3f7c152f42a3acd643b7f7d3d6de1598ff5b1f0",
+      "version": "2"
+    }
+  ]
+}

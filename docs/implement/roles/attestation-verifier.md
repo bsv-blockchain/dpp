@@ -35,16 +35,16 @@ Holds: the representation and media type select the native lifecycle verifier.
 This example does not evaluate business authority, physical product binding, credential status, VSC conformance or transaction inclusion.
 ```
 
-This example refuses nothing; use [the cases to run](#the-cases-to-run) for refusals. For historical `uora-anchor-v3`, [`examples/verify-anchor.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/verify-anchor.mjs) checks `fixtures/anchor-v3.json` from the output's bytes. Run `node examples/verify-anchor.mjs`: expect `Holds:` per check and for all eight refusals, then `Every check holds.`
+This example refuses nothing; use [the cases to run](#the-cases-to-run) for refusals. For historical `uora-anchor-v3`, [`examples/verify-anchor.mjs`](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/examples/verify-anchor.mjs) checks `fixtures/anchor-v3.json` from the output's bytes. Run `node examples/verify-anchor.mjs`: expect `Holds:` per check and for all eight refusals, then `Every check holds.`
 
 ## Build the verifier
 
-1. **Keep the bytes** ([rules](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md) section 4). Store the received bytes before decoding, and refuse duplicate JSON keys.
+1. **Keep the bytes** ([rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) section 4). Store the received bytes before decoding, and refuse duplicate JSON keys.
 2. **Dispatch on the representation** using the table below. Each format has different proof rules. Report an unimplemented representation as `unknown` with `representation-unsupported`, never a pass.
 3. **Verify a native claim** (rules section 3). Accept exactly the allowed properties. Serialise all except `signature` as restricted canonical JSON, hash with SHA-256, and verify the DER signature under the issuer key's BRC-42 child: protocol `[1, 'dpp attestation v1']`, key identifier `passportId`, counterparty `anyone`. A `did:key` issuer names the key; otherwise `issuerKeyDid` names it, and its relationship to the issuer needs separate evidence.
 4. **Decode the anchor** (rules section 5). Check every layout and derivation rule in the anchor table below.
 5. **Bind the anchor to the claim** (rules section 6). Field 2 must equal the complete secured bytes' SHA-256; for native claims, hash restricted canonical JSON including `signature`. For the native representation, field 3 must be `urn:sha256:` followed by that digest in lower-case hexadecimal. Compare the anchor's issuer, subject, type, representation and media type with the verified claim.
-6. **Compare the subject** ([verification](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/verification.md) section 3) with the identifier your caller expects.
+6. **Compare the subject** ([verification](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md) section 3) with the identifier your caller expects.
 7. **Report each check separately** (verification section 4): `nativeAttestationSignature`, `anchorSignature`, `anchorKeyDerivation`, `anchorDigestAndMetadataBinding`, `subjectBinding`, `issuerAuthority` and `evidenceAvailability`, among the sixteen. A valid claim without an anchor is not a completed anchor check; a valid anchor without the claim cannot establish what the claim says.
 
 | Representation | Format and proof rules |
@@ -54,7 +54,7 @@ This example refuses nothing; use [the cases to run](#the-cases-to-run) for refu
 | `vsc-seal-json-v1` | SEAL, the event credential of the parked Verifiable Supply Chain (VSC) profile; a verifier need not implement it |
 | `vc-di-ecdsa-rdfc-2019@1` | [External W3C credential](../../interoperability/external-credentials.md) |
 | `epcis-event-vc@1` | Directly signed EPCIS event, parked while its representation is reconsidered; a verifier need not implement it. `spec/epcis-event-profile.md` sections 3 to 7 give the rules as they stood: recompute the CBV 2.0 Event Hash ID from the subject, verify the ES256K compact JWS against the key its `kid` names, and bind the anchor to the exact JWS bytes ([parked: sign an event](../../interoperability/epcis.md#parked-sign-an-event)) |
-| `legacy-uora-json` | Record predating the native format; [legacy UORA anchors](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/legacy-uora-anchor-v3.md) sections 3 to 5 |
+| `legacy-uora-json` | Record predating the native format; [legacy UORA anchors](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/legacy-uora-anchor-v3.md) sections 3 to 5 |
 
 | Anchor element | Required value or check |
 |---|---|
@@ -98,7 +98,7 @@ Follow the two-party example when the registry offers a credential or profile yo
 
 ## Run an anchor proof page
 
-A proof page checks claims without trusting their registry. The registry supplies stored bytes and names each anchor transaction; everything else comes from the chain. The [hosted reference](../../deployment.md#the-hosted-reference) reads `GET /showcase/attestations` and `GET /showcase/verify/{id}`, two routes the reference registry serves and documents beyond the minimum of the [registry contract](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml).
+A proof page checks claims without trusting their registry. The registry supplies stored bytes and names each anchor transaction; everything else comes from the chain. The [hosted reference](../../deployment.md#the-hosted-reference) reads `GET /showcase/attestations` and `GET /showcase/verify/{id}`, two routes the reference registry serves and documents beyond the minimum of the [registry contract](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/contracts/registry.yaml).
 
 1. Enable both showcase routes in the registry deployment; they are off until enabled.
 2. Set the proof page's RESOLVER field to your registry URL. It defaults to the hosted registry.
@@ -161,10 +161,10 @@ Live identity assurance is Ring 0: the platform vouches only for the account and
 
 ## Exact implementation sources
 
-- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md)
-- [spec/identity.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/identity.md)
-- [spec/verification.md](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/verification.md)
-- [spec/legacy-uora-anchor-v3.md](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/legacy-uora-anchor-v3.md), for the historical anchor
-- [fixtures/attestation-anchor-v1.json](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/fixtures/attestation-anchor-v1.json) and its [vector form](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/fixtures/vectors/dpp/attestation-anchor/v1.json)
+- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md)
+- [spec/identity.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/identity.md)
+- [spec/verification.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md)
+- [spec/legacy-uora-anchor-v3.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/legacy-uora-anchor-v3.md), for the historical anchor
+- [fixtures/attestation-anchor-v1.json](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/attestation-anchor-v1.json) and its [vector form](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/vectors/dpp/attestation-anchor/v1.json)
 
 Record results as [evidence reporting](../reporting.md) describes; the [source gaps](../fixture-runner.md#source-gaps) remain open. Next: the [registry](registry.md), which stores claims and serves the bytes a verifier needs.
