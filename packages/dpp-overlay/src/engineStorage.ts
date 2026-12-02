@@ -229,13 +229,9 @@ export class InMemoryOverlayStorage implements RetractableStorage {
    * recorded refusal makes the same bytes a duplicate the Engine never judges
    * again. The host's submit route already treats such a record as the
    * refusal it is and clears it (`resubmitRefusedDuplicates`); peer
-   * synchronisation submits straight to the Engine, and the SDK's graph
-   * finalisation can submit a state before its predecessor when one
-   * transaction stands in the graph twice, once per spent output, which a
-   * wallet-funded state always does. Refused out of order, recorded, then
-   * offered again in order as a duplicate, the state was lost for good. So a
-   * refusal leaves no mark here, and a state is judged afresh whenever it is
-   * announced or offered, as `doesAppliedTransactionExist` then reports.
+   * synchronisation submits straight to the Engine. A state refused before
+   * its predecessor arrives must be eligible for admission when offered
+   * again. Leaving refusals out of this set lets the Engine retry them.
    */
   async insertAppliedTransaction(tx: AppliedTransaction): Promise<void> {
     if (!(await this.admittedSomethingOf(tx))) return

@@ -195,10 +195,8 @@ describe.each(harnesses)('engine storage on %s', (_name, harness) => {
 
   it('a refusal leaves no applied record: a transaction the topic admitted nothing of is judged again when announced or offered', async () => {
     const storage = await harness.fresh()
-    // The Engine records every processed submission; without an admitted
-    // output the record would make a refused state a duplicate for ever, and
-    // the SDK's graph finalisation submits a state before its predecessor
-    // whenever one transaction stands in the graph twice.
+    // Recording a refusal here would make the Engine treat a later
+    // submission as a duplicate, even after its predecessor arrives.
     await storage.insertAppliedTransaction({ txid: TXID_A, topic: 'tm_dpp' })
     expect(await storage.doesAppliedTransactionExist({ txid: TXID_A, topic: 'tm_dpp' })).toBe(false)
     // An output admitted under another topic does not count for this one.

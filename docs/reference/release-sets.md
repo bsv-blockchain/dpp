@@ -49,6 +49,8 @@ Compared with the superseded `dpp-release-2026-10-10`, this set carries the seve
 
 The preceding published set introduced record version 3, the token carrier: a seventeen-field body behind a BRC-162 token prefix, representing one unit ([the specification](https://github.com/bsv-blockchain/dpp/blob/647d6eb38ffe3eacab05b5784a2a4393f63a92e0/spec/token-carrier.md)), which this set parks. It also added optional index discovery, advertising and retries ([federation](../operate/federation.md)), and the `single-operator@2` operator profile. Those remain part of this set; neither the package renames nor the overlay republication adds a wire-format change.
 
+The runtime versions above describe the published archives. Local builds from this checkout use the [unreleased dependency pins](../packages/README.md#test-unreleased-source).
+
 ## Use the current set
 
 1. Install the [exact public versions](../packages/README.md#install-from-npm), or [build and install local archives](../packages/README.md#test-unreleased-source) to test unreleased source.
