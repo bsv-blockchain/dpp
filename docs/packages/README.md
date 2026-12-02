@@ -59,7 +59,7 @@ A trial consumer builds a second index, registry and application from these docs
 
 ## Test unreleased source
 
-The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.0`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The DPP package versions still match the November publication. Use the archive digests in `release/candidates.json` to identify a source build.
+The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The DPP package versions still match the November publication. Use the archive digests in `release/candidates.json` to identify a source build.
 
 1. From the checkout root, build, pack and check:
 

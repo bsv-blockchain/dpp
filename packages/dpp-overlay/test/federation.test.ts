@@ -332,11 +332,9 @@ describe('two operators under one publisher policy (federated-operators@1, the l
   it.each([['unproven', false], ['proven', true]])('a four-state lineage funded from its own change arrives whole with every state %s', async (_label, proven) => {
     const policy = writePolicy([federatedChain().genesis])
     const A = await startOperator('A', policy)
-    // Unproven, the peer's graph reaches each predecessor through both of its
-    // outputs and the overlay's ordering replays one copy ahead of its
-    // ancestors; the refusal of that copy must leave no mark so the copy in
-    // order is admitted. Proven, the peer asks A for each predecessor's change
-    // output. Before either answer the peer kept one state, or none.
+    // Each state spends two outputs of its predecessor. The receiving index
+    // must replay each predecessor once and in order. In the proven case,
+    // the source must also serve the predecessor by its change output.
     const { tx: g } = await genesisTx({ timestamp: IN_WINDOW }, K1_WALLET)
     const { tx: e1 } = await changeFundedEventTx(g, { timestamp: IN_WINDOW, op: 'REPAIRED', eventData: '{"n":1}' }, K1_WALLET)
     const { tx: e2 } = await changeFundedEventTx(e1, { timestamp: IN_WINDOW, op: 'REPAIRED', eventData: '{"n":2}' }, K1_WALLET)

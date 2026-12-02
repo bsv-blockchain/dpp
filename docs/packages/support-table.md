@@ -30,7 +30,7 @@ Generated from `release/dpp-release-2026-11.json` in the documentation build for
 Source: `conformance/licences.json` in this checkout. For npm installations, use the [published versions](README.md#install-from-npm). See the [licence guide](../contribute/licence.md).
 
 - `@bsv/dpp-protocol` 0.3.0-beta.10: `@bsv/sdk` 4.1.2
-- `@bsv/dpp-overlay` 0.4.0-beta.13: `@bsv/dpp-protocol` 0.3.0-beta.10, `@bsv/dpp-profiles` 0.3.0-beta.10, `@bsv/overlay` 2.8.0, `@bsv/sdk` 4.1.2, `mongodb` 7.9.1
+- `@bsv/dpp-overlay` 0.4.0-beta.13: `@bsv/dpp-protocol` 0.3.0-beta.10, `@bsv/dpp-profiles` 0.3.0-beta.10, `@bsv/overlay` 2.8.2, `@bsv/sdk` 4.1.2, `mongodb` 7.9.1
 - `@bsv/dpp-profiles` 0.3.0-beta.10: `canonicalize` 5.1.0
 - `@bsv/dpp-credentials` 0.2.0-beta.6: `@bsv/dpp-protocol` 0.3.0-beta.10, `@bsv/sdk` 4.1.2, `@digitalbazaar/credentials-context` 3.2.0, `@digitalbazaar/data-integrity` 2.5.0, `@digitalbazaar/data-integrity-context` 2.0.1, `@digitalbazaar/ecdsa-multikey` 1.8.0, `@digitalbazaar/ecdsa-rdfc-2019-cryptosuite` 1.3.0, `@digitalbazaar/multikey-context` 2.0.1, `ajv` 8.20.0, `ajv-formats` 3.0.1, `did-context` 3.1.1, `jsonld-signatures` 11.6.0, `undici` 8.13.1
 
@@ -40,8 +40,8 @@ The index and the validator service are also delivered as images, run by the [op
 
 | Image | Runs | Dockerfile | Node | Platforms | Digest |
 |---|---|---|---|---|---|
-| `dpp-overlay` | `@bsv/dpp-overlay` 0.4.0-beta.13 | `packages/dpp-overlay/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `unpublished` |
-| `dpp-validator` | `@bsv/dpp-profiles` 0.3.0-beta.10 | `packages/dpp-profiles/validator-image/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `unpublished` |
+| `dpp-overlay` | `@bsv/dpp-overlay` 0.4.0-beta.13 | `packages/dpp-overlay/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7` |
+| `dpp-validator` | `@bsv/dpp-profiles` 0.3.0-beta.10 | `packages/dpp-profiles/validator-image/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653` |
 
 The preset also runs images this repository does not build or contain, each under its publisher's own licence:
 

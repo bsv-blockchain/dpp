@@ -386,7 +386,7 @@
     },
     {
       "name": "@bsv/overlay",
-      "version": "2.8.0",
+      "version": "2.8.2",
       "usedBy": [
         "@bsv/dpp-overlay"
       ]

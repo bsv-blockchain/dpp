@@ -61,7 +61,7 @@ const REVIEWED = ['MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', '(
 const W3C_AND_BSD = 'BSD-3-Clause for the package, and the W3C Software and Document License for the context files it carries'
 const SEPARATE_TERMS = {
   '@bsv/sdk@4.1.2': { licence: 'Apache-2.0', file: 'LICENSE', opens: 'Apache License', disposition: 'bsv-packages' },
-  '@bsv/overlay@2.8.0': { licence: 'Apache-2.0', file: 'LICENSE', opens: 'Apache License', disposition: 'bsv-packages' },
+  '@bsv/overlay@2.8.2': { licence: 'Apache-2.0', file: 'LICENSE', opens: 'Apache License', disposition: 'bsv-packages' },
   '@bsv/gasp@1.3.11': { licence: 'Apache-2.0', file: 'LICENSE', opens: 'Apache License', disposition: 'bsv-packages' },
   '@bsv/wallet-toolbox-client@2.18.0': { licence: 'Apache-2.0', file: 'LICENSE', opens: 'Apache License', disposition: 'bsv-packages' },
   '@digitalbazaar/credentials-context@3.2.0': { licence: W3C_AND_BSD, file: 'LICENSE.md', opens: 'Context data files in this repository are from the [vc-data-model][] spec', disposition: 'npm-permissive' },

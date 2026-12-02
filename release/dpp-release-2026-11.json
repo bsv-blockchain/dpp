@@ -14,7 +14,7 @@
       },
       {
         "name": "@bsv/overlay",
-        "version": "2.8.0",
+        "version": "2.8.2",
         "note": "resolves @bsv/gasp 1.3.11 in this repository's lockfile and in the index image; a consumer's own install resolves its range, ^1.3.11, and may get a later version; consumed by @bsv/dpp-overlay only"
       },
       {
@@ -389,7 +389,7 @@
   "artefacts": [
     {
       "path": "conformance/baseline-native-2.json",
-      "sha256": "a15c6865d9ee10915ced421f178e28467139a07e372e05364848df80661bf99e",
+      "sha256": "7b28b6383438bd28852da5be62fc9774b40c998698c61654f36e018ebf95b285",
       "pins": "the baseline this set claims, with every fixture digest"
     },
     {
@@ -527,7 +527,7 @@
           "linux/arm64"
         ],
         "digestVariable": "OVERLAY_IMAGE_DIGEST",
-        "digest": "unpublished"
+        "digest": "sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7"
       },
       {
         "name": "dpp-validator",
@@ -543,7 +543,7 @@
           "linux/arm64"
         ],
         "digestVariable": "VALIDATOR_IMAGE_DIGEST",
-        "digest": "unpublished"
+        "digest": "sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653"
       }
     ],
     "thirdParty": [

@@ -46,7 +46,7 @@ Use a [supported wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet) 
 | Live write | A real, permanent BSV mainnet transaction with a miner fee, as the example's first line warns |
 | Example cost | Two states of about one kilobyte each cost a little over 200 satoshis at the `@bsv/wallet-toolbox` default of 100 satoshis per kilobyte |
 | Current output | One satoshi stays in the passport's current output |
-| Network choice | The programme runs no test network. The example writes to whichever chain the wallet uses |
+| Network choice | Use a wallet and index on the same network. The generated app can register with the [hosted testnet index](../deployment.md#registration-and-operator-keys) |
 | Untested rehearsal | A test-network wallet and index with `NETWORK=test` should run without real money; the example has not been run that way |
 
 ### Make an identifier
@@ -112,7 +112,7 @@ It can be moved. Its `export` command writes the whole application as one signed
 
 The application's first `npm test` fetches the three pinned GS1 files and a MongoDB test binary once, for the EPCIS tests. The passport lifecycle exercise itself needs no network.
 
-For deployment, connect a compatible index or [run your own](../operate/README.md) from the repository's Compose preset. The app's Compose file starts its database; the preset builds the maintained index runtime and needs no additional overlay installation. Offline success does not establish production readiness: complete the generated guide and [production checks](../operate/production-readiness.md).
+For deployment, connect a compatible index or [run your own](../operate/README.md) from the repository's Compose preset. The app's Compose file starts its database; the preset pulls the published index image. Offline success does not establish production readiness: complete the generated guide and [production checks](../operate/production-readiness.md).
 
 ## What you are building
 
@@ -256,11 +256,11 @@ Set these in `deploy/operator.env` and leave the rest as the example has them:
 ### 2.4 Start the index
 
 ```sh
-docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env --env-file deploy/build.env up -d --build
+docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d
 curl --fail http://localhost:8080/health
 ```
 
-Your index is at `http://localhost:8080`, or the `OVERLAY_PORT` you set. This command builds the index and validator images from your checkout, because the images of the current release set are not published yet; once they are, the preset pulls them by digest and the two added files are not needed ([build from source](../operate/README.md#build-from-source)). The first run builds the images, so it is slower. If `curl` is refused, the index may still be starting: retry after a few seconds, and if it stays down, read the logs as [run an index from source](../operate/README.md) shows.
+Your index is at `http://localhost:8080`, or the `OVERLAY_PORT` you set. The preset pulls the index and validator images by digest. To run changes from your checkout, follow the [source build](../operate/README.md#build-from-source). If `curl` is refused, the index may still be starting: retry after a few seconds, and if it stays down, read the logs as [run an index from source](../operate/README.md) shows.
 
 ### 2.5 Confirm it names your key
 

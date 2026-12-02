@@ -4,7 +4,7 @@
   "generatedBy": "scripts/deployment-inventory.mjs",
   "releaseSet": "dpp-release-2026-11",
   "releaseSetPath": "release/dpp-release-2026-11.json",
-  "lockfileSha256": "a1d12e44b6e5948f09062e5b8db0f60a3855f66d89a8af7e7710bda526a8e923",
+  "lockfileSha256": "0d5c94d2863256aefe86f1ff6310523e73935eb46727744a244772e2188000b1",
   "npmPackages": [
     {
       "name": "@bsv/dpp-protocol",
@@ -88,13 +88,13 @@
           },
           {
             "name": "@bsv/overlay",
-            "version": "2.8.0",
+            "version": "2.8.2",
             "relation": "direct",
             "licence": "Apache-2.0",
             "licenceFile": "LICENSE",
             "licenceFileOpens": "Apache License",
             "disposition": "bsv-packages",
-            "integrity": "sha512-aKinQ/Lj9mOo2TjTZ7PU6IhLhZKk7VA+0eHc1erDqb4kyFNj+9ClIuuJCJSFiCMdgwKZeh2v4LTzKV328tX22g=="
+            "integrity": "sha512-/vvlkmI0+Z2fWU5mE3DDDooh4vb7t+NjCWoQ0FNLv4tmw7mhgZAnqKgju4n9K6fijuDhCy/YeHQqp6/bvrkSxA=="
           },
           {
             "name": "@bsv/sdk",
@@ -790,7 +790,7 @@
           },
           {
             "name": "@bsv/overlay",
-            "range": "2.8.0"
+            "range": "2.8.2"
           },
           {
             "name": "@bsv/sdk",
@@ -1176,7 +1176,7 @@
         "linux/amd64",
         "linux/arm64"
       ],
-      "digest": "unpublished",
+      "digest": "sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7",
       "ownFiles": {
         "licence": "Apache-2.0",
         "notices": [
@@ -1212,7 +1212,7 @@
         "linux/amd64",
         "linux/arm64"
       ],
-      "digest": "unpublished",
+      "digest": "sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653",
       "ownFiles": {
         "licence": "Apache-2.0",
         "notices": [
@@ -1339,9 +1339,8 @@
     {
       "id": "image-digests",
       "subject": "The digests of the two published images",
-      "status": "open",
-      "basis": "Neither image is published, so the release set records no digest and the pinned preset cannot start.",
-      "waitsOn": "Publication of both images and the pin that records their digests."
+      "status": "held",
+      "basis": "Both images are published and the release set records their digests."
     },
     {
       "id": "starter-application",
@@ -1367,10 +1366,7 @@
     }
   ],
   "releaseDecision": {
-    "status": "blocked",
-    "openDispositions": [
-      "image-digests"
-    ],
-    "note": "A release of these artefacts waits on each open disposition."
+    "status": "no open disposition",
+    "note": "Every disposition is held or conditional. The decision to release these exact artefacts is recorded with the publication."
   }
 }
