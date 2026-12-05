@@ -1,14 +1,14 @@
 # Implementing parties
 
-Organisations building their own implementation can use this page to request an exchange with the hosted reference. Follow the steps from a first build to a recorded exchange, and prepare the contact information below. The interoperability trial, whose scenarios this page names, is parked until an independent implementer appears ([parked material](../reference/parked/interoperability-trial/README.md)).
+Organisations building their own implementation can use this page to request an exchange with the hosted reference. Follow the steps from a first build to a recorded exchange, and prepare the contact information below. For the version 1.0 fixture trial, give both participants the [candidate edition](../implement/editions/v1-candidate/README.md) and [trial plan](../implement/editions/v1-candidate/trial.md).
 
 | Governance fact | Meaning or current evidence |
 |---|---|
-| Implementing party | Runs a conforming implementation against real records, as [GOVERNANCE.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/GOVERNANCE.md#roles) defines. |
+| Implementing party | Runs a conforming implementation against real records, as [GOVERNANCE.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/GOVERNANCE.md#roles) defines. |
 | Normative wire changes | A change to a wire shape both parties produce needs each one's written acceptance. |
-| Version 1.0 | Needs at least two independent implementations, neither importing the other, that pass every fixture. |
+| Version 1.0 | Needs at least two independent implementations, neither importing the other, that pass every fixture in `fixtures/`, including every refusal vector. |
 | Parties counted today | GOVERNANCE.md counts this repository's reference implementation and the attestation registry. Neither is an independent implementation. |
-| Independence evidence | The [ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json) keeps the independent-implementation gate open. No other organisation's implementation has been recorded as passing every fixture. |
+| Independence evidence | The [ledger](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/conformance/manifest.json) keeps the independent-implementation gate open. No other organisation's implementation has been recorded as passing every fixture. |
 
 Taking part, writing independent code and operating services under separate administration are different facts. Record which you have shown; participation alone does not establish a tested implementation.
 
@@ -24,7 +24,7 @@ Taking part, writing independent code and operating services under separate admi
 ## Steps
 
 1. **Choose roles and versions:** reader, verifier, writer, issuer, index or registry; then record, profile and contract versions. Start at the [implementer start](../implement/README.md).
-2. **Pass the fixtures.** Build a harness producing one result per case, including refusals ([run the fixtures](../implement/fixture-runner.md)). Record authorship and dependencies.
+2. **Pass the fixtures.** Build a harness producing one result per case, including refusals ([run the fixtures](../implement/fixture-runner.md)). Use the [provenance template](../implement/editions/v1-candidate/provenance.md) to record who authored and operates each component, its dependencies and how each implementation computed its results.
 3. **Keep the evidence** with each requirement, input digest, revision and command ([requirements and evidence reporting](../implement/reporting.md)). A useful first contribution is a reproducible difference: the input both implementations read, their results and each reading's rule ([report a disagreement](disagreements.md)).
 4. **Contact the programme** through the [BSV Association contact form](https://bsvassociation.org/contact/) when ready. Fill in the submission below; [peering guidance](../operate/federation.md#peer-with-the-hosted-reference-or-another-operator) explains exchange details.
 5. **Run the exchange** with the other participant. Keep requests, exact artefacts and per-check reports.
@@ -51,7 +51,7 @@ Only the programme can write to the hosted reference. These scenarios therefore 
 | `exchange-reference-writes` | Fresh version 2 records and claims written by the reference for you to read and verify. | Requests, exact artefacts and per-check reports. |
 | `exchange-independent-writes` | Admission of your records: the reference index operator names your publisher key, then gives you a submit token or pulls from your index. Each state's proof must reach the reference's `POST /arc-ingest`, which needs its callback token. | Requests, exact artefacts and per-check reports. |
 
-The other scenarios in the [trial definition](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/demonstrations/independent-implementation-2026-09.json), whose plan is parked until an independent implementer appears ([parked material](../reference/parked/interoperability-trial/README.md)), can be rehearsed with your own services. Report successful local rehearsal as preparation.
+The [candidate trial](../implement/editions/v1-candidate/trial.md) identifies the records and access each exchange needs. Agree participation directly with each operator. Report a local rehearsal as preparation. The [September plan](../reference/parked/interoperability-trial/README.md) records the historical scenarios.
 
 ## What you get back
 
