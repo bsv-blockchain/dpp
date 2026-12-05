@@ -3,33 +3,38 @@
 // anything public.
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from 'cn'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Mono, ToneBadge, type Tone } from '@/components/bits'
+import { Globe, Lock } from 'lucide-react'
+import { CheckBadge, Mono, Notice, Tag } from '@/components/bits'
 import type { Finding, ViewCheck, ViewStatus } from '@/lib/api'
 import type { Tier } from '@/lib/bound/form-model'
 
-export function TierBadge({ tier }: { tier: Tier }) {
-  return tier === 'public' ? (
-    <ToneBadge tone="warn" className="shrink-0">
-      <span title="Written on chain. Anyone can read it, for good.">Public</span>
-    </ToneBadge>
-  ) : (
-    <ToneBadge tone="neutral" className="shrink-0">
-      <span title="Encrypted and kept off chain for the holder.">Restricted</span>
-    </ToneBadge>
+/**
+ * Whether a field is public or restricted. Tier is information, not a warning: beside a field's
+ * label it is a quiet icon and word, and with `tag` it is a square label, plain for Public and
+ * filled for Restricted. Neither wears the caution colour.
+ */
+export function TierBadge({ tier, tag = false }: { tier: Tier; tag?: boolean }) {
+  const Mark = tier === 'public' ? Globe : Lock
+  const word = tier === 'public' ? 'Public' : 'Restricted'
+  const title = tier === 'public' ? 'Written on chain. Anyone can read it, for good.' : 'Encrypted and kept off chain for the holder.'
+  if (tag) {
+    return (
+      <Tag variant={tier === 'public' ? 'plain' : 'quiet'} icon={Mark} title={title} className="shrink-0">
+        {word}
+      </Tag>
+    )
+  }
+  return (
+    <span title={title} className={cn('inline-flex shrink-0 items-center gap-1 text-xs leading-4 font-medium', tier === 'public' ? 'text-muted-foreground' : 'text-neutral-status')}>
+      <Mark className="size-[0.8125rem]" aria-hidden />
+      {word}
+    </span>
   )
 }
 
-const VIEW_TONES: Record<ViewStatus, { tone: Tone; label: string }> = {
-  pass: { tone: 'pass', label: 'Pass' },
-  fail: { tone: 'fail', label: 'Fail' },
-  // A check that did not run to a decision is shown as that, never as a pass.
-  'not-checked': { tone: 'unknown', label: 'Not checked' },
-}
-
+/** The outcome of a view, with the icon and the word of its answer. A check that did not run to a decision is shown as that, never as a pass. */
 export function ViewBadge({ status }: { status: ViewStatus }) {
-  const entry = VIEW_TONES[status] ?? VIEW_TONES['not-checked']
-  return <ToneBadge tone={entry.tone}>{entry.label}</ToneBadge>
+  return <CheckBadge status={status === 'pass' || status === 'fail' ? status : 'not-checked'} />
 }
 
 const STEP_LABELS: Record<string, string> = {
@@ -57,13 +62,15 @@ export function findingText(finding: Finding): string {
   return `The rule ${finding.constraint} does not hold.`
 }
 
-const severityTone = (severity: Finding['severity']): string => (severity === 'Violation' ? 'text-destructive' : 'text-amber-700 dark:text-amber-300')
+// A violation is a failure. A warning is reported and does not block: it is ink, not the caution colour, which is kept for two notices only.
+const severityTone = (severity: Finding['severity']): string => (severity === 'Violation' ? 'text-destructive' : 'text-foreground')
 
 /** Findings under the field they concern. A warning is reported and does not block. */
 export function FindingLines({ findings, problems }: { findings?: Finding[]; problems?: string[] }) {
   if ((findings == null || findings.length === 0) && (problems == null || problems.length === 0)) return null
   return (
-    <ul className="space-y-0.5 text-xs" role="alert">
+    // Part of the field, not an alert: a problem can come and go as the member types. The summary of a refused submit is what interrupts.
+    <ul className="space-y-0.5 text-xs font-medium">
       {(problems ?? []).map((problem, i) => (
         <li key={`p${i}`} className="text-destructive">
           {problem}
@@ -82,9 +89,9 @@ export function FindingLines({ findings, problems }: { findings?: Finding[]; pro
 /** One view's outcome with its steps and findings. The title says which view it is, so a public result is never read as a statement about restricted data. */
 export function ViewPanel({ title, check, children }: { title: ReactNode; check: ViewCheck; children?: ReactNode }) {
   return (
-    <div className="space-y-3 rounded-lg border p-4">
+    <div className="space-y-3 rounded-card border bg-card p-4 shadow-elevation-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className="type-label">{title}</h3>
         <span className="flex items-center gap-2">
           <ViewBadge status={check.status} />
           {check.cause == null ? null : <Mono className="text-muted-foreground">{check.cause}</Mono>}
@@ -141,15 +148,12 @@ export function ViewPanel({ title, check, children }: { title: ReactNode; check:
 
 export function PublicDataWarning({ split }: { split: boolean }) {
   return (
-    <Alert className="border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
-      <AlertTitle>Public data is permanent and world-readable</AlertTitle>
-      <AlertDescription className="text-current">
-        <p>
-          {split ? 'Every property marked Public is written to a public blockchain.' : 'This profile makes no split: the whole document is written to a public blockchain.'} Anyone can read it, for good, and it cannot be withdrawn or redacted.
-        </p>
-        {split ? <p>The split is by property, not by value. A restricted value that you repeat inside a public property, such as a name in a description or a link to a private file, is published with that property.</p> : null}
-      </AlertDescription>
-    </Alert>
+    <Notice tone="caution" title="Public data is permanent and world-readable">
+      <p>
+        {split ? 'Every property marked Public is written to a public blockchain.' : 'This profile makes no split: the whole document is written to a public blockchain.'} Anyone can read it, for good, and it cannot be withdrawn or redacted.
+      </p>
+      {split ? <p>The split is by property, not by value. A restricted value that you repeat inside a public property, such as a name in a description or a link to a private file, is published with that property.</p> : null}
+    </Notice>
   )
 }
 
@@ -158,7 +162,7 @@ export function NativeSelect({ className, children, ...props }: ComponentProps<'
   return (
     <select
       className={cn(
-        'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30',
+        'select-arrow h-10 w-full min-w-0 rounded-md border border-input bg-card py-1 pr-9 pl-3 text-base outline-none transition-[border-color] duration-150 hover:border-foreground focus-visible:border-ring disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground md:text-[0.9375rem] dark:bg-well',
         className
       )}
       {...props}

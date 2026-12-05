@@ -15,17 +15,19 @@
 //
 // A profile with no sector form here, such as a profile of your own, is
 // written as a JSON document, with the same labelling and the same warning.
-import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { FileUp, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { ErrorNotice, Field as Labelled, Mono } from '@/components/bits'
-import { FieldView, type FieldContext } from '@/components/bound/field-view'
-import { FindingLines, PublicDataWarning, TierBadge, ViewPanel } from '@/components/bound/pieces'
+import { Field as Labelled, Mono, Notice, describedBy } from '@/components/bits'
+import { FieldView, idOf, type FieldContext } from '@/components/bound/field-view'
+import { FindingLines, PublicDataWarning, TierBadge, ViewPanel, findingText } from '@/components/bound/pieces'
+import { ErrorSummary, FieldGrid, FormFrame, FormSection, FormStatus, OptionalFields, useFocusOnRefusal, type FormError, type SectionInfo } from '@/components/form-frame'
 import { ApiError, api, type BoundProfile, type Finding, type ViewCheck } from '@/lib/api'
 import { humaniseName } from '@/lib/bound/display'
-import { buildDocument, codeClasses, emptyState, escapePointer, fieldPointerFor, isObject, labelsOf, parseDocument, splitPreview, stripComments, tierOf, type FormState, type Json, type Value } from '@/lib/bound/form-model'
+import { buildDocument, codeClasses, emptyState, escapePointer, fieldPointerFor, isObject, labelsOf, parseDocument, splitPreview, stripComments, tierOf, type Field, type FormState, type Json, type SectorForm, type Value } from '@/lib/bound/form-model'
 import { sectorFormFor } from '@/lib/bound/forms'
 import { identityFromDocument, mintIdentity, type IdentifierPolicy } from '@/lib/bound/identity'
 import { useLoad } from '@/lib/use-load'
@@ -48,6 +50,12 @@ interface Props {
   error?: unknown
   onSubmit: (submission: BoundSubmission) => void
   after?: ReactNode
+  /** The way out without writing, beside the submit button. */
+  cancel?: ReactNode
+  /** First in the card above the sections: the page's own control, such as the choice of profile. */
+  lead?: ReactNode
+  /** In the review, after the confirmation: what pressing the button does and what happens next. */
+  whatHappens?: ReactNode
 }
 
 interface Attempt {
@@ -58,7 +66,42 @@ interface Attempt {
 const IDENTITY = '/~identity'
 const OTHERS = '/~others'
 
-export function BoundPassportForm({ profile, policy, passportId, initialProduct, submitLabel, busy, error, onSubmit, after }: Props) {
+const IDENTIFIER_SECTION = 'section-identifier'
+const OTHERS_SECTION = 'section-others'
+const DOCUMENT_SECTION = 'section-document'
+const REVIEW_SECTION = 'section-review'
+const CONFIRM = 'confirm-public'
+const OTHERS_INPUT = 'others-json'
+const DOCUMENT_INPUT = 'document-json'
+const sectionIdOf = (at: number): string => `section-${at + 1}`
+
+/** Whether a field of the form holds anything: a blank text, a measurement with no value, an empty group and an empty list all hold nothing. */
+function hasValue(value: Value): boolean {
+  if (value === undefined || value === null) return false
+  if (typeof value === 'string') return value.trim() !== ''
+  if (typeof value === 'number' || typeof value === 'boolean') return true
+  if (Array.isArray(value)) return value.some(hasValue)
+  const members = value as Record<string, Value>
+  // A measurement or a text in a language counts by its value, not by the unit or the language beside it.
+  if ('value' in members && ('unit' in members || 'language' in members)) return hasValue(members.value)
+  if ('code' in members && 'spelled' in members) return hasValue(members.code)
+  return Object.values(members).some(hasValue)
+}
+
+/** The sections whose optional fields already hold something, which are the ones to show unfolded. */
+const filledSections = (form: SectorForm | undefined, state: FormState): Set<number> => new Set((form?.sections ?? []).flatMap((section, at) => (section.fields.some((field) => !field.required && hasValue(state.values[field.key])) ? [at] : [])))
+
+/** The top-level field a place in the form belongs to, and the section it is in. */
+function topFieldOf(form: SectorForm, pointer: string): { field: Field; section: number } | undefined {
+  const key = (pointer.split('/')[1] ?? '').replace(/~1/g, '/').replace(/~0/g, '~')
+  for (const [section, entry] of form.sections.entries()) {
+    const field = entry.fields.find((candidate) => candidate.key === key)
+    if (field != null) return { field, section }
+  }
+  return undefined
+}
+
+export function BoundPassportForm({ profile, policy, passportId, initialProduct, submitLabel, busy, error, onSubmit, after, cancel, lead, whatHappens }: Props) {
   const form = sectorFormFor(profile.id)
   const fixed = passportId == null ? undefined : identityFromDocument(policy, passportId)
   const [itemReference, setItemReference] = useState(fixed != null && 'itemReference' in fixed ? fixed.itemReference : '')
@@ -66,10 +109,22 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
   const [state, setState] = useState<FormState>(() => (form != null && initialProduct != null ? parseDocument(form, initialProduct).state : emptyState()))
   // Other properties, and for a profile with no sector form the whole document, are edited as JSON text.
   const [othersText, setOthersText] = useState(() => (form != null && initialProduct != null ? jsonText(parseDocument(form, initialProduct).state.others) : ''))
+  const [othersOpen, setOthersOpen] = useState(false)
   const [documentText, setDocumentText] = useState(() => (form == null && initialProduct != null ? JSON.stringify(initialProduct, null, 2) : ''))
   const [confirmed, setConfirmed] = useState(false)
   const [loadNote, setLoadNote] = useState<string>()
   const [attempt, setAttempt] = useState<Attempt>()
+  // The sections whose optional fields are unfolded: at the start, the ones that already hold a value.
+  const [open, setOpen] = useState<Set<number>>(() => filledSections(form, form != null && initialProduct != null ? parseDocument(form, initialProduct).state : emptyState()))
+  const [attempted, setAttempted] = useState(false)
+  const [refusals, setRefusals] = useState(0)
+  const summaryRef = useFocusOnRefusal(refusals)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  // A refusal by the API is a refusal too: the summary takes the focus for it.
+  useEffect(() => {
+    if (error != null) setRefusals((n) => n + 1)
+  }, [error])
   const codes = useLoad(() => (form == null ? Promise.resolve({}) : api.profileCodes(profile.id, codeClasses(form))), [profile.id])
 
   const identity = mintIdentity(policy, itemReference.trim(), serial.trim())
@@ -133,6 +188,7 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     }
     const parsed = parseDocument(form, clean)
     setState(parsed.state)
+    setOpen(filledSections(form, parsed.state))
     setOthersText(jsonText(parsed.state.others))
     setLoadNote(
       `${source} was loaded.${removed} ${parsed.kept.length === 0 ? 'Every property is in a field of the form.' : `${parsed.kept.length} ${parsed.kept.length === 1 ? 'property is' : 'properties are'} kept as JSON under Other properties, because the form has no field that holds ${parsed.kept.length === 1 ? 'it' : 'them'} exactly: ${parsed.kept.join(', ')}.`}`
@@ -152,9 +208,48 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     }
   }
 
+  // Everything that stops the form being sent, each with the control it is about.
+  const labelAt = (pointer: string): string => (form == null ? undefined : topFieldOf(form, pointer)?.field.label) ?? 'Other properties'
+  const sectionAt = (pointer: string): string => {
+    const top = form == null ? undefined : topFieldOf(form, pointer)
+    return top == null ? OTHERS_SECTION : sectionIdOf(top.section)
+  }
+  const identityErrors: FormError[] =
+    itemReference.trim() === '' || serial.trim() === ''
+      ? [...(itemReference.trim() === '' ? [{ id: 'itemReference', label: 'Item reference', section: IDENTIFIER_SECTION, message: 'Enter the item reference.' }] : []), ...(serial.trim() === '' ? [{ id: 'serial', label: 'Serial', section: IDENTIFIER_SECTION, message: 'Enter the serial.' }] : [])]
+      : identity.ok
+        ? []
+        : [{ id: 'itemReference', label: 'Identifier', section: IDENTIFIER_SECTION, message: identity.problem }]
+  const errors: FormError[] = [
+    ...(engineDown ? [{ message: 'The validation engine is not available, and a document that was not validated is never written.' }] : []),
+    ...identityErrors,
+    ...(built?.problems ?? []).map((problem) => (problem.pointer === OTHERS ? { id: OTHERS_INPUT, label: 'Other properties', section: OTHERS_SECTION, message: problem.message } : { id: idOf(problem.pointer), label: labelAt(problem.pointer), section: sectionAt(problem.pointer), message: problem.message })),
+    ...(jsonProblem == null ? [] : form == null ? [{ id: DOCUMENT_INPUT, label: 'Product document', section: DOCUMENT_SECTION, message: jsonProblem }] : [{ id: OTHERS_INPUT, label: 'Other properties', section: OTHERS_SECTION, message: jsonProblem }]),
+    ...(confirmed || preview == null ? [] : [{ id: CONFIRM, label: 'Before you write it', section: REVIEW_SECTION, message: 'Confirm that you have read the public list.' }]),
+  ]
+  // What the validator found in the last refused attempt, at the fields it could be placed at.
+  const found: FormError[] = [...placed.entries()].flatMap(([pointer, findings]) =>
+    findings.map((finding) => (pointer === IDENTITY ? { id: 'itemReference', label: 'Identifier', section: IDENTIFIER_SECTION, message: findingText(finding) } : pointer === OTHERS ? { id: OTHERS_INPUT, label: 'Other properties', section: OTHERS_SECTION, message: findingText(finding) } : { id: idOf(pointer), label: labelAt(pointer), section: sectionAt(pointer), message: findingText(finding) }))
+  )
+  const shown = [...(attempted ? errors : []), ...found]
+  const errorAt = (id: string): string | undefined => (attempted ? errors.find((entry) => entry.id === id)?.message : undefined)
+  const errorsIn = (section: string): number => shown.filter((entry) => entry.section === section).length
+
+  /** Unfold the optional fields of every section something wrong is in, so the summary can lead there. */
+  function unfold(failed: FormError[]) {
+    const hidden = (form?.sections ?? []).flatMap((_, at) => (failed.some((failure) => failure.section === sectionIdOf(at)) ? [at] : []))
+    if (hidden.length > 0) setOpen((current) => new Set([...current, ...hidden]))
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (blocked || built == null || !identity.ok || !confirmed) return
+    if (busy) return
+    if (errors.length > 0 || blocked || built == null || !identity.ok || !confirmed) {
+      setAttempted(true)
+      unfold(errors)
+      setRefusals((n) => n + 1)
+      return
+    }
     setAttempt({ state: { ...state, others: others.ok ? (others.value ?? {}) : {} }, rows: built.rows })
     onSubmit({ itemReference: itemReference.trim(), serial: serial.trim(), product: built.product })
   }
@@ -164,57 +259,110 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     setConfirmed(false)
   }
   const digits = Math.max(0, 12 - policy.prefix.length)
+  const referenceError = errorAt('itemReference')
+  const serialError = errorAt('serial')
+  const apiError = error == null ? undefined : error instanceof Error ? error : new Error(String(error))
+
+  const sections: SectionInfo[] = [
+    { id: IDENTIFIER_SECTION, title: 'Identifier', required: { done: (itemReference.trim() === '' ? 0 : 1) + (serial.trim() === '' ? 0 : 1), total: 2 }, errors: errorsIn(IDENTIFIER_SECTION) },
+    ...(form == null
+      ? [{ id: DOCUMENT_SECTION, title: 'Product document', required: { done: written.ok && written.value != null ? 1 : 0, total: 1 }, errors: errorsIn(DOCUMENT_SECTION) }]
+      : [
+          ...form.sections.map((section, at) => {
+            const required = section.fields.filter((field) => field.required)
+            return { id: sectionIdOf(at), title: section.title, required: { done: required.filter((field) => hasValue(state.values[field.key])).length, total: required.length }, errors: errorsIn(sectionIdOf(at)) }
+          }),
+          { id: OTHERS_SECTION, title: 'Other properties', errors: errorsIn(OTHERS_SECTION) },
+        ]),
+    { id: REVIEW_SECTION, title: 'Before you write it', required: { done: confirmed ? 1 : 0, total: 1 }, errors: errorsIn(REVIEW_SECTION) },
+  ]
 
   return (
-    <form onSubmit={submit} className="space-y-8">
-      {engineDown ? (
-        <Alert variant="destructive">
-          <AlertTitle>This profile cannot be written yet</AlertTitle>
-          <AlertDescription>
-            <p>The validation engine is not available, and a document that was not validated is never written. {profile.engine.problem}</p>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {profile.demonstration ? (
-        <Alert>
-          <AlertTitle>Demonstration prefix</AlertTitle>
-          <AlertDescription>
-            <p>This platform issues under the GS1 demonstration prefix, so the API writes a notice first in every payload, saying the record describes no real product.</p>
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        {profile.examples.map((example) => (
-          <Button key={example.title} type="button" variant="outline" size="sm" onClick={() => load(example.product, `The example "${example.title}"`)} disabled={busy}>
-            Load example: {example.title}
+    <FormFrame
+      sections={sections}
+      onSubmit={submit}
+      status={<FormStatus errors={shown.length} sections={sections} />}
+      intro={
+        <>
+          {lead}
+          {engineDown ? (
+            <Notice tone="negative" title="This profile cannot be written yet">
+              <p>The validation engine is not available, and a document that was not validated is never written. {profile.engine.problem}</p>
+            </Notice>
+          ) : null}
+          {profile.demonstration ? (
+            <Notice title="Demonstration prefix">
+              <p>This platform issues under the GS1 demonstration prefix, so the API writes a notice first in every payload, saying the record describes no real product.</p>
+            </Notice>
+          ) : null}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {profile.examples.map((example) => (
+                <Button key={example.title} type="button" variant="outline" size="sm" className="h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => load(example.product, `The example "${example.title}"`)} disabled={busy}>
+                  <Sparkles aria-hidden />
+                  Load example: {example.title}
+                </Button>
+              ))}
+              <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()} disabled={busy}>
+                <FileUp aria-hidden />
+                Load a document from a file
+              </Button>
+              <input ref={fileInput} type="file" accept=".json,.jsonld,application/json,application/ld+json" className="hidden" onChange={loadFile} tabIndex={-1} aria-hidden />
+            </div>
+            <p className="text-[0.8125rem] leading-5 text-muted-foreground" aria-live="polite">
+              {loadNote ?? 'The form starts empty. An example fills it with invented data, to show what goes where.'}
+            </p>
+            {codes.error == null ? null : <p className="text-sm text-muted-foreground">The profile's code lists could not be loaded ({codes.error.message}). A coded value can still be typed, exactly as the profile's vocabulary spells it.</p>}
+          </div>
+        </>
+      }
+      summary={
+        shown.length === 0 && apiError == null ? null : (
+          <ErrorSummary
+            ref={summaryRef}
+            title={attempted && errors.length > 0 ? `${errors.length} ${errors.length === 1 ? 'thing needs' : 'things need'} fixing before this can be written` : 'The API refused it'}
+            errors={shown}
+            onGo={(failure) => unfold([failure])}
+          >
+            {apiError == null ? null : (
+              <p className="[overflow-wrap:anywhere]">
+                {attempted && errors.length > 0 ? 'The API refused the last attempt: ' : null}
+                {apiError.message}
+                {apiError instanceof ApiError ? <span className="ml-2 font-mono text-xs whitespace-nowrap opacity-80">{apiError.code}</span> : null}
+              </p>
+            )}
+          </ErrorSummary>
+        )
+      }
+      actions={
+        <>
+          <Button type="submit" disabled={busy || engineDown}>
+            {busy ? 'Working' : submitLabel}
           </Button>
-        ))}
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
-          Load a document from a file
-          <input type="file" accept=".json,.jsonld,application/json,application/ld+json" className="sr-only" onChange={loadFile} disabled={busy} />
-        </label>
-      </div>
-      {loadNote == null ? null : <p className="text-sm text-muted-foreground">{loadNote}</p>}
-      {codes.error == null ? null : <p className="text-sm text-muted-foreground">The profile's code lists could not be loaded ({codes.error.message}). A coded value can still be typed, exactly as the profile's vocabulary spells it.</p>}
-
-      <fieldset className="space-y-4">
-        <legend className="mb-3 text-base font-semibold">Identifier</legend>
-        <p className="text-sm text-muted-foreground">
-          The GTIN and the serial are entered once, here. They make the passport identifier, and the document's own identifier, GTIN and serial are written from them, so the two cannot disagree. All of them are public.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Labelled label="Item reference" htmlFor="itemReference" required help={`The digits after the GS1 prefix ${policy.prefix}: ${digits} digits.`}>
-            <Input id="itemReference" value={itemReference} onChange={(e) => setItemReference(e.target.value)} required inputMode="numeric" pattern="[0-9]+" placeholder={'0'.repeat(digits)} disabled={busy || passportId != null} />
+          {cancel}
+          <span className="text-xs text-muted-foreground">
+            <span className="text-destructive">*</span> the profile's rules require it
+          </span>
+        </>
+      }
+    >
+      <FormSection
+        id={IDENTIFIER_SECTION}
+        title="Identifier"
+        description="The passport's web address is made of your GS1 prefix, this product number and this serial. They are entered once, here, and the document's own identifier, GTIN and serial are written from them, so the two cannot disagree. All of them are public."
+      >
+        <div className="field-grid grid-cols-1 sm:grid-cols-2">
+          <Labelled label="Item reference" htmlFor="itemReference" required tags={<TierBadge tier="public" />} error={referenceError} help={`The digits after the GS1 prefix ${policy.prefix}: ${digits} digits.`}>
+            <Input id="itemReference" value={itemReference} onChange={(e) => setItemReference(e.target.value)} aria-required inputMode="numeric" placeholder={'0'.repeat(digits)} disabled={busy || passportId != null} {...describedBy('itemReference', { error: referenceError != null, help: true })} />
           </Labelled>
-          <Labelled label="Serial" htmlFor="serial" required help="The item's serial, 1 to 20 characters.">
-            <Input id="serial" value={serial} onChange={(e) => setSerial(e.target.value)} required maxLength={20} disabled={busy || passportId != null} spellCheck={false} />
+          <Labelled label="Serial" htmlFor="serial" required tags={<TierBadge tier="public" />} error={serialError} help="The item's serial, 1 to 20 characters.">
+            <Input id="serial" value={serial} onChange={(e) => setSerial(e.target.value)} aria-required maxLength={20} disabled={busy || passportId != null} spellCheck={false} {...describedBy('serial', { error: serialError != null, help: true })} />
           </Labelled>
         </div>
         {identity.ok ? (
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 rounded-lg bg-well px-3.5 py-3 text-sm sm:grid-cols-[10rem_1fr]">
             <dt className="text-muted-foreground">Passport identifier</dt>
-            <dd>
+            <dd className="min-w-0">
               <Mono>{identity.passportId}</Mono>
             </dd>
             <dt className="text-muted-foreground">GTIN</dt>
@@ -228,72 +376,89 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
               </>
             )}
           </dl>
-        ) : itemReference === '' && serial === '' ? null : (
+        ) : itemReference === '' && serial === '' ? null : attempted ? null : (
           <p className="text-sm text-destructive">{identity.problem}</p>
         )}
         <FindingLines findings={placed.get(IDENTITY)} />
-      </fieldset>
+      </FormSection>
 
       {form == null ? (
-        <JsonDocument profile={profile} identity={identity.ok ? identity.passportId : undefined} text={documentText} onChange={(text) => (setDocumentText(text), setConfirmed(false))} problem={documentText === '' ? undefined : jsonProblem} disabled={busy} />
+        <FormSection id={DOCUMENT_SECTION} title="Product document">
+          <JsonDocument profile={profile} identity={identity.ok ? identity.passportId : undefined} text={documentText} onChange={(text) => (setDocumentText(text), setConfirmed(false))} problem={documentText === '' ? errorAt(DOCUMENT_INPUT) : jsonProblem} disabled={busy} />
+        </FormSection>
       ) : (
         <>
-          {form.sections.map((section) => (
-            <fieldset key={section.title} className="space-y-4">
-              <legend className="mb-1 text-base font-semibold">{section.title}</legend>
-              {section.description == null ? null : <p className="text-sm text-muted-foreground">{section.description}</p>}
-              <div className="grid gap-4 sm:grid-cols-2">
-                {section.fields.map((field) => (
-                  <FieldView key={field.key} field={field} value={state.values[field.key]} onChange={(value) => setValue(field.key, value)} pointer={`/${escapePointer(field.key)}`} context={context} tier={tierOf(profile.access, field.key)} />
-                ))}
-              </div>
-            </fieldset>
-          ))}
-          <fieldset className="space-y-2">
-            <legend className="mb-1 text-base font-semibold">Other properties</legend>
-            <p className="text-sm text-muted-foreground">Properties of the profile this form has no field for, as one JSON object. They are written exactly as they are here. A property the binding does not list as public is restricted.</p>
-            <Textarea value={othersText} onChange={(e) => (setOthersText(e.target.value), setConfirmed(false))} className="min-h-24 font-mono text-xs" spellCheck={false} placeholder="{ }" aria-label="Other properties, as JSON" disabled={busy} />
+          {form.sections.map((section, at) => {
+            const view = (field: Field) => <FieldView key={field.key} field={field} value={state.values[field.key]} onChange={(value) => setValue(field.key, value)} pointer={`/${escapePointer(field.key)}`} context={context} tier={tierOf(profile.access, field.key)} />
+            const main = section.fields.filter((field) => field.required)
+            const optional = section.fields.filter((field) => !field.required)
+            const toggle = (next: boolean): void =>
+              setOpen((current) => {
+                const copy = new Set(current)
+                if (next) copy.add(at)
+                else copy.delete(at)
+                return copy
+              })
+            const filled = optional.filter((field) => hasValue(state.values[field.key])).length
+            // Nothing in the section has to be filled: the whole section folds to its heading, so the few that need something stand out.
+            if (main.length === 0) {
+              return (
+                <FormSection key={section.title} id={sectionIdOf(at)} title={section.title} description={section.description} fold={{ open: open.has(at), onOpenChange: toggle, summary: `${optional.length} optional ${optional.length === 1 ? 'field' : 'fields'} · ${filled === 0 ? 'none filled' : `${filled} filled`}` }}>
+                  <FieldGrid>{optional.map(view)}</FieldGrid>
+                </FormSection>
+              )
+            }
+            return (
+              <FormSection key={section.title} id={sectionIdOf(at)} title={section.title} description={section.description}>
+                <FieldGrid>{main.map(view)}</FieldGrid>
+                <OptionalFields count={optional.length} names={optional.length > 6 ? undefined : optional.map((field) => field.label)} filled={filled} open={open.has(at)} onOpenChange={toggle}>
+                  <FieldGrid>{optional.map(view)}</FieldGrid>
+                </OptionalFields>
+              </FormSection>
+            )
+          })}
+          <FormSection
+            id={OTHERS_SECTION}
+            title="Other properties"
+            description="Properties of the profile this form has no field for, as one JSON object. They are written exactly as they are here. A property the binding does not list as public is restricted."
+            fold={{ open: othersOpen || othersText.trim() !== '', onOpenChange: setOthersOpen, summary: othersText.trim() === '' ? 'JSON · empty' : 'JSON · filled' }}
+          >
+            <Textarea id={OTHERS_INPUT} value={othersText} onChange={(e) => (setOthersText(e.target.value), setConfirmed(false))} className="min-h-24 font-mono text-xs" spellCheck={false} placeholder="{ }" aria-label="Other properties, as JSON" disabled={busy} />
             <FindingLines findings={placed.get(OTHERS)} problems={[...(others.ok ? [] : [others.problem]), ...(problems.get(OTHERS) ?? [])]} />
-          </fieldset>
+          </FormSection>
         </>
       )}
 
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold">Before you write it</h2>
+      <FormSection id={REVIEW_SECTION} title="Before you write it">
         <PublicDataWarning split={profile.access != null} />
         {preview == null ? (
           <p className="text-sm text-muted-foreground">Enter the identifier{form == null ? ' and the document' : ''} to see what will be public.</p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TierList tier="public" title="Public, on chain for good" names={preview.public} labels={labels} empty="Nothing." />
-            <TierList tier="restricted" title="Restricted, sealed off chain for the holder" names={preview.restricted} labels={labels} empty={profile.access == null ? 'This profile has no restricted part.' : 'Nothing.'} />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <TierList tier="public" title="On chain for good" names={preview.public} labels={labels} empty="Nothing." />
+            <TierList tier="restricted" title="Sealed off chain for the holder" names={preview.restricted} labels={labels} empty={profile.access == null ? 'This profile has no restricted part.' : 'Nothing.'} />
           </div>
         )}
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} disabled={blocked || busy} />
-          <span>I have read the public list. Nothing in it, and nothing its values repeat or link to, has to stay private.</span>
-        </label>
-      </section>
-
-      {after}
-      {built != null && built.problems.length > 0 ? (
-        <ErrorNotice error={new Error(`${built.problems.length} ${built.problems.length === 1 ? 'field needs' : 'fields need'} attention before the document can be built. Each is marked above.`)} title="Check the form" />
-      ) : null}
-      {error == null ? null : <ErrorNotice error={error} title="The API refused it" />}
-      {validation == null ? null : (
-        <ViewPanel title={validation.view === 'public' ? 'The public part on its own' : 'The whole document'} check={validation}>
-          {unplaced.length === 0 || form == null ? null : <p className="text-xs text-muted-foreground">Findings that name a field are shown at that field. The ones listed here could not be placed.</p>}
-        </ViewPanel>
-      )}
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={busy || blocked || !confirmed}>
-          {busy ? 'Working' : submitLabel}
-        </Button>
-        <span className="text-xs text-muted-foreground">
-          <span className="text-destructive">*</span> the profile's rules require it
-        </span>
-      </div>
-    </form>
+        <div className="space-y-1.5">
+          <label className="flex items-start gap-2.5 text-sm touch:min-h-11 touch:items-center">
+            <Checkbox id={CONFIRM} className="mt-0.5 touch:mt-0" checked={confirmed} onCheckedChange={(next) => setConfirmed(next === true)} disabled={busy || preview == null} {...describedBy(CONFIRM, { error: errorAt(CONFIRM) != null })} />
+            <span>I have read the public list. Nothing in it, and nothing its values repeat or link to, has to stay private.</span>
+          </label>
+          {errorAt(CONFIRM) == null ? null : (
+            <p id={`${CONFIRM}-error`} className="pl-7 text-[0.8125rem] leading-5 font-medium text-destructive">
+              {errorAt(CONFIRM)}
+            </p>
+          )}
+        </div>
+        {after}
+        {whatHappens}
+        {validation == null ? null : (
+          <ViewPanel title={validation.view === 'public' ? 'The public part on its own' : 'The whole document'} check={validation}>
+            {unplaced.length === 0 || form == null ? null : <p className="text-xs text-muted-foreground">Findings that name a field are shown at that field. The ones listed here could not be placed.</p>}
+          </ViewPanel>
+        )}
+      </FormSection>
+    </FormFrame>
   )
 }
 
@@ -312,23 +477,28 @@ function parseObject(text: string): { ok: true; value?: Json } | { ok: false; pr
 
 function TierList({ tier, title, names, labels, empty }: { tier: 'public' | 'restricted'; title: string; names: string[]; labels: Map<string, string>; empty: string }) {
   return (
-    <div className="space-y-2 rounded-lg border p-3">
-      <div className="flex items-center gap-2 text-sm font-medium">
-        <TierBadge tier={tier} />
-        {title}
+    <div className={tier === 'public' ? 'overflow-hidden rounded-card border bg-card shadow-elevation-1' : 'overflow-hidden rounded-card border bg-muted'}>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-3">
+        <TierBadge tier={tier} tag />
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+          {names.length} {names.length === 1 ? 'property' : 'properties'}
+        </span>
       </div>
-      {names.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        <ul className="space-y-1 text-sm">
-          {names.map((name) => (
-            <li key={name} className="flex flex-wrap items-baseline gap-x-2">
-              <span>{name === '@context' ? 'Contexts' : name === 'id' || name === '@id' ? 'Identifier' : name === 'type' || name === '@type' ? 'Type' : (labels.get(name) ?? humaniseName(name))}</span>
-              <Mono className="text-muted-foreground">{name}</Mono>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="px-4 py-3">
+        {names.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{empty}</p>
+        ) : (
+          <ul className="space-y-1 text-sm">
+            {names.map((name) => (
+              <li key={name} className="flex flex-wrap items-baseline gap-x-2">
+                <span>{name === '@context' ? 'Contexts' : name === 'id' || name === '@id' ? 'Identifier' : name === 'type' || name === '@type' ? 'Type' : (labels.get(name) ?? humaniseName(name))}</span>
+                <Mono className="text-xs text-muted-foreground">{name}</Mono>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }
@@ -343,13 +513,16 @@ function JsonDocument({ profile, identity, text, onChange, problem, disabled }: 
     onChange(JSON.stringify({ ...document, id: identity }, null, 2))
   }
   return (
-    <fieldset className="space-y-2">
-      <legend className="mb-1 text-base font-semibold">Product document</legend>
+    <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
         {profile.title} has no form in this application, so its product document is written as JSON, in the profile's own data model. Its identifier must name the same GTIN and serial as the passport identifier above.
       </p>
-      <Textarea value={text} onChange={(e) => onChange(e.target.value)} className="min-h-64 font-mono text-xs" spellCheck={false} placeholder="{ }" aria-label="Product document, as JSON" disabled={disabled} />
-      {problem == null ? null : <p className="text-xs text-destructive">{problem}</p>}
+      <Textarea id={DOCUMENT_INPUT} value={text} onChange={(e) => onChange(e.target.value)} className="min-h-64 font-mono text-xs" spellCheck={false} placeholder="{ }" aria-label="Product document, as JSON" disabled={disabled} {...describedBy(DOCUMENT_INPUT, { error: problem != null })} />
+      {problem == null ? null : (
+        <p id={`${DOCUMENT_INPUT}-error`} className="text-xs font-medium text-destructive">
+          {problem}
+        </p>
+      )}
       {profile.contexts.length === 0 ? null : (
         <p className="text-xs text-muted-foreground">
           A document may name these contexts and no others:{' '}
@@ -363,6 +536,6 @@ function JsonDocument({ profile, identity, text, onChange, problem, disabled }: 
       <Button type="button" variant="outline" size="sm" onClick={insertIdentity} disabled={disabled || identity == null}>
         Put the passport identifier into the document
       </Button>
-    </fieldset>
+    </div>
   )
 }

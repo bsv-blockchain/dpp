@@ -33,7 +33,8 @@ interface FieldProps {
   tier?: Tier
 }
 
-const idOf = (pointer: string): string => `f${pointer.replace(/[^A-Za-z0-9]+/g, '-')}`
+/** The id of the control, or of the group of controls, at a place in the form. The error summary leads to it. */
+export const idOf = (pointer: string): string => `f${pointer.replace(/[^A-Za-z0-9]+/g, '-')}`
 const textOf = (value: Value): string => (typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '')
 
 /** The choices for a code field: a fixed list, or the profile's own vocabulary narrowed to what the field is about. */
@@ -44,19 +45,51 @@ function optionsFor(source: CodeSource, codes: CodeLists): Array<{ value: string
 }
 
 function Shell({ field, pointer, context, tier, children, wide }: { field: Field; pointer: string; context: FieldContext; tier?: Tier; children: ReactNode; wide?: boolean }) {
+  const findings = context.findings.get(pointer)
+  const problems = context.problems.get(pointer)
+  const said = field.help != null || (findings?.length ?? 0) > 0 || (problems?.length ?? 0) > 0
   return (
-    <div className={wide ? 'space-y-1.5 sm:col-span-2' : 'space-y-1.5'}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor={idOf(pointer)}>
-          {field.label}
-          {field.required ? <span className="text-destructive" aria-hidden>*</span> : null}
-        </Label>
-        {tier == null ? null : <TierBadge tier={tier} />}
+    // Three rows, as every field has: the label with its tier at the end of the line, the control, and what is said under it. In a grid of fields the rows are shared, so two controls on a line stay level.
+    <div data-slot="field" data-wide={wide ? '' : undefined} className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-h-6 min-w-0 items-center">
+          {/* A tier is only given to a property of the document itself. A field without one is a part of a larger field, and its label is set a step lighter. */}
+          <Label htmlFor={idOf(pointer)} className={tier == null ? 'text-[0.8125rem] leading-5 font-medium text-muted-foreground' : 'text-sm leading-5 font-semibold'}>
+            {field.label}
+            {field.required ? <span className="-ml-1 text-destructive" aria-hidden>*</span> : null}
+          </Label>
+        </div>
+        {tier == null ? null : (
+          <span className="inline-flex h-6 shrink-0 items-center">
+            <TierBadge tier={tier} />
+          </span>
+        )}
       </div>
-      {children}
-      {field.help == null ? null : <p className="text-xs text-muted-foreground">{field.help}</p>}
-      <FindingLines findings={context.findings.get(pointer)} problems={context.problems.get(pointer)} />
+      <div className="min-w-0">{children}</div>
+      {!said ? null : (
+        <div className="min-w-0 space-y-1">
+          {field.help == null ? null : <p className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{field.help}</p>}
+          <FindingLines findings={findings} problems={problems} />
+        </div>
+      )}
     </div>
+  )
+}
+
+/** The head of a group of fields: its name, with its tier at the end of the line as on a single field. */
+function GroupLegend({ field, tier }: { field: Field; tier?: Tier }) {
+  return (
+    <legend className="float-left mb-3 flex min-h-6 w-full items-start justify-between gap-3 text-sm leading-5 font-semibold">
+      <span className="flex min-h-6 items-center">
+        {field.label}
+        {field.required ? <span className="ml-0.5 text-destructive" aria-hidden>*</span> : null}
+      </span>
+      {tier == null ? null : (
+        <span className="inline-flex h-6 shrink-0 items-center font-normal">
+          <TierBadge tier={tier} />
+        </span>
+      )}
+    </legend>
   )
 }
 
@@ -119,7 +152,7 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
         <Shell field={field} pointer={pointer} context={context} tier={tier}>
           <div className="flex gap-2">
             <Input id={id} inputMode="decimal" value={typeof quantity.value === 'number' ? String(quantity.value) : quantity.value} onChange={(e) => onChange({ value: e.target.value, unit: quantity.unit })} disabled={disabled} />
-            <NativeSelect className="w-44 shrink-0" value={quantity.unit} onChange={(e) => onChange({ value: quantity.value, unit: e.target.value })} aria-label={`Unit of ${field.label}`} disabled={disabled}>
+            <NativeSelect className="w-32 shrink-0 sm:w-44" value={quantity.unit} onChange={(e) => onChange({ value: quantity.value, unit: e.target.value })} aria-label={`Unit of ${field.label}`} disabled={disabled}>
               <option value="">Unit</option>
               {units.map((unit) => (
                 <option key={unit} value={unit}>
@@ -157,20 +190,18 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
     case 'country':
       return (
         <Shell field={field} pointer={pointer} context={context} tier={tier}>
-          <Input id={id} value={textOf(value)} onChange={(e) => onChange(e.target.value.toUpperCase())} maxLength={2} placeholder="Two letters, for example AU" disabled={disabled} spellCheck={false} />
+          <Input id={id} value={textOf(value)} onChange={(e) => onChange(e.target.value.toUpperCase())} maxLength={2} placeholder="AU" disabled={disabled} spellCheck={false} />
         </Shell>
       )
     case 'group':
       return (
-        <fieldset className="space-y-3 rounded-lg border p-3 sm:col-span-2">
-          <legend className="flex items-center gap-2 px-1 text-sm font-medium">
-            {field.label}
-            {field.required ? <span className="text-destructive" aria-hidden>*</span> : null}
-            {tier == null ? null : <TierBadge tier={tier} />}
-          </legend>
-          {field.help == null ? null : <p className="text-xs text-muted-foreground">{field.help}</p>}
+        <fieldset id={id} tabIndex={-1} data-wide="" className="min-w-0 space-y-3 rounded-lg border bg-well px-3.5 pt-3 pb-3.5 outline-none sm:col-span-2 [fieldset_&]:bg-card [fieldset_fieldset_&]:bg-well">
+          <GroupLegend field={field} tier={tier} />
+          {field.help == null ? null : <p className="clear-both text-[0.8125rem] leading-5 text-muted-foreground">{field.help}</p>}
           <FindingLines findings={context.findings.get(pointer)} problems={context.problems.get(pointer)} />
-          <GroupFields field={field} value={value} onChange={onChange} pointer={pointer} context={context} />
+          <div className="clear-both">
+            <GroupFields field={field} value={value} onChange={onChange} pointer={pointer} context={context} />
+          </div>
         </fieldset>
       )
     case 'list': {
@@ -178,16 +209,12 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
       const item = { ...field.item, key: field.key } as Field
       const set = (row: number, next: Value): void => onChange(rows.map((entry, at) => (at === row ? next : entry)))
       return (
-        <fieldset className="space-y-3 rounded-lg border p-3 sm:col-span-2">
-          <legend className="flex items-center gap-2 px-1 text-sm font-medium">
-            {field.label}
-            {field.required ? <span className="text-destructive" aria-hidden>*</span> : null}
-            {tier == null ? null : <TierBadge tier={tier} />}
-          </legend>
-          {field.help == null ? null : <p className="text-xs text-muted-foreground">{field.help}</p>}
+        <fieldset id={id} tabIndex={-1} data-wide="" className="min-w-0 space-y-3 rounded-lg border bg-well px-3.5 pt-3 pb-3.5 outline-none sm:col-span-2 [fieldset_&]:bg-card [fieldset_fieldset_&]:bg-well">
+          <GroupLegend field={field} tier={tier} />
+          {field.help == null ? null : <p className="clear-both text-[0.8125rem] leading-5 text-muted-foreground">{field.help}</p>}
           <FindingLines findings={context.findings.get(pointer)} problems={context.problems.get(pointer)} />
           {rows.map((entry, row) => (
-            <div key={row} className="space-y-2 rounded-md border border-dashed p-3">
+            <div key={row} className="clear-both min-w-0 space-y-2 rounded-md border bg-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   {field.itemLabel[0].toUpperCase() + field.itemLabel.slice(1)} {row + 1}
@@ -202,7 +229,7 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
                   <GroupFields field={item} value={entry} onChange={(next) => set(row, next)} pointer={`${pointer}/${row}`} context={context} />
                 </>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="field-grid grid-cols-1 gap-y-4 sm:grid-cols-2">
                   <FieldView field={{ ...item, label: `${field.itemLabel[0].toUpperCase() + field.itemLabel.slice(1)} ${row + 1}` } as Field} value={entry} onChange={(next) => set(row, next)} pointer={`${pointer}/${row}`} context={context} />
                 </div>
               )}
@@ -221,10 +248,10 @@ function GroupFields({ field, value, onChange, pointer, context }: { field: Grou
   const group = (typeof value === 'object' && value !== null && !Array.isArray(value) ? value : {}) as { [key: string]: Value }
   const nodeId = group[NODE_ID]
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="field-grid grid-cols-1 gap-y-4 sm:grid-cols-2">
       {typeof nodeId !== 'string' ? null : (
         // A loaded document gave this node an identifier. It is kept and can be edited; the form never makes one up.
-        <div className="space-y-1.5 sm:col-span-2">
+        <div data-wide="" className="space-y-1.5 sm:col-span-2">
           <Label htmlFor={`${idOf(pointer)}-id`}>Identifier</Label>
           <Input id={`${idOf(pointer)}-id`} value={nodeId} onChange={(e) => onChange({ ...group, [NODE_ID]: e.target.value })} disabled={context.disabled} spellCheck={false} />
         </div>

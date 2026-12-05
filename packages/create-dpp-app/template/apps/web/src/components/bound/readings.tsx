@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ErrorNotice, Loading, Mono, Section } from '@/components/bits'
 import { ViewBadge, ViewPanel } from '@/components/bound/pieces'
+import { DocSection } from '@/components/doc'
 import { ProductView } from '@/components/bound/structured-value'
 import { api, type AuthorisedReading, type PayloadCheck, type ProductReading, type Verification, type ViewCheck } from '@/lib/api'
 import { describeProduct } from '@/lib/bound/display'
@@ -64,19 +65,25 @@ function PublicViewPanel({ check, states }: { check: ViewCheck | undefined; stat
 }
 
 /** What any reader has: the public part of the document and the check of it. Nothing here speaks for the restricted part. */
-export function PublicReading({ product, verification }: { product: ProductReading; verification?: Verification }) {
+export function PublicReading({ product, verification, as = 'h2', sheet = false }: { product: ProductReading; verification?: Verification; as?: 'h2' | 'h3'; /** Drawn as sections of a passport's document sheet. */ sheet?: boolean }) {
+  const Frame = sheet ? DocSection : Section
   const labels = useMemo(() => labelsFor(product.profile), [product.profile])
   const properties = useMemo(() => describeProduct({ publicProduct: product.publicProduct, access: product.access }, labels), [product, labels])
   return (
     <>
-      <Section title="Product">
-        <p className="text-sm text-muted-foreground">
-          The public part of the product document, as written on chain under <Mono>{product.profile}</Mono>.{' '}
-          {product.access == null ? 'This reader holds no public list for the profile, so it cannot say which other properties exist.' : 'Any other property of the document is restricted: it is not on chain and is not shown here.'}
-        </p>
+      <Frame
+        title="Product"
+        as={as}
+        description={
+          <>
+            The public part of the product document, as written on chain under <Mono className="text-xs">{product.profile}</Mono>.{' '}
+            {product.access == null ? 'This reader holds no public list for the profile, so it cannot say which other properties exist.' : 'Any other property of the document is restricted: it is not on chain and is not shown here.'}
+          </>
+        }
+      >
         <ProductView properties={properties} />
-      </Section>
-      <Section title="Product data checks">
+      </Frame>
+      <Frame title="Product data checks" as={as}>
         <PublicViewPanel check={newestCheck(verification)?.publicView} states={verification?.payloadChecks} />
         <div className="space-y-2 rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -85,7 +92,7 @@ export function PublicReading({ product, verification }: { product: ProductReadi
           </div>
           <p className="text-sm text-muted-foreground">Not checked here. This page reads the public payload alone, so nothing on it is a statement about restricted data, or about whether a restricted part exists. The holder sees this check on the passport's own page.</p>
         </div>
-      </Section>
+      </Frame>
     </>
   )
 }

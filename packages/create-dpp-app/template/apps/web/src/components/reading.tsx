@@ -1,44 +1,220 @@
-// What a reader sees for one passport: the notice first, the product data,
-// the verification report one check per line, then the history and any
-// claims. There is no overall verdict on purpose: the report is the sixteen
-// answers, and a reader decides what they mean for their own purpose.
+// What a reader sees for one passport, as one document: the notice first,
+// then a cover with what the passport is called, its state and its
+// identifier, then the product data, the verification report, the history
+// and any claims. There is no overall verdict on purpose: the report is one
+// answer per check, counted per answer and never summed into one, and a
+// reader decides what the answers mean for their own purpose.
+import { useState } from 'react'
+import { cn } from 'cn'
+import { ChevronRight, Info, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { CheckBadge, CopyButton, DefinitionList, ErrorNotice, Mono, Section, ToneBadge, entriesOf } from '@/components/bits'
+import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { CheckBadge, Copyable, DefinitionList, DemoTag, ErrorNotice, Mono, Notice, StatusBadge, Time, checkAnswer, entriesOf } from '@/components/bits'
 import { PublicReading, boundPayload } from '@/components/bound/readings'
+import { DocCover, DocSection, DocSheet, Guilloche } from '@/components/doc'
 import { LifecycleClaims } from '@/components/lifecycle-claims'
+import { Facts, type Fact } from '@/components/page'
+import { Timeline } from '@/components/timeline'
 import type { Check, PassportView, Verification } from '@/lib/api'
 import type { PassportClaimsReading } from '@/lib/lifecycle'
-import { STAMP_KEYS, formatTime, humanise, isRecord, publicPathOf, shortTxid } from '@/lib/format'
+import { STAMP_KEYS, humanise, isRecord, parseIdentifier, publicPathOf, shortTxid } from '@/lib/format'
+import { groupChecks, opLabel, productNameOf, reasonSentence, serialTitleOf, type CheckGroup } from '@/lib/reading'
+import { tally } from '@/lib/status'
 
-export function ReportChecks({ checks }: { checks: Check[] }) {
+/**
+ * How many checks gave each answer. `pills` draws each count as the pill of
+ * its answer, for the report as a whole; without it the counts are quiet
+ * words with their icons, for one group. Counts per answer, in a fixed order:
+ * never a total bar, a percentage or one colour for the lot.
+ */
+export function StatusCounts({ checks, pills = false, className }: { checks: Array<{ status: string }>; pills?: boolean; className?: string }) {
   return (
-    <div className="space-y-3">
-      <ul className="divide-y rounded-lg border">
-        {checks.map((check) => (
-          <li key={check.name} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <span className="text-sm">{check.label}</span>
-            <span className="flex shrink-0 items-center gap-2">
-              <CheckBadge status={check.status} />
-              {check.reasonCode == null ? null : <Mono className="text-muted-foreground">{check.reasonCode}</Mono>}
-            </span>
+    <ul className={cn('flex flex-wrap items-center', pills ? 'gap-1.5' : 'gap-x-3 gap-y-1 type-meta text-muted-foreground', className)}>
+      {tally(checks).map(({ status, count }) => {
+        if (pills) {
+          return (
+            <li key={status}>
+              <CheckBadge status={status} count={count} />
+            </li>
+          )
+        }
+        const answer = checkAnswer(status)
+        const Mark = answer.icon
+        return (
+          <li key={status} className="inline-flex items-center gap-1 whitespace-nowrap">
+            <Mark className="size-3.5" aria-hidden />
+            <span className="tabular-nums">{count}</span> {answer.label.toLowerCase()}
           </li>
-        ))}
+        )
+      })}
+    </ul>
+  )
+}
+
+function CheckRows({ group }: { group: CheckGroup }) {
+  return (
+    // Cut into the card: the detail of a group sits a step below the group's own row.
+    <div className="bg-well px-4 pt-3 pb-2 shadow-[inset_0_1px_0_var(--border),inset_0_3px_6px_-4px_rgb(10_15_30/0.12)] sm:pr-5 sm:pl-12 dark:shadow-[inset_0_1px_0_var(--border),inset_0_3px_6px_-4px_rgb(0_0_0/0.6)]">
+      <p className="pb-2 type-meta text-muted-foreground">{group.about}</p>
+      <ul>
+        {group.checks.map((check) => {
+          const sentence = reasonSentence(check.reasonCode)
+          return (
+            <li key={check.name} className="flex flex-col gap-1.5 border-t py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm leading-[1.375rem]">{check.label}</p>
+                {check.reasonCode == null ? null : (
+                  <p className="type-meta text-muted-foreground">
+                    {sentence == null ? 'The reader gave this reason:' : sentence} <Mono className="text-xs">{check.reasonCode}</Mono>
+                  </p>
+                )}
+              </div>
+              <CheckBadge status={check.status} className="shrink-0 self-start" />
+            </li>
+          )
+        })}
       </ul>
-      <p className="text-sm text-muted-foreground">Unknown means the evidence was not available to this reader, not that the check failed.</p>
     </div>
   )
 }
 
-export function RecordNotice({ payload }: { payload: unknown }) {
-  if (!isRecord(payload) || typeof payload.notice !== 'string') return null
+function GroupHeading({ group }: { group: CheckGroup }) {
   return (
-    <Alert className="border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
-      <AlertTitle>Notice</AlertTitle>
-      <AlertDescription className="text-current">
-        <p className="text-base">{payload.notice}</p>
-      </AlertDescription>
-    </Alert>
+    <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <span className="type-label">{group.title}</span>
+      <StatusCounts checks={group.checks} />
+    </span>
+  )
+}
+
+/** One group of checks. A group with a failure is always open and cannot be closed; any other opens when asked. */
+function CheckGroupView({ group, open, onOpenChange, as: Heading }: { group: CheckGroup; open: boolean; onOpenChange: (open: boolean) => void; as: 'h3' | 'h4' }) {
+  const failed = group.checks.some((check) => check.status === 'fail')
+  if (failed) {
+    return (
+      <div>
+        <Heading className="flex min-h-[3.25rem] items-center px-4 py-3.5 sm:px-5">
+          <GroupHeading group={group} />
+        </Heading>
+        <CheckRows group={group} />
+      </div>
+    )
+  }
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange}>
+      <Heading>
+        <CollapsibleTrigger className="group flex min-h-[3.25rem] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-accent data-[state=open]:hover:bg-card sm:px-5">
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-90" aria-hidden />
+          <GroupHeading group={group} />
+        </CollapsibleTrigger>
+      </Heading>
+      <CollapsibleContent>
+        <CheckRows group={group} />
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** The report's checks in their groups, with the count of each answer for the report and for each group. */
+export function ReportChecks({ checks, as = 'h3' }: { checks: Check[]; as?: 'h3' | 'h4' }) {
+  const groups = groupChecks(checks)
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const closable = groups.filter((group) => !group.checks.some((check) => check.status === 'fail'))
+  const allOpen = closable.length > 0 && closable.every((group) => open.has(group.id))
+
+  function toggle(id: string, next: boolean) {
+    setOpen((current) => {
+      const copy = new Set(current)
+      if (next) copy.add(id)
+      else copy.delete(id)
+      return copy
+    })
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="text-sm font-semibold">
+            {checks.length} {checks.length === 1 ? 'check' : 'checks'}
+          </span>
+          <StatusCounts checks={checks} pills />
+        </div>
+        {closable.length === 0 ? null : (
+          <Button type="button" variant="ghost" size="sm" className="-mr-2.5" onClick={() => setOpen(allOpen ? new Set() : new Set(closable.map((group) => group.id)))}>
+            {allOpen ? 'Hide the checks' : 'Show every check'}
+          </Button>
+        )}
+      </div>
+      <div className="divide-y overflow-hidden rounded-card border bg-card shadow-elevation-1">
+        {groups.map((group) => (
+          <CheckGroupView key={group.id} group={group} as={as} open={open.has(group.id)} onOpenChange={(next) => toggle(group.id, next)} />
+        ))}
+      </div>
+      <p className="flex items-start gap-2 type-meta text-muted-foreground">
+        <Info className="mt-[3px] size-3.5 shrink-0" aria-hidden />
+        <span>Unknown means the evidence was not available to this reader, not that the check failed.</span>
+      </p>
+      <AnswerLegend />
+    </div>
+  )
+}
+
+/** What each answer a check can give means, in a sentence each, beside the pill it is drawn as. */
+const ANSWERS: Array<[string, string]> = [
+  ['pass', 'Checked, and it holds.'],
+  ['fail', 'Checked, and it does not hold.'],
+  ['unknown', 'Evidence was not available. Not a failure.'],
+  ['not-applicable', 'Nothing for this check to apply to.'],
+  ['not-checked', 'Did not run. Never a pass.'],
+]
+
+function AnswerLegend() {
+  return (
+    // Folded until asked for: the one answer most often misread is said in the line above, always.
+    <details className="group rounded-lg bg-well">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3.5 py-2.5 type-meta font-medium [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+        How to read the answers
+      </summary>
+      <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 px-3.5 pb-3 sm:grid-cols-[max-content_minmax(0,1fr)] sm:items-center">
+        {ANSWERS.map(([status, meaning]) => (
+          <div key={status} className="contents">
+            <dt>
+              <CheckBadge status={status} />
+            </dt>
+            <dd className="pb-1 type-meta text-muted-foreground sm:pb-0">{meaning}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  )
+}
+
+/**
+ * The notice a passport's payload carries: under the demonstration prefix,
+ * that the record describes no real product. `band` draws it as a strip
+ * across the top of a document; otherwise it is a notice on the page.
+ */
+export function RecordNotice({ payload, band = false }: { payload: unknown; band?: boolean }) {
+  if (!isRecord(payload) || typeof payload.notice !== 'string') return null
+  if (band) {
+    return (
+      <p className="flex gap-3 border-b border-caution-border bg-caution-surface px-[1.125rem] py-3 text-sm leading-[1.375rem] sm:px-6">
+        <TriangleAlert className="mt-0.5 size-[1.125rem] shrink-0 text-caution" aria-hidden />
+        <span>
+          <span className="font-semibold text-caution">Notice</span> {payload.notice}
+        </span>
+      </p>
+    )
+  }
+  return (
+    <Notice tone="caution">
+      <p>
+        <span className="font-semibold text-caution">Notice</span> {payload.notice}
+      </p>
+    </Notice>
   )
 }
 
@@ -52,45 +228,85 @@ interface ReadingProps {
   manageLink?: boolean
   /** Link to the identifier's own page; off when this is that page. */
   publicLink?: boolean
+  /** The level of the reading's own heading: `h1` when the reading is the page, `h2` when it sits under a page's heading. */
+  heading?: 'h1' | 'h2'
 }
 
-export function PassportReading({ passportId, verification, verifyError, journal, claims, manageLink, publicLink }: ReadingProps) {
-  const latestPayload = journal?.payload ?? verification?.lineage.at(-1)?.payloadPublic
-  const payload = isRecord(latestPayload) ? latestPayload : undefined
+/** The newest payload a reading has: the journal's, or the newest entry the report read. */
+export function latestPayloadOf(read: { journal?: PassportView; verification?: Verification }): Record<string, unknown> | undefined {
+  const latest = read.journal?.payload ?? read.verification?.lineage.at(-1)?.payloadPublic
+  return isRecord(latest) ? latest : undefined
+}
+
+/** What a reading is called: the product's name, or the passport's serial when no name was read. */
+export const readingTitleOf = (passportId: string, read: { journal?: PassportView; verification?: Verification }): string => productNameOf(latestPayloadOf(read)) ?? serialTitleOf(passportId)
+
+export function PassportReading({ passportId, verification, verifyError, journal, claims, manageLink, publicLink, heading: Heading = 'h1' }: ReadingProps) {
+  const payload = latestPayloadOf({ journal, verification })
   const profile = journal?.profile ?? (payload?.profile == null ? undefined : `${String(payload.profile)}@${String(payload.profile_version ?? '')}`)
   const history = verification?.lineage.map((entry) => ({ op: entry.op, txid: entry.txid, timestamp: entry.timestamp })) ?? journal?.states.map((s) => ({ op: s.op, txid: s.txid, timestamp: s.timestamp })) ?? []
   const path = publicPathOf(passportId)
+  const name = productNameOf(payload)
+  const serial = parseIdentifier(passportId)?.serial
+  const sub = Heading === 'h1' ? 'h2' : 'h3'
   // The report's own reading of the product document, or the journal's payload when no report was read.
   const envelope = boundPayload(payload)
   const product = verification?.product ?? (envelope == null ? undefined : { profile: envelope.profile, bindingDigest: envelope.bindingDigest, publicProduct: envelope.product })
+  const showManage = manageLink === true && journal != null
+  const showPublic = publicLink === true && path != null
+  const maker = typeof payload?.manufacturer === 'string' && payload.manufacturer.trim() !== '' ? payload.manufacturer : undefined
+  const last = history.at(-1)?.timestamp
+  const facts: Fact[] = [
+    ...(serial == null ? [] : [{ label: 'Serial', value: serial, mono: true }]),
+    ...(profile == null ? [] : [{ label: 'Profile', value: profile, mono: true }]),
+    ...(maker == null ? [] : [{ label: 'Manufacturer', value: maker }]),
+    ...(last == null ? [] : [{ label: 'Last entry', value: <Time iso={last} /> }]),
+  ]
 
   return (
-    <div className="space-y-10">
-      <RecordNotice payload={payload} />
-
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Mono className="text-sm">{passportId}</Mono>
-          <CopyButton text={passportId} label="Copy the identifier" />
+    <DocSheet>
+      {/* The notice comes before anything else, the passport's own name included: nothing is read ahead of it. */}
+      <RecordNotice payload={payload} band />
+      <DocCover art={<Guilloche />}>
+        <div className="relative space-y-2">
+          <p className="type-eyebrow">Digital product passport</p>
+          <Heading className={cn('[overflow-wrap:anywhere]', Heading === 'h1' ? 'type-display' : 'type-title')}>{name ?? serialTitleOf(passportId)}</Heading>
+          {journal == null ? null : (
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={journal.status} />
+              {journal.demonstration ? <DemoTag /> : null}
+            </div>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          {profile == null ? null : <span>Profile {profile}</span>}
-          {journal == null ? null : <ToneBadge tone={journal.status === 'active' ? 'pass' : 'muted'}>{journal.status}</ToneBadge>}
-          {journal?.demonstration ? <ToneBadge tone="warn">Demonstration</ToneBadge> : null}
-          {journal == null ? <span>Not in this platform's journal; read from the index alone.</span> : null}
-        </div>
-      </div>
+        <Copyable text={passportId} label="Copy the identifier" sunk className="relative justify-between border bg-card py-1.5" />
+        <Facts facts={facts} boxed className="relative" />
+        {journal == null ? <p className="relative type-meta text-muted-foreground">Not in this platform's journal; read from the index alone.</p> : null}
+        {showManage || showPublic ? (
+          <div className="relative flex flex-wrap gap-2">
+            {showPublic ? (
+              <Button asChild variant="outline" size="sm">
+                <Link to={path}>Open the public page</Link>
+              </Button>
+            ) : null}
+            {showManage ? (
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/passports/${encodeURIComponent(passportId)}`}>Open the brand's view</Link>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </DocCover>
 
       {product != null ? (
         // A product document under a binding: its public part as structure, and the check of that part, kept apart from anything about restricted data.
-        <PublicReading product={product} verification={verification} />
+        <PublicReading product={product} verification={verification} as={sub} sheet />
       ) : (
-        <Section title="Product">
+        <DocSection title="Product" as={sub} description={payload == null ? undefined : "The passport's public data, from the newest entry of its record."}>
           {payload == null ? <p className="text-sm text-muted-foreground">No payload was read.</p> : <DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise)} />}
-        </Section>
+        </DocSection>
       )}
 
-      <Section title="Verification">
+      <DocSection title="Verification" as={sub} description={verification == null ? undefined : 'One answer per check. There is no overall score: what the answers mean depends on what you need the passport for.'}>
         {verifyError != null ? <ErrorNotice error={verifyError} title="The reader could not verify this passport" /> : null}
         {verification == null ? (
           verifyError == null ? (
@@ -98,53 +314,44 @@ export function PassportReading({ passportId, verification, verifyError, journal
           ) : null
         ) : (
           <>
-            <ReportChecks checks={verification.checks} />
-            {verification.report.checkedAt == null ? null : <p className="text-xs text-muted-foreground">Checked {formatTime(verification.report.checkedAt)}.</p>}
+            <ReportChecks checks={verification.checks} as={Heading === 'h1' ? 'h3' : 'h4'} />
+            {verification.report.checkedAt == null ? null : (
+              <p className="type-meta text-muted-foreground">
+                Checked <Time iso={verification.report.checkedAt} />.
+              </p>
+            )}
           </>
         )}
-      </Section>
+      </DocSection>
 
-      <Section title="History">
+      <DocSection title="History" as={sub}>
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground">No states were read.</p>
         ) : (
-          <ol className="divide-y rounded-lg border">
-            {history.map((entry) => (
-              <li key={entry.txid} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
-                <span className="flex items-center gap-3">
-                  <ToneBadge tone="neutral">{entry.op}</ToneBadge>
-                  <span className="text-sm">{formatTime(entry.timestamp)}</span>
+          <Timeline
+            entries={history.map((entry) => ({
+              key: entry.txid,
+              title: opLabel(entry.op),
+              code: entry.op,
+              time: entry.timestamp,
+              aside: (
+                <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 text-muted-foreground">
+                  <span className="type-meta">Transaction</span>
+                  <Copyable text={entry.txid} label="Copy the transaction ID">
+                    {shortTxid(entry.txid)}
+                  </Copyable>
                 </span>
-                <span className="flex items-center gap-1">
-                  <Mono className="text-muted-foreground">{shortTxid(entry.txid)}</Mono>
-                  <CopyButton text={entry.txid} label="Copy the txid" />
-                </span>
-              </li>
-            ))}
-          </ol>
+              ),
+            }))}
+          />
         )}
-      </Section>
+      </DocSection>
 
       {claims != null && (claims.lifecycle.length > 0 || claims.historical.length > 0) ? (
-        <Section title="Lifecycle claims">
+        <DocSection title="Lifecycle claims" as={sub}>
           <LifecycleClaims reading={claims} />
-        </Section>
+        </DocSection>
       ) : null}
-
-      {manageLink && journal != null ? (
-        <p className="text-sm">
-          <Link to={`/passports/${encodeURIComponent(passportId)}`} className="underline underline-offset-4">
-            Open the brand's view
-          </Link>
-        </p>
-      ) : null}
-      {publicLink && path != null ? (
-        <p className="text-sm">
-          <Link to={path} className="underline underline-offset-4">
-            Public page
-          </Link>
-        </p>
-      ) : null}
-    </div>
+    </DocSheet>
   )
 }

@@ -1,31 +1,44 @@
-// The brand's view of one passport: what is in the journal, and every action
-// on it in a dialog. A passport that was handed on is held by a recipient,
+// The brand's view of one passport, in four tabs: what it says, its history
+// in the journal, handing it on, and the claims and events that concern it.
+// Updating and signing a claim are pages of their own; handing on and
+// retiring are dialogs. A passport that was handed on is held by a recipient,
 // and every action then needs the claim code they accepted with.
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowLeftRight, Ellipsis, ExternalLink, FileSignature, Link2, Pencil, Send, Trash2, UserCheck } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { CopyButton, DefinitionList, ErrorNotice, Field, Loading, Mono, PageTitle, Section, ToneBadge, YesNo, entriesOf, indexTone, networkTone, statusTone } from '@/components/bits'
-import { BoundPassportForm, type BoundSubmission } from '@/components/bound/bound-passport-form'
-import { EventsNaming, SuppliedDataNotice } from '@/components/epcis-events'
+import { Copyable, CopyButton, DefinitionList, DemoTag, ErrorNotice, Field, Loading, Mono, Notice, Section, Status, StatusBadge, Time, YesNo, entriesOf, linkClass } from '@/components/bits'
+import { TierBadge } from '@/components/bound/pieces'
 import { HolderReading, boundPayload } from '@/components/bound/readings'
+import { DeclareErrorDialog } from '@/components/claim-dialog'
+import { CodeChip, DevNote, Steps } from '@/components/guide'
+import { ClaimCodeField } from '@/components/claim-code-field'
+import { EventsNaming, SuppliedDataNotice } from '@/components/epcis-events'
 import { RequireAccount } from '@/components/layout'
-import { PassportForm, type PassportFormValues } from '@/components/passport-form'
-import { passportSpellings } from '@/lib/epcis'
-import { RecordNotice } from '@/components/reading'
-import { ClaimDialog, DeclareErrorDialog } from '@/components/claim-dialog'
 import { LifecycleClaims } from '@/components/lifecycle-claims'
-import { api, type AuthorisedReading, type BoundProfile, type OfferView, type PassportView } from '@/lib/api'
+import { Page } from '@/components/page'
+import { PageTab, usePageTab } from '@/components/page-tabs'
+import { passportPathOf, passportTitleOf, usePassportCrumbs } from '@/components/passport-crumbs'
+import { RecordNotice } from '@/components/reading'
+import { TermHint } from '@/components/term-hint'
+import { api, type OfferView, type PassportView, type StateView } from '@/lib/api'
+import { useBrandName } from '@/lib/brands'
+import { passportSpellings } from '@/lib/epcis'
+import { STAMP_KEYS, holderLabel, humanise, parseIdentifier, passportIdFromRef, publicPathOf, shortKey, shortTxid } from '@/lib/format'
 import type { LifecycleClaimView } from '@/lib/lifecycle'
-import { formatTime, holderLabel, humanise, isRecord, parseIdentifier, passportIdFromRef, publicPathOf, shortKey, shortTxid } from '@/lib/format'
-import { useHealth } from '@/lib/session'
+import { opLabel } from '@/lib/reading'
 import { useLoad } from '@/lib/use-load'
 
-type DialogKind = 'update' | 'offer' | 'retire' | 'claim'
+type DialogKind = 'offer' | 'retire'
+
+const TABS = ['overview', 'history', 'hand-on', 'claims'] as const
 
 export function Passport() {
   return (
@@ -43,260 +56,515 @@ function PassportPage() {
   const claims = useLoad(() => api.passportClaims(passportId), [passportId])
   const [dialog, setDialog] = useState<DialogKind>()
   const [declaring, setDeclaring] = useState<LifecycleClaimView>()
+  const [tab, setTab] = usePageTab(TABS)
+  const crumbs = usePassportCrumbs(passportId, passport.data)
+  const brand = useBrandName(passport.data?.brandId)
+  const title = passportTitleOf(passportId, passport.data)
 
-  if (passport.loading) return <Loading what="Loading the passport" />
-  if (passport.error != null || passport.data == null) return <ErrorNotice error={passport.error ?? new Error('no answer')} title="Could not load the passport" />
+  if (passport.loading) {
+    return (
+      <Page crumbs={crumbs} title={title}>
+        <Loading what="Loading the passport" />
+      </Page>
+    )
+  }
+  if (passport.error != null || passport.data == null) {
+    return (
+      <Page crumbs={crumbs} title={title}>
+        <ErrorNotice
+          error={passport.error ?? new Error('no answer')}
+          title="This passport could not be loaded"
+          action={
+            <>
+              <Button variant="outline" size="sm" onClick={passport.reload}>
+                Try again
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/brands">Back to your brands</Link>
+              </Button>
+            </>
+          }
+        />
+      </Page>
+    )
+  }
 
   const view = passport.data
   const needsClaimCode = view.holder.party.startsWith('recipient:')
   const retired = view.status === 'retired'
   // A passport under a retired profile is shown as it was written. The API refuses every write for it, so none is offered.
   const profileRetired = view.profileRetired
-  const closed = view.status !== 'active' || profileRetired != null || view.states.some((s) => s.network !== 'accepted' && s.network !== 'dry-run')
+  const unsettled = view.states.some((s) => s.network !== 'accepted' && s.network !== 'dry-run')
+  const closed = view.status !== 'active' || profileRetired != null || unsettled
   const ident = parseIdentifier(view.passportId)
   const publicPath = publicPathOf(view.passportId)
   const close = () => setDialog(undefined)
   // Under a profile held by a binding the payload is one product document, split into a public and a restricted part.
   const bound = boundPayload(view.payload)
+  const openOffers = offers.data?.filter((offer) => offer.status === 'open').length ?? 0
+  const claimCount = claims.data == null ? 0 : claims.data.lifecycle.length + claims.data.historical.length
+  const updatePath = `${passportPathOf(view.passportId).split('?')[0]}/update`
+  const claimPath = `${passportPathOf(view.passportId).split('?')[0]}/claim`
 
   return (
-    <div className="space-y-10">
-      <PageTitle
-        title={ident == null ? view.passportId : `Serial ${ident.serial}`}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            {ident == null ? null : <span>GTIN {ident.gtin}</span>}
-            <Mono>{view.passportId}</Mono>
-            <CopyButton text={view.passportId} label="Copy the identifier" />
-          </span>
-        }
-        action={
-          publicPath == null ? null : (
-            <Button asChild variant="outline">
-              <Link to={publicPath}>Public page</Link>
+    <Page
+      crumbs={crumbs}
+      title={title}
+      // The Demonstration notice comes before the name, as it does on the public page.
+      notice={<RecordNotice payload={view.payload} />}
+      tags={
+        <>
+          <StatusBadge status={view.status} />
+          {view.demonstration ? <DemoTag /> : null}
+        </>
+      }
+      identifier={<Copyable text={view.passportId} label="Copy the identifier" sunk />}
+      facts={[
+        ...(ident == null ? [] : [{ label: 'Serial', value: ident.serial, mono: true }, { label: 'GTIN', value: ident.gtin, mono: true }]),
+        { label: 'Profile', value: view.profile, mono: true },
+        { label: 'Held by', value: <Party party={view.holder.party} brandId={view.brandId} brandName={brand.name} />, detail: <Mono className="text-xs">{shortKey(view.holder.controllerKey)}</Mono> },
+        { label: 'Issued', value: <Time iso={view.createdAt} /> },
+      ]}
+      tabs={{
+        value: tab,
+        onValueChange: setTab,
+        list: (
+          <>
+            <PageTab value="overview">Overview</PageTab>
+            <PageTab value="history" count={view.journal.states}>
+              History
+            </PageTab>
+            <PageTab value="hand-on" count={openOffers === 0 ? undefined : openOffers}>
+              Hand-on
+            </PageTab>
+            <PageTab value="claims" count={claimCount === 0 ? undefined : claimCount}>
+              Claims and events
+            </PageTab>
+          </>
+        ),
+      }}
+      actions={
+        <>
+          {closed ? (
+            <Button disabled>
+              <Pencil aria-hidden />
+              Update
             </Button>
-          )
-        }
-      />
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <ToneBadge tone={statusTone(view.status)}>{view.status}</ToneBadge>
-        {view.demonstration ? <ToneBadge tone="warn">Demonstration</ToneBadge> : null}
-        <span className="text-muted-foreground">Profile {view.profile}</span>
-        <span className="text-muted-foreground">
-          Held by {holderLabel(view.holder.party)} <Mono className="text-muted-foreground">{shortKey(view.holder.controllerKey)}</Mono>
-        </span>
-        <span className="text-muted-foreground">Issued {formatTime(view.createdAt)}</span>
-        <span className="text-muted-foreground">
-          Brand{' '}
-          <Link to={`/brands/${encodeURIComponent(view.brandId)}`} className="underline underline-offset-4">
-            {view.brandId}
-          </Link>
-        </span>
-      </div>
-
+          ) : (
+            <Button asChild>
+              <Link to={updatePath}>
+                <Pencil aria-hidden />
+                Update
+              </Link>
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => setDialog('offer')} disabled={closed}>
+            <ArrowLeftRight aria-hidden />
+            Hand on
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="More actions">
+                <Ellipsis aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {publicPath == null ? null : (
+                <DropdownMenuItem asChild>
+                  <Link to={publicPath}>
+                    <ExternalLink aria-hidden />
+                    Open the public page
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              {profileRetired != null ? (
+                <DropdownMenuItem disabled>
+                  <FileSignature aria-hidden />
+                  Sign a lifecycle claim
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem asChild>
+                  <Link to={claimPath}>
+                    <FileSignature aria-hidden />
+                    Sign a lifecycle claim
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" disabled={closed} onSelect={() => setDialog('retire')}>
+                <Trash2 aria-hidden />
+                Retire the passport
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      }
+    >
+      {retired ? <Notice title="Retired">No further state can be written.</Notice> : null}
+      {!retired && unsettled ? (
+        <Notice title="An entry has not been accepted by the network">
+          <p>
+            Nothing new can be written until it is settled. The{' '}
+            <Link to="?tab=history" className={linkClass}>
+              History tab
+            </Link>{' '}
+            shows which entry it is.
+          </p>
+        </Notice>
+      ) : null}
       {profileRetired == null ? null : (
-        <Alert>
-          <AlertTitle>Profile {view.profile} is retired</AlertTitle>
-          <AlertDescription>
-            <p>
-              This passport stays as it was written, and its product data is not checked against the retired profile. No further state, hand-on or claim is made for it. {profileRetired.replacedBy} replaces the profile, and nothing converts this passport: issue a new one under the replacement.
-            </p>
-          </AlertDescription>
-        </Alert>
+        <Notice title={`Profile ${view.profile} is retired`}>
+          <p>
+            This passport stays as it was written, and its product data is not checked against the retired profile. No further state, hand-on or claim is made for it. {profileRetired.replacedBy} replaces the profile, and nothing converts this passport: issue a new one under the replacement.
+          </p>
+        </Notice>
       )}
-
       {needsClaimCode ? (
-        <Alert>
-          <AlertTitle>Held by a recipient</AlertTitle>
-          <AlertDescription>
-            <p>This passport was handed on. Every action on it now needs the claim code the recipient accepted with.</p>
-          </AlertDescription>
-        </Alert>
+        <Notice title="Held by a recipient">
+          <p>This passport was handed on. Every action on it now needs the claim code the recipient accepted with.</p>
+        </Notice>
       ) : null}
 
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setDialog('update')} disabled={closed}>
-          Update
-        </Button>
-        <Button variant="outline" onClick={() => setDialog('offer')} disabled={closed}>
-          Hand on
-        </Button>
-        <Button variant="outline" onClick={() => setDialog('retire')} disabled={closed}>
-          Retire
-        </Button>
-        <Button variant="outline" onClick={() => setDialog('claim')} disabled={profileRetired != null}>
-          Sign a lifecycle claim
-        </Button>
-        {retired ? <span className="self-center text-sm text-muted-foreground">Retired: no further state can be written.</span> : null}
-      </div>
+        <TabsContent value="overview" className="space-y-8">
+          {bound == null ? (
+            <Section title="Public data" aside={<TierBadge tier="public" tag />} description="What anyone can read on the public page. Restricted fields are sealed, so they are not shown here.">
+              <div className="rounded-card border bg-card px-5 py-2 shadow-elevation-1 sm:px-6">
+                <DefinitionList entries={entriesOf(view.payload, STAMP_KEYS, humanise)} twoUp />
+              </div>
+            </Section>
+          ) : (
+            <HolderReading passportId={view.passportId} payload={bound} needsClaimCode={needsClaimCode} />
+          )}
 
-      <RecordNotice payload={view.payload} />
-      {bound == null ? (
-        <Section title="Public payload">
-          <DefinitionList entries={entriesOf(view.payload, new Set(['notice']), humanise)} />
-        </Section>
-      ) : (
-        <HolderReading passportId={view.passportId} payload={bound} needsClaimCode={needsClaimCode} />
-      )}
+          <DevNote
+            title="Where this page reads from"
+            flow={[['Journal', 'what the platform wrote'], ['API', '/api/passports/:ref'], ['This page', 'the brand\'s view']]}
+            summary="The public page reads the same passport another way: through the reader, as a stranger would."
+            routes={['GET /api/passports/:ref', 'GET /api/verify']}
+            files={[['src/pages/passport.tsx', 'This page']]}
+            refs={['api', 'custody', 'bindings']}
+          />
+        </TabsContent>
 
-      <Section title="Journal">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="States" value={view.journal.states} />
-          <Stat label="Proven" value={view.journal.proven} />
-          <Stat label="Pending" value={view.journal.pending} />
-          <Stat label="Status" value={view.journal.status} />
-        </div>
-      </Section>
+        <TabsContent value="history" className="space-y-8">
+          <Section title="Journal">
+            <dl className="grid grid-cols-3 gap-3 sm:max-w-lg">
+              <Stat label="Entries" value={view.journal.states} />
+              <Stat label={<TermHint term="Proven">Entries with a proof of being in a block that has also been given to the index.</TermHint>} value={view.journal.proven} />
+              <Stat label={<TermHint term="Pending">Entries still waiting for that proof, or for it to reach the index.</TermHint>} value={view.journal.pending} />
+            </dl>
+          </Section>
+          <Section
+            title="States"
+            description={
+              <>
+                One row per entry, oldest first. Pending is normal: a proof waits for the network.{' '}
+                <Link to="/operations" className={linkClass}>
+                  Operations
+                </Link>{' '}
+                shows anything still owed.
+              </>
+            }
+          >
+            <StatesTable states={view.states} party={(party) => <Party party={party} brandId={view.brandId} brandName={brand.name} />} />
+            <StateCards states={view.states} party={(party) => <Party party={party} brandId={view.brandId} brandName={brand.name} />} />
+          </Section>
+          <DevNote
+            title="The journal"
+            flow={[['Build', 'and sign'], ['Check', "reader's rules"], ['Announce', 'to the index'], ['Send', 'to the network'], ['Prove', 'push the proof'], ['Keep', 'for good']]}
+            summary="Each step is written to the journal first, so a retry never builds a second transaction."
+            files={[
+              ['apps/api/src/writer.ts', 'The six steps of a write'],
+              ['apps/api/src/worker.ts', 'The waiting steps'],
+            ]}
+            commands={[['npm run operations', 'What is owed, and one pass']]}
+            refs={['writes', 'custody']}
+          />
+        </TabsContent>
 
-      <Section title="States">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Op</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Actor</TableHead>
-              <TableHead>Index</TableHead>
-              <TableHead>Network</TableHead>
-              <TableHead>Proven</TableHead>
-              <TableHead>Proof pushed</TableHead>
-              <TableHead>Block</TableHead>
-              <TableHead>Txid</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {view.states.map((state) => (
-              <TableRow key={state.txid}>
-                <TableCell>
-                  <ToneBadge tone="neutral">{state.op}</ToneBadge>
-                </TableCell>
-                <TableCell>{formatTime(state.timestamp)}</TableCell>
-                <TableCell>{state.actor}</TableCell>
-                <TableCell>
-                  <ToneBadge tone={indexTone(state.index)}>{state.index}</ToneBadge>
-                  {state.refusal == null ? null : <div className="mt-1 max-w-xs whitespace-normal text-xs text-muted-foreground">{state.refusal}</div>}
-                </TableCell>
-                <TableCell>
-                  <ToneBadge tone={networkTone(state.network)}>{state.network}</ToneBadge>
-                </TableCell>
-                <TableCell>
-                  <YesNo value={state.proven} />
-                </TableCell>
-                <TableCell>
-                  <YesNo value={state.proofPushed} />
-                </TableCell>
-                <TableCell>{state.blockHeight ?? <span className="text-muted-foreground">none</span>}</TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-1">
-                    <Mono>{shortTxid(state.txid)}</Mono>
-                    <CopyButton text={state.txid} label="Copy the txid" />
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Section>
+        <TabsContent value="hand-on" className="space-y-8">
+          <Section
+            title="Offers"
+            action={
+              <Button variant="outline" size="sm" onClick={() => setDialog('offer')} disabled={closed}>
+                Hand on
+              </Button>
+            }
+          >
+            {offers.loading ? (
+              <Loading what="Loading the offers" />
+            ) : offers.error != null || offers.data == null ? (
+              <ErrorNotice error={offers.error ?? new Error('no answer')} title="The offers could not be loaded" action={<RetryButton onClick={offers.reload} />} />
+            ) : offers.data.length === 0 ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">No offers yet. Hand on makes one, and the recipient needs no account and no wallet.</p>
+                <Steps
+                  steps={[
+                    { icon: Link2, title: 'Make an offer', body: 'You get a link and a claim code.' },
+                    { icon: Send, title: 'Send both, apart', body: 'The code is shown once. Copy it.' },
+                    { icon: UserCheck, title: 'They accept', body: 'The passport is theirs. Actions then need their code.' },
+                  ]}
+                />
+              </div>
+            ) : (
+              <ul className="divide-y overflow-hidden rounded-card border bg-card shadow-elevation-1">
+                {offers.data.map((offer) => (
+                  <li key={offer.requestId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="type-label">{String(offer.terms.word ?? '')}</span>
+                        <StatusBadge status={offer.status} family="offer" />
+                      </div>
+                      {typeof offer.terms.note === 'string' && offer.terms.note !== '' ? <p className="text-sm text-muted-foreground">{offer.terms.note}</p> : null}
+                      <p className="type-meta text-muted-foreground">
+                        Made <Time iso={offer.createdAt} /> · Expires <Time iso={offer.expiresAt} />
+                      </p>
+                      <p className="type-meta text-muted-foreground">
+                        Request <Mono>{offer.requestId}</Mono>
+                        {offer.transferTxid == null ? null : (
+                          <>
+                            {' '}
+                            · Transfer <Mono>{shortTxid(offer.transferTxid)}</Mono>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    {offer.status === 'open' ? <WithdrawButton offer={offer} needsClaimCode={needsClaimCode} onDone={offers.reload} /> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+          <DevNote
+            title="Why a recipient needs only a code"
+            flow={[['Offer', 'link + claim code'], ['Recipient', 'enters the code'], ['Platform', 'signs for them'], ['Transfer', 'written']]}
+            summary="Custody is managed: the platform holds the keys, and the claim code stands in for a wallet."
+            routes={['POST /api/passports/:ref/offer', 'POST /api/offers/:requestId/accept']}
+            refs={['custody', 'api']}
+          />
+        </TabsContent>
 
-      <Section title="Offers">
-        {offers.loading ? (
-          <Loading what="Loading the offers" />
-        ) : offers.error != null || offers.data == null ? (
-          <ErrorNotice error={offers.error ?? new Error('no answer')} title="Could not load the offers" />
-        ) : offers.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No offers. Hand on makes one.</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Request</TableHead>
-                <TableHead>Terms</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Made</TableHead>
-                <TableHead>Expires</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {offers.data.map((offer) => (
-                <TableRow key={offer.requestId}>
-                  <TableCell>
-                    <Mono>{offer.requestId}</Mono>
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <span className="font-medium">{String(offer.terms.word ?? '')}</span>
-                    {typeof offer.terms.note === 'string' && offer.terms.note !== '' ? <span className="text-muted-foreground"> {offer.terms.note}</span> : null}
-                  </TableCell>
-                  <TableCell>
-                    <ToneBadge tone={statusTone(offer.status)}>{offer.status}</ToneBadge>
-                    {offer.transferTxid == null ? null : <div className="mt-1 text-xs text-muted-foreground">{shortTxid(offer.transferTxid)}</div>}
-                  </TableCell>
-                  <TableCell>{formatTime(offer.createdAt)}</TableCell>
-                  <TableCell>{formatTime(offer.expiresAt)}</TableCell>
-                  <TableCell className="text-right">{offer.status === 'open' ? <WithdrawButton offer={offer} needsClaimCode={needsClaimCode} onDone={offers.reload} /> : null}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Section>
+        <TabsContent value="claims" className="space-y-10">
+          <Section
+            title="Lifecycle claims"
+            action={
+              profileRetired != null ? null : (
+                <Button asChild variant="outline" size="sm">
+                  <Link to={claimPath}>Sign a lifecycle claim</Link>
+                </Button>
+              )
+            }
+          >
+            {claims.loading ? (
+              <Loading what="Loading the claims" />
+            ) : claims.error != null || claims.data == null ? (
+              <ErrorNotice error={claims.error ?? new Error('no answer')} title="The claims could not be loaded" action={<RetryButton onClick={claims.reload} />} />
+            ) : (
+              <LifecycleClaims reading={claims.data} onDeclareError={closed ? undefined : setDeclaring} emptyText="No lifecycle claim concerns this passport. A claim is one EPCIS event a named party signed, on its own rail; it never spends the passport." />
+            )}
+          </Section>
 
-      <Section title="Lifecycle claims">
-        {claims.loading ? (
-          <Loading what="Loading the claims" />
-        ) : claims.error != null || claims.data == null ? (
-          <ErrorNotice error={claims.error ?? new Error('no answer')} title="Could not load the claims" />
-        ) : (
-          <LifecycleClaims reading={claims.data} onDeclareError={closed ? undefined : setDeclaring} emptyText="No lifecycle claim concerns this passport. A claim is one EPCIS event a named party signed, on its own rail; it never spends the passport." />
-        )}
-      </Section>
+          {/* Kept apart from everything above. The sections above are this passport's own record: states its holder signed and claims their issuers signed. What follows is data other parties supplied, and none of it is signed. */}
+          <Section title="Events that name this product">
+            <div className="space-y-4">
+              <SuppliedDataNotice />
+              {/* Where this list looked, and where else to look: one line, with the two spellings to copy. */}
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 type-meta text-muted-foreground">
+                Searched under
+                {passportSpellings(view.passportId).map((spelling) => (
+                  <CodeChip key={spelling}>{spelling}</CodeChip>
+                ))}
+                <span>
+                  This list changes nothing in the passport's own record. An event that writes this product another way is found on the{' '}
+                  <Link to="/events?tab=find" className={linkClass}>
+                    Events page
+                  </Link>
+                  .
+                </span>
+              </p>
+              <EventsNaming identifiers={passportSpellings(view.passportId)} />
+            </div>
+          </Section>
+          <DevNote
+            title="Signing a claim needs a grant first"
+            flow={[['Grant file', 'operator writes it'], ['Member', 'signs a claim'], ['API', 'checks the grant'], ['Claim', 'signed']]}
+            summary="With no grant file every claim is refused as authority-unavailable."
+            settings={['LIFECYCLE_AUTHORITY_GRANTS_FILE']}
+            routes={['POST /api/passports/:ref/claims']}
+            refs={['claims', 'epcisExchange', 'epcis']}
+          />
+        </TabsContent>
 
-      {/* Kept apart from everything above. The sections above are this passport's own record: states its holder signed and claims their issuers signed. What follows is data other parties supplied, and none of it is signed. */}
-      <Section title="Events that name this product">
-        <div className="space-y-3 rounded-lg border border-dashed p-4">
-          <SuppliedDataNotice />
-          <p className="text-sm text-muted-foreground">
-            This list is separate from the passport's own record above. It changes nothing in it: an event here moved no custody and wrote no state. Events are found under the exact identifier they write. Searched:{' '}
-            {passportSpellings(view.passportId).map((spelling, i) => (
-              <span key={spelling}>
-                {i === 0 ? null : ' and '}
-                <Mono>{spelling}</Mono>
-              </span>
-            ))}
-            . An event that writes this product another way, as an EPC URN for one, is found on the{' '}
-            <Link to="/events" className="underline underline-offset-4">
-              Events page
-            </Link>
-            .
-          </p>
-          <EventsNaming identifiers={passportSpellings(view.passportId)} />
-        </div>
-      </Section>
-
-      {dialog === 'update' && bound == null ? <UpdateDialog passport={view} needsClaimCode={needsClaimCode} onClose={close} onDone={passport.setData} /> : null}
-      {dialog === 'update' && bound != null ? <BoundUpdateDialog passport={view} publicProduct={bound.product} needsClaimCode={needsClaimCode} onClose={close} onDone={passport.setData} /> : null}
       {dialog === 'offer' ? <HandOnDialog passportId={view.passportId} needsClaimCode={needsClaimCode} onClose={close} refreshOffers={offers.reload} /> : null}
       {dialog === 'retire' ? <RetireDialog passportId={view.passportId} needsClaimCode={needsClaimCode} onClose={close} onDone={passport.setData} /> : null}
-      {dialog === 'claim' ? <ClaimDialog passportId={view.passportId} onClose={close} onDone={claims.reload} /> : null}
       {declaring == null ? null : <DeclareErrorDialog passportId={view.passportId} claim={declaring} onClose={() => setDeclaring(undefined)} onDone={claims.reload} />}
+    </Page>
+  )
+}
+
+/** A party of the journal by a name a person reads: a brand by its name, a recipient by the offer they accepted, shortened. The whole identifier is in the title. */
+function Party({ party, brandId, brandName }: { party: string; brandId: string; brandName: string | undefined }) {
+  const separator = party.indexOf(':')
+  const scope = separator < 0 ? '' : party.slice(0, separator)
+  const id = party.slice(separator + 1)
+  if (scope === 'brand' && id === brandId && brandName != null) return <span title={party}>{brandName}</span>
+  if (scope === 'recipient') {
+    return (
+      <span title={party} className="whitespace-nowrap">
+        Recipient of offer <Mono>{shortKey(id)}</Mono>
+      </span>
+    )
+  }
+  return <span title={party}>{holderLabel(party)}</span>
+}
+
+function RetryButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="outline" size="sm" onClick={onClick}>
+      Try again
+    </Button>
+  )
+}
+
+function Stat({ label, value }: { label: ReactNode; value: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-card border bg-card px-4 py-3.5 shadow-elevation-1">
+      <dt className="flex items-center text-xs font-medium tracking-[0.02em] text-muted-foreground touch:min-h-11">{label}</dt>
+      <dd className="text-[1.75rem] leading-8 font-semibold tracking-[-0.02em] tabular-nums">{value}</dd>
     </div>
   )
 }
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
+/** What each column of the journal means. The same words serve the table's headings and the cards a narrow screen gets. */
+const TERMS = {
+  index: 'What the index said when this entry was announced to it. Readers ask the index for a passport, so an entry it has not admitted is one they cannot see yet.',
+  network: 'What the BSV network said when the transaction was sent. Dry run means the test wallet stood in for the network and nothing was sent.',
+  proven: 'Whether this platform holds a proof that the transaction is in a block.',
+  proofPushed: 'Whether that proof has been given to the index, so a reader can check it without asking the network.',
+}
+
+function StateIndex({ state }: { state: StateView }) {
   return (
-    <div className="rounded-lg border p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-xl font-semibold">{value}</div>
+    <>
+      <Status family="index" value={state.index} />
+      {state.refusal == null ? null : <div className="mt-1 max-w-xs text-xs whitespace-normal text-muted-foreground">{state.refusal}</div>}
+    </>
+  )
+}
+
+/** The journal's states as a table, on a screen wide enough for one. */
+function StatesTable({ states, party }: { states: StateView[]; party: (party: string) => ReactNode }) {
+  return (
+    <div className="hidden xl:block">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Entry</TableHead>
+            <TableHead>Time</TableHead>
+            <TableHead>Actor</TableHead>
+            <TableHead>
+              <TermHint term="Index">{TERMS.index}</TermHint>
+            </TableHead>
+            <TableHead>
+              <TermHint term="Network">{TERMS.network}</TermHint>
+            </TableHead>
+            <TableHead>
+              <TermHint term="Proven">{TERMS.proven}</TermHint>
+            </TableHead>
+            <TableHead>
+              <TermHint term="Proof pushed">{TERMS.proofPushed}</TermHint>
+            </TableHead>
+            <TableHead>Block</TableHead>
+            <TableHead>Txid</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {states.map((state) => (
+            <TableRow key={state.txid}>
+              <TableCell>
+                <span className="font-medium">{opLabel(state.op)}</span> <span className="font-mono text-xs text-muted-foreground">{state.op}</span>
+              </TableCell>
+              <TableCell>
+                <Time iso={state.timestamp} />
+              </TableCell>
+              <TableCell>{party(state.actor)}</TableCell>
+              <TableCell>
+                <StateIndex state={state} />
+              </TableCell>
+              <TableCell>
+                <Status family="network" value={state.network} />
+              </TableCell>
+              <TableCell>
+                <YesNo value={state.proven} />
+              </TableCell>
+              <TableCell>
+                <YesNo value={state.proofPushed} />
+              </TableCell>
+              <TableCell>{state.blockHeight ?? <span className="text-muted-foreground">none</span>}</TableCell>
+              <TableCell>
+                <Copyable text={state.txid} label="Copy the txid">
+                  {shortTxid(state.txid)}
+                </Copyable>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   )
 }
 
-function ClaimCodeField({ value, onChange, disabled = false }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
+/** The same states as one card each, for a screen too narrow for the table's nine columns. */
+function StateCards({ states, party }: { states: StateView[]; party: (party: string) => ReactNode }) {
   return (
-    <Field label="Claim code" htmlFor="claimCode" required help="The holder acts with the claim code they accepted with.">
-      <Input id="claimCode" disabled={disabled} value={value} onChange={(e) => onChange(e.target.value)} required autoComplete="off" spellCheck={false} />
-    </Field>
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:hidden">
+      {states.map((state) => (
+        <li key={state.txid} className="space-y-3 rounded-card border bg-card p-4 shadow-elevation-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span>
+              <span className="font-medium">{opLabel(state.op)}</span> <span className="font-mono text-xs text-muted-foreground">{state.op}</span>
+            </span>
+            <Time iso={state.timestamp} className="text-sm text-muted-foreground" />
+          </div>
+          <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Actor</dt>
+            <dd className="min-w-0 break-words">{party(state.actor)}</dd>
+            <dt className="text-muted-foreground">
+              <TermHint term="Index">{TERMS.index}</TermHint>
+            </dt>
+            <dd>
+              <StateIndex state={state} />
+            </dd>
+            <dt className="text-muted-foreground">
+              <TermHint term="Network">{TERMS.network}</TermHint>
+            </dt>
+            <dd>
+              <Status family="network" value={state.network} />
+            </dd>
+            <dt className="text-muted-foreground">
+              <TermHint term="Proven">{TERMS.proven}</TermHint>
+            </dt>
+            <dd>
+              <YesNo value={state.proven} />
+            </dd>
+            <dt className="text-muted-foreground">
+              <TermHint term="Proof pushed">{TERMS.proofPushed}</TermHint>
+            </dt>
+            <dd>
+              <YesNo value={state.proofPushed} />
+            </dd>
+            <dt className="text-muted-foreground">Block</dt>
+            <dd>{state.blockHeight ?? <span className="text-muted-foreground">none</span>}</dd>
+            <dt className="text-muted-foreground">Txid</dt>
+            <dd className="min-w-0">
+              <Copyable text={state.txid} label="Copy the txid">
+                {shortTxid(state.txid)}
+              </Copyable>
+            </dd>
+          </dl>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -309,6 +577,7 @@ function WithdrawButton({ offer, needsClaimCode, holderClaimCode, onDone }: { of
     setError(undefined)
     try {
       onDone(await api.withdrawOffer(offer.requestId, needsClaimCode ? claimCode : undefined))
+      toast.success('Offer withdrawn')
     } catch (cause) {
       setError(cause)
     } finally {
@@ -316,161 +585,15 @@ function WithdrawButton({ offer, needsClaimCode, holderClaimCode, onDone }: { of
     }
   }
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
       <div className="flex items-center gap-2">
-        {needsClaimCode && holderClaimCode == null ? <Input value={claimCode} onChange={(e) => setClaimCode(e.target.value)} placeholder="Claim code" className="h-8 w-40" aria-label="Claim code" /> : null}
+        {needsClaimCode && holderClaimCode == null ? <Input value={claimCode} onChange={(e) => setClaimCode(e.target.value)} placeholder="Claim code" className="w-40" aria-label="Claim code" autoComplete="off" spellCheck={false} /> : null}
         <Button variant="outline" size="sm" onClick={withdraw} disabled={busy || (needsClaimCode && claimCode === '')}>
           {busy ? 'Working' : 'Withdraw'}
         </Button>
       </div>
       {error == null ? null : <span className="max-w-xs whitespace-normal text-xs text-destructive">{error instanceof Error ? error.message : String(error)}</span>}
     </div>
-  )
-}
-
-function UpdateDialog({ passport, needsClaimCode, onClose, onDone }: { passport: PassportView; needsClaimCode: boolean; onClose: () => void; onDone: (view: PassportView) => void }) {
-  const profile = useLoad(() => api.profile(passport.profile), [passport.profile])
-  const [claimCode, setClaimCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<unknown>()
-
-  async function submit(values: PassportFormValues) {
-    setBusy(true)
-    setError(undefined)
-    try {
-      const view = await api.updatePassport(passport.passportId, { ...values, ...(needsClaimCode ? { claimCode } : {}) })
-      onDone(view)
-      onClose()
-    } catch (cause) {
-      setError(cause)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>Update the passport</DialogTitle>
-          <DialogDescription>A new state carrying the payload you submit. The current public payload is filled in.</DialogDescription>
-        </DialogHeader>
-        <Alert>
-          <AlertTitle>Owner-tier fields start empty</AlertTitle>
-          <AlertDescription>
-            <p>The API never returns the encrypted owner tier, so those fields are blank here. What you submit becomes the new owner tier; leave them blank and it is written blank.</p>
-          </AlertDescription>
-        </Alert>
-        {profile.loading ? (
-          <Loading what="Loading the profile" />
-        ) : profile.error != null || profile.data == null || profile.data.format !== 'manifest' ? (
-          <ErrorNotice error={profile.error ?? new Error('no answer')} title={`Could not load ${passport.profile}`} />
-        ) : (
-          <PassportForm
-            profile={profile.data}
-            initial={{ payload: isRecord(passport.payload) ? passport.payload : {} }}
-            submitLabel="Write the update"
-            busy={busy}
-            error={error}
-            onSubmit={submit}
-            after={needsClaimCode ? <ClaimCodeField value={claimCode} onChange={setClaimCode} /> : null}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/**
- * An update under a profile held by a binding: a new complete product
- * document. The form starts from the document as it stands, which needs the
- * restricted part opened. Where it cannot be opened the form starts from
- * the public part and says what that means.
- */
-function BoundUpdateDialog({ passport, publicProduct, needsClaimCode, onClose, onDone }: { passport: PassportView; publicProduct: Record<string, unknown>; needsClaimCode: boolean; onClose: () => void; onDone: (view: PassportView) => void }) {
-  const { health } = useHealth()
-  const profile = useLoad(() => api.profile(passport.profile), [passport.profile])
-  const [claimCode, setClaimCode] = useState('')
-  const [opened, setOpened] = useState<{ reading?: AuthorisedReading; error?: unknown }>()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<unknown>()
-  // A brand member's restricted part is opened straight away; a recipient gives the claim code first.
-  const auto = useLoad(() => (needsClaimCode ? Promise.resolve(undefined) : api.authorisedView(passport.passportId)), [passport.passportId, needsClaimCode])
-  const reading = opened?.reading ?? auto.data
-  const ready = needsClaimCode ? opened != null : !auto.loading
-
-  async function open(event: FormEvent) {
-    event.preventDefault()
-    try {
-      setOpened({ reading: await api.authorisedView(passport.passportId, claimCode) })
-    } catch (cause) {
-      setOpened({ error: cause })
-    }
-  }
-
-  async function submit(submission: BoundSubmission) {
-    setBusy(true)
-    setError(undefined)
-    try {
-      const view = await api.updatePassport(passport.passportId, { product: submission.product, ...(needsClaimCode ? { claimCode } : {}) })
-      onDone(view)
-      onClose()
-    } catch (cause) {
-      setError(cause)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const whole = reading?.product
-  return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>Update the passport</DialogTitle>
-          <DialogDescription>A new state carrying the complete product document you submit. Its public part is written on chain and its restricted part is sealed again.</DialogDescription>
-        </DialogHeader>
-        {needsClaimCode && opened?.reading == null ? (
-          <form onSubmit={open} className="space-y-3">
-            <ClaimCodeField value={claimCode} onChange={setClaimCode} />
-            {opened?.error == null ? null : <ErrorNotice error={opened.error} title="The restricted part was not opened" />}
-            <Button type="submit" variant="outline">
-              Open the document
-            </Button>
-          </form>
-        ) : null}
-        {!ready || profile.loading ? (
-          needsClaimCode && opened == null ? null : <Loading what="Loading the document" />
-        ) : profile.error != null || profile.data == null || profile.data.format !== 'binding' ? (
-          <ErrorNotice error={profile.error ?? new Error(`${passport.profile} is not registered in this application, so its documents cannot be written here`)} title={`Could not load ${passport.profile}`} />
-        ) : (
-          <>
-            {whole == null ? (
-              <Alert>
-                <AlertTitle>The restricted part is not filled in</AlertTitle>
-                <AlertDescription>
-                  <p>
-                    {reading?.authorisedView.summary ?? (auto.error instanceof Error ? auto.error.message : 'The restricted part could not be opened.')} The form starts from the public part alone. What you submit becomes the whole document: a restricted property you do not enter again is no longer
-                    part of it.
-                  </p>
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            <BoundPassportForm
-              key={whole == null ? 'public' : 'whole'}
-              profile={profile.data as BoundProfile}
-              policy={{ host: health?.identifiers.host ?? window.location.host, prefix: health?.identifiers.prefix ?? '952' }}
-              passportId={passport.passportId}
-              initialProduct={whole ?? publicProduct}
-              submitLabel="Write the update"
-              busy={busy}
-              error={error}
-              onSubmit={submit}
-            />
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
   )
 }
 
@@ -497,6 +620,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
     try {
       const answer = await api.offerPassport(passportId, { requestId: submission.requestId, terms, ...(needsClaimCode ? { claimCode } : {}) })
       setResult(answer)
+      if (answer.offer.status === 'open') toast.success('Offer made')
     } catch (cause) {
       setError(cause)
     } finally {
@@ -526,7 +650,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
               <Textarea id="offer-note" disabled={busy} value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} />
             </Field>
             {needsClaimCode ? <ClaimCodeField value={claimCode} onChange={setClaimCode} disabled={busy} /> : null}
-            {error == null ? null : <ErrorNotice error={error} title="Could not confirm the offer" />}
+            {error == null ? null : <ErrorNotice error={error} title="The offer could not be confirmed" />}
             <DialogFooter>
               <Button type="submit" disabled={busy || word.trim() === ''}>
                 {busy ? 'Working' : 'Make the offer'}
@@ -536,7 +660,11 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
         ) : (
           <div className="space-y-4">
             <p className="text-sm">
-              Offer {result.offer.requestId} is {result.offer.status === 'open' && !open ? 'expired' : result.offer.status}. {open ? `Expires ${formatTime(result.offer.expiresAt)}.` : null}
+              Offer <Mono>{result.offer.requestId}</Mono> is {result.offer.status === 'open' && !open ? 'expired' : result.offer.status}. {open ? (
+                <>
+                  Expires <Time iso={result.offer.expiresAt} />.
+                </>
+              ) : null}
             </p>
             {result.offer.status === 'open' && result.claimCode == null ? (
               <div className="space-y-2">
@@ -555,7 +683,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
             {open ? (
               <>
                 {result.claimCode != null ? (
-                  <div className="rounded-lg border-2 border-amber-400 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950">
+                  <div className="rounded-lg border border-input bg-well p-4">
                     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Claim code</p>
                     <div className="mt-1 flex items-center gap-2">
                       <code className="text-2xl font-semibold tracking-wider">{result.claimCode}</code>
@@ -565,10 +693,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
                   </div>
                 ) : null}
                 <Field label="Accept link" help="Where the recipient enters the code.">
-                  <div className="flex items-center gap-2">
-                    <Mono>{acceptUrl}</Mono>
-                    <CopyButton text={acceptUrl} label="Copy the accept link" />
-                  </div>
+                  <Copyable text={acceptUrl} label="Copy the accept link" />
                 </Field>
               </>
             ) : null}
@@ -598,6 +723,7 @@ function RetireDialog({ passportId, needsClaimCode, onClose, onDone }: { passpor
     try {
       const view = await api.retirePassport(passportId, { reason: reason.trim(), ...(needsClaimCode ? { claimCode } : {}) })
       onDone(view)
+      toast.success('Passport retired')
       onClose()
     } catch (cause) {
       setError(cause)

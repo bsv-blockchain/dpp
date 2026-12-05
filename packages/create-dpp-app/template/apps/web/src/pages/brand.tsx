@@ -1,9 +1,14 @@
+import { FilePlus2, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ErrorNotice, Loading, PageTitle, ToneBadge, statusTone } from '@/components/bits'
+import { DemoTag, EmptyState, ErrorNotice, Loading, StatusBadge, Time } from '@/components/bits'
+import { RowList, RowLink } from '@/components/row-list'
+import { Page } from '@/components/page'
+import { passportPathOf, passportTitleOf } from '@/components/passport-crumbs'
+import { Skeleton } from '@/components/ui/skeleton'
 import { RequireAccount } from '@/components/layout'
-import { api, passportRef } from '@/lib/api'
+import { api } from '@/lib/api'
+import { useBrandName } from '@/lib/brands'
 import { parseIdentifier } from '@/lib/format'
 import { useLoad } from '@/lib/use-load'
 
@@ -18,77 +23,91 @@ export function Brand() {
 function BrandPage() {
   const { brandId = '' } = useParams()
   const passports = useLoad(() => api.brandPassports(brandId), [brandId])
-  const brands = useLoad(() => api.brands(), [])
-  const brand = brands.data?.find((b) => b.id === brandId)
+  const brand = useBrandName(brandId)
+  const name = brand.name ?? <Skeleton className="inline-block h-[1em] w-40 align-middle" />
+  const issuePath = `/brands/${encodeURIComponent(brandId)}/new`
+  // Newest first: the passport just issued is the one a member comes back for.
+  const list = passports.data == null ? [] : [...passports.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
   return (
-    <div className="space-y-8">
-      <PageTitle
-        title={brand?.name ?? brandId}
-        description={
-          <span>
-            Brand {brandId}.{' '}
-            <Link to="/brands" className="underline underline-offset-4">
-              All brands
-            </Link>
-          </span>
-        }
-        action={
-          <Button asChild>
-            <Link to={`/brands/${encodeURIComponent(brandId)}/new`}>Issue a passport</Link>
-          </Button>
-        }
-      />
+    <Page
+      title={name}
+      documentTitle={brand.name}
+      crumbs={[{ label: 'Brands', to: '/brands' }, { label: name }]}
+      description="One passport per item. Open one to update it, hand it on or retire it."
+      actions={
+        <Button asChild>
+          <Link to={issuePath}>
+            <Plus aria-hidden />
+            Issue a passport
+          </Link>
+        </Button>
+      }
+    >
       {passports.loading ? (
-        <Loading what="Loading the passports" />
+        <Loading what="Loading the passports" shape="table" />
       ) : passports.error != null || passports.data == null ? (
-        <ErrorNotice error={passports.error ?? new Error('no answer')} title="Could not load the passports" />
-      ) : passports.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No passports yet.</p>
+        <ErrorNotice
+          error={passports.error ?? new Error('no answer')}
+          title="The passports could not be loaded"
+          action={
+            <>
+              <Button variant="outline" size="sm" onClick={passports.reload}>
+                Try again
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/brands">Back to your brands</Link>
+              </Button>
+            </>
+          }
+        />
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon={FilePlus2}
+          title="No passports yet"
+          action={
+            <Button asChild size="sm">
+              <Link to={issuePath}>Issue a passport</Link>
+            </Button>
+          }
+        >
+          One passport per item: two bags of the same model get one each.
+        </EmptyState>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Identifier</TableHead>
-              <TableHead>Profile</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">States</TableHead>
-              <TableHead className="text-right">Proven</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {passports.data.map((passport) => {
+        <div className="space-y-3">
+          <p className="type-meta text-muted-foreground">
+            {list.length} {list.length === 1 ? 'passport' : 'passports'}, newest first.
+          </p>
+          <RowList>
+            {list.map((passport) => {
               const ident = parseIdentifier(passport.passportId)
               return (
-                <TableRow key={passport.passportId}>
-                  <TableCell>
-                    {ident == null ? (
-                      <span className="font-mono text-xs">{passport.passportId}</span>
-                    ) : (
-                      <>
-                        <div className="font-medium">Serial {ident.serial}</div>
-                        <div className="text-xs text-muted-foreground">GTIN {ident.gtin}</div>
-                      </>
-                    )}
-                  </TableCell>
-                  <TableCell>{passport.profile}</TableCell>
-                  <TableCell>
-                    <ToneBadge tone={statusTone(passport.status)}>{passport.status}</ToneBadge>
-                  </TableCell>
-                  <TableCell className="text-right">{passport.journal.states}</TableCell>
-                  <TableCell className="text-right">{passport.journal.proven}</TableCell>
-                  <TableCell className="text-right">
-                    <Button asChild variant="outline" size="sm">
-                      <Link to={`/passports/${passportRef(passport.passportId)}`}>Open</Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
+                <RowLink
+                  key={passport.passportId}
+                  to={passportPathOf(passport.passportId)}
+                  title={passportTitleOf(passport.passportId, passport)}
+                  sub={ident == null ? passport.passportId : `Serial ${ident.serial} · GTIN ${ident.gtin}`}
+                  detail={
+                    <>
+                      <span className="font-mono text-xs">{passport.profile}</span>
+                      <span>
+                        {passport.journal.states} {passport.journal.states === 1 ? 'entry' : 'entries'}, {passport.journal.proven} proven
+                      </span>
+                    </>
+                  }
+                  tags={
+                    <>
+                      <StatusBadge status={passport.status} />
+                      {passport.demonstration ? <DemoTag /> : null}
+                    </>
+                  }
+                  aside={<Time iso={passport.createdAt} date />}
+                />
               )
             })}
-          </TableBody>
-        </Table>
+          </RowList>
+        </div>
       )}
-    </div>
+    </Page>
   )
 }

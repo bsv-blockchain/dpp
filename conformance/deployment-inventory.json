@@ -869,6 +869,10 @@
           {
             "name": "react-router",
             "range": "8.5.2"
+          },
+          {
+            "name": "sonner",
+            "range": "2.0.8"
           }
         ]
       }

@@ -3,12 +3,13 @@
 // code, a list as a list and a nested object nested. Every property is
 // shown, with the tier it was read from; one the page has no label for
 // appears under the name the document gives it.
-import { Mono, ToneBadge } from '@/components/bits'
+import { cn } from 'cn'
+import { Mono, Time, ToneBadge } from '@/components/bits'
 import { TierBadge } from '@/components/bound/pieces'
 import type { Shown, ShownProperty } from '@/lib/bound/display'
-import { formatTime } from '@/lib/format'
 
-export function StructuredValue({ shown }: { shown: Shown }) {
+/** `depth` counts the objects a value sits inside: past the second, labels go above their values, so a deep value keeps room to be read. */
+export function StructuredValue({ shown, depth = 0 }: { shown: Shown; depth?: number }) {
   switch (shown.kind) {
     case 'empty':
       return <span className="text-muted-foreground">none</span>
@@ -17,10 +18,13 @@ export function StructuredValue({ shown }: { shown: Shown }) {
     case 'link':
       return <span className="break-all">{shown.href}</span>
     case 'date':
-      return (
+      // A moment is written as the pages write one, with the document's own text beside it; a calendar date has no time to move.
+      return shown.text.includes('T') ? (
         <span>
-          {shown.text.includes('T') ? formatTime(shown.text) : shown.text} {shown.text.includes('T') ? <Mono className="text-muted-foreground">{shown.text}</Mono> : null}
+          <Time iso={shown.text} /> <Mono className="text-muted-foreground">{shown.text}</Mono>
         </span>
+      ) : (
+        <Time iso={shown.text} date />
       )
     case 'number':
       return <span className="tabular-nums">{shown.text}</span>
@@ -56,7 +60,7 @@ export function StructuredValue({ shown }: { shown: Shown }) {
         <ol className="space-y-2">
           {shown.items.map((item, i) => (
             <li key={i} className={item.kind === 'object' ? 'rounded-md border p-2' : undefined}>
-              <StructuredValue shown={item} />
+              <StructuredValue shown={item} depth={depth} />
             </li>
           ))}
         </ol>
@@ -71,14 +75,14 @@ export function StructuredValue({ shown }: { shown: Shown }) {
             </div>
           )}
           {shown.entries.length === 0 ? null : (
-            <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[minmax(8rem,1fr)_2fr]">
+            <dl className={cn('grid grid-cols-1 gap-x-4 gap-y-1', depth >= 2 ? undefined : 'sm:grid-cols-[minmax(8rem,1fr)_2fr]')}>
               {shown.entries.map((entry) => (
                 <div key={entry.key} className="contents">
                   <dt className="text-muted-foreground" title={entry.key}>
                     {entry.label}
                   </dt>
                   <dd className="min-w-0">
-                    <StructuredValue shown={entry.value} />
+                    <StructuredValue shown={entry.value} depth={depth + 1} />
                   </dd>
                 </div>
               ))}
@@ -95,7 +99,7 @@ export function ProductView({ properties }: { properties: ShownProperty[] }) {
   return (
     <ul className="divide-y rounded-lg border text-sm">
       {properties.map((property) => (
-        <li key={`${property.tier}:${property.key}`} className="grid grid-cols-1 gap-x-4 gap-y-1 p-3 sm:grid-cols-[minmax(10rem,1fr)_3fr]">
+        <li key={`${property.tier}:${property.key}`} className="grid grid-cols-1 gap-x-4 gap-y-1 p-3 sm:grid-cols-[minmax(13rem,1fr)_2.5fr]">
           <div className="space-y-1">
             <div className="font-medium">{property.label}</div>
             <div className="flex flex-wrap items-center gap-2">

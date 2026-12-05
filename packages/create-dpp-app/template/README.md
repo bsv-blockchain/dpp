@@ -4,6 +4,12 @@ Scaffolded by `@bsv/create-dpp-app`. Brands issue product passports as records o
 
 The application uses `@bsv/dpp-protocol` directly and pins the `dpp-release-2026-11` runtime set, the set the DPP repository's index image builds. Keep the declared versions together. A project prepared from the repository before npm publication uses local candidate archives; those checks do not establish that a public npm installation is available.
 
+## A starter, yours to change
+
+This project is a starting point, not a finished product. It runs end to end so that you can see every part working, and then change any of it: the name and the look, the pages, the profiles that describe your products, and the services behind it. The records follow the open DPP standard; everything else is a choice this starter made for you, and yours to remake.
+
+It is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). You may use, modify and distribute it, including as part of a commercial product, provided the licence and its notices stay with what you distribute. The licence text is in `LICENSE`, the attribution to keep is in `NOTICE`, and `PATENTS` holds the licensor's statement on patents. The packages it depends on carry their own licences. The look is set in `apps/web/src/brand.css` and the name in `apps/web/src/lib/site.ts`; what the starter leaves to you is listed under [Next steps](#next-steps).
+
 ## What you have
 
 | Part | Where | What it does |
@@ -39,7 +45,7 @@ Later runs use no network. A run that cannot obtain a GS1 file fails before any 
 npm run dev
 ```
 
-The web app is on http://localhost:5173 and the API on http://localhost:3000. Without MongoDB the API keeps records in memory and signs you in as a developer with one development brand, so you can issue a passport, open its page, hand it on and accept it with the claim code, all without any service. The scaffold wrote `.env` with fresh secrets and the default testnet index; until `npm run go-live` has registered this app with it, the API runs an index in this process and the web app says so. Nothing reaches the chain: the wallet is a test wallet, and the index runs in-process with its header checks off.
+The web app is on http://localhost:5173 and the API on http://localhost:3000. Without MongoDB the API keeps records in memory and signs you in as a developer with one sample brand, so you can issue a passport, open its page, hand it on and accept it with the claim code, all without any service. The scaffold wrote `.env` with fresh secrets and the default testnet index; until `npm run go-live` has registered this app with it, the API runs an index in this process and the web app says so. Nothing reaches the chain: the wallet is a test wallet, and the index runs in-process with its header checks off.
 
 ## How a write works
 
