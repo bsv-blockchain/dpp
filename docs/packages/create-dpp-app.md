@@ -51,6 +51,8 @@ npm run build
 npm run starter:check -- --directory ../my-app
 ```
 
+The source starter pins `@bsv/sdk@4.1.2`, `@bsv/wallet-toolbox@2.18.0`, `mongodb@7.9.1` and `vitest@5.1.2`. Its API and web app use `better-auth@1.7.27`. The web app pins `react@19.3.1`, `react-dom@19.3.1` and `react-router@8.5.2`. The starter’s live-publishing check requires PushDrop v2 and blocks a v3-capable protocol until 1Color is ready and adoption is approved. [Source dependency versions](README.md#test-unreleased-source)
+
 The source check installs the packed generator, creates the app, installs local runtime archives, then builds, typechecks and tests it. It publishes nothing.
 
 For release qualification, use the four archives written by `npm run release:candidates`. The checker verifies the release set and the recorded size, SHA-256 and npm integrity of each archive before creating the app. To retain the generator that the check actually installs, supply an output file alongside the exit and dependency records.

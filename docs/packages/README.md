@@ -59,7 +59,7 @@ A trial consumer builds a second index, registry and application from these docs
 
 ## Test unreleased source
 
-A checkout of `main` can carry changes merged after the last publication. To test them before they reach npm, install archives packed from the checkout in place of the npm versions.
+The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The DPP package versions still match the November publication. Use the archive digests in `release/candidates.json` to identify a source build.
 
 1. From the checkout root, build, pack and check:
 
@@ -74,7 +74,7 @@ The commands publish nothing. Expect archives in `release/candidates/`, source r
 2. In your application directory, install the selected archives together so npm resolves dependencies from the selected archives. Replace `/absolute/path/to/dpp` with the checkout path:
 
 ```sh
-npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.10.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.10.tgz @bsv/sdk@2.8.10
+npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.10.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.10.tgz @bsv/sdk@4.1.2
 ```
 
 3. To embed an index, include `bsv-dpp-overlay-0.4.0-beta.13.tgz` from the same directory. HTTP-only clients need no index package. Retain the selected archives and resulting lockfile.

@@ -48,6 +48,8 @@ npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.13 @bsv/dpp-protocol@0.3.0-
 
 The package already depends on `@bsv/overlay` 2.3.1; declare it directly because the examples import its `Engine`. A bare `npm install @bsv/dpp-overlay` selects `latest`, the newest beta. Pin versions so upgrades are your choice, and keep the lockfile. The [support table](support-table.md) lists versions and runtime dependencies. To test unreleased changes from a checkout in place of the npm versions, [pack and install local archives](README.md#test-unreleased-source).
 
+Local builds use `@bsv/overlay@2.8.2`. Sync peers require public HTTPS URLs, and proof callbacks require a chain tracker. [Source package pins](README.md#test-unreleased-source) · [Federation setup](../operate/federation.md)
+
 ## Embed an index
 
 1. Save this complete file as `embed-index.mjs`. It combines a topic manager, lookup service and two in-memory stores, stores one passport state and looks it up again:

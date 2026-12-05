@@ -412,6 +412,15 @@ describe('the restore of an application', () => {
       const brand = source.parties.brand(brandId)
       const issued = await source.writer.issue({ brandId, brand, passportId: id, profile: 'general@2', payload: samplePayload('general@2', true) })
       const { txid } = issued.entry
+      // The test wallet mines the issued transaction alone in its first block.
+      // Both replacement indexes follow that block using their own header trackers.
+      const followIssuedBlock = (platform: Platform) => {
+        const tracker = platform.wallet.testChain!
+        const original = tracker.isValidRootForHeight.bind(tracker)
+        vi.spyOn(tracker, 'isValidRootForHeight').mockImplementation(async (root, height, signal) =>
+          (height === 800_001 && root === txid) || await original(root, height, signal))
+      }
+      followIssuedBlock(destination)
       await source.writer.prove(issued.record, txid)
       const proven = (await source.store.getPassport(id))!
       const state = proven.states[0]!
@@ -447,6 +456,7 @@ describe('the restore of an application', () => {
 
       const fresh = await openPlatform({ config, mode: 'test', log: () => {} })
       try {
+        followIssuedBlock(fresh)
         const rebuilt = await restoreApplication({ verified, platform: fresh, epcis: exchange(), rebuildIndex: true })
         expect(rebuilt.index).toMatchObject({ admitted: 1, proofsApplied: 1, proofsNotApplied: [] })
         expect((await fresh.index.lineage(id))[0]!.merklePath?.toHex()).toBe(state.proof!.merklePath)
