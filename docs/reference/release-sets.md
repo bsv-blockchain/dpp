@@ -17,7 +17,7 @@ Installers, implementers and reviewers can use this page to select a release set
 | | `dpp-release-2026-11` |
 |---|---|
 | Declaration | The current `release/dpp-release-2026-11.json` includes the published image digests. The npm plan identifies the [original release set](https://github.com/bsv-blockchain/dpp/blob/7b697a385c13890768cea5c8b2c36029671b8291/release/dpp-release-2026-11.json). |
-| Status | All four runtime packages were published to npm under `latest` on 27 November 2026. The application starter `@bsv/create-dpp-app@0.1.0-beta.2`, which pins this set, was published the same day through its own workflow. The operator images were published on 28 November 2026. |
+| Status | All four runtime packages were published to npm under `latest` on 27 November 2026. The application starter `@bsv/create-dpp-app@0.1.0-beta.2`, which pins this set, was published the same day through its own workflow. Its current version, `0.1.0-beta.4`, was published on 6 December 2026 and pins the same set. The operator images were published on 28 November 2026. |
 | Main packages | `@bsv/dpp-protocol@0.3.0-beta.10`, `@bsv/dpp-overlay@0.4.0-beta.13`, `@bsv/dpp-profiles@0.3.0-beta.10`, `@bsv/dpp-credentials@0.2.0-beta.6`, on `@bsv/sdk@2.8.10` and Node 22 |
 | Licence | Apache 2.0 for the packages and for this repository's code in both images. The operator preset also runs MongoDB Community Server, which is under the Server Side Public License ([the operator preset](../contribute/licence.md#the-operator-preset)) |
 | Images | Published `dpp-overlay` and `dpp-validator` images for `linux/amd64` and `linux/arm64`. [Digests](#images) |
