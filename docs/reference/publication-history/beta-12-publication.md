@@ -40,4 +40,8 @@ The archive check ends with `Every npm tarball matches the candidate bytes.` and
 
 The [installation guide](../../packages/README.md#install-from-npm) lists the four runtime dependencies. The application starter `@bsv/create-dpp-app@0.1.0-beta.2` was published separately on 27 November 2026 from `d725269144d202c37d3bb7f362219f3c02509fef`. It pins the four versions above. [Starter publication](https://github.com/bsv-blockchain/dpp/actions/runs/46050225749) · [Signed starter provenance](https://registry.npmjs.org/-/npm/v1/attestations/@bsv%2fcreate-dpp-app@0.1.0-beta.2)
 
+Two starter updates followed, each pinning the same four versions. `@bsv/create-dpp-app@0.1.0-beta.3` was published on 30 November 2026 from `ae373ea64c107662743fad1dd637c8c589035f58`. [Starter publication](https://github.com/bsv-blockchain/dpp/actions/runs/46409922025) · [Signed starter provenance](https://registry.npmjs.org/-/npm/v1/attestations/@bsv%2fcreate-dpp-app@0.1.0-beta.3)
+
+`@bsv/create-dpp-app@0.1.0-beta.4` was published on 6 December 2026 from `49999268277037dc24d827bf4d2f2bae9916a702`, on the branch `release/starter-beta4`. [Starter publication](https://github.com/bsv-blockchain/dpp/actions/runs/47695737843) · [Signed starter provenance](https://registry.npmjs.org/-/npm/v1/attestations/@bsv%2fcreate-dpp-app@0.1.0-beta.4)
+
 The [release guide](../release-sets.md) records the operator images and their publication status.

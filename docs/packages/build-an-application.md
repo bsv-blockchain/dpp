@@ -70,7 +70,7 @@ It prints `https://passports.example.com/01/09521234567899/21/DEMO0001`. Never u
 1. Create an application from the published starter:
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.2 my-app
+npm create @bsv/dpp-app@0.1.0-beta.4 my-app
 ```
 
 The command installs the generated application's dependencies from npm.

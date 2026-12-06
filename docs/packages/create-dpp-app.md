@@ -25,7 +25,7 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 
 | Starter route | Pinned release | Runtime versions |
 |---|---|---|
-| Current, `0.1.0-beta.2` | `dpp-release-2026-11`, the current set; starter and runtime packages published on 27 November 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
+| Current, `0.1.0-beta.4` | `dpp-release-2026-11`, the current set, published on 27 November 2026; this starter version published on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
 | Earlier, `0.1.0-beta.1` | `dpp-release-2026-10-10`, superseded; also used by the retired index starter | Protocol and profiles `0.3.0-beta.9`, overlay `0.4.0-beta.12`, SDK `2.8.10` |
 
 ### Create and check offline
@@ -33,7 +33,7 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 The published starter installs its dependencies when it creates the project. Run its offline lifecycle exercise, then start the development server.
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.2 my-app
+npm create @bsv/dpp-app@0.1.0-beta.4 my-app
 cd my-app
 npm test
 npm run dev
@@ -310,7 +310,7 @@ The new deployment can keep the exchange in another store and read its profiles 
 ## Automated setup
 
 ```sh
-npx @bsv/create-dpp-app@0.1.0-beta.2 my-app --yes --no-install
+npx @bsv/create-dpp-app@0.1.0-beta.4 my-app --yes --no-install
 ```
 
 Use `--help` for every flag. A successful offline exercise does not establish readiness for production; complete the generated guide and [prepare for production](../operate/production-readiness.md).
