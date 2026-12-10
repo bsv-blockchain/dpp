@@ -99,4 +99,5 @@
   * [Contribute](contribute/README.md)
     * [Report a disagreement](contribute/disagreements.md)
     * [Implementing parties](contribute/implementing-parties.md)
+    * [Written wire acceptances](contribute/wire-acceptances.md)
     * [Licence and reuse](contribute/licence.md)

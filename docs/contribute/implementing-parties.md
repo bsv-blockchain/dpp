@@ -5,7 +5,7 @@ Organisations building their own implementation can use this page to request an 
 | Governance fact | Meaning or current evidence |
 |---|---|
 | Implementing party | Runs a conforming implementation against real records, as [GOVERNANCE.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/GOVERNANCE.md#roles) defines. |
-| Normative wire changes | A change to a wire shape both parties produce needs each one's written acceptance. |
+| Normative wire changes | A change to a wire shape both parties produce needs each one's written acceptance. [Written wire acceptances](wire-acceptances.md) records the decisions on the version 1.0 candidate edition. |
 | Version 1.0 | Needs at least two independent implementations, neither importing the other, that pass every fixture in `fixtures/`, including every refusal vector. |
 | Parties counted today | GOVERNANCE.md counts this repository's reference implementation and the attestation registry. Neither is an independent implementation. |
 | Independence evidence | The [ledger](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/conformance/manifest.json) keeps the independent-implementation gate open. No other organisation's implementation has been recorded as passing every fixture. |

@@ -19,7 +19,7 @@ The transfer walkthrough uses the November runtime packages published on 27 Nove
 | Run the optional offline exercise | Node.js 22 or later; checkout prepared with `npm ci` and `npm run build` |
 | Leave managed custody | Recipient's BRC-100 wallet and the deployment/publisher arrangements below |
 
-Record version 2 checks control on every state after the first. Both custody versions require a transfer acceptance commitment. The November reader verifies older records using their own signature rule; its writer produces only version 2 acceptance records. Custody and passport record versions are separate. The second implementing party's written acceptance of the version 2 signed shape remains outstanding.
+Record version 2 checks control on every state after the first. Both custody versions require a transfer acceptance commitment. The November reader verifies older records using their own signature rule; its writer produces only version 2 acceptance records. Custody and passport record versions are separate. Both implementing parties accepted the version 2 signed shape in writing on 10 December 2026 ([wire acceptances](../contribute/wire-acceptances.md)).
 
 ## The four keys
 
