@@ -12,10 +12,10 @@ The maintained DPP index runtime.
 
 For a custom integration, install the runtime directly. The operator preset pulls the published image by digest.
 
-The published version is `@bsv/dpp-overlay@0.4.0-beta.13`, selected by the November set, `dpp-release-2026-11`, and on npm since 27 November 2026. This checkout builds `0.4.0-beta.14` for the December candidate, `dpp-release-2026-12`, which supersedes that set in the source and is not yet published. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+The published version is `@bsv/dpp-overlay@0.4.0-beta.14`, selected by the December set, `dpp-release-2026-12`, and on npm since 11 December 2026. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.13
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.14
 ```
 
 This is a Node >=22 library for overlay operators and server integrations. Importing it does not start an HTTP service. Applications using a remote overlay do not need this package in their browser bundle. No repository checkout or package build is needed after installation.

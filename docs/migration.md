@@ -18,9 +18,9 @@ Record the running configuration and obtain these inputs before changing it:
 | The record versions you hold | The operations the reader prints for each passport: version 2 uses `ISSUE`, `UPDATE`, `TRANSFER` and `RETIRE` |
 | The profiles your records declare | The `profile` and `profile_version` in each state's public payload |
 
-## Move to the December candidate
+## Move to the December set
 
-`dpp-release-2026-12` is the source candidate and is not yet published: until it is, its packages come from [local archives](packages/README.md#test-unreleased-source). It carries the November set onto current dependencies. No stored record, wire format, contract or profile changes, and record versions stay 1 and 2 on PushDrop.
+`dpp-release-2026-12` has been on npm since 11 December 2026. It carries the November set onto current dependencies. No stored record, wire format, contract or profile changes, and record versions stay 1 and 2 on PushDrop.
 
 1. **Move the packages and the SDK together.** Install `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-credentials@0.2.0-beta.7` and, when you embed the index, `@bsv/dpp-overlay@0.4.0-beta.14`, with `@bsv/sdk@4.1.2` declared at exactly that version. A second SDK copy has incompatible types. Code that calls the SDK directly moves from 2.8.10 to 4.1.2 under the SDK's own release notes.
 2. **Move the index's engine.** `@bsv/dpp-overlay` now depends on `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and, optionally, `@bsv/wallet-toolbox-client@2.18.0`. Declare the same `@bsv/overlay` version where you import its `Engine`.

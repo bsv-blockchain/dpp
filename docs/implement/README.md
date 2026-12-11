@@ -8,7 +8,7 @@ For the version 1.0 fixture trial, start with the [candidate edition](editions/v
 
 | Compatibility target | Source and rule |
 |---|---|
-| Current release | `dpp-release-2026-11`, including `managed-custody@2`; published on 27 November 2026. The source candidate `dpp-release-2026-12` supersedes it in the checkout with the same wire versions and is not yet published |
+| Current release | `dpp-release-2026-12`, including `managed-custody@2`; published on 11 December 2026. It carries the earlier `dpp-release-2026-11` onto current dependencies with the same wire versions |
 | Installed October release | Keep its source revision, fixtures and `managed-custody@1` rules together |
 | Both targets | [Release sets](../reference/release-sets.md) |
 

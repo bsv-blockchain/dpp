@@ -32,7 +32,7 @@ The beta.12 reference index names peers statically. beta.12 supports opt-in disc
 
 ## Registration and operator keys
 
-Use the testnet or mainnet beta.13 host above with a starter that writes `managed-custody@2`. Check the network at `GET /health` and the custody profile and registration mode at `GET /capabilities`. The published starter, `@bsv/create-dpp-app@0.1.0-beta.2`, is one. The earlier beta.1 starter writes `managed-custody@1` and uses different setup. [Starter network setup](packages/create-dpp-app.md#run-on-testnet-or-mainnet)
+Use the testnet or mainnet beta.13 host above with a starter that writes `managed-custody@2`. Check the network at `GET /health` and the custody profile and registration mode at `GET /capabilities`. The published starter, `@bsv/create-dpp-app@0.1.0-beta.5`, is one. The earlier beta.1 starter writes `managed-custody@1` and uses different setup. [Starter network setup](packages/create-dpp-app.md#run-on-testnet-or-mainnet)
 
 The November starter’s `npm run go-live` sends a wallet-signed `POST /register` request. Testnet returns HTTP 201 and two credentials on acceptance. Mainnet returns HTTP 202 for a new request. After operator approval, run the command again to sign a fresh request and collect the credentials. Each host accepts up to ten registration requests per source address per hour and returns HTTP 429 above that limit.
 
