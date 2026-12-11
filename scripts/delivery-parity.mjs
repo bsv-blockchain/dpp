@@ -6,7 +6,7 @@
  *
  *   node scripts/release-candidates.mjs
  *   node scripts/release-images.mjs build --prefix parity- --tag test
- *   node scripts/delivery-parity.mjs --overlay-image parity-dpp-overlay:test --validator-image parity-dpp-validator:test \
+ *   node scripts/delivery-parity.mjs --overlay-image parity-dpp-index:test --validator-image parity-dpp-validator:test \
  *     [--npm-runtime host|image] [--record <file>] [--project <name>] [--keep]
  *
  * What it does, in order:

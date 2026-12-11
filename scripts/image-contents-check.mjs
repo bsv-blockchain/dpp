@@ -5,7 +5,7 @@
  *
  *   node scripts/release-candidates.mjs
  *   node scripts/release-images.mjs build --prefix parity- --tag test
- *   node scripts/image-contents-check.mjs --overlay-image parity-dpp-overlay:test --validator-image parity-dpp-validator:test [--record <file>]
+ *   node scripts/image-contents-check.mjs --overlay-image parity-dpp-index:test --validator-image parity-dpp-validator:test [--record <file>]
  *
  * For each image it lists every file of the image's file system, the base
  * image's included, by running a reader inside a container with no network.

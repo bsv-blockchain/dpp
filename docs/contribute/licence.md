@@ -53,7 +53,7 @@ The Docker Compose preset under `deploy/` runs three programs, and they are not 
 
 | Service | What it is | Licence | How it reaches a deployment |
 |---|---|---|---|
-| `overlay` | The index image, `dpp-overlay` | This repository's code under Apache-2.0; the base image and each installed dependency under its own terms | Built from this repository and pulled by digest |
+| `overlay` | The index image, `dpp-index` | This repository's code under Apache-2.0; the base image and each installed dependency under its own terms | Built from this repository and pulled by digest |
 | `validator` | The validator service image, `dpp-validator` | This repository's code under Apache-2.0; the base image and each engine library under its own terms, listed in the image's licence inventory | Built from this repository and pulled by digest |
 | `mongo` | MongoDB Community Server 7.0, the index's database | The Server Side Public License (SSPL), version 1, which MongoDB, Inc. publishes. It is not Apache-2.0, and it is not among the licences the Open Source Initiative has approved | Named by the preset by version tag and digest and pulled by the operator's Docker from its publisher |
 
@@ -96,7 +96,7 @@ One disposition is open in the current candidate:
 |---|---|
 | `image-digests` | Publication of both images and the pin that records their digests |
 
-The other 11 dispositions are held or conditional. The images of the published November set stay available by the digests its [archived declaration](https://github.com/bsv-blockchain/dpp/blob/69fdf07344e1195776e5eb081a029793c01050b0/release/dpp-release-2026-11.json) records.
+The other 11 dispositions are held or conditional. The images of the published November set stay available, the index under its former name `dpp-overlay`, by the digests its [archived declaration](https://github.com/bsv-blockchain/dpp/blob/69fdf07344e1195776e5eb081a029793c01050b0/release/dpp-release-2026-11.json) records.
 
 The `bsv-packages` disposition requires distributors to retain the upstream notices and the referenced `LICENSES/` files with the material they cover.
 

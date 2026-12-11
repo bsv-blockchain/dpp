@@ -4,7 +4,7 @@ Operators can use this guide to run an index from the overlay image and the repo
 
 The preset pulls the index, validator and MongoDB images by digest. To use a modified checkout, follow the [source build](#build-from-source).
 
-The images of the December candidate are not published yet, so `deploy/operator.env.example` carries no digest for the index or the validator. Until they are, copy the two November digests from the [release guide](../reference/release-sets.md#images) into `OVERLAY_IMAGE_DIGEST` and `VALIDATOR_IMAGE_DIGEST`, or build from source.
+The images of the December candidate are not published yet, so `deploy/operator.env.example` carries no digest for the index or the validator. Until they are, follow the [source build](#build-from-source). From this set the index image is named `dpp-index`; the November images stay under its former name, `dpp-overlay`, and run from the preset at the [revision that pins them](https://github.com/bsv-blockchain/dpp/tree/69fdf07344e1195776e5eb081a029793c01050b0/deploy).
 
 Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The [environment example](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/operator.env.example) lists this preset's configuration.
 
@@ -126,7 +126,7 @@ Use the same preset to build both images from a checkout. Two files are added to
 docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env --env-file deploy/build.env up -d --build
 ```
 
-Use the same four options, in the same order, in every later `docker compose` command of this guide, so that Compose reads the same configuration. `node scripts/release-images.mjs build` builds the same two images labelled with the source revision and the release set, and `node scripts/release-images.mjs inspect dpp-overlay=dpp-overlay:local` reads those labels back.
+Use the same four options, in the same order, in every later `docker compose` command of this guide, so that Compose reads the same configuration. `node scripts/release-images.mjs build` builds the same two images labelled with the source revision and the release set, and `node scripts/release-images.mjs inspect dpp-index=dpp-index:local` reads those labels back.
 
 ### Give an application the validator
 
