@@ -2,7 +2,7 @@
   "releaseSet": "dpp-release-2026-12",
   "status": "candidate",
   "distTag": "latest",
-  "description": "Experimental prerelease candidate that carries dpp-release-2026-11 onto current dependencies with no wire change: @bsv/dpp-protocol and @bsv/dpp-profiles move to 0.3.0-beta.11, @bsv/dpp-overlay to 0.4.0-beta.14 and @bsv/dpp-credentials to 0.2.0-beta.7. The runtime moves to @bsv/sdk 4.1.2, @bsv/overlay 2.8.2, mongodb 7.9.1 and @bsv/wallet-toolbox-client 2.18.0; @bsv/dpp-profiles depends on canonicalize 5.1.0 and @bsv/dpp-credentials on undici 8.13.1. Under the 2.8 engine the index rejects a refused spend of an admitted tip before any storage change, and a state refused before its predecessor arrives is judged afresh when it is offered again. A synchronisation peer and a discovered peer must be an HTTPS URL without credentials, query or fragment. Proof ingestion needs a chain tracker: an index configured for scripts only answers 503 to a pushed proof. The index retries a header lookup that the SDK client fails without a stated reason, and the documentation the attestation topic serves states the admission rule in force. Record versions stay 1 and 2 on PushDrop, as in the superseded set; record version 3, the token carrier, stays parked, and the application starter refuses live publishing with a protocol package that supports it. The wire versions, contracts, custody profile, baseline, selected claims and entry points are those of dpp-release-2026-11, whose archived declaration records how each came about. The application starter that pins this set is @bsv/create-dpp-app 0.1.0-beta.5. The operator images of this set are built after its npm publication and are unpublished until then. Package publication does not establish deployment readiness or product qualification.",
+  "description": "Experimental prerelease candidate that carries dpp-release-2026-11 onto current dependencies with no wire change: @bsv/dpp-protocol and @bsv/dpp-profiles move to 0.3.0-beta.11, @bsv/dpp-overlay to 0.4.0-beta.14 and @bsv/dpp-credentials to 0.2.0-beta.7. The runtime moves to @bsv/sdk 4.1.2, @bsv/overlay 2.8.2, mongodb 7.9.1 and @bsv/wallet-toolbox-client 2.18.0; @bsv/dpp-profiles depends on canonicalize 5.1.0 and @bsv/dpp-credentials on undici 8.13.1. Under the 2.8 engine the index rejects a refused spend of an admitted tip before any storage change, and a state refused before its predecessor arrives is judged afresh when it is offered again. A synchronisation peer and a discovered peer must be an HTTPS URL without credentials, query or fragment. Proof ingestion needs a chain tracker: an index configured for scripts only answers 503 to a pushed proof. The index retries a header lookup that the SDK client fails without a stated reason, and the documentation the attestation topic serves states the admission rule in force. Record versions stay 1 and 2 on PushDrop, as in the superseded set; record version 3, the token carrier, stays parked, and the application starter refuses live publishing with a protocol package that supports it. The wire versions, contracts, custody profile, baseline, selected claims and entry points are those of dpp-release-2026-11, whose archived declaration records how each came about. The application starter that pins this set is @bsv/create-dpp-app 0.1.0-beta.5. From this set the index image is named dpp-index, after the command it runs; dpp-overlay is its former name, under which the November images stay and no later image is published. The operator images of this set are built after its npm publication and are unpublished until then. Package publication does not establish deployment readiness or product qualification.",
   "baseline": "native-baseline@2",
   "selection": "conformance/selections/dpp-release-2026-12.json",
   "runtime": {
@@ -507,14 +507,14 @@
   "image": {
     "dockerfile": "packages/dpp-overlay/Dockerfile",
     "preset": "deploy/compose.yml",
-    "tag": "dpp-overlay:0.4.0"
+    "tag": "dpp-index:0.4.0"
   },
   "images": {
     "registry": "ghcr.io/bsv-blockchain",
     "preset": "deploy/compose.yml",
     "own": [
       {
-        "name": "dpp-overlay",
+        "name": "dpp-index",
         "service": "overlay",
         "package": "@bsv/dpp-overlay",
         "dockerfile": "packages/dpp-overlay/Dockerfile",

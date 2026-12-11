@@ -38,7 +38,7 @@ function copyOfPreset() {
 const edit = (dir, file, change) => writeFileSync(join(dir, file), change(readFileSync(join(dir, file), 'utf8')))
 
 test('the current release set declares the index and validator images and a pinned MongoDB', () => {
-  assert.deepEqual(images.own.map((image) => [image.name, image.service, image.package]), [['dpp-overlay', 'overlay', '@bsv/dpp-overlay'], ['dpp-validator', 'validator', '@bsv/dpp-profiles']])
+  assert.deepEqual(images.own.map((image) => [image.name, image.service, image.package]), [['dpp-index', 'overlay', '@bsv/dpp-overlay'], ['dpp-validator', 'validator', '@bsv/dpp-profiles']])
   for (const image of images.own) assert.ok(image.digest === 'unpublished' || /^sha256:[0-9a-f]{64}$/.test(image.digest), `${image.name} records ${image.digest}`)
   const [mongo] = images.thirdParty
   assert.equal(mongo.service, 'mongo')
@@ -72,8 +72,8 @@ test('the release set schema takes a digest or the word unpublished, and never a
 })
 
 test('only a digest pins an image', () => {
-  assert.equal(pinnedReference('ghcr.io/example', 'dpp-overlay', DIGEST_A), `ghcr.io/example/dpp-overlay@${DIGEST_A}`)
-  for (const notADigest of ['latest', '0.4.0', 'unpublished', 'sha256:abcd', `${DIGEST_A}0`, undefined]) assert.throws(() => pinnedReference('ghcr.io/example', 'dpp-overlay', notADigest), /a tag is not a pin/)
+  assert.equal(pinnedReference('ghcr.io/example', 'dpp-index', DIGEST_A), `ghcr.io/example/dpp-index@${DIGEST_A}`)
+  for (const notADigest of ['latest', '0.4.0', 'unpublished', 'sha256:abcd', `${DIGEST_A}0`, undefined]) assert.throws(() => pinnedReference('ghcr.io/example', 'dpp-index', notADigest), /a tag is not a pin/)
   assert.throws(() => thirdPartyReference({ name: 'mongo', repository: 'mongo', tag: '7' }), /no registry digest/)
 })
 
@@ -122,11 +122,11 @@ test('a preset file that names an image by tag, floats MongoDB or builds is refu
   const dir = copyOfPreset()
   try {
     assert.deepEqual(failing(presetFindings(set, dir)), [])
-    edit(dir, 'deploy/compose.yml', (text) => text.replace(/^( {4}image: ).*dpp-overlay@.*$/m, '$1${OVERLAY_IMAGE:-dpp-overlay:local}'))
+    edit(dir, 'deploy/compose.yml', (text) => text.replace(/^( {4}image: ).*dpp-index@.*$/m, '$1${OVERLAY_IMAGE:-dpp-index:local}'))
     let sentences = failing(presetFindings(set, dir))
     assert.ok(sentences.some((s) => /deploy\/compose\.yml: service overlay runs .*which is not a pinned image/.test(s)), sentences.join('\n'))
     assert.ok(sentences.some((s) => /names no image by tag alone: /.test(s)), sentences.join('\n'))
-    assert.ok(sentences.some((s) => /deploy\/compose\.yml runs dpp-overlay as its overlay service/.test(s)), sentences.join('\n'))
+    assert.ok(sentences.some((s) => /deploy\/compose\.yml runs dpp-index as its overlay service/.test(s)), sentences.join('\n'))
   } finally { rmSync(dir, { recursive: true, force: true }) }
 
   const floating = copyOfPreset()
@@ -162,7 +162,7 @@ test('a preset file that names an image by tag, floats MongoDB or builds is refu
 test('a build file that names a registry image, an env example edited by hand and a Dockerfile off its runtime are refused', () => {
   const remote = copyOfPreset()
   try {
-    edit(remote, 'deploy/compose.build.yml', (text) => text.replace('${OVERLAY_LOCAL_IMAGE:-dpp-overlay:local}', 'ghcr.io/example/dpp-overlay:latest'))
+    edit(remote, 'deploy/compose.build.yml', (text) => text.replace('${OVERLAY_LOCAL_IMAGE:-dpp-index:local}', 'ghcr.io/example/dpp-index:latest'))
     assert.ok(failing(presetFindings(set, remote)).some((s) => /compose\.build\.yml names only local tags/.test(s)))
   } finally { rmSync(remote, { recursive: true, force: true }) }
 

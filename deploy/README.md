@@ -27,7 +27,7 @@ curl -s http://localhost:8080/health
 curl -s http://localhost:8080/capabilities
 ```
 
-The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and, once a set's images are published, the digest of each of the two images this repository publishes. The images of the December candidate are not published yet, so the block's two digests are empty and the preset refuses to start from it as it stands. Set them to the November digests in the [release guide](../docs/reference/release-sets.md#images), whose images are available for `linux/amd64` and `linux/arm64`, or build from source as below.
+The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and, once a set's images are published, the digest of each of the two images this repository publishes. The images of the December candidate are not published yet, so the block's two digests are empty and the preset refuses to start from it as it stands: build from source as below. From this set the index image is named `dpp-index`. The November images, for `linux/amd64` and `linux/arm64`, stay under its former name, `dpp-overlay`, which this preset no longer pulls; to run them, use the preset at the [revision that pins them](https://github.com/bsv-blockchain/dpp/tree/69fdf07344e1195776e5eb081a029793c01050b0/deploy).
 
 To run the index and its database without the validator service, name the index: `docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d overlay` starts `overlay` and `mongo` and nothing else.
 
@@ -48,7 +48,7 @@ docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file depl
 | `compose.build.yml` | Replaces the two pinned references with images built from `packages/dpp-overlay/Dockerfile` and `packages/dpp-profiles/validator-image/Dockerfile`, under the local tags `dpp-overlay:local` and `dpp-validator:local`. Services, settings, networks and volumes are unchanged, and MongoDB is still pulled by digest |
 | `build.env` | Two words that stand in for the digests `compose.yml` requires. They are not digests, so without `compose.build.yml` Docker refuses the reference and the pinned preset cannot be started from this file by mistake. It holds no secret and is committed |
 
-Give every later `docker compose` command the same two `-f` and two `--env-file` options, so that Compose reads the same configuration. `compose.second-operator.build.yml` does the same for the second operator. `node scripts/release-images.mjs build` builds the two images outside Compose, labelled with the source revision, the release set and the package version, and `node scripts/release-images.mjs inspect dpp-overlay=dpp-overlay:local` reads the labels back.
+Give every later `docker compose` command the same two `-f` and two `--env-file` options, so that Compose reads the same configuration. `compose.second-operator.build.yml` does the same for the second operator. `node scripts/release-images.mjs build` builds the two images outside Compose, labelled with the source revision, the release set and the package version, and `node scripts/release-images.mjs inspect dpp-index=dpp-index:local` reads the labels back.
 
 ## The validator service
 
@@ -110,7 +110,7 @@ The release set is the one place the registry, the image names and the digests a
 
 | Image | Pinned by | Licence |
 |---|---|---|
-| `dpp-overlay` | `DPP_IMAGE_REGISTRY` and `OVERLAY_IMAGE_DIGEST` in the env file. A digest, never a tag | This repository's code under Apache-2.0, with `LICENSE`, `NOTICE` and `PATENTS` in the image; its base image and dependencies keep their own terms |
+| `dpp-index` | `DPP_IMAGE_REGISTRY` and `OVERLAY_IMAGE_DIGEST` in the env file. A digest, never a tag | This repository's code under Apache-2.0, with `LICENSE`, `NOTICE` and `PATENTS` in the image; its base image and dependencies keep their own terms |
 | `dpp-validator` | `DPP_IMAGE_REGISTRY` and `VALIDATOR_IMAGE_DIGEST` in the env file. A digest, never a tag | The same, with `licence-inventory.json` and `THIRD-PARTY-NOTICES.txt` for its engine libraries |
 | `mongo` | Its version tag and digest, written in `compose.yml` and `compose.second-operator.yml` from the release set | The Server Side Public License, version 1, of MongoDB, Inc. |
 

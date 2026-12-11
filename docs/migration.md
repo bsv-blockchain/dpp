@@ -27,7 +27,8 @@ Record the running configuration and obtain these inputs before changing it:
 3. **Name peers by HTTPS.** Every `SYNC_PEERS` entry must be an HTTPS URL without credentials, query or fragment, and the index refuses to boot on any other. A discovered peer is held to the same rule.
 4. **Give proof ingestion a chain tracker.** A pushed proof is checked against block headers. An index configured for scripts only answers 503 to it.
 5. **Use Node 22.19 or later with `@bsv/dpp-credentials`,** which `undici@8.13.1` needs.
-6. **Regenerate an application from the starter, or move its pins.** `@bsv/create-dpp-app@0.1.0-beta.5` pins this set and exact versions of every dependency. Its live-publishing check requires PushDrop v2.
+6. **Pull the index image by its new name.** The preset's index image is `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated and receives no later image. Take `deploy/compose.yml` and the image block of `deploy/operator.env.example` from the new checkout together. The `overlay` service, `OVERLAY_IMAGE_DIGEST` and the Compose project name are unchanged, so the `mongo-data` volume is kept.
+7. **Regenerate an application from the starter, or move its pins.** `@bsv/create-dpp-app@0.1.0-beta.5` pins this set and exact versions of every dependency. Its live-publishing check requires PushDrop v2.
 
 ## Move to the November release
 

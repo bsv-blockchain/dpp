@@ -81,7 +81,7 @@ if (command === 'check') {
 } else if (command === 'inspect') {
   const expected = { ...(option('--revision') == null ? {} : { revision: option('--revision') }), ...(option('--state') == null ? {} : { state: option('--state') }) }
   const requested = pairs()
-  if (requested.length === 0) { console.error('Name at least one image, for example dpp-overlay=dpp-overlay:local'); process.exit(2) }
+  if (requested.length === 0) { console.error('Name at least one image, for example dpp-index=dpp-index:local'); process.exit(2) }
   const read = {}
   for (const [name, reference] of requested) {
     const { findings, facts } = labelFindings(set, named(name), reference, expected)
@@ -91,7 +91,7 @@ if (command === 'check') {
   console.log(`IMAGES ${JSON.stringify({ releaseSet: set.releaseSet, images: read })}`)
 } else if (command === 'pin') {
   const requested = pairs()
-  if (requested.length === 0) { console.error('Name at least one digest, for example dpp-overlay=sha256:<64 hex characters>'); process.exit(2) }
+  if (requested.length === 0) { console.error('Name at least one digest, for example dpp-index=sha256:<64 hex characters>'); process.exit(2) }
   for (const [name, digest] of requested) {
     const image = named(name)
     if (digest !== UNPUBLISHED && !DIGEST.test(digest)) throw new Error(`${digest} is not a sha256 digest; a tag is not a pin`)

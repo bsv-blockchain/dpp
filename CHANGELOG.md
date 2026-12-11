@@ -13,7 +13,7 @@ This file records what a consumer of the `@bsv/dpp-*` packages, the contracts an
 - **Header lookups.** The index retries a header lookup that the SDK's WhatsOnChain client fails without a stated reason, as it already retried a rate-limit answer.
 - **Attestation topic.** The documentation `tm_attestation` serves states the admission rule in force: the publisher key policy when one covers the topic, otherwise the configured anchoring services, otherwise every well-formed anchor.
 - **Starter.** `0.1.0-beta.5` pins this set and exact versions of every dependency, and its live-publishing check requires PushDrop v2.
-- **Images.** The index and validator images of this set are built after its npm publication. Until then the operator preset runs the November images by the digests in the [release guide](docs/reference/release-sets.md#images).
+- **Images.** The index image is renamed `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: the November images stay under it and no later image is published there. The `dpp-index` and `dpp-validator` images of this set are built after its npm publication; until then, build the preset from source.
 
 What it does not change: record versions stay 1 and 2 on PushDrop, record version 3 stays parked, and every contract, profile, baseline and selected claim is the November set's.
 

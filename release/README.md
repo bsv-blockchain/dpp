@@ -73,9 +73,9 @@ A set names its images in its `images` member: the registry, each image this rep
 node scripts/release-images.mjs check                      # hold deploy/ and the Dockerfiles to the set
 node scripts/release-images.mjs render                     # write the image block of deploy/operator.env.example and the third-party references from the set
 node scripts/release-images.mjs build --prefix parity- --tag test   # build both images for this machine, labelled with the revision, the set and the package version
-node scripts/release-images.mjs inspect dpp-overlay=parity-dpp-overlay:test dpp-validator=parity-dpp-validator:test   # read the labels back and hold them to the set
-node scripts/image-contents-check.mjs --overlay-image parity-dpp-overlay:test --validator-image parity-dpp-validator:test   # read every file of both images and of each packed archive
-node scripts/delivery-parity.mjs --overlay-image parity-dpp-overlay:test --validator-image parity-dpp-validator:test        # hold the npm and image deliveries to one another
+node scripts/release-images.mjs inspect dpp-index=parity-dpp-index:test dpp-validator=parity-dpp-validator:test   # read the labels back and hold them to the set
+node scripts/image-contents-check.mjs --overlay-image parity-dpp-index:test --validator-image parity-dpp-validator:test   # read every file of both images and of each packed archive
+node scripts/delivery-parity.mjs --overlay-image parity-dpp-index:test --validator-image parity-dpp-validator:test        # hold the npm and image deliveries to one another
 ```
 
 To change the registry, edit `images.registry` in the set and run `render`; nothing else names it. The conformance checker runs the same rules as `check`, so a preset file that names an image by tag, a floating third-party image or an env example edited by hand is a defect.
@@ -91,7 +91,7 @@ The images are published by `.github/workflows/publish-images.yaml`, run manuall
 | Every run | Builds, type-checks, tests, packs, checks an external consumer, qualifies the selected claims, writes the publication plan, builds both images for the runner, reads their contents, and holds the two deliveries to one another. |
 | Dry run | Builds both images for `linux/amd64` and `linux/arm64` into local archives. Nothing is pushed. |
 | With `dryRun: false` and `approval` | Reproduces the approved plan from the committed revision, signs in to the registry the set names, pushes each image by digest, with no tag, reads each back by that digest, holds its platforms and labels to the set, and starts the unchanged preset from the published digests for the parity check. |
-| Afterwards, by a maintainer | `node scripts/release-images.mjs pin dpp-overlay=sha256:… dpp-validator=sha256:…` records the digests from the uploaded `release/image-digests.json` in the set and renders the env example from them. That is a reviewed change; the workflow writes nothing to the repository. Recording a digest changes the set file, so its digest changes with it. |
+| Afterwards, by a maintainer | `node scripts/release-images.mjs pin dpp-index=sha256:… dpp-validator=sha256:…` records the digests from the uploaded `release/image-digests.json` in the set and renders the env example from them. That is a reviewed change; the workflow writes nothing to the repository. Recording a digest changes the set file, so its digest changes with it. |
 
 For `ghcr.io` the workflow signs in with its own token and needs no secret; the organisation must allow the workflow to create the two packages. Any other registry needs its sign-in added to the workflow first, and the workflow refuses until then. `scripts/publish-images.mjs` refuses to execute outside the workflow, from a tree with changes, under a digest that is not the plan's, and for a set whose images are already recorded as published.
 
