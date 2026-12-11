@@ -527,7 +527,7 @@
           "linux/arm64"
         ],
         "digestVariable": "OVERLAY_IMAGE_DIGEST",
-        "digest": "unpublished"
+        "digest": "sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742"
       },
       {
         "name": "dpp-validator",
@@ -543,7 +543,7 @@
           "linux/arm64"
         ],
         "digestVariable": "VALIDATOR_IMAGE_DIGEST",
-        "digest": "unpublished"
+        "digest": "sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d"
       }
     ],
     "thirdParty": [

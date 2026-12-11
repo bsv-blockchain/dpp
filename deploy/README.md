@@ -27,7 +27,7 @@ curl -s http://localhost:8080/health
 curl -s http://localhost:8080/capabilities
 ```
 
-The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and, once a set's images are published, the digest of each of the two images this repository publishes. The images of the December set, `dpp-release-2026-12`, are not published yet, so the block's two digests are empty and the preset refuses to start from it as it stands: build from source as below. From this set the index image is named `dpp-index`. The November images, for `linux/amd64` and `linux/arm64`, stay under its former name, `dpp-overlay`, which this preset no longer pulls; to run them, use the preset at the [revision that pins them](https://github.com/bsv-blockchain/dpp/tree/69fdf07344e1195776e5eb081a029793c01050b0/deploy).
+The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and the digest of each of the two images this repository publishes, both for `linux/amd64` and `linux/arm64`. From `dpp-release-2026-12` the index image is named `dpp-index`. Its former name, `dpp-overlay`, is deprecated: it holds only the November index image, receives no later image and is to be removed.
 
 To run the index and its database without the validator service, name the index: `docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d overlay` starts `overlay` and `mongo` and nothing else.
 
