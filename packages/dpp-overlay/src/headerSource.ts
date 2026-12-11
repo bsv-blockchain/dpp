@@ -8,6 +8,9 @@
  * asked again (a block's merkle root does not change under a header source
  * that is not reorganising, and a reorganisation is the Engine's to notice),
  * and a rate-limit answer is retried after a pause before it is reported.
+ * The SDK's WhatsOnChain client reports every failed request in the same
+ * words, without the status, so those words are retried as well: a failure
+ * that persists is reported after the last retry, a few seconds later.
  * Nothing here changes what an answer means: the inner source decides, this
  * only decides when to ask.
  */
@@ -27,6 +30,13 @@ export interface PacingOptions {
 }
 
 const RATE_LIMITED = /\b429\b|too many requests|rate limit/i
+/**
+ * What the SDK's WhatsOnChain client throws for any request that did not
+ * succeed, a 429 included: the status is not in the message, so a rate-limit
+ * answer can be recognised only by these words. A 404 is not among them; the
+ * client answers false for an unknown height and does not throw.
+ */
+const UNEXPLAINED = /^Failed to (verify merkleroot for height \d+|get current height from What's On Chain)\.$/
 
 export interface PacedChainTracker extends ChainTracker {
   /** How many answers are remembered, for tests and the log. */
@@ -53,7 +63,7 @@ export function pacedChainTracker(inner: ChainTracker, options: PacingOptions): 
           return await ask()
         } catch (cause) {
           const message = cause instanceof Error ? cause.message : String(cause)
-          if (attempt >= retries || !RATE_LIMITED.test(message)) throw cause
+          if (attempt >= retries || !(RATE_LIMITED.test(message) || UNEXPLAINED.test(message))) throw cause
           await sleep(backoffMs * 2 ** attempt)
         }
       }
