@@ -16,15 +16,15 @@ A [release set](../reference/release-sets.md) is one tested combination, declare
 
 | Scope | Set and source |
 |---|---|
-| Current set | The source candidate `dpp-release-2026-12`, declared in `release/dpp-release-2026-12.json` and not yet published. The last published set is `dpp-release-2026-11`, which the candidate supersedes: its four runtime packages were published on 27 November 2026, and the [beta.12 receipt](../reference/publication-history/beta-12-publication.md) preserves its approved plan and source revision. |
+| Current set | `dpp-release-2026-12`, declared in `release/dpp-release-2026-12.json`. Its four runtime packages were published on 11 December 2026; the [beta.13 receipt](../reference/publication-history/beta-13-publication.md) preserves its approved plan and source revision. It supersedes `dpp-release-2026-11`, published on 27 November 2026. |
 | Previous set | `dpp-release-2026-10-10`, published on 16 October 2026 and now superseded. The [beta.11 receipt](../reference/publication-history/beta-11-publication.md) preserves its approved plan and source revision. |
 
 The inventory of the current set below gives each release-set field and the exact spelling in an index's `GET /capabilities` answer.
 
 | Part | Current value | Release-set field | Index capability field |
 |---|---|---|---|
-| Packages | `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-overlay@0.4.0-beta.14`, `@bsv/dpp-credentials@0.2.0-beta.7`; the published set has `0.3.0-beta.10`, `0.3.0-beta.10`, `0.4.0-beta.13` and `0.2.0-beta.6` | `packages` | `implementation`: the index's own package and version |
-| Runtime | Node 22 or later, `@bsv/sdk` 4.1.2; 2.8.10 in the published set | `runtime` | Not advertised |
+| Packages | `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-overlay@0.4.0-beta.14`, `@bsv/dpp-credentials@0.2.0-beta.7` | `packages` | `implementation`: the index's own package and version |
+| Runtime | Node 22 or later, `@bsv/sdk` 4.1.2 | `runtime` | Not advertised |
 | Passport records | Version 1 (14 fields) and version 2 (17 fields); version 3, the token carrier, is [parked](../reference/parked/token-carrier/README.md) | `wire.records` | `protocols`: `dpp-record` version `1` and version `2` |
 | Native claim | `dpp-lifecycle-v1` | `wire.nativeClaim` | `representations`: `dpp-lifecycle-json-v1`, the claim's anchored form |
 | Anchor | `bsv-attestation-anchor-v1` | `wire.anchor` | `protocols`: `bsv-attestation-anchor` version `1`; `anchorFormats` lists it as `current` |
@@ -38,7 +38,7 @@ Versions move independently. Installing a package never selects a record format 
 
 ## Record versions 1 and 2
 
-The November npm release `@bsv/dpp-protocol@0.3.0-beta.10` and the source candidate `0.3.0-beta.11` read v1 and v2 and write PushDrop v2. The release checks and starter in this checkout block a v3-capable protocol for production until 1Color is ready and adoption is approved. [Unreleased source pins](../packages/README.md#test-unreleased-source)
+The December npm release `@bsv/dpp-protocol@0.3.0-beta.11`, like the November `0.3.0-beta.10`, reads v1 and v2 and writes PushDrop v2. The release checks and starter in this checkout block a v3-capable protocol for production until 1Color is ready and adoption is approved. [Unreleased source pins](../packages/README.md#test-unreleased-source)
 
 | | Version 1 | Version 2 |
 |---|---|---|
@@ -68,7 +68,7 @@ JS
 Against an index built from the current checkout, deployed for managed custody (`ACCEPTANCE_COMMITMENT=required`), it prints:
 
 ```
-implementation @bsv/dpp-overlay 0.4.0-beta.13
+implementation @bsv/dpp-overlay 0.4.0-beta.14
 protocol dpp-record 1
 protocol dpp-record 2
 protocol bsv-attestation-anchor 1

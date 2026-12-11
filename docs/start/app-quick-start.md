@@ -1,6 +1,6 @@
 # Application quick start
 
-Use Node.js 22.23.4 and npm 11.19.0. The published starter (`0.1.0-beta.2`) creates `my-dpp`, installs its dependencies and writes a private `.env` configured for testnet.
+Use Node.js 22.23.4 and npm 11.19.0. The published starter (`0.1.0-beta.5`) creates `my-dpp`, installs its dependencies and writes a private `.env` configured for testnet.
 
 ## Create and test the app
 

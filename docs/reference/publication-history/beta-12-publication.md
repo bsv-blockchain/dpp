@@ -1,5 +1,7 @@
 # Beta.12 publication receipt
 
+> Archived release. The [beta.13 receipt](beta-13-publication.md) records the December publication.
+
 The four runtime packages in `dpp-release-2026-11` were published to public npm under `latest` on 27 November 2026. All four downloaded archives match the approved bytes. Their signed provenance identifies the same GitHub Actions workflow, source commit and publication attempt.
 
 | Package | Version | Published at (UTC) | Provenance |

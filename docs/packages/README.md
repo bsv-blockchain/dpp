@@ -27,30 +27,30 @@ The published release uses **`@bsv/dpp-protocol`**, the new name for the library
 | Add DPP helpers to your own code | [Choose reference libraries](../start/choose-components-and-services.md#pick-only-the-packages-your-task-uses) | Select only the libraries your code uses, following the version instructions below |
 | Embed an index or build a custom host | [Index runtime (advanced)](dpp-overlay.md) | Install the runtime directly as an alternative to the Compose preset |
 
-The application starter is published at `0.1.0-beta.2`, which pins the November runtime packages. Its guide covers npm creation and source checks. Generated projects already declare dependencies and pins: follow their README. Continue below for direct library selection or source development.
+The application starter is published at `0.1.0-beta.5`, which pins the December runtime packages. Its guide covers npm creation and source checks. Generated projects already declare dependencies and pins: follow their README. Continue below for direct library selection or source development.
 
 ## Install from npm
 
-The four runtime packages in `dpp-release-2026-11` are available on npm. The source candidate `dpp-release-2026-12` supersedes that set in the checkout and is not yet published. Exact published versions remain available if tags move. [Beta.12 publication receipt](../reference/publication-history/beta-12-publication.md)
+The four runtime packages in `dpp-release-2026-12` are available on npm. Exact published versions remain available if tags move. [Beta.13 publication receipt](../reference/publication-history/beta-13-publication.md)
 
 | Library | Published npm version | Select for |
 |---|---|---|
-| Protocol | `@bsv/dpp-protocol@0.3.0-beta.10` | Passport records, verification and native lifecycle claims |
-| Profiles | `@bsv/dpp-profiles@0.3.0-beta.10` | Manifests, payload schemas and supported projection/discovery helpers |
-| Credentials | `@bsv/dpp-credentials@0.2.0-beta.6` | W3C credential verification, EPCIS source import and the EPCIS lifecycle claim; this release no longer contains the parked VSC profile. Unnecessary for native lifecycle-claim signing |
-| Overlay | `@bsv/dpp-overlay@0.4.0-beta.13` | Embedded topic managers/lookup services; starters declare it, HTTP clients need none |
-| SDK | `@bsv/sdk@2.8.10` | Declare directly when importing wallet or transaction APIs |
+| Protocol | `@bsv/dpp-protocol@0.3.0-beta.11` | Passport records, verification and native lifecycle claims |
+| Profiles | `@bsv/dpp-profiles@0.3.0-beta.11` | Manifests, payload schemas and supported projection/discovery helpers |
+| Credentials | `@bsv/dpp-credentials@0.2.0-beta.7` | W3C credential verification, EPCIS source import and the EPCIS lifecycle claim; this release no longer contains the parked VSC profile. Unnecessary for native lifecycle-claim signing |
+| Overlay | `@bsv/dpp-overlay@0.4.0-beta.14` | Embedded topic managers/lookup services; starters declare it, HTTP clients need none |
+| SDK | `@bsv/sdk@4.1.2` | Declare directly when importing wallet or transaction APIs |
 
 Install only what your code uses. Start with protocol:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.11
 ```
 
 For a published installation using the protocol helpers, profiles and the SDK:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10 @bsv/dpp-profiles@0.3.0-beta.10 @bsv/sdk@2.8.10
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.11 @bsv/dpp-profiles@0.3.0-beta.11 @bsv/sdk@4.1.2
 ```
 
 Releases publish to `latest` until version 1.0; exact versions and the lockfile define the tested installation. An [independent implementation](../implement/README.md) needs none of these packages.
@@ -59,7 +59,7 @@ A trial consumer builds a second index, registry and application from these docs
 
 ## Test unreleased source
 
-The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). They are the December candidate, `dpp-release-2026-12`: protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14` and credentials `0.2.0-beta.7`, none of them on npm yet. Use the archive digests in `release/candidates.json` to identify a source build.
+The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The DPP package versions match the December publication. Use the archive digests in `release/candidates.json` to identify a source build.
 
 1. From the checkout root, build, pack and check:
 

@@ -2,7 +2,7 @@
 
 JavaScript and TypeScript application builders can use `@bsv/dpp-protocol` to build readers, writers and registries. It decodes, builds and signs passport states and claims, and produces verification reports from passport evidence. It does not run an index, hold a wallet or decide whom your application trusts.
 
-**Experimental prerelease:** `@bsv/dpp-protocol` 0.3.0-beta.11, the source candidate, and the published 0.3.0-beta.10 are intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
+**Experimental prerelease:** `@bsv/dpp-protocol` 0.3.0-beta.11 is intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
 
 ## Runtime and evidence prerequisites
 
@@ -18,10 +18,10 @@ JavaScript and TypeScript application builders can use `@bsv/dpp-protocol` to bu
 
 ## Install
 
-`@bsv/dpp-protocol@0.3.0-beta.10` has been on npm since 27 November 2026. Run this in your project:
+`@bsv/dpp-protocol@0.3.0-beta.11` has been on npm since 11 December 2026. Run this in your project:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.10 @bsv/sdk@2.8.10
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.11 @bsv/sdk@4.1.2
 ```
 
 Pin versions, keep the lockfile and review compatibility before upgrading. A bare `npm install @bsv/dpp-protocol` selects `latest`, the newest beta. To test unreleased changes from a checkout in place of the npm versions, [pack and install local archives](README.md#test-unreleased-source). The [support table](support-table.md) lists entry-point support; browser use is untested.
