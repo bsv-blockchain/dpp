@@ -68,11 +68,14 @@ const text = (env: NodeJS.ProcessEnv, name: string): string | undefined => {
   return value == null || value === '' ? undefined : value
 }
 
-/** The hosted indexes and the network each serves: go-live refuses a known host on the other network. */
+/**
+ * The hosted indexes and the network each serves: go-live refuses a known host on the other network.
+ * `dpp-overlay-mainnet.bsvb.net` is an earlier name for the mainnet index and still answers, so it stays guarded.
+ */
 export const KNOWN_INDEX_HOSTS: Record<string, Network> = {
   'dpp-overlay-testnet.bsvb.net': 'test',
-  'dpp-overlay-mainnet.bsvb.net': 'main',
   'dpp-overlay.bsvb.net': 'main',
+  'dpp-overlay-mainnet.bsvb.net': 'main',
 }
 
 /** A comma-separated setting as its entries, without the empty ones. */

@@ -120,7 +120,7 @@ describe('go-live', () => {
     expect(failure(wrong.result, 'configuration')?.problem).toMatch(/dpp-overlay\.bsvb\.net.*main/)
     expect(wrong.file.WALLET_ROOT_KEY).toBeUndefined()
     const wrongTestnet = await run({ url: 'https://dpp-overlay-testnet.bsvb.net' }, { NETWORK: 'main' })
-    expect(failure(wrongTestnet.result, 'configuration')?.fix).toContain('https://dpp-overlay-mainnet.bsvb.net')
+    expect(failure(wrongTestnet.result, 'configuration')?.fix).toContain('https://dpp-overlay.bsvb.net')
     expect(wrongTestnet.file.WALLET_ROOT_KEY).toBeUndefined()
     const placeholder = await run({ url: 'https://dpp-overlay-testnet.bsvb.net' }, { AUTH_SECRET: 'change-me-to-32-random-bytes-hex' })
     expect(failure(placeholder.result, 'configuration')?.problem).toContain('AUTH_SECRET')
