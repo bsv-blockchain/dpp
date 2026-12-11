@@ -124,7 +124,8 @@ jobs:
           curl -fsS http://127.0.0.1:18080/capabilities | head -c 400
           docker rm -f smoke
       # The operator preset pins its images by digest. From its own example
-      # configuration, whose images are unpublished, it must refuse to start;
+      # configuration it must refuse to start while the images of the current
+      # set are unpublished, and it resolves once their digests are recorded;
       # with a digest for each image it resolves; and with the build file it
       # resolves to a build from this checkout. Then the image's connection
       # command writes the four settings an application reads.
