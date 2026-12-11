@@ -103,7 +103,7 @@ export async function goLive(options: GoLiveOptions): Promise<GoLiveResult> {
     }
     const known = host == null ? undefined : KNOWN_INDEX_HOSTS[host]
     if (known != null && known !== config.network) {
-      fail('configuration', `${host} serves ${known} and NETWORK is ${config.network}`, `set NETWORK=${known} for that index, or INDEX_URL to the ${config.network} index (${config.network === 'test' ? 'https://dpp-overlay-testnet.bsvb.net' : 'https://dpp-overlay-mainnet.bsvb.net'})`)
+      fail('configuration', `${host} serves ${known} and NETWORK is ${config.network}`, `set NETWORK=${known} for that index, or INDEX_URL to the ${config.network} index (${config.network === 'test' ? 'https://dpp-overlay-testnet.bsvb.net' : 'https://dpp-overlay.bsvb.net'})`)
     }
   }
   if (config.network === 'main') {
