@@ -4,7 +4,7 @@ Operators can use this guide to run an index from the overlay image and the repo
 
 The preset pulls the index, validator and MongoDB images by digest. To use a modified checkout, follow the [source build](#build-from-source).
 
-The images of the December set, `dpp-release-2026-12`, are not published yet, so `deploy/operator.env.example` carries no digest for the index or the validator. Until they are, follow the [source build](#build-from-source). From this set the index image is named `dpp-index`; the November images stay under its former name, `dpp-overlay`, and run from the preset at the [revision that pins them](https://github.com/bsv-blockchain/dpp/tree/69fdf07344e1195776e5eb081a029793c01050b0/deploy).
+From `dpp-release-2026-12` the index image is named `dpp-index`. Its former name, `dpp-overlay`, is deprecated: it holds only the November index image, receives no later image and is to be removed.
 
 Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The [environment example](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/operator.env.example) lists this preset's configuration.
 

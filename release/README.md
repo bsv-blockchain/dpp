@@ -84,7 +84,7 @@ The parity check starts the index twice, from a clean consumer's `dpp-index` com
 
 ### Publish the images
 
-The images are published by `.github/workflows/publish-images.yaml`, run manually with `dryRun` defaulting to `true`, under the same approval as the npm packages: the SHA-256 of the publication plan above. The [November run](https://github.com/bsv-blockchain/dpp/actions/runs/46096560582) published the index and validator images from the npm release revision.
+The images are published by `.github/workflows/publish-images.yaml`, run manually with `dryRun` defaulting to `true`, under the same approval as the npm packages: the SHA-256 of the publication plan above. The [December run](https://github.com/bsv-blockchain/dpp/actions/runs/48788627959) published the index and validator images from the npm release revision.
 
 | Step | What happens |
 |---|---|

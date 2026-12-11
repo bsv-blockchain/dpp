@@ -1,33 +1,33 @@
 {
   "check": "scripts/delivery-parity.mjs",
-  "recordedAt": "2026-11-28",
+  "recordedAt": "2026-12-11",
   "docker": "29.4.2",
   "platform": "linux/amd64",
-  "releaseSet": "dpp-release-2026-11",
-  "sourceRevision": "7b697a385c13890768cea5c8b2c36029671b8291",
+  "releaseSet": "dpp-release-2026-12",
+  "sourceRevision": "36d8655ac17022a52588e78b71baf7632c1e6ac1",
   "sourceState": "committed",
   "failures": 0,
   "sentences": 171,
-  "dpp-overlay": {
-    "reference": "ghcr.io/bsv-blockchain/dpp-overlay@sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7",
-    "id": "sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7",
+  "dpp-index": {
+    "reference": "ghcr.io/bsv-blockchain/dpp-index@sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742",
+    "id": "sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742",
     "platform": "linux/amd64",
-    "sizeBytes": 91465739,
+    "sizeBytes": 94833432,
     "node": "v22.23.4",
-    "package": "@bsv/dpp-overlay@0.4.0-beta.13",
-    "releaseSet": "dpp-release-2026-11",
-    "sourceRevision": "7b697a385c13890768cea5c8b2c36029671b8291",
+    "package": "@bsv/dpp-overlay@0.4.0-beta.14",
+    "releaseSet": "dpp-release-2026-12",
+    "sourceRevision": "36d8655ac17022a52588e78b71baf7632c1e6ac1",
     "sourceState": "committed"
   },
   "dpp-validator": {
-    "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653",
-    "id": "sha256:88b2679a41cd0accf6b894fdbcccef306c6f3050d07cf11cb9902b1c54f11653",
+    "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d",
+    "id": "sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d",
     "platform": "linux/amd64",
-    "sizeBytes": 93804020,
+    "sizeBytes": 93846741,
     "node": "v22.23.4",
-    "package": "@bsv/dpp-profiles@0.3.0-beta.10",
-    "releaseSet": "dpp-release-2026-11",
-    "sourceRevision": "7b697a385c13890768cea5c8b2c36029671b8291",
+    "package": "@bsv/dpp-profiles@0.3.0-beta.11",
+    "releaseSet": "dpp-release-2026-12",
+    "sourceRevision": "36d8655ac17022a52588e78b71baf7632c1e6ac1",
     "sourceState": "committed"
   },
   "npm": {
@@ -38,42 +38,37 @@
   "runtimeDependencies": [
     {
       "name": "@bsv/sdk",
-      "set": "2.8.10",
-      "image": "2.8.10",
-      "npm": "2.8.10"
+      "set": "4.1.2",
+      "image": "4.1.2",
+      "npm": "4.1.2"
     },
     {
       "name": "@bsv/overlay",
-      "set": "2.3.1",
-      "image": "2.3.1",
-      "npm": "2.3.1"
+      "set": "2.8.2",
+      "image": "2.8.2",
+      "npm": "2.8.2"
     },
     {
       "name": "mongodb",
-      "set": "7.6.0",
-      "image": "7.6.0",
-      "npm": "7.6.0"
+      "set": "7.9.1",
+      "image": "7.9.1",
+      "npm": "7.9.1"
     },
     {
       "name": "@bsv/wallet-toolbox-client",
-      "set": "2.11.0",
-      "image": "2.11.0",
-      "npm": "2.11.0"
+      "set": "2.18.0",
+      "image": "2.18.0",
+      "npm": "2.18.0"
     }
   ],
   "thirdPartyPackages": {
     "inBoth": 42,
-    "sameVersion": 32,
+    "sameVersion": 33,
     "differing": [
-      {
-        "name": "@bsv/gasp",
-        "image": "1.3.6",
-        "npm": "1.3.11"
-      },
       {
         "name": "@mongodb-js/saslprep",
         "image": "1.5.0",
-        "npm": "1.6.3"
+        "npm": "1.6.5"
       },
       {
         "name": "bson",
@@ -168,7 +163,7 @@
         "contract": "dpp-validator/1",
         "engine": {
           "name": "@bsv/dpp-profiles/validation-engine",
-          "version": "0.3.0-beta.10",
+          "version": "0.3.0-beta.11",
           "libraries": {
             "jsonld": "9.0.0",
             "n3": "2.13.12",
@@ -199,26 +194,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 9.3,
-        "maxMs": 34
+        "medianMs": 9.4,
+        "maxMs": 31.7
       },
       "validate": {
         "count": 69,
-        "medianMs": 89.1,
-        "maxMs": 496.5
+        "medianMs": 94.1,
+        "maxMs": 514.4
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 208.8,
-        "vectorMs": 312,
+        "ms": 208.4,
+        "vectorMs": 310.6,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 557.7
+        "ms": 575.1
       },
       "failures": 0
     },
@@ -229,7 +224,7 @@
         "contract": "dpp-validator/1",
         "engine": {
           "name": "@bsv/dpp-profiles/validation-engine",
-          "version": "0.3.0-beta.10",
+          "version": "0.3.0-beta.11",
           "libraries": {
             "jsonld": "9.0.0",
             "n3": "2.13.12",
@@ -260,26 +255,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 9,
-        "maxMs": 27.2
+        "medianMs": 9.1,
+        "maxMs": 28.5
       },
       "validate": {
         "count": 69,
-        "medianMs": 86.5,
-        "maxMs": 471
+        "medianMs": 92.2,
+        "maxMs": 490.4
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 200,
-        "vectorMs": 304.1,
+        "ms": 205.6,
+        "vectorMs": 318,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 524.5
+        "ms": 541.7
       },
       "failures": 0
     },
@@ -318,25 +313,25 @@
       "expand": {
         "count": 133,
         "medianMs": 5.3,
-        "maxMs": 45.5
+        "maxMs": 41.6
       },
       "validate": {
         "count": 69,
-        "medianMs": 67.3,
-        "maxMs": 433.8
+        "medianMs": 70.2,
+        "maxMs": 447.9
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 170,
-        "vectorMs": 283,
+        "ms": 171.6,
+        "vectorMs": 284.7,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 478.1
+        "ms": 497
       },
       "failures": 0
     },
@@ -375,7 +370,7 @@
     "databaseOutage": {
       "npm": {
         "status": 400,
-        "answeredInMs": 30004,
+        "answeredInMs": 30003,
         "healthDuring": 200,
         "recovered": true
       },

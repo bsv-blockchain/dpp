@@ -31,7 +31,7 @@ Install **`dpp-release-2026-12`** from npm: its four runtime packages have been 
 | `@bsv/create-dpp-app` | `0.1.0-beta.5` | `0.1.0-beta.4` |
 | `@bsv/create-dpp-index` | `0.1.0-beta.1`, retired | Run the index from the Compose preset |
 
-The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to this set. The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The December index and validator images are not published yet, so the preset is built from source until they are; the November images stay on GHCR by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
+The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to this set. The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The preset pulls the December index and validator images from GHCR by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
 
 ## Works today
 
