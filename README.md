@@ -75,18 +75,21 @@ Records can remain verifiable after a provider disappears if their transactions,
 
 ## Reference packages
 
-For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md), published at `0.1.0-beta.2`. It creates the web app, API and application database configuration. Connect to an existing compatible index or run your own.
+For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md). It creates the web app, API and application database configuration. Connect to an existing compatible index or run your own.
 
 For a new index, use the [operator preset](deploy/README.md): the overlay image and a persistent MongoDB on Docker Compose. The index starter `@bsv/create-dpp-index` is retired; its published `0.1.0-beta.1` stays on npm ([what replaces it](docs/packages/create-dpp-index.md)).
 
 The packages below are reusable components. Select them directly when integrating their APIs into your own code. The published release set, `dpp-release-2026-11`, has been on npm since 27 November 2026: protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13` and credentials `0.2.0-beta.6`. The source candidate `dpp-release-2026-12` supersedes it in this checkout and is not yet published: it moves them to `0.3.0-beta.11`, `0.4.0-beta.14` and `0.2.0-beta.7` on current dependencies, with no wire change. An application using an existing index over HTTP needs no hosting runtime.
 
-| Package | Purpose |
-|---|---|
-| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | Read, write and verify passport records, signatures, history, attestations and portable evidence. Supports record versions 1 and 2. |
-| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | The index runtime the operator preset pulls by digest. Direct installation is for custom or embedded indexes; it admits and retrieves records, exports evidence and synchronises with configured peers. |
-| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
-| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
+| Package | npm | Purpose |
+|---|---|---|
+| [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=)](https://www.npmjs.com/package/@bsv/create-dpp-app) | Scaffold a working application: web app, API and database configuration. |
+| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-protocol?label=)](https://www.npmjs.com/package/@bsv/dpp-protocol) | Read, write and verify passport records, signatures, history, attestations and portable evidence. Supports record versions 1 and 2. |
+| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-overlay?label=)](https://www.npmjs.com/package/@bsv/dpp-overlay) | The index runtime the operator preset pulls by digest. Direct installation is for custom or embedded indexes; it admits and retrieves records, exports evidence and synchronises with configured peers. |
+| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-profiles?label=)](https://www.npmjs.com/package/@bsv/dpp-profiles) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
+| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-credentials?label=)](https://www.npmjs.com/package/@bsv/dpp-credentials) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
+
+The operator preset runs two container images built from the same source and published to GitHub's container registry: `dpp-index`, the index, which is `@bsv/dpp-overlay` started by its `dpp-index` command, and `dpp-validator`, the validation service of `@bsv/dpp-profiles`. The preset pulls each by digest ([images](docs/reference/release-sets.md#images)). The index image was named `dpp-overlay` up to the November set; that name is deprecated.
 
 The shared library is published as `@bsv/dpp-protocol`, the new name for `@bsv/dpp-core`; install the [exact versions from npm](docs/packages/README.md#install-from-npm), or [local archives](docs/packages/README.md#test-unreleased-source) to test unreleased changes. Existing applications migrate their imports and schema paths from `@bsv/dpp-core`; the active release uses only the new name. See [migration](docs/migration.md#rename-dpp-core-to-dpp-protocol).
 
