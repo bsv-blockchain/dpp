@@ -2,7 +2,7 @@
 
 Developers and data reviewers can use `@bsv/dpp-profiles` to build, validate and label passport product data. It publishes industry field lists and helpers to read them, find applicable fields and check payloads against their declared profiles.
 
-**Experimental prerelease:** `@bsv/dpp-profiles` 0.3.0-beta.10 is intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
+**Experimental prerelease:** `@bsv/dpp-profiles` 0.3.0-beta.11, the source candidate, and the published 0.3.0-beta.10 are intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
 
 ## Runtime and example prerequisites
 

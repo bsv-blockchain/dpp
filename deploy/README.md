@@ -27,7 +27,7 @@ curl -s http://localhost:8080/health
 curl -s http://localhost:8080/capabilities
 ```
 
-The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and the digest of each of the two images this repository publishes. The November images are available for `linux/amd64` and `linux/arm64`.
+The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and, once a set's images are published, the digest of each of the two images this repository publishes. The images of the December candidate are not published yet, so the block's two digests are empty and the preset refuses to start from it as it stands. Set them to the November digests in the [release guide](../docs/reference/release-sets.md#images), whose images are available for `linux/amd64` and `linux/arm64`, or build from source as below.
 
 To run the index and its database without the validator service, name the index: `docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d overlay` starts `overlay` and `mongo` and nothing else.
 

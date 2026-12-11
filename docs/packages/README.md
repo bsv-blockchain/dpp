@@ -31,7 +31,7 @@ The application starter is published at `0.1.0-beta.2`, which pins the November 
 
 ## Install from npm
 
-The four runtime packages in `dpp-release-2026-11` are available on npm. Exact published versions remain available if tags move. [Beta.12 publication receipt](../reference/publication-history/beta-12-publication.md)
+The four runtime packages in `dpp-release-2026-11` are available on npm. The source candidate `dpp-release-2026-12` supersedes that set in the checkout and is not yet published. Exact published versions remain available if tags move. [Beta.12 publication receipt](../reference/publication-history/beta-12-publication.md)
 
 | Library | Published npm version | Select for |
 |---|---|---|
@@ -59,7 +59,7 @@ A trial consumer builds a second index, registry and application from these docs
 
 ## Test unreleased source
 
-The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The DPP package versions still match the November publication. Use the archive digests in `release/candidates.json` to identify a source build.
+The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). They are the December candidate, `dpp-release-2026-12`: protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14` and credentials `0.2.0-beta.7`, none of them on npm yet. Use the archive digests in `release/candidates.json` to identify a source build.
 
 1. From the checkout root, build, pack and check:
 
@@ -74,10 +74,10 @@ The commands publish nothing. Expect archives in `release/candidates/`, source r
 2. In your application directory, install the selected archives together so npm resolves dependencies from the selected archives. Replace `/absolute/path/to/dpp` with the checkout path:
 
 ```sh
-npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.10.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.10.tgz @bsv/sdk@4.1.2
+npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.11.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.11.tgz @bsv/sdk@4.1.2
 ```
 
-3. To embed an index, include `bsv-dpp-overlay-0.4.0-beta.13.tgz` from the same directory. HTTP-only clients need no index package. Retain the selected archives and resulting lockfile.
+3. To embed an index, include `bsv-dpp-overlay-0.4.0-beta.14.tgz` from the same directory. HTTP-only clients need no index package. Retain the selected archives and resulting lockfile.
 
 Archive names follow the versions in the checkout's package manifests. Use the exact npm versions above for published installations.
 

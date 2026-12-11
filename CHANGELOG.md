@@ -2,6 +2,21 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](docs/migration.md) gives the steps for each change that needs one.
 
+## December candidate
+
+`dpp-release-2026-12` is the source candidate and is not yet published. It carries the November set onto current dependencies with no wire change: `@bsv/dpp-protocol` and `@bsv/dpp-profiles` `0.3.0-beta.11`, `@bsv/dpp-overlay` `0.4.0-beta.14`, `@bsv/dpp-credentials` `0.2.0-beta.7` and the application starter `@bsv/create-dpp-app` `0.1.0-beta.5`. Steps are in [move to the December candidate](docs/migration.md#move-to-the-december-candidate).
+
+- **Dependencies.** `@bsv/sdk` 4.1.2 in every package; `@bsv/overlay` 2.8.2, `mongodb` 7.9.1 and the optional `@bsv/wallet-toolbox-client` 2.18.0 in the index; `canonicalize` 5.1.0 in profiles; `undici` 8.13.1 in credentials, which needs Node 22.19 or later.
+- **Refused spends.** Under the 2.8 engine the index rejects a refused spend of an admitted tip before any storage change, and a state refused before its predecessor arrives is judged afresh when it is offered again.
+- **Peers.** A synchronisation peer and a discovered peer must be an HTTPS URL without credentials, query or fragment.
+- **Proof ingestion.** A pushed proof needs a chain tracker. An index configured for scripts only answers 503.
+- **Header lookups.** The index retries a header lookup that the SDK's WhatsOnChain client fails without a stated reason, as it already retried a rate-limit answer.
+- **Attestation topic.** The documentation `tm_attestation` serves states the admission rule in force: the publisher key policy when one covers the topic, otherwise the configured anchoring services, otherwise every well-formed anchor.
+- **Starter.** `0.1.0-beta.5` pins this set and exact versions of every dependency, and its live-publishing check requires PushDrop v2.
+- **Images.** The index and validator images of this set are built after its npm publication. Until then the operator preset runs the November images by the digests in the [release guide](docs/reference/release-sets.md#images).
+
+What it does not change: record versions stay 1 and 2 on PushDrop, record version 3 stays parked, and every contract, profile, baseline and selected claim is the November set's.
+
 ## November runtime release and application starter
 
 The four runtime packages in `dpp-release-2026-11` were published on 27 November 2026. The application starter `@bsv/create-dpp-app@0.1.0-beta.2`, which pins this set, was published the same day through its own workflow. Two starter updates pin the same set: `0.1.0-beta.3`, published on 30 November 2026, and `0.1.0-beta.4`, published on 6 December 2026. The following changes are relative to the October runtime set. Numbered migration steps refer to [move to the November release](docs/migration.md#move-to-the-november-release). [Beta.12 publication receipt](docs/reference/publication-history/beta-12-publication.md)
