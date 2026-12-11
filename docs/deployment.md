@@ -1,6 +1,6 @@
 # The hosted reference
 
-Readers, application teams and operators can use this page to select hosted services and verify sample records. The programme hosts a mainnet reference application and registry, a mainnet index that holds their records and admits other applications by approval, a testnet index with open registration and a second mainnet registration index. Check its access, versions and limits below.
+Readers, application teams and operators can use this page to select hosted services and verify sample records. The programme hosts a mainnet reference application and registry, a mainnet index that holds their records and admits other applications by approval, and a testnet index with open registration. Check its access, versions and limits below.
 
 For production, [choose your services](start/choose-components-and-services.md) and confirm provider access and operating commitments. This reference is no catalogue of generally available production providers. Public URLs and successful reads grant neither writes nor a service agreement.
 
@@ -17,14 +17,13 @@ For production, [choose your services](start/choose-components-and-services.md) 
 
 ## Services
 
-Read each service's `/capabilities` for what that deployment reports. The three indexes and the registry were checked on 11 December 2026 (UTC). The application description reflects its 11 December deployment of the `dpp-release-2026-11` set, and the proof-page description remains the recorded operator information from 6 October. The application serves no capability document. Reported capabilities do not establish operator identity or prove that a particular record is valid.
+Read each service's `/capabilities` for what that deployment reports. The two indexes and the registry were checked on 11 December 2026 (UTC). The application description reflects its 11 December deployment of the `dpp-release-2026-11` set, and the proof-page description remains the recorded operator information from 6 October. The application serves no capability document. Reported capabilities do not establish operator identity or prove that a particular record is valid.
 
 | Host | Serves | Runs |
 |---|---|---|
 | `https://dpp.bsvb.net` | The reference application: the brand console, a GS1-Conformant Resolver at `/01/...` for the identifiers it issued, and each passport page at `/passport/01/<gtin>/21/<serial>` | The `dpp-release-2026-11` set: `@bsv/dpp-protocol@0.3.0-beta.10`, `@bsv/dpp-profiles@0.3.0-beta.10`, `@bsv/dpp-overlay@0.4.0-beta.13` and `@bsv/dpp-credentials@0.2.0-beta.6` |
 | `https://dpp-overlay.bsvb.net` | The index: `tm_dpp`, `tm_attestation` and the historical `tm_uora_dpp`, their lookups, `/history`, the bounded and complete exports, proof ingestion, the two synchronisation routes and its signed publisher policy | `@bsv/dpp-overlay@0.4.0-beta.13`, `managed-custody@2`, BSV mainnet, registration subject to operator approval, `single-operator@1` under version 1 of the publisher policy chain it began on 11 December 2026, no peers |
 | `https://dpp-overlay-testnet.bsvb.net` | BSV testnet, open registration for state publishers | `@bsv/dpp-overlay@0.4.0-beta.13`, `managed-custody@2` |
-| `https://dpp-overlay-mainnet.bsvb.net` | BSV mainnet, registration subject to operator approval | `@bsv/dpp-overlay@0.4.0-beta.13`, `managed-custody@2` |
 | `https://dpp-resolver.bsvb.net` | The registry: claim validation, storage, anchoring and proofs | `attestation-registry/1` |
 | `https://dpp-proof.bsvb.net` | The anchor proof page: the claims a registry holds, each compared with its anchor; the hosted registry unless you type another registry's address ([run your own](implement/roles/attestation-verifier.md#run-an-anchor-proof-page)) | A static page over a registry's showcase routes |
 
@@ -32,22 +31,22 @@ No hosted index names a peer. Each reports an empty peer list, discovery `none` 
 
 ## Registration and operator keys
 
-Use a testnet or mainnet index above with a starter that writes `managed-custody@2`. Check the network at `GET /health` and the custody profile and registration mode at `GET /capabilities`. The published starter, `@bsv/create-dpp-app@0.1.0-beta.5`, is one. The earlier beta.1 starter writes `managed-custody@1` and uses different setup. [Starter network setup](packages/create-dpp-app.md#run-on-testnet-or-mainnet)
+Use the testnet or mainnet index above with a starter that writes `managed-custody@2`. The name `dpp-overlay-mainnet.bsvb.net`, which starters up to beta.5 give for mainnet, answers with the same mainnet index since 11 December 2026. Check the network at `GET /health` and the custody profile and registration mode at `GET /capabilities`. The published starter, `@bsv/create-dpp-app@0.1.0-beta.5`, is one. The earlier beta.1 starter writes `managed-custody@1` and uses different setup. [Starter network setup](packages/create-dpp-app.md#run-on-testnet-or-mainnet)
 
 The November starter’s `npm run go-live` sends a wallet-signed `POST /register` request. Testnet returns HTTP 201 and two credentials on acceptance. Mainnet returns HTTP 202 for a new request. After operator approval, run the command again to sign a fresh request and collect the credentials. Each host accepts up to ten registration requests per source address per hour and returns HTTP 429 above that limit.
 
-Registration admits the key to publish states on that index. Keep the submit token for `POST /submit` and `POST /retract` and the callback token for `POST /arc-ingest`. The operator separately selects anchoring services. `dpp-overlay-testnet.bsvb.net` and `dpp-overlay-mainnet.bsvb.net` reported bounded evidence packages and complete exports unavailable at the check date; `dpp-overlay.bsvb.net` reported both available. Registration carries no service or retention commitment.
+Registration admits the key to publish states on that index. Keep the submit token for `POST /submit` and `POST /retract` and the callback token for `POST /arc-ingest`. The operator separately selects anchoring services. `dpp-overlay-testnet.bsvb.net` reported bounded evidence packages and complete exports unavailable at the check date; `dpp-overlay.bsvb.net` reported both available. Registration carries no service or retention commitment.
 
 | Network | Policy operator | Public identity key |
 |---|---|---|
 | Testnet | BSV Blockchain | `027c509b2252910db65734fddecb54387f2e89e33e0ed8f13248cfd0f58643209e` |
-| Mainnet, both indexes | BSV Blockchain Mainnet | `022b577299011ad5e0b25600a83bc72839474a05fef6a09da8949cc7e6b84192e7` |
+| Mainnet | BSV Blockchain Mainnet | `022b577299011ad5e0b25600a83bc72839474a05fef6a09da8949cc7e6b84192e7` |
 
-Use the key for the selected network with `verifyPolicyChain` from `@bsv/dpp-protocol` to verify the response from `GET /publisher-policy`. On 11 December 2026 (UTC) every version on each host verified under the key above: six on testnet, three on `dpp-overlay-mainnet.bsvb.net` and one on `dpp-overlay.bsvb.net`. That last chain began on 11 December 2026, when the index moved to the November release under the mainnet operator key. It replaces the chain the index served before, which a different operator key signed. Its first version carries the earlier chain's publisher windows and names that chain's version 1 by SHA-256 in `notes`; no signed handover links the two chains. The operator can run `dpp-index registrations revoke --publisher <key>` to retire a publisher in a new signed policy version and revoke its tokens. Earlier signed policy versions retain the publisher’s admission history. [Index configuration](operate/README.md#what-to-prepare)
+Use the key for the selected network with `verifyPolicyChain` from `@bsv/dpp-protocol` to verify the response from `GET /publisher-policy`. On 11 December 2026 (UTC) every version on each host verified under the key above: six on testnet and one on mainnet. The mainnet chain began on 11 December 2026, when the index moved to the November release under the mainnet operator key. It replaces the chain the index served before, which a different operator key signed. Its first version carries the earlier chain's publisher windows and names that chain's version 1 by SHA-256 in `notes`; no signed handover links the two chains. A second mainnet registration index ran from 26 November to 11 December 2026 and held no records. Its registrations were not carried over: a publisher registered there registers again. The operator can run `dpp-index registrations revoke --publisher <key>` to retire a publisher in a new signed policy version and revoke its tokens. Earlier signed policy versions retain the publisher’s admission history. [Index configuration](operate/README.md#what-to-prepare)
 
 ## What is open and what needs a token
 
-The index entries in the following tables apply to the reference index at `dpp-overlay.bsvb.net`. Use that index for the reference application’s passports. On the check date it returned 14 history entries across the four sample passports listed below. `dpp-overlay-mainnet.bsvb.net` returned an empty history for each; its policy lists a different set of state publishers.
+The index entries in the following tables apply to the reference index at `dpp-overlay.bsvb.net`. Use that index for the reference application’s passports. On the check date it returned 14 history entries across the four sample passports listed below.
 
 | Service | Route or operation | Access |
 |---|---|---|
@@ -70,7 +69,7 @@ A publisher obtains its two tokens by registration, which the mainnet operator a
 
 ## Run the same services yourself
 
-The reference application and the three indexes run the November set, with the overlay at `0.4.0-beta.13`. The same index is delivered two ways, as the npm package `@bsv/dpp-overlay` with its `dpp-index` command and as the `dpp-overlay` image, and they are the same runtime.
+The reference application and the two indexes run the November set, with the overlay at `0.4.0-beta.13`. The same index is delivered two ways, as the npm package `@bsv/dpp-overlay` with its `dpp-index` command and as the `dpp-overlay` image, and they are the same runtime.
 
 | You want | Use | Leaves out |
 |---|---|---|
