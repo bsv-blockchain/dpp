@@ -171,10 +171,9 @@ const source = process.env.SOURCE_INDEX ?? 'https://dpp-overlay.bsvb.net'
 const replacement = process.env.REPLACEMENT_INDEX ?? 'http://localhost:8080'
 const passportId = process.env.PASSPORT_ID ?? 'https://dpp.bsvb.net/01/09529530005688/21/E18E296BB180'
 // The key this passport's package is signed by: the child of the exporter identity key the source operator gives you
-// (EXPORTER_IDENTITY_KEY), or for an index on an earlier release its raw export key (EXPORT_SIGNER), by default the hosted reference's.
-const expectedSigner = process.env.EXPORTER_IDENTITY_KEY
-  ? evidencePackageSigner(process.env.EXPORTER_IDENTITY_KEY, passportId)
-  : process.env.EXPORT_SIGNER ?? '02f8d12356e30c6063c4a666dcefb099d04369a3c41929687d04610fb1ec9c0116'
+// (EXPORTER_IDENTITY_KEY, by default the hosted reference's), or for an index on an earlier release its raw export key (EXPORT_SIGNER).
+const expectedSigner = process.env.EXPORT_SIGNER
+  ?? evidencePackageSigner(process.env.EXPORTER_IDENTITY_KEY ?? '02f8d12356e30c6063c4a666dcefb099d04369a3c41929687d04610fb1ec9c0116', passportId)
 
 const response = await fetch(`${source}/evidence-package?${new URLSearchParams({ passportId })}`)
 if (!response.ok) throw new Error(`GET /evidence-package answered ${response.status}: ${await response.text()}`)

@@ -85,10 +85,9 @@ const source = process.env.SOURCE_INDEX ?? 'https://dpp-overlay.bsvb.net'
 const replacement = process.env.REPLACEMENT_INDEX ?? 'http://localhost:8080'
 const passportId = process.env.PASSPORT_ID ?? 'https://dpp.bsvb.net/01/09529530005688/21/E18E296BB180'
 // The key this passport's package is signed by: the child of the exporter identity key the source operator gives you
-// (EXPORTER_IDENTITY_KEY), or for an index on an earlier release its raw export key (EXPORT_SIGNER), by default the hosted reference's.
-const expectedSigner = process.env.EXPORTER_IDENTITY_KEY
-  ? evidencePackageSigner(process.env.EXPORTER_IDENTITY_KEY, passportId)
-  : process.env.EXPORT_SIGNER ?? '02f8d12356e30c6063c4a666dcefb099d04369a3c41929687d04610fb1ec9c0116'
+// (EXPORTER_IDENTITY_KEY, by default the hosted reference's), or for an index on an earlier release its raw export key (EXPORT_SIGNER).
+const expectedSigner = process.env.EXPORT_SIGNER
+  ?? evidencePackageSigner(process.env.EXPORTER_IDENTITY_KEY ?? '02f8d12356e30c6063c4a666dcefb099d04369a3c41929687d04610fb1ec9c0116', passportId)
 
 const response = await fetch(`${source}/evidence-package?${new URLSearchParams({ passportId })}`)
 if (!response.ok) throw new Error(`GET /evidence-package answered ${response.status}: ${await response.text()}`)
@@ -132,7 +131,7 @@ SUBMIT_TOKEN=<replacement submit token> node restore-package.mjs
 3. Check the admission results. Against the hosted reference and a local index admitting the reference application's key, it printed:
 
 ```
-package checked: signed by 02f8d12356e30c6063c4a666dcefb099d04369a3c41929687d04610fb1ec9c0116, complete for its snapshot
+package checked: signed by 02bc9eba0c9ac0e31b27d5ce6fcd1a8e5c507db991def716ce0ac46e0f07d37fa8, complete for its snapshot
 proofs/debfc9c9125a490cb6642669fcc1da49ece52aff06ad52715abef1ca0c0091e2.beef 200 tm_dpp=admitted
 proofs/52d31ed5272b874f1036712f55e32e5a075d3278027ed9ea7df87f1a4d26161c.beef 200 tm_dpp=admitted
 proofs/122bb72c201f115c81ab2313058ab164ba3ba7f4a09ecb360431afabc311221d.beef 200 tm_dpp=admitted
