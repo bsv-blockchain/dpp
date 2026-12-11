@@ -2,9 +2,9 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](docs/migration.md) gives the steps for each change that needs one.
 
-## December candidate
+## December release
 
-`dpp-release-2026-12` is the source candidate and is not yet published. It carries the November set onto current dependencies with no wire change: `@bsv/dpp-protocol` and `@bsv/dpp-profiles` `0.3.0-beta.11`, `@bsv/dpp-overlay` `0.4.0-beta.14`, `@bsv/dpp-credentials` `0.2.0-beta.7` and the application starter `@bsv/create-dpp-app` `0.1.0-beta.5`. Steps are in [move to the December candidate](docs/migration.md#move-to-the-december-candidate).
+`dpp-release-2026-12` was published to npm on 11 December 2026 ([beta.13 receipt](docs/reference/publication-history/beta-13-publication.md)). It carries the November set onto current dependencies with no wire change: `@bsv/dpp-protocol` and `@bsv/dpp-profiles` `0.3.0-beta.11`, `@bsv/dpp-overlay` `0.4.0-beta.14`, `@bsv/dpp-credentials` `0.2.0-beta.7` and the application starter `@bsv/create-dpp-app` `0.1.0-beta.5`. Steps are in [move to the December set](docs/migration.md#move-to-the-december-set).
 
 - **Dependencies.** `@bsv/sdk` 4.1.2 in every package; `@bsv/overlay` 2.8.2, `mongodb` 7.9.1 and the optional `@bsv/wallet-toolbox-client` 2.18.0 in the index; `canonicalize` 5.1.0 in profiles; `undici` 8.13.1 in credentials, which needs Node 22.19 or later.
 - **Refused spends.** Under the 2.8 engine the index rejects a refused spend of an admitted tip before any storage change, and a state refused before its predecessor arrives is judged afresh when it is offered again.
@@ -13,7 +13,7 @@ This file records what a consumer of the `@bsv/dpp-*` packages, the contracts an
 - **Header lookups.** The index retries a header lookup that the SDK's WhatsOnChain client fails without a stated reason, as it already retried a rate-limit answer.
 - **Attestation topic.** The documentation `tm_attestation` serves states the admission rule in force: the publisher key policy when one covers the topic, otherwise the configured anchoring services, otherwise every well-formed anchor.
 - **Starter.** `0.1.0-beta.5` pins this set and exact versions of every dependency, and its live-publishing check requires PushDrop v2.
-- **Images.** The index image is renamed `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: the November images stay under it and no later image is published there. The `dpp-index` and `dpp-validator` images of this set are built after its npm publication; until then, build the preset from source.
+- **Images.** The index image is renamed `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: the November images stay under it and no later image is published there. The `dpp-index` and `dpp-validator` images of this set are not published yet; until they are, build the preset from source.
 
 What it does not change: record versions stay 1 and 2 on PushDrop, record version 3 stays parked, and every contract, profile, baseline and selected claim is the November set's.
 

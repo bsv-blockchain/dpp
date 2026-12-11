@@ -2,7 +2,7 @@
 
 Application developers verifying W3C Verifiable Credentials that partners issue in the supported external profile, reading GS1 EPCIS supply-chain event documents, or signing an EPCIS event as a lifecycle claim, can use `@bsv/dpp-credentials`. Readers and writers using only passports and native claims do not need it.
 
-**Experimental prerelease:** `@bsv/dpp-credentials` 0.2.0-beta.7, the source candidate, and the published 0.2.0-beta.6 are intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
+**Experimental prerelease:** `@bsv/dpp-credentials` 0.2.0-beta.7 is intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
 
 ## Preconditions
 
@@ -37,13 +37,13 @@ Wallet funding, passport movement and index lookups stay with [@bsv/dpp-protocol
 In your project, with Node 22 or later:
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.6
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.7
 ```
 
 | Release fact | Value |
 |---|---|
-| Package | `@bsv/dpp-credentials` 0.2.0-beta.7 in the source candidate; 0.2.0-beta.6 on npm |
-| Release set | `dpp-release-2026-11`, published on 27 November 2026 and superseded in the source by the candidate `dpp-release-2026-12` ([release page](../reference/release-sets.md)). |
+| Package | `@bsv/dpp-credentials` 0.2.0-beta.7 |
+| Release set | `dpp-release-2026-12`, published on 11 December 2026 ([release page](../reference/release-sets.md)). |
 | Change | The parked VSC compatibility profile and the EPCIS-to-SEAL mappings leave the package, with the Ed25519 and BBS suites they used ([removed names](#removed-names)). External credential verification is unchanged; the EPCIS source helpers lose only `readEpcisSourceReference` and `EPCIS_MAPPING_PROFILES`, which served the mappings. |
 | Other packages in the set | Protocol and profiles beta.10; overlay beta.13. Each package numbers its own prereleases. |
 | Runtime | Node only, ECMAScript modules; artefact files are plain data ([support table](support-table.md)). |
@@ -235,7 +235,7 @@ These names left the root `@bsv/dpp-credentials` in 0.2.0-beta.6. The three mark
 
 | Limit | Meaning |
 |---|---|
-| Parked VSC subset | Not in this package from 0.2.0-beta.6, and not claimed by the current set, `dpp-release-2026-12`, or by the published `dpp-release-2026-11` it supersedes; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset on the tests of that time. Whole-draft conformance was never claimed, because the upstream context and test suite were unavailable for comparison ([earlier release selection](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selections/dpp-release-2026-10.json)). Passing tests is not product qualification. |
+| Parked VSC subset | Not in this package from 0.2.0-beta.6, and not claimed by the current set, `dpp-release-2026-12`, or by the `dpp-release-2026-11` it supersedes; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset on the tests of that time. Whole-draft conformance was never claimed, because the upstream context and test suite were unavailable for comparison ([earlier release selection](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selections/dpp-release-2026-10.json)). Passing tests is not product qualification. |
 | Ring 0 identity | A passing proof identifies the signing key, not the claimed issuer. Only the platform account vouches for the key holder ([identity and authority](../learn/identity-and-authority.md)). |
 
 [Known limitations](../operate/limitations.md) lists the reference services' other open gaps.

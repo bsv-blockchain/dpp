@@ -14,20 +14,20 @@ Installers, implementers and reviewers can use this page to select a release set
 
 ## The current set
 
-The source candidate is `dpp-release-2026-12`, declared in `release/dpp-release-2026-12.json` and not yet published. It carries the published set below onto current dependencies, `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and `@bsv/wallet-toolbox-client@2.18.0`, as `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-overlay@0.4.0-beta.14` and `@bsv/dpp-credentials@0.2.0-beta.7`, with the application starter `@bsv/create-dpp-app@0.1.0-beta.5`. It changes no wire version, contract, profile or selected claim, and its images are unpublished. Until it is published, install the set below, which the candidate supersedes in the checkout ([move to the December candidate](../migration.md#move-to-the-december-candidate)).
+The current set is `dpp-release-2026-12`, declared in `release/dpp-release-2026-12.json`. It carries the earlier `dpp-release-2026-11` onto current dependencies, `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and `@bsv/wallet-toolbox-client@2.18.0`, and changes no wire version, contract, profile or selected claim ([move to the December set](../migration.md#move-to-the-december-set)).
 
-| | `dpp-release-2026-11` |
+| | `dpp-release-2026-12` |
 |---|---|
-| Declaration | The archived `release/archive/dpp-release-2026-11.json` includes the published image digests. The npm plan identifies the [original release set](https://github.com/bsv-blockchain/dpp/blob/7b697a385c13890768cea5c8b2c36029671b8291/release/dpp-release-2026-11.json). |
-| Status | All four runtime packages were published to npm under `latest` on 27 November 2026. The application starter `@bsv/create-dpp-app@0.1.0-beta.2`, which pins this set, was published the same day through its own workflow. Its current version, `0.1.0-beta.4`, was published on 6 December 2026 and pins the same set. The operator images were published on 28 November 2026. |
-| Main packages | `@bsv/dpp-protocol@0.3.0-beta.10`, `@bsv/dpp-overlay@0.4.0-beta.13`, `@bsv/dpp-profiles@0.3.0-beta.10`, `@bsv/dpp-credentials@0.2.0-beta.6`, on `@bsv/sdk@2.8.10` and Node 22 |
+| Declaration | `release/dpp-release-2026-12.json`. The npm plan identifies the [release set as published](https://github.com/bsv-blockchain/dpp/blob/36d8655ac17022a52588e78b71baf7632c1e6ac1/release/dpp-release-2026-12.json). |
+| Status | All four runtime packages were published to npm under `latest` on 11 December 2026. The application starter `@bsv/create-dpp-app@0.1.0-beta.5`, which pins this set, was published the same day through its own workflow. The operator images are not published yet. |
+| Main packages | `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-overlay@0.4.0-beta.14`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-credentials@0.2.0-beta.7`, on `@bsv/sdk@4.1.2` and Node 22 |
 | Licence | Apache 2.0 for the packages and for this repository's code in both images. The operator preset also runs MongoDB Community Server, which is under the Server Side Public License ([the operator preset](../contribute/licence.md#the-operator-preset)) |
-| Images | Published `dpp-overlay` and `dpp-validator` images for `linux/amd64` and `linux/arm64`. [Digests](#images) |
+| Images | `dpp-index` and `dpp-validator` for `linux/amd64` and `linux/arm64`, not published yet. [Images](#images) |
 | npm tag | `latest`; install exact versions and retain the lockfile |
-| Receipt | [Beta.12 publication receipt](publication-history/beta-12-publication.md) and [approved plan](publication-history/beta-12-publication-plan.json) |
-| Selection | `conformance/selections/dpp-release-2026-11.json`. From 12 November 2026 it requires one claim per role under `native-baseline@2`, the one baseline a claim names, with `gs1-identifier-discipline` and `profile-governance`, and withholds every other claim with its reason ([conformance](conformance.md)) |
+| Receipt | [Beta.13 publication receipt](publication-history/beta-13-publication.md) and [approved plan](publication-history/beta-13-publication-plan.json) |
+| Selection | `conformance/selections/dpp-release-2026-12.json`. As every selection has from 12 November 2026, it requires one claim per role under `native-baseline@2`, the one baseline a claim names, with `gs1-identifier-discipline` and `profile-governance`, and withholds every other claim with its reason ([conformance](conformance.md)) |
 
-Compared with the superseded `dpp-release-2026-10-10`, this set carries the seven decisions of bsv-blockchain/dpp#177:
+The earlier `dpp-release-2026-11` was published on 27 November 2026 as protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13` and credentials `0.2.0-beta.6` on `@bsv/sdk@2.8.10` ([beta.12 receipt](publication-history/beta-12-publication.md)), with its operator images on 28 November 2026 ([digests](#images)). Compared with the superseded `dpp-release-2026-10-10`, that set and this one carry the seven decisions of bsv-blockchain/dpp#177:
 
 | Change | Fields, interfaces and effect |
 |---|---|
@@ -51,7 +51,7 @@ Compared with the superseded `dpp-release-2026-10-10`, this set carries the seve
 
 The preceding published set introduced record version 3, the token carrier: a seventeen-field body behind a BRC-162 token prefix, representing one unit ([the specification](https://github.com/bsv-blockchain/dpp/blob/647d6eb38ffe3eacab05b5784a2a4393f63a92e0/spec/token-carrier.md)), which this set parks. It also added optional index discovery, advertising and retries ([federation](../operate/federation.md)), and the `single-operator@2` operator profile. Those remain part of this set; neither the package renames nor the overlay republication adds a wire-format change.
 
-The runtime versions above describe the published archives. Local builds from this checkout use the [unreleased dependency pins](../packages/README.md#test-unreleased-source).
+The runtime versions above describe the published archives, which a [local build](../packages/README.md#test-unreleased-source) from the published revision reproduces.
 
 ## Use the current set
 
@@ -63,16 +63,16 @@ These are experimental prereleases: APIs may change during testing. Package vers
 
 ## Verify a published release
 
-The November runtime packages are published under `latest`. The [release history](release-history.md) links earlier publications.
+The December runtime packages are published under `latest`. The [release history](release-history.md) links earlier publications.
 
-Reproduce the published packages with the receipt's [verification steps](publication-history/beta-12-publication.md#verification):
+Reproduce the published packages with the receipt's [verification steps](publication-history/beta-13-publication.md#verification):
 
-1. Set `umask 022` before creating the clean checkout at `7b697a385c13890768cea5c8b2c36029671b8291`. Use Node `22.23.4` and npm `11.19.0` to reproduce the tarball bytes.
+1. Set `umask 022` before creating the clean checkout at `36d8655ac17022a52588e78b71baf7632c1e6ac1`. Use Node `22.23.4` and npm `11.19.0` to reproduce the tarball bytes.
 2. Run the receipt's commands from that checkout's root:
 
 ```sh
 npm ci
-node scripts/release-candidates.mjs release/dpp-release-2026-11.json
+node scripts/release-candidates.mjs release/dpp-release-2026-12.json
 node scripts/publish-candidates.mjs --verify-registry
 node scripts/consumer-check.mjs --registry
 ```
@@ -126,7 +126,7 @@ The steps above use the values of the published beta.4 set, `dpp-release-2026-10
 
 The index and the validator service are each one runtime delivered two ways: as an npm package with a command, and as an image. The set's `images` member is the one place the registry, each image's name and each digest are written.
 
-The table gives the images of the published `dpp-release-2026-11`. The images of the candidate `dpp-release-2026-12`, which run `@bsv/dpp-overlay@0.4.0-beta.14` and `@bsv/dpp-profiles@0.3.0-beta.11`, are built after its npm publication and are unpublished until then: `deploy/operator.env.example` carries no digest for them, and the preset refuses to start from it as it stands. From the candidate the index image is named `dpp-index`, after the `dpp-index` command it runs. `dpp-overlay` is its former name and is deprecated: the November images stay under it by the digests below, no later image is published there, and it is to be removed once operators have moved. To run the November images, use the preset at the [revision that pins them](https://github.com/bsv-blockchain/dpp/tree/69fdf07344e1195776e5eb081a029793c01050b0/deploy). To run the candidate, [build from source](../operate/README.md#build-from-source).
+The table gives the images of the earlier `dpp-release-2026-11`. The images of the current `dpp-release-2026-12`, which run `@bsv/dpp-overlay@0.4.0-beta.14` and `@bsv/dpp-profiles@0.3.0-beta.11`, are not published yet: `deploy/operator.env.example` carries no digest for them, and the preset refuses to start from it as it stands. From the current set the index image is named `dpp-index`, after the `dpp-index` command it runs. `dpp-overlay` is its former name and is deprecated: the November images stay under it by the digests below, no later image is published there, and it is to be removed once operators have moved. To run the November images, use the preset at the [revision that pins them](https://github.com/bsv-blockchain/dpp/tree/69fdf07344e1195776e5eb081a029793c01050b0/deploy). To run the current set, [build from source](../operate/README.md#build-from-source).
 
 | Image | Runs | Dockerfile | Node | Digest |
 |---|---|---|---|---|

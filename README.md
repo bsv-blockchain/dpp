@@ -79,7 +79,7 @@ For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.
 
 For a new index, use the [operator preset](deploy/README.md): the overlay image and a persistent MongoDB on Docker Compose. The index starter `@bsv/create-dpp-index` is retired; its published `0.1.0-beta.1` stays on npm ([what replaces it](docs/packages/create-dpp-index.md)).
 
-The packages below are reusable components. Select them directly when integrating their APIs into your own code. The published release set, `dpp-release-2026-11`, has been on npm since 27 November 2026: protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13` and credentials `0.2.0-beta.6`. The source candidate `dpp-release-2026-12` supersedes it in this checkout and is not yet published: it moves them to `0.3.0-beta.11`, `0.4.0-beta.14` and `0.2.0-beta.7` on current dependencies, with no wire change. An application using an existing index over HTTP needs no hosting runtime.
+The packages below are reusable components. Select them directly when integrating their APIs into your own code. The current release set, `dpp-release-2026-12`, has been on npm since 11 December 2026: protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14` and credentials `0.2.0-beta.7`. It carries the earlier `dpp-release-2026-11` onto current dependencies, with no wire change. An application using an existing index over HTTP needs no hosting runtime.
 
 | Package | npm | Purpose |
 |---|---|---|
