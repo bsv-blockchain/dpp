@@ -4,6 +4,8 @@ Operators can use this guide to run an index from the overlay image and the repo
 
 The preset pulls the index, validator and MongoDB images by digest. To use a modified checkout, follow the [source build](#build-from-source).
 
+The images of the December candidate are not published yet, so `deploy/operator.env.example` carries no digest for the index or the validator. Until they are, copy the two November digests from the [release guide](../reference/release-sets.md#images) into `OVERLAY_IMAGE_DIGEST` and `VALIDATOR_IMAGE_DIGEST`, or build from source.
+
 Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The [environment example](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/operator.env.example) lists this preset's configuration.
 
 ## What to prepare

@@ -1,23 +1,23 @@
 {
   "description": "Direct runtime dependencies of each workspace package with the licence each declares in its installed manifest, recorded so the checker notices a change. The repository and all workspace packages use the Apache License, Version 2.0 (Apache-2.0; see LICENSE). Third-party dependencies and artefacts retain their own terms and notices.",
   "repositoryLicence": "Apache-2.0",
-  "pinnedAt": "2026-12-01",
+  "pinnedAt": "2026-12-11",
   "components": [
     {
       "name": "@bsv/create-dpp-app",
-      "version": "0.1.0-beta.3",
+      "version": "0.1.0-beta.5",
       "licence": "Apache-2.0",
       "dependencies": []
     },
     {
       "name": "@bsv/dpp-credentials",
-      "version": "0.2.0-beta.6",
+      "version": "0.2.0-beta.7",
       "licence": "Apache-2.0",
       "dependencies": [
         {
           "name": "@bsv/dpp-protocol",
-          "range": "0.3.0-beta.10",
-          "version": "0.3.0-beta.10",
+          "range": "0.3.0-beta.11",
+          "version": "0.3.0-beta.11",
           "licence": "Apache-2.0"
         },
         {
@@ -96,19 +96,19 @@
     },
     {
       "name": "@bsv/dpp-overlay",
-      "version": "0.4.0-beta.13",
+      "version": "0.4.0-beta.14",
       "licence": "Apache-2.0",
       "dependencies": [
         {
           "name": "@bsv/dpp-protocol",
-          "range": "0.3.0-beta.10",
-          "version": "0.3.0-beta.10",
+          "range": "0.3.0-beta.11",
+          "version": "0.3.0-beta.11",
           "licence": "Apache-2.0"
         },
         {
           "name": "@bsv/dpp-profiles",
-          "range": "0.3.0-beta.10",
-          "version": "0.3.0-beta.10",
+          "range": "0.3.0-beta.11",
+          "version": "0.3.0-beta.11",
           "licence": "Apache-2.0"
         },
         {
@@ -133,7 +133,7 @@
     },
     {
       "name": "@bsv/dpp-profiles",
-      "version": "0.3.0-beta.10",
+      "version": "0.3.0-beta.11",
       "licence": "Apache-2.0",
       "dependencies": [
         {
@@ -146,7 +146,7 @@
     },
     {
       "name": "@bsv/dpp-protocol",
-      "version": "0.3.0-beta.10",
+      "version": "0.3.0-beta.11",
       "licence": "Apache-2.0",
       "dependencies": [
         {

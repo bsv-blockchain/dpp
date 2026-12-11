@@ -2,7 +2,7 @@
 
 **Out of the main documentation.** This page keeps the guide to the interoperability trial, `independent-implementation-2026-09`, an exchange of fresh records between the reference implementation and an independent one. Its plan was parked on 12 November 2026, to be rewritten against the slimmed standard when an independent implementer appears, and stays beside this folder as [`independent-implementation-2026-09.json`](../independent-implementation-2026-09.json). No trial has completed, no claim rests on one, and the claims the plan names are those of the day it was parked. An exchange with the hosted reference outside the trial is arranged as [implementing parties](../../../contribute/implementing-parties.md) describes.
 
-For a new trial use the [candidate edition and case manifest](../../../implement/editions/v1-candidate/README.md) and its [trial plan](../../../implement/editions/v1-candidate/trial.md). The guide below preserves the September target.
+For a new trial use the [candidate edition and case manifest](../../../implement/editions/v1-candidate/README.md) and its [trial plan](../../../implement/editions/v1-candidate/trial.md). The guide below preserves the September target, and the sets it names are superseded.
 
 ## The last working revision
 

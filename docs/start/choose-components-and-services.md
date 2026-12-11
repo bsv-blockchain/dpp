@@ -44,7 +44,7 @@ These libraries are code components. Dependencies included by a starter or anoth
 | Decision | Requirement |
 |---|---|
 | Installation | Use exact versions from [install the selected release](../packages/README.md) |
-| Published or source | The published set is `dpp-release-2026-11`, on npm since 27 November 2026; `dpp-release-2026-10-10` is superseded. Check [release sets](../reference/release-sets.md). |
+| Published or source | The published set is `dpp-release-2026-11`, on npm since 27 November 2026; `dpp-release-2026-10-10` is superseded. The source candidate `dpp-release-2026-12` is not yet published. Check [release sets](../reference/release-sets.md). |
 | SDK | Declare `@bsv/sdk` directly when your code imports it |
 | Runtime | Node.js 22 or later with ESM |
 | Browser | Check [supported entry points](../packages/support-table.md); JavaScript alone does not establish browser module support |

@@ -90,7 +90,13 @@ Each part names a disposition, and each disposition says what was decided and wh
 
 A licence the script has not been told was reviewed stops it, and so does a package that names a licence file at a version nobody read. `node scripts/deployment-inventory.mjs --release` exits 1 while any disposition is open, and a release set that is no longer a candidate must pass it.
 
-The current inventory records all 12 dispositions as held or conditional. The operator preset pins both published images.
+One disposition is open in the current candidate:
+
+| Disposition | What it waits on |
+|---|---|
+| `image-digests` | Publication of both images and the pin that records their digests |
+
+The other 11 dispositions are held or conditional. The images of the published November set stay available by the digests its [archived declaration](https://github.com/bsv-blockchain/dpp/blob/69fdf07344e1195776e5eb081a029793c01050b0/release/dpp-release-2026-11.json) records.
 
 The `bsv-packages` disposition requires distributors to retain the upstream notices and the referenced `LICENSES/` files with the material they cover.
 

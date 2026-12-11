@@ -20,7 +20,7 @@ Source changes do not upgrade installed packages or hosted services.
 
 ## Published versions
 
-Install **`dpp-release-2026-11`** from npm: its four runtime packages have been under `latest` since 27 November 2026. Its [publication receipt](../reference/publication-history/beta-12-publication.md) records the source revision, archive digests and verification results.
+Install **`dpp-release-2026-11`** from npm: its four runtime packages have been under `latest` since 27 November 2026. The source candidate `dpp-release-2026-12` supersedes it in the checkout and is not yet published. Its [publication receipt](../reference/publication-history/beta-12-publication.md) records the source revision, archive digests and verification results.
 
 | Package | Published on npm, under `latest` | Previous version, still on npm |
 |---|---|---|

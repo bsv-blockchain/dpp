@@ -14,9 +14,11 @@ Installers, implementers and reviewers can use this page to select a release set
 
 ## The current set
 
+The source candidate is `dpp-release-2026-12`, declared in `release/dpp-release-2026-12.json` and not yet published. It carries the published set below onto current dependencies, `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and `@bsv/wallet-toolbox-client@2.18.0`, as `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-overlay@0.4.0-beta.14` and `@bsv/dpp-credentials@0.2.0-beta.7`, with the application starter `@bsv/create-dpp-app@0.1.0-beta.5`. It changes no wire version, contract, profile or selected claim, and its images are unpublished. Until it is published, install the set below, which the candidate supersedes in the checkout ([move to the December candidate](../migration.md#move-to-the-december-candidate)).
+
 | | `dpp-release-2026-11` |
 |---|---|
-| Declaration | The current `release/dpp-release-2026-11.json` includes the published image digests. The npm plan identifies the [original release set](https://github.com/bsv-blockchain/dpp/blob/7b697a385c13890768cea5c8b2c36029671b8291/release/dpp-release-2026-11.json). |
+| Declaration | The archived `release/archive/dpp-release-2026-11.json` includes the published image digests. The npm plan identifies the [original release set](https://github.com/bsv-blockchain/dpp/blob/7b697a385c13890768cea5c8b2c36029671b8291/release/dpp-release-2026-11.json). |
 | Status | All four runtime packages were published to npm under `latest` on 27 November 2026. The application starter `@bsv/create-dpp-app@0.1.0-beta.2`, which pins this set, was published the same day through its own workflow. Its current version, `0.1.0-beta.4`, was published on 6 December 2026 and pins the same set. The operator images were published on 28 November 2026. |
 | Main packages | `@bsv/dpp-protocol@0.3.0-beta.10`, `@bsv/dpp-overlay@0.4.0-beta.13`, `@bsv/dpp-profiles@0.3.0-beta.10`, `@bsv/dpp-credentials@0.2.0-beta.6`, on `@bsv/sdk@2.8.10` and Node 22 |
 | Licence | Apache 2.0 for the packages and for this repository's code in both images. The operator preset also runs MongoDB Community Server, which is under the Server Side Public License ([the operator preset](../contribute/licence.md#the-operator-preset)) |
@@ -124,6 +126,8 @@ The steps above use the values of the published beta.4 set, `dpp-release-2026-10
 
 The index and the validator service are each one runtime delivered two ways: as an npm package with a command, and as an image. The set's `images` member is the one place the registry, each image's name and each digest are written.
 
+The table gives the images of the published `dpp-release-2026-11`. The images of the candidate `dpp-release-2026-12`, which run `@bsv/dpp-overlay@0.4.0-beta.14` and `@bsv/dpp-profiles@0.3.0-beta.11`, are built after its npm publication and are unpublished until then: `deploy/operator.env.example` carries no digest for them, and the preset refuses to start from it as it stands. To run the published images, set `OVERLAY_IMAGE_DIGEST` and `VALIDATOR_IMAGE_DIGEST` to the two digests below. To run the candidate, [build from source](../operate/README.md#build-from-source).
+
 | Image | Runs | Dockerfile | Node | Digest |
 |---|---|---|---|---|
 | `dpp-overlay` | `@bsv/dpp-overlay@0.4.0-beta.13`, the files of the npm package, started by the same entry point as `dpp-index` | `packages/dpp-overlay/Dockerfile` | 22.23.4 | `sha256:06c8fb8881dfa988441545ea8f39dd67fdee828b010679885c3db02cf7e1ebc7` |
@@ -137,7 +141,7 @@ The index and the validator service are each one runtime delivered two ways: as 
 | What are the images built on? | The Docker Official Image `node:22.23.4-slim` at `sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d`, the multi-platform index the tag named on 15 November 2026. Each Dockerfile's default and the set's `runtime.baseImage` name it by that digest, and the contents check holds a built image's lowest layers to it. |
 | What does an image say about itself? | Its labels name the source revision, whether that source was committed, the release set, the package and its version, and the Node version. `node scripts/release-images.mjs inspect dpp-overlay=<image>` reads them back and holds them to the set and to the package manifest inside the image. |
 | How are the images published? | By the workflow `publish-images.yaml`, started by hand, under the same approved publication plan digest as the npm packages. It builds for `linux/amd64` and `linux/arm64`, pushes by digest and uploads the digests; recording them in the set is a reviewed change made with `node scripts/release-images.mjs pin`. [November publication](https://github.com/bsv-blockchain/dpp/actions/runs/46096560582) |
-| What was compared? | `deploy/evidence/delivery-parity.json` records 171 passing checks on `linux/amd64` using the published digests. `deploy/evidence/image-contents.json` records the contents of those images and the npm archives. The publication workflow checked the manifest for each platform. |
+| What was compared? | `deploy/evidence/delivery-parity.json` records 171 passing checks on `linux/amd64` using the published November digests. `deploy/evidence/image-contents.json` records the contents of those images and the npm archives. The publication workflow checked the manifest for each platform. |
 | What is a deployment made of? | `conformance/deployment-inventory.json` lists the packages, files, images and services with the terms each is under and the disposition recorded for it ([the whole deployment](../contribute/licence.md#the-whole-deployment)). |
 
 ## Earlier sets
