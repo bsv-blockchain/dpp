@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ChainTracker } from '@bsv/sdk'
+import { WhatsOnChain, type ChainTracker } from '@bsv/sdk'
 import { pacedChainTracker } from '../src/headerSource.js'
 
 /** A clock and a sleep that move together, so pacing is asserted without waiting. */
@@ -56,6 +56,27 @@ describe('the paced header source', () => {
     const strict = pacedChainTracker(always, { minIntervalMs: 0, retries: 2, backoffMs: 100, now: c.now, sleep: c.sleep })
     await expect(strict.isValidRootForHeight('ab', 1)).rejects.toThrow(/429/)
     expect(always.asked).toHaveLength(3)
+  })
+
+  it("retries the SDK client's own report of a rate-limit answer, which names no status", async () => {
+    // The real client, over a stubbed HTTP layer: it reports a 429, a 5xx and a
+    // dropped connection in the same words, so the status never reaches the pacer.
+    const root = 'ab'.repeat(32)
+    const statuses = [429, 429, 200]
+    let requests = 0
+    const httpClient = {
+      async request() {
+        const status = statuses[Math.min(requests++, statuses.length - 1)]
+        return status === 200
+          ? { ok: true as const, status, statusText: 'OK', data: { merkleroot: root } }
+          : { ok: false as const, status, statusText: 'Too Many Requests', data: {} }
+      },
+    }
+    const c = clock()
+    const paced = pacedChainTracker(new WhatsOnChain('main', { httpClient }), { minIntervalMs: 0, retries: 3, backoffMs: 100, now: c.now, sleep: c.sleep })
+    expect(await paced.isValidRootForHeight(root, 968710)).toBe(true)
+    expect(requests).toBe(3)
+    expect(c.slept).toEqual([100, 200])
   })
 
   it('reports any other failure at once, and remembers a false answer as it does a true one', async () => {
