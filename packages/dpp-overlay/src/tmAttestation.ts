@@ -59,9 +59,13 @@ export class AttestationTopicManager implements TopicManager {
     return { outputsToAdmit, coinsToRetain: [] }
   }
   async getDocumentation(): Promise<string> {
-    const policy = this.policy == null
-      ? ''
-      : ' This index admits anchors only from anchor-publisher keys active at admission time under its publisher key policy (dpp-publisher-policy@1, a feature of @bsv/dpp-overlay); an anchor carries no timestamp, so admission time is the instant held against the key window. GET /capabilities lists the keys active now.'
+    // The rule in force now, by the same test admission applies: a loaded policy restricts this topic only when its scope covers it.
+    const underPolicy = this.policy != null && policyKeysFor(this.policy, this.now(), 'anchor-publisher', ATTESTATION_TOPIC) != null
+    const policy = underPolicy
+      ? ' This index admits anchors only from anchor-publisher keys active at admission time under its publisher key policy (dpp-publisher-policy@1, a feature of @bsv/dpp-overlay); an anchor carries no timestamp, so admission time is the instant held against the key window. GET /capabilities lists the keys active now.'
+      : this.acceptedAnchoringServices.length > 0
+        ? ' No publisher key policy covers this topic on this index, which admits anchors only from the anchoring services its operator configured (ANCHOR_SERVICE_KEYS). GET /capabilities lists them.'
+        : ' No publisher key policy covers this topic on this index and its operator configured no anchoring services (ANCHOR_SERVICE_KEYS), so it admits every well-formed anchor, whoever wrote it. GET /capabilities reports this as anchoring-service-restriction under unsupported.'
     return `${ATTESTATION_TOPIC} admits ${ATTESTATION_ANCHOR_PREFIX} outputs with ten fields and an exact five-OP_2DROP tail. The anchoring service signs nine length-prefixed fields. The digest commits to the complete secured representation. Carried issuer/subject/type/representation/media metadata must be checked against that document. Admission proves anchoring-service attribution, not credential validity, issuer authority, status, availability or VSC conformance. Legacy UORA layouts belong to their separately named historical topic.${policy}`
   }
   async getMetaData(): Promise<{ name: string; shortDescription: string; version: string }> {

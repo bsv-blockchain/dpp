@@ -6,6 +6,7 @@ import { AttestationLookupService, ATTESTATION_SERVICE } from '../src/lsAttestat
 import { ATTESTATION_TOPIC } from '../src/tmAttestation.js'
 import { InMemoryAttestationStorage, MongoAttestationStorage, type AttestationRecord } from '../src/attestationStorage.js'
 import type { Db } from 'mongodb'
+import { policyChain } from './policy-fixture.js'
 
 const f = JSON.parse(readFileSync(new URL('../../../fixtures/attestation-anchor-v1.json', import.meta.url), 'utf8'))
 const outpoint = (index: number) => ({ txid: Math.floor(index / 3).toString(16).padStart(64, '0'), outputIndex: index % 3 })
@@ -24,6 +25,22 @@ describe('generic attestation topic and lookup', () => {
     expect(await new AttestationTopicManager([f.anchor.anchoredBy]).identifyAdmissibleOutputs(transaction.toBEEF(true))).toEqual({ outputsToAdmit: [0, 2], coinsToRetain: [] })
     expect(await new AttestationTopicManager(['unknown-service']).identifyAdmissibleOutputs(transaction.toBEEF(true))).toEqual({ outputsToAdmit: [], coinsToRetain: [] })
     expect(await new AttestationTopicManager().identifyAdmissibleOutputs([1, 2, 3])).toEqual({ outputsToAdmit: [], coinsToRetain: [] })
+  })
+
+  it('documents the admission rule in force, not the one a loaded policy would bring', async () => {
+    const service = f.anchor.anchoredBy
+    const underPolicy = await new AttestationTopicManager([service], { publisherPolicy: policyChain() }).getDocumentation()
+    expect(underPolicy).toContain('only from anchor-publisher keys active at admission time')
+    // A policy scoped to other topics leaves this one on its static configuration.
+    const elsewhere = { publisherPolicy: policyChain({ topics: ['tm_dpp'] }) }
+    for (const docs of [await new AttestationTopicManager([service], elsewhere).getDocumentation(), await new AttestationTopicManager([service]).getDocumentation()]) {
+      expect(docs).not.toContain('anchor-publisher keys')
+      expect(docs).toContain('only from the anchoring services its operator configured (ANCHOR_SERVICE_KEYS)')
+    }
+    for (const docs of [await new AttestationTopicManager([], elsewhere).getDocumentation(), await new AttestationTopicManager().getDocumentation()]) {
+      expect(docs).not.toContain('only from')
+      expect(docs).toContain('admits every well-formed anchor, whoever wrote it')
+    }
   })
 
   it('indexes only the current topic and retains a spent commitment', async () => {
