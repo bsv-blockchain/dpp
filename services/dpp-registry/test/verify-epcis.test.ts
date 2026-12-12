@@ -130,9 +130,14 @@ test('failed signed-profile checks still produce a scoped report', async () => {
 test('closed transport shape, duplicate fields, unsafe integers, dates and oversized identifiers', async () => {
   const text = single.input.claim
   const parsed = JSON.parse(text)
+  assert.equal(text[0], '{')
+  const prependField = (field: string) => '{' + field + ',' + text.slice(1)
   for (const claim of [
-    text + ' ', text.replace('{', '{"issuer":"other",'), text.replace('{', '{"value":9007199254740993,'),
-    text.replace('{', '{"value":"\\ud800",'), jcsString({ ...parsed, issuedAt: '2026-02-30T12:00:00Z' }),
+    text + ' ',
+    prependField('"issuer":"other"'),
+    prependField('"value":9007199254740993'),
+    prependField('"value":"\\ud800"'),
+    jcsString({ ...parsed, issuedAt: '2026-02-30T12:00:00Z' }),
     jcsString({ ...parsed, issuer: 'did:web:' + 'a'.repeat(512) }), parsed,
   ]) {
     const d = await verify({ representation, claim }, { now, schemaCheck, subject })
