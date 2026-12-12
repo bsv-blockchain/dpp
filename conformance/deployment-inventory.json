@@ -4,7 +4,7 @@
   "generatedBy": "scripts/deployment-inventory.mjs",
   "releaseSet": "dpp-release-2026-12",
   "releaseSetPath": "release/dpp-release-2026-12.json",
-  "lockfileSha256": "af1d87d63469022b52c1d2e4b35080fc4b54de4675336114c5890ade645c9a72",
+  "lockfileSha256": "4c5c5b2a1a660fb05a308b3085800361b3e184bdf34939bed9aa0e84dadf7dfa",
   "npmPackages": [
     {
       "name": "@bsv/dpp-protocol",
