@@ -29,7 +29,8 @@ const published = () => { const copy = structuredClone(set); copy.images.own[0].
 /** A copy of everything the preset is held to, in a directory a test may change. */
 function copyOfPreset() {
   const dir = mkdtempSync(join(tmpdir(), 'dpp-preset-'))
-  for (const file of [...PRESET_FILES, ...BUILD_FILES, STARTER_COMPOSE, ENV_EXAMPLE, ...images.own.map((image) => image.dockerfile)]) {
+  for (const file of [...PRESET_FILES, ...BUILD_FILES, STARTER_COMPOSE, ENV_EXAMPLE,
+    'release/registry-image.json', 'deploy/compose.registry.yml', ...images.own.map((image) => image.dockerfile)]) {
     mkdirSync(dirname(join(dir, file)), { recursive: true })
     cpSync(join(root, file), join(dir, file))
   }
@@ -157,6 +158,19 @@ test('a preset file that names an image by tag, floats MongoDB or builds is refu
     edit(building, 'deploy/compose.yml', (text) => text.replace('  overlay:\n', '  overlay:\n    build:\n      context: ..\n'))
     assert.ok(failing(presetFindings(set, building)).some((s) => /deploy\/compose\.yml builds nothing: it has a build section/.test(s)))
   } finally { rmSync(building, { recursive: true, force: true }) }
+})
+
+test('the registry preset cannot drift to another digest or build from source by default', t => {
+  const dir = copyOfPreset()
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = 'deploy/compose.registry.yml'
+  const record = JSON.parse(readFileSync(join(dir, 'release/registry-image.json'), 'utf8'))
+  const reference = `${record.repository}@${record.digest}`
+  const changed = reference.replace(record.digest, DIGEST_A)
+  for (const value of [changed, 'ghcr.io/bsv-blockchain/dpp-registry:latest', reference + '\n    build: ..']) {
+    writeFileSync(join(dir, file), `services:\n  registry:\n    image: ${value}\n`)
+    assert.ok(failing(presetFindings(set, dir)).some(message => message.includes(file)), value)
+  }
 })
 
 test('a build file that names a registry image, an env example edited by hand and a Dockerfile off its runtime are refused', () => {

@@ -26,7 +26,7 @@ Obtain each route's prerequisites from the owner or guide named below.
 | Hand a passport on, or receive one | A custodian application | [Hand on or receive](#hand-on-or-receive) |
 | Run an index | Git, Docker Compose, a source checkout and your publisher public key | [Run an index](#run-an-index) |
 | Exchange records with the hosted reference | Your own index | [Exchange with the reference](#exchange-with-the-reference) |
-| Run a registry | A DPP checkout and Docker Compose for the developer preview, or your own implementation of the contract | [Run a registry](#run-a-registry) |
+| Run a registry | Docker Compose and `deploy/compose.registry.yml` for the developer preview, or your own implementation of the contract | [Run a registry](#run-a-registry) |
 | Use GS1 Digital Link, EPCIS or W3C credentials with what we have | Your existing system | [Connect other standards](#connect-other-standards) |
 | Choose or author product data fields | Product requirements; for validation, Node.js 22 and a [checkout](../quick-start.md#get-the-code) after `npm ci` and `npm run build`, your profile and payload file | [Product data](#product-data) |
 | Implement the rules in another language | The specifications and test vectors | [Implement independently](#implement-independently) |
@@ -118,7 +118,7 @@ Obtain each route's prerequisites from the owner or guide named below.
 
 ## Run a registry
 
-1. Build the [local registry demo](../operate/README.md#local-registry-demo) from this checkout and submit the public fixture. For an independent implementation, follow the [registry guide](../implement/roles/registry.md).
+1. Run the [local registry demo](../operate/README.md#local-registry-demo) and submit the public fixture from the DPP checkout. For an independent implementation, follow the [registry guide](../implement/roles/registry.md).
 2. Check the [request and response shapes](../reference/contracts.md#registry-routes). The hosted registry at `https://dpp-resolver.bsvb.net` offers open validation for comparison.
 3. Configure the [persistent preview](../operate/README.md#persistent-registry) to test submission grants, retrieval across restarts and signed evidence exports. Use only evidence approved for public disclosure.
 

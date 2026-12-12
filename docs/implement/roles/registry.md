@@ -63,7 +63,7 @@ This completes only the validation milestone. Continue with storage, exact-byte 
 
 ## Registry developer preview
 
-The [Compose demo](../../operate/README.md#local-registry-demo) builds `services/dpp-registry` from this checkout and accepts the supplied fixtures at `http://127.0.0.1:4000`. The application uses the published DPP libraries and has no npm distribution or published container image. The [hosted registry](../../deployment.md) is a separate deployment with its own capabilities.
+The [Compose demo](../../operate/README.md#local-registry-demo) pulls `dpp-registry` by digest and accepts the supplied fixtures at `http://127.0.0.1:4000`. The application uses the published DPP libraries and has no npm distribution. The [hosted registry](../../deployment.md) is a separate deployment with its own capabilities.
 
 The [persistent preview](../../operate/README.md#persistent-registry) requires a dedicated MongoDB replica set, grants for each submitter and evidence cleared for public disclosure. It can protect reads and exports independently. For optional anchoring, it prepares signed outputs and checks the transaction supplied by a separate wallet operator. An intake receipt alone proves neither broadcast nor block inclusion.
 

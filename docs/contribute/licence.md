@@ -44,7 +44,8 @@ Third-party dependencies and artefacts keep their own terms and notices; the rep
 | Validator image | The `dpp-validator` image installs the three engine libraries and what they depend on, 413 packages, all under permissive licences. `packages/dpp-profiles/validator-image/licence-inventory.json` lists each with its version and licence, and the image carries the text of every licence and notice file those packages publish in `/app/THIRD-PARTY-NOTICES.txt`, beside this repository's `LICENSE`, `NOTICE` and `PATENTS`. No npm package of this repository depends on those libraries ([run the engines as a service](../packages/dpp-profiles.md#run-the-engines-as-a-service)) |
 | Index image | The `dpp-index` image carries this repository's `LICENSE`, `NOTICE` and `PATENTS` in `/repo`, beside the built files of `@bsv/dpp-overlay`, `@bsv/dpp-protocol` and `@bsv/dpp-profiles` and their installed dependencies, each with the licence file its package publishes. Four of those dependencies are the BSV packages of the next row. `scripts/image-contents-check.mjs` reads every file of the built image and of each packed npm archive and holds them to this page |
 | BSV packages | This checkout pins SDK 4.1.2, overlay 2.8.2 and wallet-toolbox-client 2.18.0. Its lockfile resolves GASP 1.3.11. Each package declares Apache-2.0 for current first-party contributions. Its `THIRD_PARTY_NOTICES.md` identifies historical and third-party material under separate terms. |
-| Base image | Both images are built on the Docker Official Image `node:22.23.4-slim`, which each Dockerfile and the release set name by digest. Its layers are Debian 12 and the Node.js distribution, unmodified, under their own licences, some of them copyleft (the GNU GPL and LGPL among them). Each Debian package keeps its copyright file under `/usr/share/doc` and Node.js keeps its licence at `/usr/local/LICENSE`. The contents check holds an image's lowest layers to that base image and writes each operating-system package, with the licences its copyright file names, to `deploy/evidence/image-contents.json` |
+| Registry image | The separately published [registry developer preview](../operate/README.md#local-registry-demo) carries `LICENSE`, `NOTICE` and `PATENTS` under `/repo`. Its Dockerfile pins the Node base image and installs runtime dependencies from the service lockfile. |
+| Base image | The index and validator images are built on the Docker Official Image `node:22.23.4-slim`, which each Dockerfile and the release set name by digest. Its layers are Debian 12 and the Node.js distribution, unmodified, under their own licences, some of them copyleft (the GNU GPL and LGPL among them). Each Debian package keeps its copyright file under `/usr/share/doc` and Node.js keeps its licence at `/usr/local/LICENSE`. The contents check holds an image's lowest layers to that base image and writes each operating-system package, with the licences its copyright file names, to `deploy/evidence/image-contents.json` |
 | GS1 schema material | GS1's EPCIS and resolver schemas and contexts are not in the repository or its packages. GS1 publishes them under its own terms, and they are not redistributed here. The one file derived from GS1 material is the shortcuts context in the bundled bindings above, generated from the GS1 Web Vocabulary, which GS1 licenses under `Apache-2.0`. Each deployment obtains them from GS1 and the package checks every byte against a pinned digest ([GS1 files](../packages/dpp-credentials.md#gs1-files)). |
 
 ## The operator preset
@@ -77,7 +78,7 @@ The exact image, its digest and the day it was resolved are in the `images` memb
 | The generated application | The starter pins its direct dependencies. Transitive versions can vary between installs, so `deploy/evidence/starter-dependencies.json` records every package one install brought, with its licence |
 | Copied third-party files | Each file with its SHA-256, origin, licence and notice, and that it is unmodified |
 | Files named and not carried | GS1's files, each by address and SHA-256 |
-| The two images | Dockerfile, base image by digest, platforms and digest. What is inside a built image is read from the image and recorded in `deploy/evidence/image-contents.json` |
+| Index and validator images | Dockerfile, base image by digest, platforms and digest. What is inside a built image is read from the image and recorded in `deploy/evidence/image-contents.json` |
 | Services of the presets | MongoDB by tag and digest, with its licence and how it reaches a deployment |
 
 Each part names a disposition, and each disposition says what was decided and why:
@@ -90,7 +91,7 @@ Each part names a disposition, and each disposition says what was decided and wh
 
 A licence the script has not been told was reviewed stops it, and so does a package that names a licence file at a version nobody read. `node scripts/deployment-inventory.mjs --release` exits 1 while any disposition is open, and a release set that is no longer a candidate must pass it.
 
-The current inventory records all 12 dispositions as held or conditional. The operator preset pins both published images.
+The current inventory records all 12 dispositions as held or conditional. The inventory covers the index and validator images. The optional registry has a [separate image release](../reference/release-sets.md#compatibility-matrix) outside this inventory.
 
 The `bsv-packages` disposition requires distributors to retain the upstream notices and the referenced `LICENSES/` files with the material they cover.
 

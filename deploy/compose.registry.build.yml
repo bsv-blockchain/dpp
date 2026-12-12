@@ -1,0 +1,8 @@
+# Add after compose.registry.yml to build the registry from a checkout.
+services:
+  registry:
+    image: ${REGISTRY_LOCAL_IMAGE:-dpp-registry:local}
+    pull_policy: never
+    build:
+      context: ..
+      dockerfile: services/dpp-registry/Dockerfile

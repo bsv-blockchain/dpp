@@ -4,9 +4,8 @@
  * parity check and the image publication workflow, so that each of them
  * reads one declaration and refuses the same things for the same reasons.
  *
- * The release set is the one place the registry, each image's name and each
- * digest are written. The operator preset under deploy/ is rendered from it
- * and held to it; nothing under deploy/ is a second source.
+ * The default preset uses the release set. The optional registry has its
+ * own publication record. Both are rendered and checked here.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -34,7 +33,9 @@ export const SOURCE_REPOSITORY = 'https://github.com/bsv-blockchain/dpp'
 
 /** The Compose files the operator runs from pinned images, and the override files a contributor adds to build from source. */
 export const PRESET_FILES = ['deploy/compose.yml', 'deploy/compose.second-operator.yml']
-export const BUILD_FILES = ['deploy/compose.build.yml', 'deploy/compose.second-operator.build.yml']
+export const BUILD_FILES = ['deploy/compose.build.yml', 'deploy/compose.second-operator.build.yml', 'deploy/compose.registry.build.yml']
+export const REGISTRY_PRESET = 'deploy/compose.registry.yml'
+export const REGISTRY_IMAGE = 'release/registry-image.json'
 /** The Compose file the application starter scaffolds. It runs the generated application's database, at the pin the operator preset uses. */
 export const STARTER_COMPOSE = 'packages/create-dpp-app/template/deploy/compose.yml'
 export const ENV_EXAMPLE = 'deploy/operator.env.example'
@@ -51,6 +52,21 @@ export function imagesOf(set) {
 export function pinnedReference(registry, name, digest) {
   if (!DIGEST.test(String(digest))) throw new Error(`${name} has no registry digest (${digest}); a tag is not a pin`)
   return `${registry}/${name}@${digest}`
+}
+
+/** The registry image is released independently of the npm packages. */
+export function registryImage(root) {
+  const image = JSON.parse(readFileSync(join(root, REGISTRY_IMAGE), 'utf8'))
+  const runs = [image.rehearsalRun, image.publicationRun]
+  if (image.repository !== 'ghcr.io/bsv-blockchain/dpp-registry' ||
+      !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(image.version) || !/^\d+\.\d+\.\d+$/.test(image.node) ||
+      !DIGEST.test(image.digest) || !/^[a-f0-9]{40}$/.test(image.sourceRevision) ||
+      !runs.every(id => Number.isSafeInteger(id) && id > 0) || runs[0] === runs[1] ||
+      Object.keys(image.platforms ?? {}).length !== 2 ||
+      !['amd64', 'arm64'].every(arch => DIGEST.test(image.platforms?.[arch]))) {
+    throw new Error(`Invalid registry image publication in ${REGISTRY_IMAGE}`)
+  }
+  return { ...image, reference: `${image.repository}@${image.digest}` }
 }
 
 /** `repository:tag@sha256:…` for an image somebody else publishes. The tag is for the reader; the digest is what is pulled. */
@@ -143,6 +159,14 @@ export function presetFindings(set, root) {
     const tagOnly = named.filter(({ value }) => !value.includes('@'))
     say(tagOnly.length === 0, `${file} names no image by tag alone${tagOnly.length === 0 ? '' : `: ${tagOnly.map((n) => n.value).join(', ')}`}.`)
   }
+  try {
+    const { reference } = registryImage(root)
+    const text = readFileSync(join(root, REGISTRY_PRESET), 'utf8')
+    const named = composeImages(text)
+    say(named.length === 1 && named[0].service === 'registry' && named[0].value === reference &&
+      !/^\s+build:/m.test(text), `${REGISTRY_PRESET} must run ${reference} without a build.`)
+  } catch (error) { say(false, error.message) }
+
   // The starter's Compose file is scaffolded into every generated application, so a floating tag there would put a different
   // database under each of them. It names third-party images only, each at the pin the release set records, and builds nothing.
   if (!existsSync(join(root, STARTER_COMPOSE))) say(false, `${STARTER_COMPOSE} does not exist.`)

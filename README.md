@@ -32,7 +32,7 @@ To issue your first local passport, the [app starter](docs/start/app-quick-start
 |---|---|---|
 | Find a passport or look up a claim's blockchain anchor | **DPP Index** | [Run the index](docs/operate/README.md#choose-services) |
 | Check a product document against the rules of a selected profile | **DPP Validator** | [Connect the validator](docs/operate/README.md#give-an-application-the-validator) |
-| Store a signed claim and export evidence that another party can check offline | **DPP Registry** | [Try the developer preview](services/dpp-registry/README.md#try-it-in-one-terminal) |
+| Store a signed claim and export evidence that another party can check offline | **DPP Registry** | [Run the developer preview](docs/operate/README.md#local-registry-demo) |
 
 For example, a repairer signs a statement that a battery was replaced. The **registry** keeps the statement. A wallet operator publishes a fingerprint of it on the blockchain. Once the **index** receives that transaction, a reader can find the fingerprint and check it against the statement. The **validator** has a separate job. It can check whether the battery document includes the fields required by its profile.
 
@@ -103,7 +103,13 @@ The packages below are reusable components. Select them directly when integratin
 | [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-profiles?label=)](https://www.npmjs.com/package/@bsv/dpp-profiles) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
 | [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-credentials?label=)](https://www.npmjs.com/package/@bsv/dpp-credentials) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
 
-The published images are `dpp-index` and `dpp-validator`. Their names match the commands they run. The index uses the `@bsv/dpp-overlay` library and retains the Compose name `overlay` for existing installations. The validator runs the document checking engines from `@bsv/dpp-profiles`. The optional [registry](services/dpp-registry/README.md) builds from this checkout and has no npm distribution.
+The [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) lists the published Docker images and their digests.
+
+| Image | Compose service | What it runs |
+|---|---|---|
+| `dpp-index` | `overlay` | The index from `@bsv/dpp-overlay`. The existing service name preserves installed configurations. |
+| `dpp-validator` | `validator` | The document checking engines from `@bsv/dpp-profiles`. |
+| `dpp-registry` | `registry` | The [registry developer preview](docs/operate/README.md#local-registry-demo), released independently with no npm distribution. |
 
 The shared library is published as `@bsv/dpp-protocol`, the new name for `@bsv/dpp-core`; install the [exact versions from npm](docs/packages/README.md#install-from-npm), or [local archives](docs/packages/README.md#test-unreleased-source) to test unreleased changes. Existing applications migrate their imports and schema paths from `@bsv/dpp-core`; the active release uses only the new name. See [migration](docs/migration.md#rename-dpp-core-to-dpp-protocol).
 

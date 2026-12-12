@@ -2,7 +2,7 @@
 
 [Choose the services to run](../docs/operate/README.md#choose-services) with Docker Compose. The default preset pulls the index, MongoDB and validator by digest. Keep those image pins together with the npm versions and standard revision in the [compatibility matrix](../docs/reference/release-sets.md#compatibility-matrix). The [hosted reference](../docs/deployment.md) can run a different release.
 
-The optional [attestation registry](../services/dpp-registry/README.md) builds from this checkout when you select the [local demo](../docs/operate/README.md#local-registry-demo) or [persistent service](../docs/operate/README.md#persistent-registry). It is an independent application outside the npm release. The developer preview has no published registry image. For local development add `-f deploy/compose.local.yml` after the base file to disable automatic restarts.
+The optional [DPP Registry](../services/dpp-registry/README.md) pulls its own published image. Use the [local demo](../docs/operate/README.md#local-registry-demo) for fixtures or configure a [persistent service](../docs/operate/README.md#persistent-registry). For local development with the index or validator, add `-f deploy/compose.local.yml` after the base file to disable automatic restarts.
 
 Use this preset for a new index. It replaces the [retired `@bsv/create-dpp-index` starter](../docs/packages/create-dpp-index.md). [Run the DPP services](../docs/operate/README.md) is the step-by-step guide.
 
@@ -13,7 +13,7 @@ Use this preset for a new index. It replaces the [retired `@bsv/create-dpp-index
 | `overlay` | The `dpp-index` image, pinned by digest. It runs `@bsv/dpp-overlay` and serves `tm_dpp`, `tm_attestation`, the historical UORA topic, their lookup services and the HTTP routes of `contracts/overlay.yaml` | Nothing on disk of its own. Everything admitted is in MongoDB |
 | `mongo` | MongoDB Community Server 7.0, the publisher's image pinned by tag and digest. It is under the Server Side Public License, not this repository's licence ([images and licences](#images-and-licences)) | The named volume `mongo-data`: the engine's outputs and transactions, the passport and anchor indexes, the sequences |
 | `validator` | The `dpp-validator` image, pinned by digest: the JSON-LD and SHACL engines of `@bsv/dpp-profiles` behind the `dpp-validator/1` contract ([the validator service](#the-validator-service)) | Nothing. Every rule file arrives in a request, and nothing a request carries is logged or kept |
-| `registry` (optional) | `compose.registry.yml` builds [the registry image](../services/dpp-registry/Dockerfile) from the repository root | Memory for public fixtures, or a dedicated MongoDB replica set with the [operator configuration](../services/dpp-registry/docs/operator.md) |
+| `registry` (optional) | `compose.registry.yml` pulls `dpp-registry` by digest, alone or alongside the other services | Memory for public fixtures, or a dedicated MongoDB replica set with the [operator configuration](../services/dpp-registry/docs/operator.md) |
 | `deploy/operator.env` | The configuration, copied from `operator.env.example` | Local file, never committed (`.gitignore`) |
 | `deploy/app.env` | An application's connection, written by `dpp-index connection` | Local file, never committed; handed to the application's operator |
 | `deploy/config/` | A publisher policy chain, when one is used as a file; `PUBLISHER_POLICY_JSON` carries the same chain inline where a host cannot mount one | Mounted read-only at `/config` |
@@ -39,6 +39,8 @@ The Compose project is still called `dpp-overlay`, the service is `overlay` and 
 The header source is the trust boundary of the inclusion check. Left empty, `CHAIN_TRACKER` is WhatsOnChain on `NETWORK`, a third party's headers; the node has no setting for another header service yet, and `WOC_API_KEY` raises WhatsOnChain's rate limit. `CHAIN_TRACKER=scripts-only` is a local fixture and demonstration setting: it admits unproven ancestry, verifies no merkle path, and every state it serves reads `pending` to a verifier. In that mode, a callback carrying a proof for a held state receives HTTP 503. Use the configured network’s header source for proof ingestion.
 
 ## Build from source
+
+To test local changes to the registry, add [the registry build override](compose.registry.build.yml) after `compose.registry.yml`. The [source build instructions](../docs/operate/README.md#build-from-source) cover the registry on its own and alongside the other services.
 
 To build the index and validator from your checkout, run the same preset with the build override.
 
@@ -109,12 +111,13 @@ Set `WOC_API_KEY` on a synchronising node: a round asks the header source once p
 
 ## Images and licences
 
-The release set is the one place the registry, the image names and the digests are written (`release/README.md`, Images). `node scripts/release-images.mjs render` writes them into this directory and `node scripts/release-images.mjs check` holds this directory to them; to use another registry, change `images.registry` in the set and render again.
+The release set supplies the index, validator and MongoDB pins. The registry has its own [publication record](../release/registry-image.json). Run `node scripts/release-images.mjs render` to update the preset from both sources and `node scripts/release-images.mjs check` to check the result. Changing `images.registry` in the release set affects the index and validator only.
 
 | Image | Pinned by | Licence |
 |---|---|---|
 | `dpp-index` | `DPP_IMAGE_REGISTRY` and `OVERLAY_IMAGE_DIGEST` in the env file. A digest, never a tag | This repository's code under Apache-2.0, with `LICENSE`, `NOTICE` and `PATENTS` in the image; its base image and dependencies keep their own terms |
 | `dpp-validator` | `DPP_IMAGE_REGISTRY` and `VALIDATOR_IMAGE_DIGEST` in the env file. A digest, never a tag | The same, with `licence-inventory.json` and `THIRD-PARTY-NOTICES.txt` for its engine libraries |
+| `dpp-registry` | The [registry release record](../release/registry-image.json) pins the digest in `compose.registry.yml` | Apache-2.0 for this repository's code. The base image and dependencies keep their own terms. |
 | `mongo` | Its version tag and digest, written in `compose.yml` and `compose.second-operator.yml` from the release set | The Server Side Public License, version 1, of MongoDB, Inc. |
 
 The preset uses MongoDB Community Server under the Server Side Public License. That is MongoDB's licence, separate from the Apache-2.0 licence of this repository's code, and a deployment made from this preset is therefore not under one licence as a whole. MongoDB is not part of any image or package of this repository: Docker pulls it from its publisher. An operator that offers the functionality of MongoDB to others as a service, or redistributes it, has obligations of its own under that licence. `MONGO_URL` points the index at a database run elsewhere instead, and the bundled one then holds nothing. [Licence and reuse](../docs/contribute/licence.md) says the same at more length.

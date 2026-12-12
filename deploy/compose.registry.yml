@@ -1,12 +1,9 @@
-# Build the registry from this checkout. Add after compose.yml for the fixture demo.
-# Add compose.registry-persistent.yml to supply private operator configuration.
-# The developer preview has no published registry image.
+# Run alone or add after compose.yml. The registry has its own release cycle.
+# scripts/release-images.mjs render reads the pin from release/registry-image.json.
+# Add compose.registry-persistent.yml for an operator's private configuration.
 services:
   registry:
-    build:
-      context: ..
-      dockerfile: services/dpp-registry/Dockerfile
-    pull_policy: never
+    image: ghcr.io/bsv-blockchain/dpp-registry@sha256:140bef9ec90ae33705372ca305dcdcbd01ef72951bafe980eb66d1df1fddf977
     restart: "no"
     user: node
     init: true
