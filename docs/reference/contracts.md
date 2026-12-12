@@ -8,7 +8,7 @@ The index (overlay in the reference software) admits passport states and claim a
 
 | Procedure | Input and source |
 |---|---|
-| Check a service | `curl` and its URL from the operator. Start a local index with [Run an index from source](../operate/README.md), or use `https://dpp-overlay.bsvb.net`. |
+| Check a service | `curl` and its URL from the operator. Start a local index with [Run the index with Docker Compose](../operate/README.md), or use `https://dpp-overlay.bsvb.net`. |
 | Run JavaScript requests | Node.js 22 or later. Use the checkout root after `npm ci` and `npm run build`; the lookup also runs in a project with `@bsv/sdk@4.1.2` installed. |
 | Look up records | Expected passport identifier from the caller, or its GTIN and serial. Select the index URL below. |
 | Validate a claim | A registry URL, secured native claim and expected product identifier from the caller. The example uses the checkout fixture and hosted registry. Validation is open. |
@@ -149,14 +149,15 @@ The answer names its contract and checks, with a shared `report` when the subjec
 
 ## Registry routes
 
-[`contracts/registry.yaml`](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml) defines the minimum every attestation registry serves, these seven operations. No public reference registry is published; the [registry guide](../implement/roles/registry.md) says what one must serve. A registry may serve more, and the reference registry documents its own further routes, such as a record's report, a passport's history, its GS1 resolver and its health.
+[`contracts/registry.yaml`](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml) defines the seven operations below. Run the [local registry preview](../operate/README.md#local-registry-demo) from this checkout to exercise them, or use the [registry guide](../implement/roles/registry.md) to implement them with the published libraries. The [hosted reference](../deployment.md) has its own capabilities and access rules. Check the instance you use before relying on optional routes or representations.
 
 | Route | Access | What it does |
 |---|---|---|
 | `POST /validate?subject=` | Open | Verifies a claim without storing or anchoring it |
-| `POST /attestations` | Bearer write token when the registry sets one | Verifies and stores a claim, then reports its anchor; 422 when verification fails, the representation is unsupported, such as a parked `vsc-seal-json-v1` SEAL, or the body names no current representation, such as a historical UORA body, with nothing stored |
-| `GET /attestations`, `GET /attestations/{id}/proof` | Open | The stored claims in pages, and everything a third party needs to check one claim's anchor |
-| `GET /chain`, `GET /passports/{passportId}/evidence-package` | Open | A passport's custody timeline, and its evidence package, signed by the child of the registry's anchoring identity for the passport |
+| `POST /attestations` | Write token on the hosted registry. Supplied fixtures only in the local demo. Submitter bearer token and matching grants in the persistent preview. | Verifies and stores a claim, then reports its anchoring status. A 422 stores nothing. Examples include failed verification, an unsupported `vsc-seal-json-v1` SEAL or a historical UORA body naming no current representation. |
+| `GET /attestations`, `GET /attestations/{id}/proof` | Open on the [hosted registry](../deployment.md#what-is-open-and-what-needs-a-token) and in the local demo. The [persistent preview](../operate/README.md#persistent-registry) can require a read bearer token. | Stored claims in pages, and the secured bytes and available anchor evidence for a claim |
+| `GET /chain` | Same read policy as the listing | A passport's claim history |
+| `GET /passports/{passportId}/evidence-package` | The local demo allows public exports. The persistent preview can require a separate export bearer token or disable exports. Public exports require public reads. | Evidence for one passport, signed by a child key derived from the registry's anchoring identity for that passport, subject to [export limits](../operate/limitations.md#registry) |
 | `GET /capabilities` | Open | The common capability declaration with the fields required by the registry role; it may name the registry's anchoring key under `publisherPolicy.anchoringServices` and, as `exporterIdentityKey`, the identity its evidence packages name as exporter |
 
 The GS1 resolver a registry may run is the [GS1 discovery](../interoperability/gs1-discovery.md) profile's, outside the registry contract. EPCIS import and passport projection routes are the reference application's own, not a contract of the standard ([interoperability](../interoperability/README.md)).

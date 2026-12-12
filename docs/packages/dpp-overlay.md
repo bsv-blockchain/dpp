@@ -2,7 +2,7 @@
 
 Developers and operators building custom integrations can use `@bsv/dpp-overlay` to embed an index or run one over HTTP. Its library components and server admit passport states and claim anchors, then answer lookups for those records.
 
-For a new index, follow [Run an index from source](../operate/README.md): the repository's Docker Compose preset runs this runtime's image with MongoDB, so no installation is needed.
+To [run the index with Docker Compose](../operate/README.md), select the `overlay` service. Compose starts MongoDB and the `dpp-index` image, which already includes this runtime.
 
 An app connecting to an existing index over HTTP needs its URL and access settings; it does not need this hosting package.
 
@@ -152,13 +152,13 @@ Before relying on an embedded index, persist records across restarts, ingest lat
 
 ## Run it as a service
 
-The repository's Compose preset runs this host with persistent storage from one environment file. [Run an index from source](../operate/README.md) covers its startup, checks and an application's connection file; it is the route for a new index.
+The repository's Compose preset runs this host with persistent storage from one environment file. [Run the index with Docker Compose](../operate/README.md) covers its startup, checks and an application's connection file; it is the route for a new index.
 
 The host speaks the overlay contract's core, `POST /submit` and `POST /lookup` and `POST /arc-ingest` for block proofs, and its extensions, among them `GET /capabilities`, `GET /evidence-package`, `POST /retract` and the synchronisation routes. `GET /history` and the complete export are its own routes, outside the contract. Its configuration is all environment.
 
 ### Other routes from source
 
-- **With the repository's Compose preset.** Follow [run an index from source](../operate/README.md): it explains the publisher key, the tokens, storage, the first health and capability checks and the application's connection. Then issue [a passport lookup](../reference/contracts.md#find-passport-records).
+- **With the repository's Compose preset.** Follow [run the index with Docker Compose](../operate/README.md): it explains the publisher key, the tokens, storage, the first health and capability checks and the application's connection. Then issue [a passport lookup](../reference/contracts.md#find-passport-records).
 - **From a checkout.** Run `SERVICE_IDENTITY_KEY=<publisher key> npm start -w @bsv/dpp-overlay` at the built checkout root: port 8080, in-memory storage, `GET /health` returns `"status":"ok"`. Startup warns for every disabled protection. Before exposing it to strangers, set `SUBMIT_TOKEN`, `ARC_CALLBACK_TOKEN`, `MONGO_URL` and `ANCHOR_SERVICE_KEYS`. The [package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md) lists every variable.
 
 ### Check access and registration outcomes
@@ -214,7 +214,7 @@ For self-service registration:
 
 | To | Go to |
 |---|---|
-| Run an index for your own writer | [Run an index from source](../operate/README.md) |
+| Run an index for your own writer | [Run the index with Docker Compose](../operate/README.md) |
 | Exchange records with another index | [Federation with static peers](../operate/federation.md) |
 | Write passports to your index | [Build an application](build-an-application.md), steps 2 and 3 |
 | Build an index without these packages | [The overlay role](../implement/roles/overlay.md) |

@@ -1,0 +1,46 @@
+{
+  "name": "dpp-registry",
+  "version": "0.1.0-dev.1",
+  "description": "Self-hosted DPP attestation registry and offline evidence checker",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx src/main.ts",
+    "start": "node dist/main.js",
+    "test": "tsx --test test/*.test.ts",
+    "check": "node dist/check.js",
+    "init": "node dist/init.js",
+    "anchor": "node dist/publish.js",
+    "test:starter": "sh scripts/test-starter.sh",
+    "test:integration": "REGISTRY_TEST_MONGO=1 tsx --test test/*.test.ts",
+    "demo": "node scripts/demo.mjs",
+    "test:recovery": "sh scripts/test-recovery.sh",
+    "verify": "npm run typecheck && npm run build && npm test && npm run demo"
+  },
+  "dependencies": {
+    "@bsv/dpp-credentials": "0.2.0-beta.7",
+    "@bsv/dpp-profiles": "0.3.0-beta.11",
+    "@bsv/dpp-protocol": "0.3.0-beta.11",
+    "@bsv/sdk": "4.1.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "mongodb": "7.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "mongodb-memory-server-core": "12.0.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "yaml": "2.9.0"
+  },
+  "dpp": {
+    "releaseSet": "dpp-release-2026-12",
+    "publicationPlan": "docs/reference/publication-history/beta-13-publication-plan.json"
+  }
+}

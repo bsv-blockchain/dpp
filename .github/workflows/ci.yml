@@ -200,6 +200,7 @@ jobs:
       - run: npm ci
       - run: node scripts/release-candidates.mjs
       - run: node scripts/release-images.mjs check
+      - run: node --test deploy/compose.test.mjs
       # The base image comes from the first registry that serves it, in the
       # same order as the index image above.
       - run: |

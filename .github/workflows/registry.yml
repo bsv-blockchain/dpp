@@ -1,0 +1,77 @@
+name: DPP Registry
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/dpp-registry/**'
+      - '.github/workflows/registry.yml'
+      - 'deploy/compose.registry*.yml'
+      - 'contracts/**'
+      - 'fixtures/**'
+      - 'release/**'
+      - 'docs/reference/publication-history/**'
+      - '.nvmrc'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'PATENTS'
+  pull_request:
+    paths:
+      - 'services/dpp-registry/**'
+      - '.github/workflows/registry.yml'
+      - 'deploy/compose.registry*.yml'
+      - 'contracts/**'
+      - 'fixtures/**'
+      - 'release/**'
+      - 'docs/reference/publication-history/**'
+      - '.nvmrc'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'PATENTS'
+  workflow_dispatch:
+    inputs:
+      epcis:
+        description: Fetch the GS1 files and run the published starter integration
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: services/dpp-registry
+    env:
+      MONGOMS_VERSION: 7.0.48
+      MONGOMS_MD5_CHECK: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run verify
+      - run: npm run test:integration
+      - run: npm run test:recovery
+      - name: Build the image and check the offline reader without networking
+        run: |
+          docker build --build-arg SOURCE_REVISION="$GITHUB_SHA" -f Dockerfile -t dpp-registry:local ../..
+          docker run --rm --network none --read-only \
+            --mount "type=bind,src=$PWD/fixtures/registry-archive-v1.json,dst=/vector.json,readonly" \
+            dpp-registry:local node dist/check.js /vector.json \
+            --passport "$(node -p "require('../../fixtures/attestation-anchor-v1.json').claim.passportId")" \
+            --exporter "$(node -p "require('../../fixtures/attestation-anchor-v1.json').anchor.anchoredBy")"
+      - name: Check EPCIS inputs and the published starter
+        if: github.event_name == 'workflow_dispatch' && inputs.epcis
+        run: |
+          export DPP_GS1_ARTEFACTS_DIR="$RUNNER_TEMP/gs1"
+          node_modules/.bin/dpp-gs1-artefacts fetch
+          node_modules/.bin/dpp-gs1-artefacts verify
+          npm run test:integration
+          npm run test:starter

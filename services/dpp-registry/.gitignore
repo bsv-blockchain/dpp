@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+local/
+*.log
+*.pem
+.DS_Store
+
+# Keep operator material out of version control even outside local/.
+**/submit.token
+**/server/export.key
+**/server/cursor.key
+**/server/mongo.url
+**/server/policy.json

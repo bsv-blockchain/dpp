@@ -1,0 +1,13 @@
+# Add after compose.registry.yml for signed EPCIS lifecycle claims.
+# The host directory must already contain the pinned GS1 files.
+services:
+  registry:
+    volumes:
+      - type: bind
+        source: ${DPP_GS1_ARTEFACTS_DIR:?set DPP_GS1_ARTEFACTS_DIR to the host directory of verified GS1 files}
+        target: /gs1
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      DPP_GS1_ARTEFACTS_DIR: /gs1

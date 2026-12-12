@@ -20,9 +20,23 @@ A digital product passport records information about a product and its history, 
 | Build with the reference packages | [Package guide](docs/packages/README.md) |
 | Build a new application | [Create an application](docs/packages/create-dpp-app.md) |
 | Implement the standard independently | [Implementer guide](docs/implement/README.md) |
-| Run your own index | [Run an index from source](docs/operate/README.md) |
+| Run the index, validator or registry | [Choose services in Docker Compose](docs/operate/README.md#choose-services) |
 | Define product data for an industry | [Industry profiles](docs/profiles/README.md) |
 | Browse all documentation | [Documentation index](docs/README.md) |
+
+## Which service do I need?
+
+To issue your first local passport, the [app starter](docs/start/app-quick-start.md) is enough. It includes a development wallet and index. For a live app, you can connect to a provider or run your own services.
+
+| I need to | Service | Where to start |
+|---|---|---|
+| Find a passport or look up a claim's blockchain anchor | **DPP Index** | [Run the index](docs/operate/README.md#choose-services) |
+| Check a product document against the rules of a selected profile | **DPP Validator** | [Connect the validator](docs/operate/README.md#give-an-application-the-validator) |
+| Store a signed claim and export evidence that another party can check offline | **DPP Registry** | [Try the developer preview](services/dpp-registry/README.md#try-it-in-one-terminal) |
+
+For example, a repairer signs a statement that a battery was replaced. The **registry** keeps the statement. A wallet operator publishes a fingerprint of it on the blockchain. Once the **index** receives that transaction, a reader can find the fingerprint and check it against the statement. The **validator** has a separate job. It can check whether the battery document includes the fields required by its profile.
+
+Use [npm packages](docs/packages/README.md) to add code to your app. Use [Docker Compose](docs/operate/README.md#choose-services) to run a service. Each image includes the code it needs, so you can skip the npm install when using Docker. See the [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) for exact names and versions.
 
 ## Try it locally
 
@@ -77,7 +91,7 @@ Records can remain verifiable after a provider disappears if their transactions,
 
 For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md). It creates the web app, API and application database configuration. Connect to an existing compatible index or run your own.
 
-For a new index, use the [operator preset](deploy/README.md): the overlay image and a persistent MongoDB on Docker Compose. The index starter `@bsv/create-dpp-index` is retired; its published `0.1.0-beta.1` stays on npm ([what replaces it](docs/packages/create-dpp-index.md)).
+For a new index, use the [operator preset](deploy/README.md) to run the `dpp-index` image with persistent MongoDB storage in Docker Compose. The [index starter](docs/packages/create-dpp-index.md) `@bsv/create-dpp-index` is retired. Both published versions remain on npm.
 
 The packages below are reusable components. Select them directly when integrating their APIs into your own code. The current release set, `dpp-release-2026-12`, has been on npm since 11 December 2026: protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14` and credentials `0.2.0-beta.7`. It carries the earlier `dpp-release-2026-11` onto current dependencies, with no wire change. An application using an existing index over HTTP needs no hosting runtime.
 
@@ -89,11 +103,11 @@ The packages below are reusable components. Select them directly when integratin
 | [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-profiles?label=)](https://www.npmjs.com/package/@bsv/dpp-profiles) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
 | [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-credentials?label=)](https://www.npmjs.com/package/@bsv/dpp-credentials) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
 
-The operator preset runs two container images built from the same source and published to GitHub's container registry: `dpp-index`, the index, which is `@bsv/dpp-overlay` started by its `dpp-index` command, and `dpp-validator`, the validation service of `@bsv/dpp-profiles`. The preset pulls each by digest ([images](docs/reference/release-sets.md#images)). The index image was named `dpp-overlay` up to the November set; that name is deprecated.
+The published images are `dpp-index` and `dpp-validator`. Their names match the commands they run. The index uses the `@bsv/dpp-overlay` library and retains the Compose name `overlay` for existing installations. The validator runs the document checking engines from `@bsv/dpp-profiles`. The optional [registry](services/dpp-registry/README.md) builds from this checkout and has no npm distribution.
 
 The shared library is published as `@bsv/dpp-protocol`, the new name for `@bsv/dpp-core`; install the [exact versions from npm](docs/packages/README.md#install-from-npm), or [local archives](docs/packages/README.md#test-unreleased-source) to test unreleased changes. Existing applications migrate their imports and schema paths from `@bsv/dpp-core`; the active release uses only the new name. See [migration](docs/migration.md#rename-dpp-core-to-dpp-protocol).
 
-The [release guide](release/README.md) records compatible package and protocol versions, and how to build and pack archives from this checkout.
+The [release guide](release/README.md) explains how to build and pack archives from this checkout.
 
 Applications can reuse these packages or implement the standard from the specifications and fixtures. An independent implementation must reproduce the DPP rules without importing, copying or calling the reference DPP logic. Generic blockchain, cryptography and wallet libraries may be shared.
 
@@ -105,12 +119,12 @@ Optional interoperability profiles cover GS1 Digital Link discovery, EPCIS event
 
 ## Run an index
 
-The [repository's Docker Compose preset](deploy/README.md) builds the index from this checkout and runs it with persistent MongoDB storage, configured from one env file, with an optional second node. Once it runs, its `dpp-index connection` command writes the connection file an application reads. [Run an index from source](docs/operate/README.md) is the step-by-step guide.
+The [repository's Docker Compose preset](deploy/README.md) pulls the pinned index image and runs it with persistent MongoDB storage. A build override uses this checkout instead. Once it runs, its `dpp-index connection` command writes the connection file an application reads. [Run the index with Docker Compose](docs/operate/README.md) is the step-by-step guide.
 
 To build the index image directly:
 
 ```sh
-docker build -f packages/dpp-overlay/Dockerfile -t dpp-overlay .
+docker build -f packages/dpp-overlay/Dockerfile -t dpp-index:local .
 ```
 
 Before running it, configure publisher keys, persistent storage, the network, access tokens and the operator signing key using the [configuration reference](packages/dpp-overlay/README.md#configuration).
@@ -141,7 +155,7 @@ npm run typecheck
 npm test
 ```
 
-The test command runs the workspace suites, conformance checks and documentation checks. CI also exercises the offline examples, package installation in a clean external project and the index container.
+The test command runs the workspace suites, conformance checks and documentation checks. The [registry checks](services/dpp-registry/CONTRIBUTING.md) use the service’s own lockfile and run separately. CI also exercises the offline examples, package installation in a clean external project and the index container.
 
 Contributions should identify the rule, interface or behaviour being changed and include reproducible evidence. Format changes need updated fixtures, including invalid cases. Passing fixtures alone does not demonstrate operational independence or portability between providers.
 

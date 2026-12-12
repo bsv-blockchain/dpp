@@ -2,7 +2,13 @@
 
 Application teams and operators can use this page to select packages and assign service responsibilities for their chosen passport features. Decide what to implement, operate or obtain from a provider.
 
-The standard defines roles and rules; packages implement some rules; services run capabilities applications use. A capability need not require another server. No DPP npm package is mandatory for an independent implementation.
+**Trying the sample app?** Start with [the app quick start](app-quick-start.md). Its development wallet and index run locally. You can skip the package and deployment choices below.
+
+- **Adding code to an existing app?** [Choose npm libraries](#pick-only-the-packages-your-task-uses) for the features you use.
+- **Connecting to a provider?** Ask for its URL and access settings. The provider runs the service.
+- **Hosting a service?** [Choose services in Docker Compose](../operate/README.md#choose-services). The images include their dependencies.
+
+You can also [implement the standard independently](../implement/README.md) without using the reference packages.
 
 ## Before you start
 
@@ -27,7 +33,7 @@ The standard defines roles and rules; packages implement some rules; services ru
 ## Pick only the packages your task uses
 
 1. For a new application, use [the application starter](../packages/create-dpp-app.md). `@bsv/create-dpp-app` creates the app and declares selected dependencies. Deployment needs an existing index provider or an index of your own. From starter `0.1.0-beta.2` the app validates in its own process or, by one setting, through a validator service, and its `export` and `restore` commands move it to another deployment.
-2. For a new reference index, use [Run an index from source](../operate/README.md). The repository's Docker Compose preset runs the `@bsv/dpp-overlay` image with MongoDB and the validator service, each image pinned by digest; do not install the runtime separately. The retired index starter is [replaced by it](../packages/create-dpp-index.md).
+2. For a new reference index, use [Run the index with Docker Compose](../operate/README.md). The Docker Compose preset runs the `dpp-index` image with MongoDB and, by default, the validator service. Each image is pinned by digest. No separate runtime installation is needed. The retired index starter is [replaced by it](../packages/create-dpp-index.md).
 3. To connect to an existing compatible index over HTTP, use its operator-supplied connection settings. No index package is needed.
 
 These libraries are code components. Dependencies included by a starter or another package are already supplied.
@@ -36,7 +42,7 @@ These libraries are code components. Dependencies included by a starter or anoth
 |---|---|
 | `@bsv/dpp-protocol` | Passport records, verification and native lifecycle claim helpers; select when using these reference helpers |
 | `@bsv/dpp-profiles` | Profile manifests, payload schemas and supported helpers; select for its product data or interoperability tooling |
-| `@bsv/dpp-overlay` | Index runtime, topics and lookups; the Compose preset's index image is this package, installed directly only for a custom or embedded index |
+| `@bsv/dpp-overlay` | Index runtime, topics and lookups. The `dpp-index` image runs this package. Install it directly only for a custom or embedded index |
 | `@bsv/dpp-credentials` | Verification of W3C credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers), EPCIS source import and the EPCIS lifecycle claim; select for those formats. Native lifecycle claims do not require it. |
 
 ### Runtime and version choice
@@ -50,17 +56,18 @@ These libraries are code components. Dependencies included by a starter or anoth
 | Browser | Check [supported entry points](../packages/support-table.md); JavaScript alone does not establish browser module support |
 | Profile assets | Follow the separate JSON/schema asset-packaging instructions |
 
-There is no released turnkey application service or registry package. [Application responsibilities](../packages/what-an-application-offers.md) and the [registry implementation guide](../implement/roles/registry.md) describe what those roles require you to supply.
+There is no released turnkey application service. Review [application responsibilities](../packages/what-an-application-offers.md) when planning one. The registry developer preview consumes the published libraries and builds from this checkout. It has no npm distribution or published image.
 
 ## Decide which services to run or use
 
 | Capability | When needed | Arrangement |
 |---|---|---|
-| Index, also called overlay | Documented live lookup and publication workflow | Compatible provider with agreed access, or [your own index](../operate/README.md) |
+| DPP Index | Look up passport records and published claim anchors | Compatible provider with agreed access, or [your own index](../operate/README.md) |
+| DPP Validator | Check a product document against profile rules outside the application | [Connect to the service](../operate/README.md#give-an-application-the-validator) or use the profile library in your application |
 | Wallet and broadcast | Funding and submitting live transactions | Integrate or connect a suitable wallet; the reference writer uses BRC-100. A reader does not need a funded wallet. |
 | Header and proof source | Blockchain inclusion checks where applicable | Compatible evidence source; the reference index currently uses WhatsOnChain |
 | Publisher countersigning | Issuing or updating | Authorised application signing or agreed service; running an index does not supply it automatically |
-| Claims registry and anchoring | Selected claim storage and publication workflow | Compatible registry or your implementation of its contract. Storage and transaction anchoring are separate responsibilities. |
+| DPP Registry | Retain signed claims and export evidence | Use a compatible service, configure the [persistent preview](../operate/README.md#persistent-registry) or [implement the contract](../implement/roles/registry.md). Arrange transaction funding and broadcast separately. |
 | GS1 resolution service | Passport identifiers are GS1 Digital Links | Your identifier host resolves them, or redirects every `/01/` request to a resolver ([GS1 discovery](../interoperability/gs1-discovery.md)). |
 | DID resolution | Selected identity method requires it | Supported method resolution; `did:key` resolves locally |
 | Additional index peers | Replication, availability or interoperability goals require them | Agree admission compatibility and data flow with operators. Not required for every first integration. |
@@ -68,14 +75,15 @@ There is no released turnkey application service or registry package. [Applicati
 
 One deployment can supply several capabilities. MongoDB belongs to the reference index preset; the standard does not mandate it for every implementation, and it is under its own licence, the Server Side Public License ([the operator preset](../contribute/licence.md#the-operator-preset)).
 
-### Four ways to install
+### Installation choices
 
 | You need | Install | What it leaves out |
 |---|---|---|
 | To read, write or verify passport records in your own code | `@bsv/dpp-protocol` alone (protocol-only) | Every other package of the set, any database driver, the validator service and its engine libraries |
 | An index inside your own process or host | `@bsv/dpp-overlay`, which brings `@bsv/dpp-protocol` and `@bsv/dpp-profiles`, and its `dpp-index` command (index-only, by npm) | The credentials package, the validator service and its engine libraries. The index never calls a validator |
 | An index as an operator | The Compose preset's `overlay` and `mongo` services, started by naming `overlay` (index-only, by image) | The validator service, which is not started |
-| An index and a validator service for applications | The whole Compose preset | The application, which is yours: it validates industry data and imports EPCIS events, and connects to the validator and to the index over the network |
+| An index and a validator service for applications | The default Compose preset | Your application, which validates industry data, imports EPCIS events and connects to both services |
+| A registry to try signed claims | The [registry add-on](../operate/README.md#local-registry-demo) builds `services/dpp-registry` from this checkout | Index, validator and funded wallet. The demo accepts only supported fixtures. |
 
 The npm command and the image are the same runtime. The clean consumer check installs the first two in projects of their own and runs them, and the delivery parity check starts the index both ways and asks both the same things ([images](../reference/release-sets.md#images)).
 

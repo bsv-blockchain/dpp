@@ -49,6 +49,7 @@ const ALLOWED = new Map([
   ['fixtures/evidence-v1.json', { reason: frozen }],
   ['fixtures/chain-v2.json', { reason: 'the upgrade case, which continues the frozen version 1 chain under its identifier' }],
   ['fixtures/evidence-v2.json', { reason: 'the upgrade cases, which continue the frozen version 1 chain under its identifier' }],
+  ['services/dpp-registry/fixtures/registry-archive-v1.json', { reason: 'a signed export of the frozen version 1 anchor fixture', only: FROZEN_IDENTIFIERS }],
   ['fixtures/attestation-anchor-v1.json', { reason: 'a claim about the frozen version 1 chain, under its identifier' }],
   ['fixtures/vectors/dpp/attestation-anchor/v1.json', { reason: 'a claim about the frozen version 1 chain, under its identifier' }],
   ['fixtures/anchor-v3.json', { reason: 'the frozen historical anchor fixture' }],

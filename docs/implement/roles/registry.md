@@ -8,9 +8,9 @@ Registry implementers can use this guide to build validation, storage and retrie
 |---|---|
 | Implementation target | The registry contract revision linked below, your selected package set and the roles you implement. Record package versions and source revision. |
 | Validation exercise | Node.js 22 or later, npm and git; complete [checkout setup](../../quick-start.md#get-the-code), including `npm ci` and `npm run build`. Run at the checkout root using its signed claim fixture. |
-| Service comparison | Your registry URL, or network access to `https://dpp-resolver.bsvb.net`; hosted validation needs no credentials. |
+| Service comparison | Run the [local registry demo](../../operate/README.md#local-registry-demo), supply your own URL or use `https://dpp-resolver.bsvb.net`. Hosted validation needs no credentials. |
 | Storage and retrieval | Your persistent store for exact claim bytes, metadata and reports. |
-| Optional anchoring | Your registry's wallet, anchoring key and index access, as described below. Declare this role separately. |
+| Optional anchoring | Your registry's anchoring key, a wallet operator and index access, as described below. Declare this role separately. |
 
 ## Start with validation
 
@@ -61,9 +61,13 @@ Stop if the assertion or expected checks fail; use the [HTTP guide](../../refere
 
 This completes only the validation milestone. Continue with storage, exact-byte retrieval and evidence reporting below. Test malformed, missing-evidence and valid inputs separately for every supported operation.
 
-## No public reference registry
+## Registry developer preview
 
-The DPP checkout starts no registry; no registry package or container image is published. The programme's registry lives in a separate, non-public repository. Implement the contract with the published packages and compare answers with the hosted demonstration. Declare the registry role under [conformance](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/conformance.md), and any anchoring or issuer role separately.
+The [Compose demo](../../operate/README.md#local-registry-demo) builds `services/dpp-registry` from this checkout and accepts the supplied fixtures at `http://127.0.0.1:4000`. The application uses the published DPP libraries and has no npm distribution or published container image. The [hosted registry](../../deployment.md) is a separate deployment with its own capabilities.
+
+The [persistent preview](../../operate/README.md#persistent-registry) requires a dedicated MongoDB replica set, grants for each submitter and evidence cleared for public disclosure. It can protect reads and exports independently. For optional anchoring, it prepares signed outputs and checks the transaction supplied by a separate wallet operator. An intake receipt alone proves neither broadcast nor block inclusion.
+
+Declare the registry role under [conformance](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/conformance.md), and any anchoring or issuer role separately.
 
 ## The minimum a registry serves
 
@@ -79,9 +83,9 @@ The registry contract lists seven operations, and they are all it lists. Impleme
 | `GET /chain` | A passport's custody timeline with each record's anchor, unbounded or in pages of a snapshot | The contract's cursor and snapshot rules |
 | `GET /passports/{passportId}/evidence-package` | The signed `dpp-evidence-package@1` envelope for one passport: `exporter.id` is your anchoring identity key, the one your capability document names, and the manifest is signed by its BRC-42 child for `[1, 'dpp evidence package v1']`, the passport identifier and counterparty `anyone`, as every exporter's is | `evidencePackageSigningKey`, `signEvidenceManifest`, `evidencePackageSigner`, `inspectEvidencePackage` |
 
-Anchoring is the registry's optional second role. When performed, build the `bsv-attestation-anchor-v1` locking script with `buildAttestationAnchor` over the stored bytes' digest and metadata, broadcast it through the registry's own wallet, announce the transaction to `tm_attestation` on an overlay, and serve the proof route so a reader can check the anchor independently. [Rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) section 5 fixes the script, the [anchor example](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/examples/verify-attestation-anchor.mjs) is the reader a proof must satisfy, and [choose a wallet](../../operate/wallet-broadcast-proofs.md#choose-a-wallet) covers the wallet. An accepted record can remain unanchored, and the intake response says so.
+Anchoring is the registry's optional second role. Build the `bsv-attestation-anchor-v1` locking script with `buildAttestationAnchor` over the stored bytes' digest and metadata. Have the wallet operator fund and broadcast the transaction and announce it to `tm_attestation` on an overlay. Serve the proof route so a reader can check the anchor independently. [Rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) section 5 fixes the script, the [anchor example](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/examples/verify-attestation-anchor.mjs) is the reader a proof must satisfy, and [choose a wallet](../../operate/wallet-broadcast-proofs.md#choose-a-wallet) covers the wallet. An accepted record can remain unanchored, and the intake response says so.
 
-A registry may serve more than these, and the contract does not describe it. The reference registry also serves a stored record's report, a passport's history, profile documents, a GS1 resolver origin with the printed-label route, and showcase routes, and documents them itself; a client that relies on one of them relies on that registry, not on the standard. The hosted proof page reads a registry's showcase routes ([run an anchor proof page](attestation-verifier.md#run-an-anchor-proof-page)). The contract defines no status list routes: check the status lists credential issuers publish, and leave publishing them to the issuer.
+Registries can add routes for reports, profile documents, discovery or showcases. Check each deployment before relying on an extension. The [hosted registry](../../deployment.md#where-the-hosted-services-fall-short) runs no GS1 resolver. The hosted proof page reads a registry's showcase routes ([run an anchor proof page](attestation-verifier.md#run-an-anchor-proof-page)). The contract defines no status list routes. Check the status lists credential issuers publish, and leave publishing them to the issuer.
 
 The contract has no legacy intake. A registry that holds records stored under a historical UORA representation keeps them readable as `legacy-uora-json`, and refuses a new historical body as it refuses any body naming no current representation. Such a record retains no secured bytes, only the canonical bytes its digest commits to: the record list names it, the proof and chain routes serve those canonical bytes, and the evidence package names it under what the registry could not produce.
 

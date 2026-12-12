@@ -19,9 +19,10 @@ Public read access does not imply submission, callback or export access.
 
 | Service | Minimum responsibility |
 |---|---|
-| Index | Admit records under its policy, answer lookups, retain evidence and protect write routes. |
+| DPP Index | Admit records under its policy, answer lookups, retain evidence and protect write routes. |
+| DPP Validator | Check product documents against profile rules when the application delegates those checks. |
 | Wallet and broadcaster | Hold signing keys and funds, construct and send transactions, and arrange later proof delivery. |
-| Registry | Validate, store and retrieve claims and their exact bytes; validation alone is not the full role. |
+| DPP Registry | Validate and retain signed claims, serve the original bytes and export evidence. |
 | Header source | Supply block headers for checking merkle paths, with credentials and quota suited to the workload. |
 
 2. Record the selected version at each boundary.
@@ -37,15 +38,16 @@ Public read access does not imply submission, callback or export access.
 
 | Task | Guide | Check before moving on |
 |---|---|---|
-| Run a new reference index | [Run an index from source](README.md), the Compose preset, whose index image is the runtime | Network, admitted keys, trusted policy, tokens, persistent storage and evidence checking |
+| Run a new reference index | [Run the index with Docker Compose](README.md#choose-services) | Network, admitted keys, trusted policy, tokens, persistent storage and evidence checking |
 | Make live writes and proof delivery reliable | [Wallet, broadcast and proofs](wallet-broadcast-proofs.md) | Funding, operation recovery and responsibility for sending later proofs to every relevant index |
 | Exchange records with another index | [Federation](federation.md) | Direction of synchronisation, compatible admission, record agreement and operator independence |
 | Retain and recover evidence | [Export, import and recovery](export-import-recovery.md) | Complete rather than bounded history, snapshot expiry, trust keys and separate recovery of restricted data and secrets |
 | Clear demonstration records issued under a retired profile | [Clear retired-profile demonstration records](retired-profile-records.md) | Backups taken, both listings reviewed, and only reviewed identifiers removed; records on the blockchain stay |
-| Supply a registry | [Registry implementation](../implement/roles/registry.md) | The complete selected role, including storage and retrieval; no released registry image is available |
+| Run a validator | [Connect the validator](README.md#give-an-application-the-validator) | The application can reach the validator and has any required access token. |
+| Supply a registry | Build the [developer preview](README.md#local-registry-demo) from this checkout or [implement the contract](../implement/roles/registry.md) | Check storage, retrieval and disclosure policy. The [persistent preview](README.md#persistent-registry) needs its own MongoDB replica set. Arrange transaction funding and broadcast separately. |
 | Prepare a production release | [Production readiness](production-readiness.md) | Evidence for the chosen product and operating model, with owners for outstanding dependencies |
 
-The Compose preset runs the index runtime as an image pinned by digest, beside MongoDB and the validator service; you do not separately install `@bsv/dpp-overlay`. Direct installation is the [advanced alternative](../packages/dpp-overlay.md) for a custom or embedded index.
+The [Compose preset](README.md#choose-services) runs the `dpp-index` image beside MongoDB and, by default, the validator service. Each image is pinned by digest. The image already contains `@bsv/dpp-overlay`. Direct installation is the [advanced alternative](../packages/dpp-overlay.md) for a custom or embedded index.
 
 Check [known limitations](limitations.md) against the deployed release or source revision; source features may be absent from hosted services.
 

@@ -1,6 +1,6 @@
 # Install the selected release
 
-Application developers can use this guide to install an exact DPP package selection and check its archives. Install the published release from npm, or pack local archives to test unreleased source.
+Use this guide when you import DPP libraries directly into your application. The [app starter](../start/app-quick-start.md) installs its dependencies for you. Operators can [run the index, validator or registry with Docker Compose](../operate/README.md#choose-services) without a separate npm installation.
 
 **Experimental prerelease:** These packages support implementation and interoperability testing; they are not declared production-ready. APIs may change significantly before stability. Package, specification, wire-format and frozen-profile versions are separate. Pin exact packages and retain the lockfile.
 
@@ -22,7 +22,7 @@ The published release uses **`@bsv/dpp-protocol`**, the new name for the library
 | You want to | Start here | What to install |
 | --- | --- | --- |
 | Create a new application | [Create an application](create-dpp-app.md) | Use `@bsv/create-dpp-app`. It includes the application files and selected dependencies |
-| Run a new index | [Run an index from source](../operate/README.md) | Nothing: the index image of the repository's Compose preset is `@bsv/dpp-overlay`. The index starter is [retired](create-dpp-index.md) |
+| Run a new index | [Run the index with Docker Compose](../operate/README.md) | No npm installation. The `dpp-index` image runs `@bsv/dpp-overlay`. The index starter is [retired](create-dpp-index.md) |
 | Connect your app to an existing index | [Choose index access](../start/choose-components-and-services.md#decide-which-services-to-run-or-use) | No index package is needed just for HTTP access; obtain the URL and scoped access settings |
 | Add DPP helpers to your own code | [Choose reference libraries](../start/choose-components-and-services.md#pick-only-the-packages-your-task-uses) | Select only the libraries your code uses, following the version instructions below |
 | Embed an index or build a custom host | [Index runtime (advanced)](dpp-overlay.md) | Install the runtime directly as an alternative to the Compose preset |
@@ -38,7 +38,7 @@ The four runtime packages in `dpp-release-2026-12` are available on npm. Exact p
 | Protocol | `@bsv/dpp-protocol@0.3.0-beta.11` | Passport records, verification and native lifecycle claims |
 | Profiles | `@bsv/dpp-profiles@0.3.0-beta.11` | Manifests, payload schemas and supported projection/discovery helpers |
 | Credentials | `@bsv/dpp-credentials@0.2.0-beta.7` | W3C credential verification, EPCIS source import and the EPCIS lifecycle claim; this release no longer contains the parked VSC profile. Unnecessary for native lifecycle-claim signing |
-| Overlay | `@bsv/dpp-overlay@0.4.0-beta.14` | Embedded topic managers/lookup services; starters declare it, HTTP clients need none |
+| Index runtime | `@bsv/dpp-overlay@0.4.0-beta.14` | Embed an index or build a custom host. Apps using an existing index over HTTP can skip this package |
 | SDK | `@bsv/sdk@4.1.2` | Declare directly when importing wallet or transaction APIs |
 
 Install only what your code uses. Start with protocol:

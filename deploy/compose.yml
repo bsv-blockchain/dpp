@@ -60,7 +60,9 @@
 # it admits and serves, it does not broadcast, proofs reach it through
 # POST /arc-ingest, and CHAIN_TRACKER=scripts-only is a local fixture setting
 # that claims no inclusion (packages/dpp-overlay/README.md, Configuration).
-# deploy/README.md is the recipe, including the second operator.
+# See docs/operate/README.md for service selection. The optional
+# compose.registry.yml builds services/dpp-registry from this checkout.
+# deploy/README.md also covers a second operator.
 name: dpp-overlay
 
 services:

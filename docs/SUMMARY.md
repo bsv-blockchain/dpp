@@ -40,7 +40,7 @@
     * [External credentials](interoperability/external-credentials.md)
     * [Passport projections](interoperability/projections.md)
 * [Deploy and operate](operate/overview.md)
-  * [Run an index from source](operate/README.md)
+  * [Run the DPP services](operate/README.md)
   * [Index starter (retired)](packages/create-dpp-index.md)
   * [Wallet, broadcast and proofs](operate/wallet-broadcast-proofs.md)
   * [Hosted services and access](deployment.md)

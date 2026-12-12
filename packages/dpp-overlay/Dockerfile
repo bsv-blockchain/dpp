@@ -4,7 +4,7 @@
 # Build context is the REPOSITORY ROOT, not this directory, because the
 # service depends on the @bsv/dpp-protocol and @bsv/dpp-profiles workspaces:
 #
-#   docker build -f packages/dpp-overlay/Dockerfile -t dpp-overlay .
+#   docker build -f packages/dpp-overlay/Dockerfile -t dpp-index:local .
 #
 # Configuration is environment only; the Configuration table in this
 # directory's README.md lists the variables and the root .dockerignore keeps

@@ -1,9 +1,8 @@
 // Signing an EPCIS lifecycle claim for a passport: from an event the member
 // enters, or from an event the EPCIS exchange retained, on a page of its own,
 // and declaring one of this application's claims in error, in a dialog.
-// Signing is one step, done with the member's managed identity; sending to
-// the registry, which anchors the claim once per bound passport, is a second
-// step the member ticks.
+// Members sign with their managed identity and may also request storage.
+// Readers check each passport's anchor separately.
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,12 +22,22 @@ import { useLoad } from '@/lib/use-load'
 
 function Outcome({ claim, footer }: { claim: LifecycleClaimView; footer: ReactNode }) {
   const participation = participationLabel(claim)
+  const registry = claim.record?.registry
   return (
     <div className="space-y-4 text-sm">
       <p>
         Signed. The claim is <Mono>{claim.attestationId}</Mono> <ToneBadge tone={participation.tone}>{participation.label}</ToneBadge>
       </p>
-      {claim.record?.registry == null ? <p className="text-muted-foreground">It was not sent to a registry, so nothing anchors it yet.</p> : <p>The registry answered HTTP {claim.record.registry.status}{claim.record.registry.detail == null ? '' : `: ${claim.record.registry.detail}`}.</p>}
+      {registry == null ? (
+        <p className="text-muted-foreground">You signed this claim without sending it to the registry.</p>
+      ) : registry.accepted ? (
+        <p>The registry accepted the claim for storage. Check the anchor status separately.</p>
+      ) : (
+        <p>
+          {registry.status === 0 ? 'No response from the registry. Check for the claim before retrying.' : `The registry returned HTTP ${registry.status}.`}
+          {registry.detail && ` ${registry.detail}`}
+        </p>
+      )}
       {claim.findings == null ? null : (
         <ul className="max-w-xl divide-y overflow-hidden rounded-card border bg-card shadow-elevation-1">
           {findingRows(claim.findings).map((row) => (
@@ -300,7 +309,7 @@ export function ClaimForm({ passportId, onSigned, after, cancel }: { passportId:
         </div>
         <label className="flex items-start gap-2.5 text-sm touch:min-h-11 touch:items-center">
           <Checkbox className="mt-0.5 touch:mt-0" checked={submitToRegistry} onCheckedChange={(next) => setSubmitToRegistry(next === true)} />
-          <span>Then send it to the registry, which anchors it once for each bound passport</span>
+          <span>Send the signed claim to the registry for storage</span>
         </label>
         {tab === 'retained' ? null : (
           <details className="group rounded-lg bg-well text-sm">

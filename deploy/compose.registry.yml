@@ -1,0 +1,32 @@
+# Build the registry from this checkout. Add after compose.yml for the fixture demo.
+# Add compose.registry-persistent.yml to supply private operator configuration.
+# The developer preview has no published registry image.
+services:
+  registry:
+    build:
+      context: ..
+      dockerfile: services/dpp-registry/Dockerfile
+    pull_policy: never
+    restart: "no"
+    user: node
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:4000:4000"
+    networks:
+      - claims
+    environment:
+      REGISTRY_MODE: demo
+      REGISTRY_HOST: 0.0.0.0
+      REGISTRY_PORT: "4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+networks:
+  # A separate network keeps the registry off the index database and validator networks.
+  claims: {}

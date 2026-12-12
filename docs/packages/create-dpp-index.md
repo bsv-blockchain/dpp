@@ -1,6 +1,6 @@
 # Index starter (retired)
 
-The index starter, `@bsv/create-dpp-index`, is retired. Run a new index from the overlay image and the repository's Docker Compose preset: [Run an index from source](../operate/README.md) is the whole procedure, from configuration to the application's connection file. One service handles passport history and attestation anchors, and no separate runtime installation is needed.
+The index starter, `@bsv/create-dpp-index`, is retired. Run a new index with the `dpp-index` image and the repository's Docker Compose preset. [The operator guide](../operate/README.md) covers configuration through to the application's connection file. One service handles passport history and attestation anchors, and no separate runtime installation is needed.
 
 Most of what the starter set up has a place in the preset. The rows marked as differences are not carried over, or not by default; decide on each before you rely on the preset:
 
@@ -36,4 +36,4 @@ docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d --wait
 docker compose -f deploy/compose.yml --env-file deploy/operator.env exec -T mongo mongorestore --archive --gzip < index.archive.gz
 ```
 
-3. Start the preset, check it as [Run an index from source](../operate/README.md#start-and-inspect) shows, and [issue the application a new connection](../operate/README.md#connect-an-application). The carried `SUBMIT_TOKEN` and `ARC_CALLBACK_TOKEN` keep the application writing until it holds its own; then empty them.
+3. Start the preset, check it as [Run the index with Docker Compose](../operate/README.md#start-and-inspect) shows, and [issue the application a new connection](../operate/README.md#connect-an-application). The carried `SUBMIT_TOKEN` and `ARC_CALLBACK_TOKEN` keep the application writing until it holds its own; then empty them.
