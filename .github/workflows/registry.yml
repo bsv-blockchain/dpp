@@ -55,6 +55,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Check registry image inputs at the checked-out revision
+        working-directory: .
+        run: bash services/dpp-registry/scripts/rehearse-image.sh "$RUNNER_TEMP" --check-inputs
       - run: npm ci --ignore-scripts
       - run: npm run verify
       - run: npm run test:integration
