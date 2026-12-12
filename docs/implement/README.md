@@ -8,7 +8,7 @@ For the version 1.0 fixture trial, start with the [candidate edition](editions/v
 
 | Compatibility target | Source and rule |
 |---|---|
-| Current release | `dpp-release-2026-11`, including `managed-custody@2`; published on 27 November 2026. The source candidate `dpp-release-2026-12` supersedes it in the checkout with the same wire versions and is not yet published |
+| Current release | `dpp-release-2026-11`, including `managed-custody@2`; published on 27 November 2026. The source candidate `dpp-release-2026-12-2` supersedes it in the checkout with the same wire versions and is not yet published |
 | Installed October release | Keep its source revision, fixtures and `managed-custody@1` rules together |
 | Both targets | [Release sets](../reference/release-sets.md) |
 
@@ -141,7 +141,7 @@ For the candidate trial, obtain and verify the [candidate edition](editions/v1-c
 node scripts/implementer-bundle.mjs
 ```
 
-2. Retain the output line: file count, source release set `dpp-release-2026-12`, source revision with `(committed)` when the working tree was clean, and archive SHA-256.
+2. Retain the output line: file count, source release set `dpp-release-2026-12-2`, source revision with `(committed)` when the working tree was clean, and archive SHA-256.
 3. Inspect the bundle before using it:
 
 | Item | Location or contents |

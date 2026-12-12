@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { WhatsOnChain, type ChainTracker } from '@bsv/sdk'
-import { pacedChainTracker } from '../src/headerSource.js'
+import { headerTracker, pacedChainTracker, withProofDeadline } from '../src/headerSource.js'
 
 /** A clock and a sleep that move together, so pacing is asserted without waiting. */
 function clock(): { now: () => number; sleep: (ms: number) => Promise<void>; slept: number[] } {
@@ -42,6 +42,27 @@ describe('the paced header source', () => {
     await Promise.all([paced.isValidRootForHeight('a', 1), paced.isValidRootForHeight('b', 2), paced.currentHeight()])
     expect(source.asked).toHaveLength(2)
     expect(c.slept).toEqual([350, 350])
+  })
+
+  it('skips a backoff beyond this caller’s deadline and keeps the queue usable', async () => {
+    const c = clock()
+    const source = inner({ fail: 1 })
+    const paced = pacedChainTracker(source, { minIntervalMs: 0, now: c.now, sleep: c.sleep })
+    await expect(withProofDeadline(900, () => paced.isValidRootForHeight('ab', 1))).rejects.toThrow()
+    expect(c.slept).toEqual([])
+    expect(paced.remembered).toBe(0)
+    expect(await paced.isValidRootForHeight('ab', 1)).toBe(true)
+    expect(source.asked).toHaveLength(2)
+  })
+
+  it('frees the queue when a timed-out provider ignores cancellation', async () => {
+    const source = inner()
+    const ask = vi.spyOn(source, 'isValidRootForHeight')
+    ask.mockImplementationOnce(() => new Promise<boolean>(() => {}))
+    const paced = pacedChainTracker(source, { minIntervalMs: 0 })
+    await expect(withProofDeadline(20, () => paced.isValidRootForHeight('ab', 1))).rejects.toThrow()
+    await expect(withProofDeadline(250, () => paced.isValidRootForHeight('ab', 1))).resolves.toBe(true)
+    expect(ask).toHaveBeenCalledTimes(2)
   })
 
   it('retries a rate-limited answer after a growing pause, and gives up after the retries', async () => {
@@ -90,5 +111,31 @@ describe('the paced header source', () => {
     expect(await remembered.isValidRootForHeight('ab', 1)).toBe(false)
     expect(await remembered.isValidRootForHeight('ab', 1)).toBe(false)
     expect(no.asked).toHaveLength(1)
+  })
+})
+
+describe('block header availability', () => {
+  it.each([404, 'empty', 'malformed', 'wrong height', 'oversized'])('does not remember an unavailable header (%s) as a mismatch', async condition => {
+    const root = 'ab'.repeat(32)
+    const header = condition === 'empty' ? {}
+      : condition === 'wrong height' ? { merkleroot: root, height: 800002 }
+        : condition === 'oversized' ? { ...Array(64).fill(0), merkleroot: root }
+          : { merkleroot: 'truncated' }
+    const replies = [
+      condition === 404 ? new Response(null, { status: 404 })
+        : Response.json(header),
+      Response.json({ merkleroot: root.toUpperCase() }),
+      Response.json({ merkleroot: root }),
+    ]
+    vi.stubGlobal('fetch', async () => replies.shift())
+    try {
+      const source = pacedChainTracker(headerTracker('test'), { minIntervalMs: 0, retries: 0 })
+      await expect(source.isValidRootForHeight(root, 800001)).rejects.toThrow()
+      expect(source.remembered).toBe(0)
+      expect(await source.isValidRootForHeight(root, 800001)).toBe(true)
+      expect(await source.isValidRootForHeight('de'.repeat(32), 800001)).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

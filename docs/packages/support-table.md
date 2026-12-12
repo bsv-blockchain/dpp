@@ -1,13 +1,13 @@
 # Supported entry points
 
-Generated from `release/dpp-release-2026-12.json` in the documentation build for `dpp-release-2026-12` (candidate). The [release guide](../reference/release-sets.md) explains how a consumer selects and verifies the matching artefacts.
+Generated from `release/dpp-release-2026-12-2.json` in the documentation build for `dpp-release-2026-12-2` (candidate). The [release guide](../reference/release-sets.md) explains how a consumer selects and verifies the matching artefacts.
 
 | Package | Entry point | Kind | Runtime | Browser | Types | Side effects | Node built-ins | Carries |
 |---|---|---|---|---|---|---|---|---|
 | `@bsv/dpp-protocol` 0.3.0-beta.11 | `.` | module | Node >=22 | Untested | Yes | None | none | `dist/`, `schemas/` |
 | `@bsv/dpp-protocol` 0.3.0-beta.11 | `./schemas/*` | data | Any | Plain data | No | None | none | `schemas/*.schema.json` |
-| `@bsv/dpp-overlay` 0.4.0-beta.14 | `.` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:util`, `node:url` | `dist/`, `schemas/` |
-| `@bsv/dpp-overlay` 0.4.0-beta.14 | `./server` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:util`, `node:url` | `dist/`, `schemas/` |
+| `@bsv/dpp-overlay` 0.4.0-beta.15 | `.` | module | Node >=22 | Unsupported | Yes | None | `node:async_hooks`, `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:timers/promises`, `node:util`, `node:url` | `dist/`, `schemas/` |
+| `@bsv/dpp-overlay` 0.4.0-beta.15 | `./server` | module | Node >=22 | Unsupported | Yes | None | `node:async_hooks`, `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:timers/promises`, `node:util`, `node:url` | `dist/`, `schemas/` |
 | `@bsv/dpp-profiles` 0.3.0-beta.11 | `.` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:url`, `node:worker_threads` | `dist/`, `manifests/`, `schemas/`, `generated/`, `frozen.json`, `bindings/` |
 | `@bsv/dpp-profiles` 0.3.0-beta.11 | `./validation-engine` | module | Node >=22 | Untested | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:url`, `node:worker_threads` | `dist/`, `manifests/`, `schemas/`, `generated/`, `frozen.json`, `bindings/` |
 | `@bsv/dpp-profiles` 0.3.0-beta.11 | `./validator-client` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:url`, `node:worker_threads` | `dist/`, `manifests/`, `schemas/`, `generated/`, `frozen.json`, `bindings/` |
@@ -30,7 +30,7 @@ Generated from `release/dpp-release-2026-12.json` in the documentation build for
 Source: `conformance/licences.json` in this checkout. For npm installations, use the [published versions](README.md#install-from-npm). See the [licence guide](../contribute/licence.md).
 
 - `@bsv/dpp-protocol` 0.3.0-beta.11: `@bsv/sdk` 4.1.2
-- `@bsv/dpp-overlay` 0.4.0-beta.14: `@bsv/dpp-protocol` 0.3.0-beta.11, `@bsv/dpp-profiles` 0.3.0-beta.11, `@bsv/overlay` 2.8.2, `@bsv/sdk` 4.1.2, `mongodb` 7.9.1
+- `@bsv/dpp-overlay` 0.4.0-beta.15: `@bsv/dpp-protocol` 0.3.0-beta.11, `@bsv/dpp-profiles` 0.3.0-beta.11, `@bsv/overlay` 2.8.2, `@bsv/sdk` 4.1.2, `mongodb` 7.9.1
 - `@bsv/dpp-profiles` 0.3.0-beta.11: `canonicalize` 5.1.0
 - `@bsv/dpp-credentials` 0.2.0-beta.7: `@bsv/dpp-protocol` 0.3.0-beta.11, `@bsv/sdk` 4.1.2, `@digitalbazaar/credentials-context` 3.2.0, `@digitalbazaar/data-integrity` 2.5.0, `@digitalbazaar/data-integrity-context` 2.0.1, `@digitalbazaar/ecdsa-multikey` 1.8.0, `@digitalbazaar/ecdsa-rdfc-2019-cryptosuite` 1.3.0, `@digitalbazaar/multikey-context` 2.0.1, `ajv` 8.20.0, `ajv-formats` 3.0.1, `did-context` 3.1.1, `jsonld-signatures` 11.6.0, `undici` 8.13.1
 
@@ -40,7 +40,7 @@ The index and the validator service are also delivered as images, run by the [op
 
 | Image | Runs | Dockerfile | Node | Platforms | Digest |
 |---|---|---|---|---|---|
-| `dpp-index` | `@bsv/dpp-overlay` 0.4.0-beta.14 | `packages/dpp-overlay/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `unpublished` |
+| `dpp-index` | `@bsv/dpp-overlay` 0.4.0-beta.15 | `packages/dpp-overlay/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `unpublished` |
 | `dpp-validator` | `@bsv/dpp-profiles` 0.3.0-beta.11 | `packages/dpp-profiles/validator-image/Dockerfile` | 22.23.4 | linux/amd64, linux/arm64 | `unpublished` |
 
 The preset also runs images this repository does not build or contain, each under its publisher's own licence:

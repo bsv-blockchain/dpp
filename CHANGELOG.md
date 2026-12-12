@@ -2,9 +2,13 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](docs/migration.md) gives the steps for each change that needs one.
 
-## December candidate
+## December maintenance candidate
 
-`dpp-release-2026-12` is the source candidate and is not yet published. It carries the November set onto current dependencies with no wire change: `@bsv/dpp-protocol` and `@bsv/dpp-profiles` `0.3.0-beta.11`, `@bsv/dpp-overlay` `0.4.0-beta.14`, `@bsv/dpp-credentials` `0.2.0-beta.7` and the application starter `@bsv/create-dpp-app` `0.1.0-beta.5`. Steps are in [move to the December candidate](docs/migration.md#move-to-the-december-candidate).
+The only new runtime in `dpp-release-2026-12-2` is `@bsv/dpp-overlay@0.4.0-beta.15`. A missing or malformed header now defers a proof. The callback has a four-second default deadline. After a timeout, check the stored proof on the original index before retrying. A valid header with a conflicting root still causes a refusal. Existing records and wire formats are unchanged.
+
+## December release
+
+`dpp-release-2026-12` is the published set. It carries the November set onto current dependencies with no wire change: `@bsv/dpp-protocol` and `@bsv/dpp-profiles` `0.3.0-beta.11`, `@bsv/dpp-overlay` `0.4.0-beta.14`, `@bsv/dpp-credentials` `0.2.0-beta.7` and the application starter `@bsv/create-dpp-app` `0.1.0-beta.5`. Steps are in [move to the December candidate](docs/migration.md#move-to-the-december-candidate).
 
 - **Dependencies.** `@bsv/sdk` 4.1.2 in every package; `@bsv/overlay` 2.8.2, `mongodb` 7.9.1 and the optional `@bsv/wallet-toolbox-client` 2.18.0 in the index; `canonicalize` 5.1.0 in profiles; `undici` 8.13.1 in credentials, which needs Node 22.19 or later.
 - **Refused spends.** Under the 2.8 engine the index rejects a refused spend of an admitted tip before any storage change, and a state refused before its predecessor arrives is judged afresh when it is offered again.

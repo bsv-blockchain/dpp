@@ -93,7 +93,7 @@ npm run build
 npm run starter:check -- --directory ../my-app
 ```
 
-The source check installs the packed generator, creates the app at the chosen directory, installs local runtime archives, then builds, typechecks and tests it. The source starter pins the candidate `dpp-release-2026-12`, including `@bsv/dpp-protocol`; the published starter pins `dpp-release-2026-11`, which the candidate supersedes. Keep the versions of one set together. Local archives test unreleased source independently of the public npm command.
+The source check installs the packed generator, creates the app at the chosen directory, installs local runtime archives, then builds, typechecks and tests it. The source starter pins the candidate `dpp-release-2026-12-2`, including `@bsv/dpp-protocol`; the published starter pins `dpp-release-2026-11`, which the candidate supersedes. Keep the versions of one set together. Local archives test unreleased source independently of the public npm command.
 
 The generated application also writes and reads product documents under `eu-battery@2`, `eu-textile@2` and a bound profile of your own, with the document split into a public and a restricted part ([product documents under a binding](create-dpp-app.md#product-documents-under-a-binding)).
 

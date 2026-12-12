@@ -6,7 +6,7 @@ Developers, operators and product teams can use these limits to decide whether a
 
 | Input | Source and scope |
 |---|---|
-| Installed release | Your package selection. The published set is `dpp-release-2026-11`, published on 27 November 2026, including `@bsv/dpp-overlay@0.4.0-beta.13`; the source candidate `dpp-release-2026-12`, which supersedes it in the checkout, is not yet published. Rows that apply only from the published release say November. |
+| Installed release | Your package selection. The published set is `dpp-release-2026-11`, published on 27 November 2026, including `@bsv/dpp-overlay@0.4.0-beta.13`; the source candidate `dpp-release-2026-12-2`, which supersedes it in the checkout, is not yet published. Rows that apply only from the published release say November. |
 | Earlier release | `dpp-release-2026-10-10`, including `@bsv/dpp-overlay@0.4.0-beta.12`. It stays on npm, and a deployment may still run it. |
 | Hosted version | The [hosted reference](../deployment.md)'s capability document. Source changes do not upgrade that deployment. |
 

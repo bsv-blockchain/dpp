@@ -20,15 +20,15 @@ Record the running configuration and obtain these inputs before changing it:
 
 ## Move to the December candidate
 
-`dpp-release-2026-12` is the source candidate and is not yet published: until it is, its packages come from [local archives](packages/README.md#test-unreleased-source). It carries the November set onto current dependencies. No stored record, wire format, contract or profile changes, and record versions stay 1 and 2 on PushDrop.
+`dpp-release-2026-12-2` is the source candidate and is not yet published: until it is, its packages come from [local archives](packages/README.md#test-unreleased-source). If you already use the earlier December release, only the overlay runtime changes. Check the stored proof on the original index after a timeout before retrying. The steps below also cover upgrades from November. No stored record, wire format, contract or profile changes, and record versions stay 1 and 2 on PushDrop.
 
-1. **Move the packages and the SDK together.** Install `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-credentials@0.2.0-beta.7` and, when you embed the index, `@bsv/dpp-overlay@0.4.0-beta.14`, with `@bsv/sdk@4.1.2` declared at exactly that version. A second SDK copy has incompatible types. Code that calls the SDK directly moves from 2.8.10 to 4.1.2 under the SDK's own release notes.
+1. **Move the packages and the SDK together.** Install `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-credentials@0.2.0-beta.7` and, when you embed the index, `@bsv/dpp-overlay@0.4.0-beta.15`, with `@bsv/sdk@4.1.2` declared at exactly that version. A second SDK copy has incompatible types. Code that calls the SDK directly moves from 2.8.10 to 4.1.2 under the SDK's own release notes.
 2. **Move the index's engine.** `@bsv/dpp-overlay` now depends on `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and, optionally, `@bsv/wallet-toolbox-client@2.18.0`. Declare the same `@bsv/overlay` version where you import its `Engine`.
 3. **Name peers by HTTPS.** Every `SYNC_PEERS` entry must be an HTTPS URL without credentials, query or fragment, and the index refuses to boot on any other. A discovered peer is held to the same rule.
 4. **Give proof ingestion a chain tracker.** A pushed proof is checked against block headers. An index configured for scripts only answers 503 to it.
 5. **Use Node 22.19 or later with `@bsv/dpp-credentials`,** which `undici@8.13.1` needs.
 6. **Pull the index image by its new name.** The preset's index image is `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated and receives no later image. Take `deploy/compose.yml` and the image block of `deploy/operator.env.example` from the new checkout together. The `overlay` service, `OVERLAY_IMAGE_DIGEST` and the Compose project name are unchanged, so the `mongo-data` volume is kept.
-7. **Regenerate an application from the starter, or move its pins.** `@bsv/create-dpp-app@0.1.0-beta.5` pins this set and exact versions of every dependency. Its live-publishing check requires PushDrop v2.
+7. **Check the starter pins.** The source starter `@bsv/create-dpp-app@0.1.0-beta.6` uses the maintenance candidate for local checks. The published starter `0.1.0-beta.5` pins the earlier December set.
 
 ## Move to the November release
 

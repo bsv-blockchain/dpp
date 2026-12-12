@@ -4,18 +4,18 @@ The maintained DPP index runtime.
 
 **To run a new index, use the repository's operator preset.** [`deploy/`](../../deploy/README.md) runs this package's image, pinned by digest, with a persistent MongoDB on Docker Compose, configured from one env file; `dpp-index connection` then writes the connection file an application server reads. This page covers direct integration and the runtime configuration both routes share. An application that only connects to an existing index over HTTP needs no hosting package.
 
-**One runtime, two deliveries.** The npm package with its `dpp-index` command and the `dpp-overlay` image built from [`Dockerfile`](Dockerfile) are the same built files, started by the same code and configured by the same environment. The image is labelled with the source revision, the release set and this package's version, and `scripts/delivery-parity.mjs` in the repository holds the two to one another over HTTP. Installing the package brings no validator service and no validation engine: the index never calls one.
+**One runtime, two deliveries.** The npm package with its `dpp-index` command and the `dpp-index` image built from [`Dockerfile`](Dockerfile) are the same built files, started by the same code and configured by the same environment. The image is labelled with the source revision, the release set and this package's version, and `scripts/delivery-parity.mjs` in the repository holds the two to one another over HTTP. Installing the package brings no validator service and no validation engine: the index never calls one.
 
 **Experimental prerelease:** For implementation and interoperability testing. APIs may change significantly before a stable release. Pin exact package versions and retain your lockfile. This package is not declared production-ready. Package versions are separate from the specification, wire-format and frozen profile versions they implement.
 
 ## Install
 
-For a custom integration, install the runtime directly. The operator preset pulls the published image by digest.
+For a custom integration, install the runtime directly. The operator preset pulls the index image by digest.
 
-The published version is `@bsv/dpp-overlay@0.4.0-beta.13`, selected by the November set, `dpp-release-2026-11`, and on npm since 27 November 2026. This checkout builds `0.4.0-beta.14` for the December candidate, `dpp-release-2026-12`, which supersedes that set in the source and is not yet published. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+This is `@bsv/dpp-overlay@0.4.0-beta.15`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.13
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.15
 ```
 
 This is a Node >=22 library for overlay operators and server integrations. Importing it does not start an HTTP service. Applications using a remote overlay do not need this package in their browser bundle. No repository checkout or package build is needed after installation.
@@ -41,6 +41,8 @@ The [operator preset](../../deploy/README.md) runs this HTTP host with MongoDB, 
 
 **Proofs.** The host does not broadcast, so no broadcaster's callback reaches it unasked. A writer pushes each state's merkle path to `POST /arc-ingest` once its wallet has it, or points its broadcaster's callback URL here; the proof is checked to contain the transaction and validated against the header source before the stored BEEF is updated, and the lookup then serves the state proven (`spec/services.md` §2, `spec/writing.md` §7). Re-announcing a mined state does nothing: the engine skips a txid it already holds.
 
+A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. If the callback times out, a storage operation may already be in progress. Check the stored proof on the same index before retrying.
+
 ## Running it
 
 These commands are for developing the runtime from this package's source directory. The operator preset has its own commands in [`deploy/README.md`](../../deploy/README.md).
@@ -55,10 +57,10 @@ npm start          # node dist/index.js
 Configuration uses environment variables. The executable can load an explicit `--env-file`; existing process values take precedence. Invalid settings fail startup. Unset optional settings switch their feature off or use the documented fallback. The repository image builds from the repository root because the service depends on the `@bsv/dpp-protocol` workspace:
 
 ```
-docker build -f packages/dpp-overlay/Dockerfile -t dpp-overlay .
+docker build -f packages/dpp-overlay/Dockerfile -t dpp-index:local .
 ```
 
-That build is labelled `unknown`. `node scripts/release-images.mjs build`, run from the repository root, passes the four build arguments that label an image with its source revision, its release set and this package's version, and `node scripts/release-images.mjs inspect dpp-overlay=dpp-overlay:local` reads them back. The image carries `LICENSE`, `NOTICE` and `PATENTS` and the MongoDB driver, never a MongoDB server: the database is a separate program, which the preset pulls from its publisher under that publisher's licence ([the preset's images and licences](../../deploy/README.md#images-and-licences)).
+That build is labelled `unknown`. `node scripts/release-images.mjs build`, run from the repository root, passes the four build arguments that label an image with its source revision, its release set and this package's version, and `node scripts/release-images.mjs inspect dpp-index=dpp-index:local` reads them back. The image carries `LICENSE`, `NOTICE` and `PATENTS` and the MongoDB driver, never a MongoDB server: the database is a separate program, which the preset pulls from its publisher under that publisher's licence ([the preset's images and licences](../../deploy/README.md#images-and-licences)).
 
 ## Configuration
 

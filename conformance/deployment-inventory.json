@@ -1,10 +1,10 @@
 {
-  "inventory": "Everything a deployment of dpp-release-2026-12 is made of",
+  "inventory": "Everything a deployment of dpp-release-2026-12-2 is made of",
   "description": "The npm packages of the release set with everything each installs, the application the starter generates, the third-party files that are copied or only named, the images and the services of the presets. Each part names the terms it is under and the disposition recorded for it. This repository's code is under Apache-2.0; third-party material keeps its own terms, and a deployment as a whole is under no single licence.",
   "generatedBy": "scripts/deployment-inventory.mjs",
-  "releaseSet": "dpp-release-2026-12",
-  "releaseSetPath": "release/dpp-release-2026-12.json",
-  "lockfileSha256": "af1d87d63469022b52c1d2e4b35080fc4b54de4675336114c5890ade645c9a72",
+  "releaseSet": "dpp-release-2026-12-2",
+  "releaseSetPath": "release/dpp-release-2026-12-2.json",
+  "lockfileSha256": "a92e5b7188b8ffceb38f039faeb45c5af907454f5472e648fb2901d8e32712c0",
   "npmPackages": [
     {
       "name": "@bsv/dpp-protocol",
@@ -40,7 +40,7 @@
     },
     {
       "name": "@bsv/dpp-overlay",
-      "version": "0.4.0-beta.14",
+      "version": "0.4.0-beta.15",
       "licence": "Apache-2.0",
       "notices": [
         "LICENSE",
@@ -778,7 +778,7 @@
           },
           {
             "name": "@bsv/dpp-overlay",
-            "range": "0.4.0-beta.14"
+            "range": "0.4.0-beta.15"
           },
           {
             "name": "@bsv/dpp-profiles",

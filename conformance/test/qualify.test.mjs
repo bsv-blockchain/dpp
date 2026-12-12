@@ -273,7 +273,7 @@ test('over the real ledger, the qualification and the checker give every claim t
   }
 
   // The candidate set's selection is qualified; a superseded set's selection is retained as history in the archive.
-  const release = run([qualify, 'conformance/selections/dpp-release-2026-12.json'])
+  const release = run([qualify, 'conformance/selections/dpp-release-2026-12-2.json'])
   assert.equal(release.status, 0, release.out)
   const historical = run([qualify, 'release/archive/selections/dpp-release-2026-09-4.json'])
   assert.equal(historical.status, 1, historical.out)
@@ -281,7 +281,7 @@ test('over the real ledger, the qualification and the checker give every claim t
   assert.match(run([check]).out, /selection dpp-release-2026-09-4 is retained as history/)
 
   // The candidate's required claims are the native-baseline@2 claims, one per role, and the two that guard live records.
-  const releaseSelection = JSON.parse(readFileSync(join(root, 'conformance', 'selections', 'dpp-release-2026-12.json'), 'utf8'))
+  const releaseSelection = JSON.parse(readFileSync(join(root, 'conformance', 'selections', 'dpp-release-2026-12-2.json'), 'utf8'))
   const required = releaseSelection.claims.filter((c) => c.disposition === 'required').map((c) => c.id).sort()
   const baselineClaims = ledger.claims.filter((c) => c.profileId === 'native-baseline@2').map((c) => c.id)
   assert.equal(baselineClaims.length, 6)

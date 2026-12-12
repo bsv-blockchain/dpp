@@ -27,7 +27,7 @@
     "epcis-remap": "tsx apps/api/src/cli.ts epcis-remap"
   },
   "dpp": {
-    "releaseSet": "dpp-release-2026-12"
+    "releaseSet": "dpp-release-2026-12-2"
   },
   "devDependencies": {
     "concurrently": "10.0.7",
@@ -38,6 +38,6 @@
   "allowScripts": {
     "better-sqlite3@13.0.3": true,
     "esbuild@0.28.2": true,
-    "mongodb-memory-server@11.4.0": false
+    "mongodb-memory-server@12.0.0": false
   }
 }

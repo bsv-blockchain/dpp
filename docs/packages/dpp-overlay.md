@@ -6,7 +6,7 @@ For a new index, follow [Run an index from source](../operate/README.md): the re
 
 An app connecting to an existing index over HTTP needs its URL and access settings; it does not need this hosting package.
 
-**Experimental prerelease:** `@bsv/dpp-overlay` 0.4.0-beta.14, the source candidate, and the published 0.4.0-beta.13 are intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established. Do not use 0.4.0-beta.11: its archive differed from the approved bytes in one file mode, no release set names it, and beta.12 is the same source with the approved bytes.
+**Experimental prerelease:** `@bsv/dpp-overlay` 0.4.0-beta.15, the source candidate, and the published 0.4.0-beta.13 are intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established. Do not use 0.4.0-beta.11: its archive differed from the approved bytes in one file mode, no release set names it, and beta.12 is the same source with the approved bytes.
 
 ## Runtime and example prerequisites
 

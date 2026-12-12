@@ -10,7 +10,7 @@ For optional execution:
 |---|---|
 | Reviewed source checkout | [Get the code](../quick-start.md#get-the-code); run from its root. |
 | Installed dependencies and build | Run `npm ci` and `npm run build` in that checkout before the checks. |
-| Selection | The current candidate's `conformance/selections/dpp-release-2026-12.json` in the checkout. The selection of the superseded `dpp-release-2026-11` is kept under `release/archive/selections/`. |
+| Selection | The current candidate's `conformance/selections/dpp-release-2026-12-2.json` in the checkout. The selection of the superseded `dpp-release-2026-11` is kept under `release/archive/selections/`. |
 
 ## Words used here
 
@@ -20,7 +20,7 @@ For optional execution:
 | Ledger | [`conformance/manifest.json`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json): every requirement with its source, the code and tests behind it, retained evidence and a status such as `tested`, `implemented`, `gap` or `unassessed`. Each source is pinned by its digest. |
 | Baseline | One complete recommended selection of the current native formats, for example [`conformance/baseline-native-2.json`](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/conformance/baseline-native-2.json). |
 | Claim | A release's conformance statement, separate from a signed product claim, such as "a passport reader conforms to `native-baseline@2`", which requires each named row to meet that claim's minimum evidence level. The November reader claim requires tested rows. The writer claim accepts implemented rows and requires the writer’s statements about its behaviour. |
-| Selection | The claims one release requires and the claims it withholds, for example `conformance/selections/dpp-release-2026-12.json` for the current candidate. |
+| Selection | The claims one release requires and the claims it withholds, for example `conformance/selections/dpp-release-2026-12-2.json` for the current candidate. |
 | Withheld | A claim the release deliberately does not make, with the reason. Withheld claims are part of the result, not a failure. |
 | Archive | [`docs/reference/parked/ledger-archive.json`](parked/ledger-archive.json): rows and claims taken out of the ledger when the requirement they assessed was removed from the standard or parked outside it, kept with the last commit that carried them working, without a status, and checked by nothing. |
 
@@ -32,7 +32,7 @@ The [ledger schema](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab19
 
 ```sh
 node conformance/check.mjs
-node conformance/qualify.mjs conformance/selections/dpp-release-2026-12.json
+node conformance/qualify.mjs conformance/selections/dpp-release-2026-12-2.json
 ```
 
 2. Read the expected outputs:
@@ -51,7 +51,7 @@ The ledger, baseline, reports and capability example are consistent.
 The qualification gate ends:
 
 ```
-Selection dpp-release-2026-12 is qualified: every required claim can be made on the ledger's evidence. This is the ledger's answer, not a conformity certificate.
+Selection dpp-release-2026-12-2 is qualified: every required claim can be made on the ledger's evidence. This is the ledger's answer, not a conformity certificate.
 ```
 
 3. Confirm both exit 0 for the assessed checkout. Stop if either exits non-zero; it names the failed finding.

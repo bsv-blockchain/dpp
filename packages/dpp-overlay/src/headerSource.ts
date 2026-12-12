@@ -14,7 +14,9 @@
  * Nothing here changes what an answer means: the inner source decides, this
  * only decides when to ask.
  */
-import type { ChainTracker } from '@bsv/sdk'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { setTimeout as pause } from 'node:timers/promises'
+import { defaultHttpClient, WhatsOnChain, type ChainTracker, type HttpClient } from '@bsv/sdk'
 
 export interface PacingOptions {
   /** The least time between two questions to the inner source. */
@@ -31,10 +33,8 @@ export interface PacingOptions {
 
 const RATE_LIMITED = /\b429\b|too many requests|rate limit/i
 /**
- * What the SDK's WhatsOnChain client throws for any request that did not
- * succeed, a 429 included: the status is not in the message, so a rate-limit
- * answer can be recognised only by these words. A 404 is not among them; the
- * client answers false for an unknown height and does not throw.
+ * The SDK wraps transport failures in these messages and drops the status.
+ * The header adapter also sends an unknown height through this retry path.
  */
 const UNEXPLAINED = /^Failed to (verify merkleroot for height \d+|get current height from What's On Chain)\.$/
 
@@ -45,7 +45,12 @@ export interface PacedChainTracker extends ChainTracker {
 
 export function pacedChainTracker(inner: ChainTracker, options: PacingOptions): PacedChainTracker {
   const now = options.now ?? (() => Date.now())
-  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+  const sleep = async (ms: number) => {
+    const budget = proofBudget.getStore()
+    if (budget && performance.now() + ms >= budget.deadline) throw new Error('No time for another header lookup')
+    if (options.sleep) await options.sleep(ms)
+    else await pause(ms, undefined, { signal: budget?.signal })
+  }
   const retries = options.retries ?? 3
   const backoffMs = options.backoffMs ?? 1000
   const memory = options.memory ?? 10_000
@@ -56,12 +61,20 @@ export function pacedChainTracker(inner: ChainTracker, options: PacingOptions): 
   const paced = <T>(ask: () => Promise<T>): Promise<T> => {
     const next = queue.then(async () => {
       for (let attempt = 0; ; attempt++) {
+        const budget = proofBudget.getStore()
+        const signal = budget?.signal
+        signal?.throwIfAborted()
         const wait = last + options.minIntervalMs - now()
         if (wait > 0) await sleep(wait)
+        signal?.throwIfAborted()
         last = now()
         try {
-          return await ask()
+          // A provider that ignores abort must not hold the shared queue.
+          const answer = budget ? await Promise.race([ask(), budget.expired]) : await ask()
+          signal?.throwIfAborted()
+          return answer
         } catch (cause) {
+          signal?.throwIfAborted()
           const message = cause instanceof Error ? cause.message : String(cause)
           if (attempt >= retries || !(RATE_LIMITED.test(message) || UNEXPLAINED.test(message))) throw cause
           await sleep(backoffMs * 2 ** attempt)
@@ -92,4 +105,49 @@ export function pacedChainTracker(inner: ChainTracker, options: PacingOptions): 
       return await paced(() => inner.currentHeight())
     },
   }
+}
+
+// The engine and the HTTP pre-check share a paced tracker with other callers.
+// Scope cancellation to this callback, including any time spent in its queue.
+const proofBudget = new AsyncLocalStorage<{ deadline: number; signal: AbortSignal; expired: Promise<never> }>()
+
+export async function withProofDeadline<T>(
+  timeoutMs: number,
+  work: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
+  const controller = new AbortController()
+  const { signal } = controller
+  const deadline = performance.now() + timeoutMs
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const expired = new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+  })
+  try {
+    return await Promise.race([proofBudget.run({ deadline, signal, expired }, work, signal), expired])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** The SDK otherwise treats an absent or unreadable root as a refutation. */
+export function headerTracker(network: 'main' | 'test', apiKey?: string): ChainTracker {
+  const transport = defaultHttpClient()
+  const httpClient: HttpClient = {
+    async request(url, options) {
+      const signal = proofBudget.getStore()?.signal
+      const response = await transport.request(url, signal == null ? options : { ...options, signal })
+      const height = new URL(url).pathname.match(/\/block\/(\d+)\/header$/)?.[1]
+      if (height != null) {
+        const header = response.data
+        // The SDK rejects headers with more than 64 properties as an absent root.
+        if (!response.ok || typeof header?.merkleroot !== 'string' || Object.keys(header).length > 64 ||
+          !/^[0-9a-f]{64}$/i.test(header.merkleroot) ||
+          (header.height != null && header.height !== Number(height))) {
+          throw new Error('No usable block header at height ' + height)
+        }
+      }
+      return response
+    },
+  }
+  return new WhatsOnChain(network, { httpClient, ...(apiKey ? { apiKey } : {}) })
 }

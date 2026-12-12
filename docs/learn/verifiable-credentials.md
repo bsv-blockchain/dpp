@@ -88,7 +88,7 @@ The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/b60
 
 ## Parked: the VSC SEAL
 
-The Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0`, is an optional compatibility profile that no release requires and the programme does not currently develop. Its code left `@bsv/dpp-credentials` in 0.2.0-beta.6 and stays in the repository history ([parked profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)), the current set, `dpp-release-2026-12`, does not claim it, nor did the published `dpp-release-2026-11` it supersedes, and the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) defines it.
+The Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0`, is an optional compatibility profile that no release requires and the programme does not currently develop. Its code left `@bsv/dpp-credentials` in 0.2.0-beta.6 and stays in the repository history ([parked profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)), the current set, `dpp-release-2026-12-2`, does not claim it, nor did the published `dpp-release-2026-11` it supersedes, and the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) defines it.
 
 | Representation | What you could do | Entry point | Ledger |
 |---|---|---|---|
