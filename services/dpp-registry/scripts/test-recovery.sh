@@ -3,10 +3,17 @@
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-unset DPP_GS1_ARTEFACTS_DIR REGISTRY_CONFIG_DIR NODE_DEBUG
+unset REGISTRY_CONFIG_DIR NODE_DEBUG
 image='mongo:7.0.48@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71'
 
 fail() { printf '%s\n' "$1" >&2; exit 1; }
+if [ "$#" -eq 0 ]; then
+  unset DPP_GS1_ARTEFACTS_DIR
+elif [ "$#" -eq 1 ] && [ "$1" = --epcis ]; then
+  [ -n "${DPP_GS1_ARTEFACTS_DIR:-}" ] || fail 'The EPCIS drill requires pinned GS1 files.'
+else
+  fail 'Usage: npm run test:recovery [-- --epcis]'
+fi
 case "${DOCKER_HOST:-unix://}" in unix://*) ;; *) fail 'Use a local Docker socket.' ;; esac
 case "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" in
   unix://*) ;;
@@ -69,10 +76,10 @@ stop_database() {
   rm "$scratch/$1.cid"
 }
 
-# Compare both documents before starting the restored service. It would
+# Check both collections before starting the restored service. It would
 # otherwise initialise an absent counter and recreate missing indexes.
 fingerprint() {
-  node --input-type=module - "$scratch/$1/server/mongo.url" <<'NODE'
+  node --input-type=module - "$scratch/$1/server/mongo.url" "$scratch/receipt.json" <<'NODE'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -87,11 +94,15 @@ try {
   const claims = await db.collection('attestations').find().toArray()
   assert.equal(counters.length, 1)
   assert.equal(counters[0]._id, 'head')
-  assert.equal(counters[0].value, 1)
+  assert.equal(counters[0].value, 2)
   assert.equal(claims.length, 1)
   assert.equal(claims[0].sequence, 1)
+  assert.equal(claims[0].publication.sequence, 2)
+  const receipt = JSON.parse(readFileSync(process.argv[3], 'utf8'))
+  assert.deepEqual(JSON.parse(claims[0].publication.data), receipt)
   const indexes = await db.collection('attestations').indexes()
   assert.ok(indexes.some(i => i.unique && i.key.sequence === 1))
+  assert.ok(indexes.some(i => i.unique && i.sparse && i.key['publication.sequence'] === 1))
   console.log(createHash('sha256').update(JSON.stringify([counters, claims])).digest('hex'))
 } finally { await client.close() }
 NODE
@@ -115,15 +126,21 @@ exercise_registry() {
 
   node --input-type=module - "$scratch" "$1" "$port" <<'NODE'
 import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { checkCommitment, fixture, syntheticReceipt } from './scripts/recovery-fixture.mjs'
 
 const [dir, phase, port] = process.argv.slice(2)
-const fixture = JSON.parse(readFileSync('../../fixtures/attestation-anchor-v1.json', 'utf8'))
 const file = name => dir + '/' + name
 const json = name => JSON.parse(readFileSync(file(name), 'utf8'))
+const save = (name, value) => writeFileSync(file(name), JSON.stringify(value), { flag: 'wx' })
 const original = phase === 'source'
-const id = fixture.anchor.attestationId
-const passport = fixture.claim.passportId
+const { id, subjects } = fixture
+const { exporter } = json('identity.json')
+const proofPath = '/attestations/' + encodeURIComponent(id) + '/proof'
+const env = { ...process.env, REGISTRY_MODE: 'persistent', REGISTRY_CONFIG_DIR: file(phase + '/server') }
+const prepare = ['dist/publish.js', 'prepare', id]
+const attach = receipt => ['dist/publish.js', 'attach', id, file('tx.hex'), receipt.broadcastAt, '--broadcast-txid', receipt.recordId]
 async function request(path, status, options) {
   const response = await fetch('http://127.0.0.1:' + port + path, {
     ...options, redirect: 'error', signal: AbortSignal.timeout(15000),
@@ -131,24 +148,55 @@ async function request(path, status, options) {
   assert.equal(response.status, status, path + ' gave HTTP ' + response.status)
   return response.json()
 }
+async function snapshot(name, receipt) {
+  const proof = await request(proofPath, 200)
+  assert.equal(proof.digest, fixture.digest)
+  assert.equal(proof.securedBytes, fixture.securedBytes)
+  if (receipt) {
+    assert.deepEqual(proof.assurance, json('admission.json'))
+    checkCommitment(proof, receipt, subjects[0])
+    assert.deepEqual(proof.anchorOutputs, receipt.outputs)
+  } else {
+    assert.equal(proof.anchored, false)
+    save('admission.json', proof.assurance)
+  }
+  for (const [i, subject] of subjects.entries()) {
+    const passport = encodeURIComponent(subject)
+    const listing = await request('/attestations?subject=' + passport, 200)
+    assert.equal(listing.snapshotId, receipt ? 'seq-2' : 'seq-1')
+    assert.deepEqual(listing.items.map(r => r.attestationId), [id])
+    if (receipt) checkCommitment(listing.items[0], receipt, subject)
+    const archive = await request('/passports/' + passport + '/evidence-package', 200)
+    save(name + '-' + i + '.json', archive)
+  }
+}
 assert.equal((await request('/health', 200)).status, 'ready')
-assert.equal((await request('/capabilities', 200)).exporterIdentityKey, json('identity.json').exporter)
-const submission = { method: 'POST', body: JSON.stringify(fixture.claim), headers: { 'Content-Type': 'application/json' } }
+assert.equal((await request('/capabilities', 200)).exporterIdentityKey, exporter)
+const submission = { method: 'POST', body: JSON.stringify(fixture.body), headers: { 'Content-Type': 'application/json' } }
 await request('/attestations', 401, submission)
 submission.headers.Authorization = 'Bearer ' + readFileSync(file('source/submit.token'), 'utf8').trim()
 const result = await request('/attestations', original ? 202 : 409, submission)
-if (original) assert.equal(result.attestationId, id)
-else assert.equal(result.error, 'duplicate_attestation')
-const listing = await request('/attestations?subject=' + encodeURIComponent(passport), 200)
-assert.equal(listing.snapshotId, 'seq-1')
-assert.deepEqual(listing.items.map(r => r.attestationId), [id])
-const proof = await request('/attestations/' + encodeURIComponent(id) + '/proof', 200)
-assert.equal(proof.digest, fixture.digest)
-assert.equal(proof.securedBytes, fixture.representationBytes)
-if (original) writeFileSync(file('admission.json'), JSON.stringify(proof.assurance))
-else assert.deepEqual(proof.assurance, json('admission.json'))
-const archive = await request('/passports/' + encodeURIComponent(passport) + '/evidence-package', 200)
-writeFileSync(file(phase + '.json'), JSON.stringify(archive))
+if (original) {
+  assert.equal(result.attestationId, id)
+  await snapshot('admitted')
+  const prepared = JSON.parse(execFileSync(process.execPath, prepare, { env, encoding: 'utf8' }))
+  const receipt = syntheticReceipt(prepared, exporter)
+  save('receipt.json', receipt)
+  writeFileSync(file('tx.hex'), receipt.rawTransaction, { flag: 'wx' })
+  // Discard the CLI response. Reconcile the proof against the separate receipt.
+  execFileSync(process.execPath, attach(receipt), { env, stdio: ['ignore', 'ignore', 'pipe'] })
+} else {
+  assert.equal(result.error, 'duplicate_attestation')
+}
+const receipt = json('receipt.json')
+await snapshot(phase, receipt)
+if (!original) {
+  for (const args of [prepare, attach(receipt)]) {
+    const retry = spawnSync(process.execPath, args, { env, encoding: 'utf8' })
+    assert.equal(retry.status, 1)
+    assert.equal(retry.stderr.trim(), 'anchor-exists')
+  }
+}
 NODE
   kill "$pid"
   wait "$pid"
@@ -156,7 +204,18 @@ NODE
 }
 
 node dist/init.js "$scratch/source" >"$scratch/identity.json"
-printf '%s\n' 'Admitting the signed native fixture into a fresh registry.'
+if [ "${1:-}" = --epcis ]; then
+  node --input-type=module - "$scratch/source/server/policy.json" <<'NODE'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fixture } from './scripts/recovery-fixture.mjs'
+
+const path = process.argv[2]
+const policy = JSON.parse(readFileSync(path, 'utf8'))
+policy.submitters[0].grants = [{ issuer: fixture.issuer, subjects: fixture.subjects }]
+writeFileSync(path, JSON.stringify(policy))
+NODE
+fi
+printf '%s\n' 'Admitting the signed fixture and attaching an unfunded transaction locally.'
 start_database source
 exercise_registry source
 original=$(fingerprint source)
@@ -174,7 +233,7 @@ start_database restored
 docker exec -i "$cid" mongorestore --quiet --archive --gzip --nsInclude='dpp_registry.*' --stopOnError <"$scratch/database.gz"
 [ "$(fingerprint restored)" = "$original" ] || fail 'The restored collections differ from the source.'
 exercise_registry restored
-[ "$(fingerprint restored)" = "$original" ] || fail 'The duplicate submission changed stored history.'
+[ "$(fingerprint restored)" = "$original" ] || fail 'A refused operation changed stored history.'
 stop_database restored
 
 # Both registry processes and databases are now unavailable.
@@ -182,24 +241,36 @@ node --input-type=module - "$scratch" <<'NODE'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { fixture } from './scripts/recovery-fixture.mjs'
 
 const dir = process.argv[2]
-const json = path => JSON.parse(readFileSync(path, 'utf8'))
-const fixture = json('../../fixtures/attestation-anchor-v1.json')
-const { exporter } = json(dir + '/identity.json')
-const { policyId } = json(dir + '/admission.json')
-for (const phase of ['source', 'restored']) {
-  const checked = JSON.parse(execFileSync(process.execPath, [
-    'dist/check.js', dir + '/' + phase + '.json', '--passport', fixture.claim.passportId,
-    '--exporter', exporter, '--policy', policyId,
-  ], { encoding: 'utf8' }))
-  assert.ok(checked.structureValid && checked.inventoryVerified && checked.signatureValid && checked.policyReferenceMatched)
-  assert.equal(checked.completeness.exporterDeclaration.snapshotId, 'seq-1')
-  assert.equal(checked.claims.length, 1)
-  assert.equal(checked.claims[0].attestationId, fixture.anchor.attestationId)
-  assert.equal(checked.claims[0].claimVerification, 'verified')
-  assert.equal(checked.claims[0].anchor.commitment, 'unknown')
-  assert.equal(checked.claims[0].anchor.inclusion.status, 'unknown')
+const json = name => JSON.parse(readFileSync(dir + '/' + name, 'utf8'))
+const { exporter } = json('identity.json')
+const { policyId } = json('admission.json')
+const receipt = json('receipt.json')
+for (const [i, subject] of fixture.subjects.entries()) {
+  for (const phase of ['admitted', 'source', 'restored']) {
+    const checked = JSON.parse(execFileSync(process.execPath, [
+      'dist/check.js', dir + '/' + phase + '-' + i + '.json', '--passport', subject,
+      '--exporter', exporter, '--policy', policyId,
+    ], { encoding: 'utf8' }))
+    assert.ok(checked.structureValid && checked.inventoryVerified && checked.signatureValid && checked.policyReferenceMatched)
+    const anchored = phase !== 'admitted'
+    assert.equal(checked.completeness.exporterDeclaration.snapshotId, anchored ? 'seq-2' : 'seq-1')
+    assert.equal(checked.claims.length, 1)
+    const claim = checked.claims[0]
+    assert.equal(claim.attestationId, fixture.id)
+    assert.equal(claim.claimVerification, 'verified')
+    assert.deepEqual(claim.subjects, fixture.subjects)
+    assert.equal(claim.anchor.commitment, anchored ? 'pass' : 'unknown')
+    assert.equal(claim.anchor.inclusion.status, 'unknown')
+    if (anchored) {
+      assert.equal(claim.anchor.txid, receipt.recordId)
+      assert.equal(claim.anchor.anchoredBy, exporter)
+      assert.deepEqual(claim.anchor.outputIndices, receipt.outputs.map(o => o.outputIndex))
+    }
+  }
 }
-console.log('Recovery passed. Both collections, identity, signed bytes, admission and duplicate refusal agree. Both exports verified offline.')
+console.log('Recovery passed. Original admission, anchor, signer and all %d offline exports verified. Inclusion remains unknown.',
+  fixture.subjects.length * 3)
 NODE

@@ -74,4 +74,5 @@ jobs:
           node_modules/.bin/dpp-gs1-artefacts fetch
           node_modules/.bin/dpp-gs1-artefacts verify
           npm run test:integration
+          npm run test:recovery -- --epcis
           npm run test:starter

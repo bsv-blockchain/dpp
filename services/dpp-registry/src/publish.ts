@@ -25,7 +25,7 @@ function command(args: string[]) {
 /** Both actions require explicit operator access to the persistent configuration. */
 export async function publish(
   args: string[], env: NodeJS.ProcessEnv,
-  open: (uri: string, database: string) => Promise<Store> = MongoStore.open,
+  open: (uri: string, database: string, anchorKeys: readonly string[]) => Promise<Store> = MongoStore.open,
 ) {
   const request = command(args)
   const { REGISTRY_MODE, REGISTRY_CONFIG_DIR, DPP_GS1_ARTEFACTS_DIR } = env
@@ -33,7 +33,7 @@ export async function publish(
   const { uri, database, policy } = operatorPolicy(REGISTRY_CONFIG_DIR)
   if (!policy.signer) throw new Problem(403, 'anchor-signing-disabled')
   const anchoredBy = policy.signer.toPublicKey().toString()
-  const store = await open(uri, database)
+  const store = await open(uri, database, policy.anchorKeys)
   try {
     const row = await store.find(request.id)
     if (!row) throw new Problem(404, 'not-found')

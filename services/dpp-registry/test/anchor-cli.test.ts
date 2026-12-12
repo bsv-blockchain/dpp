@@ -158,13 +158,13 @@ test('EPCIS publication requires the pinned schema and current grants over every
   assert.deepEqual(result.outputs.map(o => o.subject), row.subjects)
 })
 
-test('separate operator CLI processes use the same persistent MongoDB admission and attachment', {
+test('two CLI processes racing different receipts can attach only one transaction to a claim', {
   skip: !process.env.MONGOMS_SYSTEM_BINARY && process.env.REGISTRY_TEST_MONGO !== '1',
 }, async t => {
   const set = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
   try {
     const uri = set.getUri()
-    const { env, attach, tx } = setup(t, uri)
+    const { env, attach, tx, write } = setup(t, uri)
     const store = await MongoStore.open(uri, database)
     try {
       await enrol(store)
@@ -175,13 +175,73 @@ test('separate operator CLI processes use the same persistent MongoDB admission 
       }
       const prepared = await run(prepare)
       assert.equal(prepared.outputs[0].lockingScript, fixture.lockingScript)
-      assert.equal((await run(attach)).recordId, tx.id('hex'))
-      assert.equal((await store.find(id))?.anchor?.rawTransaction, tx.toHex())
+      const other = Transaction.fromHex(tx.toHex())
+      other.addOutput({ satoshis: 1, lockingScript: LockingScript.fromHex('51') })
+      write('other.hex', other.toHex())
+      const alternate = attach.with(2, join(env.REGISTRY_CONFIG_DIR, 'other.hex')).with(5, other.id('hex'))
+      const attempts = await Promise.allSettled([run(attach), run(alternate)])
+      const winner = attempts.findIndex(r => r.status === 'fulfilled')
+      assert.ok(winner >= 0)
+      const accepted = attempts[winner]!
+      const refused = attempts[1 - winner]!
+      assert.equal(accepted.status, 'fulfilled')
+      assert.equal(refused.status, 'rejected')
+      assert.match(refused.reason.message, /anchor-exists/)
+      const recorded = winner === 0 ? tx : other
+      assert.equal(accepted.value.recordId, recorded.id('hex'))
       await assert.rejects(run(attach), /anchor-exists/)
+      await assert.rejects(run(alternate), /anchor-exists/)
+      assert.equal((await store.find(id))?.anchor?.rawTransaction, recorded.toHex())
+      assert.equal(await store.head(), 2)
     } finally {
       await store.close()
     }
   } finally {
     await set.stop()
+  }
+})
+
+test('publication after key rotation requires every earlier anchor key before preparing or attaching', {
+  skip: !process.env.MONGOMS_SYSTEM_BINARY && process.env.REGISTRY_TEST_MONGO !== '1',
+}, async t => {
+  const set = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
+  const uri = set.getUri()
+  t.after(() => set.stop())
+  const { attach, configure, env, write } = setup(t, uri)
+  const store = await MongoStore.open(uri, database)
+  try {
+    await enrol(store)
+    await publish(attach, env)
+    const first = await store.find(id)
+    const signed = await signLifecycleClaim({ ...fixture.unsignedClaim, timestamp: '2026-09-05T00:01:00Z' },
+      new ProtoWallet(PrivateKey.fromHex(fixture.issuerPrivateKey)))
+    const next = await enrol(store, signed)
+    const args = ['prepare', next.attestationId]
+    const rotated = PrivateKey.fromRandom()
+    write('export.key', rotated.toHex().padStart(64, '0'))
+    await assert.rejects(publish(args, env), /earlier anchor key/)
+
+    const history = { anchorKeys: [fixture.anchor.anchoredBy] }
+    configure(history)
+    const prepared = await publish(args, env)
+    assert.equal(prepared.anchoredBy, rotated.toPublicKey().toString())
+    assert.equal(prepared.action, 'prepare')
+    const tx = new Transaction()
+    tx.addInput({ sourceTXID: 'bc'.repeat(32), sourceOutputIndex: 1, unlockingScript: new UnlockingScript() })
+    tx.addOutput({ satoshis: 1, lockingScript: LockingScript.fromHex(prepared.outputs[0]!.lockingScript) })
+    write('tx.hex', tx.toHex())
+    const receipt = attach.with(1, next.attestationId).with(5, tx.id('hex'))
+
+    configure({})
+    await assert.rejects(publish(receipt, env), /earlier anchor key/)
+    assert.equal((await store.find(next.attestationId))?.anchor, undefined)
+    assert.equal(await store.head(), 3)
+    configure(history)
+    await publish(receipt, env)
+    assert.equal((await store.find(next.attestationId))?.anchor?.anchoredBy, prepared.anchoredBy)
+    assert.deepEqual(await store.find(id), first)
+    assert.equal(await store.head(), 4)
+  } finally {
+    await store.close()
   }
 })
