@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Run from the repository root with a clean output directory.
 set -euo pipefail
+if [[ $# != 1 && ( $# != 2 || ${2:-} != --check-inputs ) ]]; then
+  echo 'Usage: rehearse-image.sh OUTPUT_DIRECTORY [--check-inputs]' >&2
+  exit 1
+fi
 out=$(cd "${1:?Pass an output directory}" && pwd)
 archive="$out/registry.oci.tar"
 service=services/dpp-registry
@@ -20,8 +24,17 @@ git archive "$revision" -- .nvmrc LICENSE NOTICE PATENTS release contracts fixtu
 cd "$work"
 version=$(jq -er 'select(.private == true and .name == "dpp-registry") | .version' "$service/package.json")
 set_id=$(jq -er '.dpp.releaseSet | select(test("^dpp-release-[a-z0-9-]+$"))' "$service/package.json")
-jq -e '.images.registry == "ghcr.io/bsv-blockchain"' "release/$set_id.json" >/dev/null
+# The registry can stay on a reviewed dependency set after the npm release advances.
+declaration="release/$set_id.json"
+if [[ ! -e "$declaration" ]]; then declaration="release/archive/$set_id.json"; fi
+jq -es --arg id "$set_id" '
+  length == 1 and .[0].releaseSet == $id and .[0].images.registry == "ghcr.io/bsv-blockchain"
+' "$declaration" >/dev/null || { echo "Invalid registry release set in $declaration" >&2; exit 1; }
 node=$(cat .nvmrc)
+if [[ ${2:-} == --check-inputs ]]; then
+  echo "DPP Registry $version uses $declaration at $revision"
+  exit 0
+fi
 
 docker buildx build -f "$service/Dockerfile" \
   --platform linux/amd64,linux/arm64 --output "type=oci,dest=$archive" \
