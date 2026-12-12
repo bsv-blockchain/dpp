@@ -36,7 +36,7 @@ mkdir -p local
 npm run demo -- local/example
 ```
 
-Use the [offline guide](docs/offline.md) to check the bundled test vector, a package from another operator or the inventory of a standard example. Obtain the expected passport and exporter public key independently of a package.
+To see how a mined transaction links two passports, [check the battery and module exports offline](docs/offline.md#check-a-mined-testnet-transaction). The guide also covers the native test vector, packages from other operators and inventory checks. Obtain the expected passport and exporter public key independently of a package.
 
 ## Start the HTTP service
 

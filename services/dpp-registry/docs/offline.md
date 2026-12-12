@@ -64,6 +64,48 @@ After a key rotation, use the identity that signed this export as `--exporter`. 
 
 The CLI writes JSON to standard output. In the default registry mode, exit `0` means the package passed integrity checks and every included representation was verified. Some independent findings can still be unknown. Exit `2` means claim verification was indeterminate. Exit `1` indicates rejected inputs, invalid evidence or a failed check. A rejected package can produce a JSON error on standard error before individual findings are available.
 
+## Check a mined testnet transaction
+
+The [EPCIS example](../../../fixtures/vectors/dpp/epcis-lifecycle/v1.json) named `association-event-component-removed` describes a fictional repair. The registry signed separate exports for [battery BAT-0002](../fixtures/testnet/battery.json) and [the removed module MOD-B](../fixtures/testnet/module.json). Both contain the same event and the same mined BSV testnet transaction. Output 0 anchors the battery and output 1 anchors the module.
+
+From `services/dpp-registry`, use the [published image](../../../deploy/compose.registry.yml) with Docker Compose installed. Docker may download the image once. The checker runs without network access. You need no wallet, database or running DPP service.
+
+**Expect exit code `2` for each command without GS1 files.** The event signature and both anchor commitments can be checked while the schema remains unavailable. Run the calls individually if your shell stops on a non-zero exit.
+
+```sh
+image=$(docker compose -f ../../deploy/compose.registry.yml config --images)
+check_testnet_passport() {
+  docker run --rm --read-only --network none \
+    --mount "type=bind,src=$PWD/fixtures/testnet,dst=/evidence,readonly" \
+    "$image" node dist/check.js "/evidence/$1.json" \
+    --passport "$2" \
+    --exporter 029bef506c255d4d015e6468dcbc39beed50b41f37a264c1a53250e37253b84cb2 \
+    --at 2026-12-12T12:36:58.000Z \
+    --proofs /evidence/proofs.json --roots /evidence/roots.json
+}
+check_testnet_passport battery 'https://id.gs1.org/01/09521234543213/21/BAT-0002'
+check_testnet_passport module 'https://id.gs1.org/01/09521234654322/21/MOD-B'
+```
+
+Inspect `claims[0]` in each JSON result. For schema validation in Docker, add `--mount "type=bind,src=$DPP_GS1_ARTEFACTS_DIR,dst=/gs1,readonly" -e DPP_GS1_ARTEFACTS_DIR=/gs1` before `"$image"` after completing the [GS1 setup](../README.md#signed-epcis-events) through the artefact verification step. Both commands then exit `0`.
+
+| Field | Expected in both exports |
+|---|---|
+| `attestationId` | `urn:sha256:b963a584fda9ada922d1215467aa892e4f77101353001e4db3b0d43ea43bc69a` |
+| `anchor.txid` | `4238736dcb43003d6fbf27a14524648380332519f19b3832d93169d038dbe662` |
+| `anchor.commitment` and `anchor.outputIndices` | `pass` and `[0, 1]` |
+| `anchor.inclusion` | `pass` against the supplied root at height `1774230` |
+| `checks.inclusion.status` and `checks.issuerAuthority.status` | Both `unknown`. The exports supply neither token history nor issuer grants. |
+| `claimVerification` | `indeterminate` with `schema-unavailable`, or `verified` with the pinned GS1 files |
+
+The [Merkle proof](../fixtures/testnet/proofs.json) and [example root](../fixtures/testnet/roots.json) are separate inputs. Together they demonstrate consistency with the saved header. To establish inclusion independently, obtain the root from your own verified testnet header chain at height 1,774,230. The recorded block hash was `00000000008ff26b7f3613f05476c752f91c09d0d20f4482a3882e232161e955`. Authenticate the exporter and passport identifiers separately. The fixture cannot establish that a real repair took place.
+
+For a source checkout, run the [regression test](../test/testnet.test.ts) after installing the locked dependencies. It also checks the original signed bytes, the passport at each output, and the results for a missing proof, missing root, incorrect root and swapped passport. It checks the schema when `DPP_GS1_ARTEFACTS_DIR` is set.
+
+```sh
+node --import tsx --test test/testnet.test.ts
+```
+
 ## Archive boundaries
 
 The registry implements the JSON envelope in [the HTTP contract](../../../contracts/registry.yaml) for [portable evidence version 1](https://github.com/bsv-blockchain/dpp/blob/36d8655ac17022a52588e78b71baf7632c1e6ac1/spec/portable-evidence.md). The [manifest](../../../contracts/evidence-package.schema.json) signs a content-addressed inventory. Each file is canonical base64 under its relative path. The reader checks the entire inventory before interpreting files and never extracts them onto disk.
