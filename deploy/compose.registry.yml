@@ -3,7 +3,7 @@
 # Add compose.registry-persistent.yml for an operator's private configuration.
 services:
   registry:
-    image: ghcr.io/bsv-blockchain/dpp-registry@sha256:140bef9ec90ae33705372ca305dcdcbd01ef72951bafe980eb66d1df1fddf977
+    image: ghcr.io/bsv-blockchain/dpp-registry@sha256:edcd2db51c2a22fd8cddb6b41babb66d88867e96c4fe7ca6f5c49c56ec89bb38
     restart: "no"
     user: node
     init: true

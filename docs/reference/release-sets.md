@@ -44,10 +44,10 @@ Each row describes one component. When you run an image with Docker Compose, it 
 | DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.11` | `dpp-validator` | `validator` | `ghcr.io/bsv-blockchain/dpp-validator@sha256:05f1785744d4051dfb13285104c88801483793a3f2c3d64664b9f7e04042cbb0` |
 | Credentials library | `@bsv/dpp-credentials@0.2.0-beta.7` | `dpp-gs1-artefacts` | None | None |
 | App starter | `@bsv/create-dpp-app@0.1.0-beta.6` | `create-dpp-app` | None | None |
-| DPP Registry `0.1.0-dev.1` (developer preview) | None | None | `registry` | `ghcr.io/bsv-blockchain/dpp-registry@sha256:140bef9ec90ae33705372ca305dcdcbd01ef72951bafe980eb66d1df1fddf977` |
+| DPP Registry `0.1.0-dev.2` (developer preview) | None | None | `registry` | `ghcr.io/bsv-blockchain/dpp-registry@sha256:edcd2db51c2a22fd8cddb6b41babb66d88867e96c4fe7ca6f5c49c56ec89bb38` |
 | MongoDB (SSPL-1.0) | None | None | `mongo` | `mongo:7.0.48@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71` |
 
-DPP Registry uses the libraries from the earlier set `dpp-release-2026-12`. Verify compatibility before combining it with the current set. The image was [tested](https://github.com/bsv-blockchain/dpp/actions/runs/48947751754) and [published](https://github.com/bsv-blockchain/dpp/actions/runs/48948396779) from [`bdfee457b8ff5ddcc638931c702f9fad227cb950`](https://github.com/bsv-blockchain/dpp/tree/bdfee457b8ff5ddcc638931c702f9fad227cb950/services/dpp-registry). It has no npm distribution. [Run the preview](../operate/README.md#local-registry-demo) or [build from source](../operate/README.md#build-from-source).
+DPP Registry uses the libraries from the earlier set `dpp-release-2026-12`. Verify compatibility before combining it with the current set. The image was [tested](https://github.com/bsv-blockchain/dpp/actions/runs/48999268084) and [published](https://github.com/bsv-blockchain/dpp/actions/runs/49000809814) from [`afe4030df5f704da954ce2c9a096eded7b7651eb`](https://github.com/bsv-blockchain/dpp/tree/afe4030df5f704da954ce2c9a096eded7b7651eb/services/dpp-registry). It has no npm distribution. [Run the preview](../operate/README.md#local-registry-demo) or [build from source](../operate/README.md#build-from-source).
 
 | DPP image | Dockerfile | Node | Platforms |
 |---|---|---|---|
