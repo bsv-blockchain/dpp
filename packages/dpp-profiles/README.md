@@ -4,7 +4,7 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-profiles@0.3.0-beta.11`, the version the December set, `dpp-release-2026-12`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. Install it from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-profiles@0.3.0-beta.11`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. Install it from npm:
 
 ```sh
 npm install --save-exact @bsv/dpp-profiles@0.3.0-beta.11

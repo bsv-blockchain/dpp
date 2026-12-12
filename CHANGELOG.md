@@ -2,6 +2,10 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](docs/migration.md) gives the steps for each change that needs one.
 
+## December maintenance release, 12 December 2026
+
+Only `@bsv/dpp-overlay` advances in `dpp-release-2026-12-2`, to `0.4.0-beta.15`. A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. A storage operation may still finish after a timeout. Check the stored proof on the same index before retrying. Wire formats and stored records are unchanged. The [receipt](docs/reference/publication-history/beta-14-publication.md) records the npm archive and the new index and validator images. The published starter stays on beta.5 with overlay beta.14.
+
 ## December release
 
 `dpp-release-2026-12` was published to npm on 11 December 2026 ([beta.13 receipt](docs/reference/publication-history/beta-13-publication.md)). It carries the November set onto current dependencies with no wire change: `@bsv/dpp-protocol` and `@bsv/dpp-profiles` `0.3.0-beta.11`, `@bsv/dpp-overlay` `0.4.0-beta.14`, `@bsv/dpp-credentials` `0.2.0-beta.7` and the application starter `@bsv/create-dpp-app` `0.1.0-beta.5`. Steps are in [move to the December set](docs/migration.md#move-to-the-december-set).

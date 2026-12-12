@@ -27,7 +27,7 @@
     "epcis-remap": "tsx apps/api/src/cli.ts epcis-remap"
   },
   "dpp": {
-    "releaseSet": "dpp-release-2026-12"
+    "releaseSet": "dpp-release-2026-12-2"
   },
   "devDependencies": {
     "concurrently": "10.0.7",

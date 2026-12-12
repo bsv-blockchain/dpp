@@ -6,7 +6,7 @@ To [run the index with Docker Compose](../operate/README.md), select the `overla
 
 An app connecting to an existing index over HTTP needs its URL and access settings; it does not need this hosting package.
 
-**Experimental prerelease:** `@bsv/dpp-overlay` 0.4.0-beta.14 is intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established. Do not use 0.4.0-beta.11: its archive differed from the approved bytes in one file mode, no release set names it, and beta.12 is the same source with the approved bytes.
+**Experimental prerelease:** `@bsv/dpp-overlay` 0.4.0-beta.15 is intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established. Do not use 0.4.0-beta.11: its archive differed from the approved bytes in one file mode, no release set names it, and beta.12 is the same source with the approved bytes.
 
 ## Runtime and example prerequisites
 
@@ -40,10 +40,10 @@ From `0.4.0-beta.13` the package exports its library at `@bsv/dpp-overlay` and H
 
 Install directly for custom embedding or configuration. The Compose preset runs the same runtime as an image and needs no installation: the npm package and the image are the same built files ([images](../reference/release-sets.md#images)).
 
-`@bsv/dpp-overlay@0.4.0-beta.14` has been on npm since 11 December 2026. Declare direct imports of the SDK and the upstream overlay package at the versions below. Run this in your project:
+`@bsv/dpp-overlay@0.4.0-beta.15` has been on npm since 12 December 2026. Declare direct imports of the SDK and the upstream overlay package at the versions below. Run this in your project:
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.14 @bsv/dpp-protocol@0.3.0-beta.11 @bsv/sdk@4.1.2 @bsv/overlay@2.8.2
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.15 @bsv/dpp-protocol@0.3.0-beta.11 @bsv/sdk@4.1.2 @bsv/overlay@2.8.2
 ```
 
 The package already depends on `@bsv/overlay` 2.8.2; declare it directly because the examples import its `Engine`. A bare `npm install @bsv/dpp-overlay` selects `latest`, the newest beta. Pin versions so upgrades are your choice, and keep the lockfile. The [support table](support-table.md) lists versions and runtime dependencies. To test unreleased changes from a checkout in place of the npm versions, [pack and install local archives](README.md#test-unreleased-source).
@@ -159,7 +159,7 @@ The host speaks the overlay contract's core, `POST /submit` and `POST /lookup` a
 ### Other routes from source
 
 - **With the repository's Compose preset.** Follow [run the index with Docker Compose](../operate/README.md): it explains the publisher key, the tokens, storage, the first health and capability checks and the application's connection. Then issue [a passport lookup](../reference/contracts.md#find-passport-records).
-- **From a checkout.** Run `SERVICE_IDENTITY_KEY=<publisher key> npm start -w @bsv/dpp-overlay` at the built checkout root: port 8080, in-memory storage, `GET /health` returns `"status":"ok"`. Startup warns for every disabled protection. Before exposing it to strangers, set `SUBMIT_TOKEN`, `ARC_CALLBACK_TOKEN`, `MONGO_URL` and `ANCHOR_SERVICE_KEYS`. The [package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md) lists every variable.
+- **From a checkout.** Run `SERVICE_IDENTITY_KEY=<publisher key> npm start -w @bsv/dpp-overlay` at the built checkout root: port 8080, in-memory storage, `GET /health` returns `"status":"ok"`. Startup warns for every disabled protection. Before exposing it to strangers, set `SUBMIT_TOKEN`, `ARC_CALLBACK_TOKEN`, `MONGO_URL` and `ANCHOR_SERVICE_KEYS`. The [package guide](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/README.md) lists every variable.
 
 ### Check access and registration outcomes
 
@@ -177,7 +177,7 @@ Tokens are required when configured, as on the hosted reference. Writers obtain 
 | `403 token-publisher-mismatch` | State or anchor names another key. |
 | `401` | Token is unknown, revoked or for the wrong use. |
 
-Per-publisher tokens, registration operations, the publisher policy chain and synchronisation are features of this package, not of the standard, which fixes only the flat publisher key list of the capability document and the signed registration request; the [package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#operator-features) states their rules.
+Per-publisher tokens, registration operations, the publisher policy chain and synchronisation are features of this package, not of the standard, which fixes only the flat publisher key list of the capability document and the signed registration request; the [package guide](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/README.md#operator-features) states their rules.
 
 For self-service registration:
 
@@ -200,15 +200,17 @@ For self-service registration:
 
 **Later block proofs.** States usually arrive before mining, without proofs. Someone must send each later proof to that index's own `POST /arc-ingest`; synchronisation does not carry it. No rule yet assigns delivery to an index that learned the state by synchronising ([federation](../operate/federation.md#when-a-record-does-not-arrive), [known limitations](../operate/limitations.md)).
 
+A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. A storage operation may still finish after a timeout. Check the stored proof on the same index before retrying.
+
 ## Sources
 
 | Integration | Source |
 |---|---|
 | Embed passport and claim indexing | [Library exports](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/packages/dpp-overlay/src/lib.ts) |
-| Run the HTTP service | [Host and configuration](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/src/index.ts) |
+| Run the HTTP service | [Host and configuration](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/src/index.ts) |
 | Read a historical UORA anchor | `tryParseUoraAnchor` and `expectedLockingKey`, as [`examples/verify-anchor.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/verify-anchor.mjs) shows for `uora-anchor-v3`; it refuses `uora-anchor-v2` and does not read `uora-anchor-v1` ([legacy UORA anchors](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/legacy-uora-anchor-v3.md)) |
 | Serve or consume its interface | [Overlay contract](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/contracts/overlay.yaml) |
-| Select storage and service adapters | [Package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md) |
+| Select storage and service adapters | [Package guide](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/README.md) |
 
 ## Next
 

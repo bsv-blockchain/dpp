@@ -20,18 +20,18 @@ Source changes do not upgrade installed packages or hosted services.
 
 ## Published versions
 
-Install **`dpp-release-2026-12`** from npm: its four runtime packages have been under `latest` since 11 December 2026. Its [publication receipt](../reference/publication-history/beta-13-publication.md) records the source revision, archive digests and verification results.
+Install the runtime packages in **`dpp-release-2026-12-2`** from npm. On 12 December 2026 the overlay advanced to beta.15 under `latest`. The other three packages retain their 11 December versions. The [publication receipt](../reference/publication-history/beta-14-publication.md) records the source revision, archive digests and verification results.
 
 | Package | Published on npm, under `latest` | Previous version, still on npm |
 |---|---|---|
 | `@bsv/dpp-protocol` | `0.3.0-beta.11` | `0.3.0-beta.10` |
 | `@bsv/dpp-profiles` | `0.3.0-beta.11` | `0.3.0-beta.10` |
-| `@bsv/dpp-overlay` | `0.4.0-beta.14` | `0.4.0-beta.13` |
+| `@bsv/dpp-overlay` | `0.4.0-beta.15` | `0.4.0-beta.14` |
 | `@bsv/dpp-credentials` | `0.2.0-beta.7` | `0.2.0-beta.6` |
 | `@bsv/create-dpp-app` | `0.1.0-beta.5` | `0.1.0-beta.4` |
 | `@bsv/create-dpp-index` | `0.1.0-beta.1`, retired | Run the index from the Compose preset |
 
-The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to this set. The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The preset pulls the December index and validator images from GHCR by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
+The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to the earlier `dpp-release-2026-12` with overlay beta.14. The source starter `0.1.0-beta.6` selects overlay beta.15 and remains unpublished. The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The preset pulls the December index and validator images from GHCR by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
 
 ## Works today
 

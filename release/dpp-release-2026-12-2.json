@@ -1,10 +1,10 @@
 {
-  "releaseSet": "dpp-release-2026-12",
+  "releaseSet": "dpp-release-2026-12-2",
   "status": "candidate",
   "distTag": "latest",
-  "description": "Experimental prerelease candidate that carries dpp-release-2026-11 onto current dependencies with no wire change: @bsv/dpp-protocol and @bsv/dpp-profiles move to 0.3.0-beta.11, @bsv/dpp-overlay to 0.4.0-beta.14 and @bsv/dpp-credentials to 0.2.0-beta.7. The runtime moves to @bsv/sdk 4.1.2, @bsv/overlay 2.8.2, mongodb 7.9.1 and @bsv/wallet-toolbox-client 2.18.0; @bsv/dpp-profiles depends on canonicalize 5.1.0 and @bsv/dpp-credentials on undici 8.13.1. Under the 2.8 engine the index rejects a refused spend of an admitted tip before any storage change, and a state refused before its predecessor arrives is judged afresh when it is offered again. A synchronisation peer and a discovered peer must be an HTTPS URL without credentials, query or fragment. Proof ingestion needs a chain tracker: an index configured for scripts only answers 503 to a pushed proof. The index retries a header lookup that the SDK client fails without a stated reason, and the documentation the attestation topic serves states the admission rule in force. Record versions stay 1 and 2 on PushDrop, as in the superseded set; record version 3, the token carrier, stays parked, and the application starter refuses live publishing with a protocol package that supports it. The wire versions, contracts, custody profile, baseline, selected claims and entry points are those of dpp-release-2026-11, whose archived declaration records how each came about. The application starter that pins this set is @bsv/create-dpp-app 0.1.0-beta.5. From this set the index image is named dpp-index, after the command it runs; dpp-overlay, its former name, is deprecated: it holds only the November index image, receives no later image and is to be removed. The operator images of this set, dpp-index and dpp-validator, were published on 11 December 2026 and are pinned by digest in its images member. Package publication does not establish deployment readiness or product qualification.",
+  "description": "Experimental maintenance candidate for dpp-release-2026-12. Only @bsv/dpp-overlay advances, to 0.4.0-beta.15. Unavailable block headers defer proof ingestion. A valid conflicting root still fails. Proof callbacks have a four-second default deadline. The previous wire contracts, profiles, custody model, package dependencies and qualified claims are unchanged. The index and validator images published on 12 December 2026 are pinned by digest.",
   "baseline": "native-baseline@2",
-  "selection": "conformance/selections/dpp-release-2026-12.json",
+  "selection": "conformance/selections/dpp-release-2026-12-2.json",
   "runtime": {
     "node": ">=22",
     "dependencies": [
@@ -69,7 +69,7 @@
     },
     {
       "name": "@bsv/dpp-overlay",
-      "version": "0.4.0-beta.14",
+      "version": "0.4.0-beta.15",
       "directory": "packages/dpp-overlay",
       "role": "the topic managers, lookup services, storage adapters, capabilities, history, evidence export, retraction and synchronisation of the index; a supported server entry point and dpp-index executable also run the HTTP node",
       "entryPoints": [
@@ -81,11 +81,13 @@
         "schemas"
       ],
       "nodeBuiltins": [
+        "node:async_hooks",
         "node:crypto",
         "node:fs",
         "node:http",
         "node:path",
         "node:process",
+        "node:timers/promises",
         "node:util",
         "node:url"
       ],
@@ -527,7 +529,7 @@
           "linux/arm64"
         ],
         "digestVariable": "OVERLAY_IMAGE_DIGEST",
-        "digest": "sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742"
+        "digest": "sha256:182325f574f1e39305386900d59b79acf18ddb3740e818c7e58ab0243d302b27"
       },
       {
         "name": "dpp-validator",
@@ -543,7 +545,7 @@
           "linux/arm64"
         ],
         "digestVariable": "VALIDATOR_IMAGE_DIGEST",
-        "digest": "sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d"
+        "digest": "sha256:05f1785744d4051dfb13285104c88801483793a3f2c3d64664b9f7e04042cbb0"
       }
     ],
     "thirdParty": [
