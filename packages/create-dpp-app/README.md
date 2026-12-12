@@ -2,7 +2,7 @@
 
 Scaffold a Digital Product Passport application on BSV in one command.
 
-The starter pins the December runtime set. To test unreleased changes, use the development commands below from a checkout.
+The npm starter `0.1.0-beta.5` selects the earlier December set with overlay beta.14. This checkout contains the unpublished starter `0.1.0-beta.6` with overlay beta.15. To test unreleased changes, use the development commands below from a checkout.
 
 ```sh
 npm create @bsv/dpp-app@latest my-app
@@ -45,7 +45,7 @@ Every opinion is a file you can change. The standard itself prefers none of them
 
 ## Versions
 
-Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This starter, `0.1.0-beta.5`, uses `dpp-release-2026-12`: protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
+Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This source starter, `0.1.0-beta.6`, uses `dpp-release-2026-12-2`: protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.15`, credentials `0.2.0-beta.7`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
 
 ## Development
 

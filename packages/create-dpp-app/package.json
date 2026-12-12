@@ -1,6 +1,6 @@
 {
   "name": "@bsv/create-dpp-app",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "description": "Scaffold a Digital Product Passport application on BSV: a web app, an API that writes and reads passports with the @bsv/dpp packages, and an offline dry run as its first test",
   "license": "Apache-2.0",
   "type": "module",
@@ -26,11 +26,11 @@
     "scaffold:check": "node scripts/scaffold-check.mjs"
   },
   "dpp": {
-    "releaseSet": "dpp-release-2026-12",
+    "releaseSet": "dpp-release-2026-12-2",
     "packages": {
       "@bsv/dpp-protocol": "0.3.0-beta.11",
       "@bsv/dpp-profiles": "0.3.0-beta.11",
-      "@bsv/dpp-overlay": "0.4.0-beta.14",
+      "@bsv/dpp-overlay": "0.4.0-beta.15",
       "@bsv/dpp-credentials": "0.2.0-beta.7",
       "@bsv/sdk": "4.1.2"
     }

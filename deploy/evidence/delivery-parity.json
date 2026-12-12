@@ -1,33 +1,33 @@
 {
   "check": "scripts/delivery-parity.mjs",
-  "recordedAt": "2026-12-11",
+  "recordedAt": "2026-12-12",
   "docker": "29.4.2",
   "platform": "linux/amd64",
-  "releaseSet": "dpp-release-2026-12",
-  "sourceRevision": "36d8655ac17022a52588e78b71baf7632c1e6ac1",
+  "releaseSet": "dpp-release-2026-12-2",
+  "sourceRevision": "55a4aaa08025d96fee45616f63a1ca480f47c559",
   "sourceState": "committed",
   "failures": 0,
   "sentences": 171,
   "dpp-index": {
-    "reference": "ghcr.io/bsv-blockchain/dpp-index@sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742",
-    "id": "sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742",
+    "reference": "ghcr.io/bsv-blockchain/dpp-index@sha256:182325f574f1e39305386900d59b79acf18ddb3740e818c7e58ab0243d302b27",
+    "id": "sha256:182325f574f1e39305386900d59b79acf18ddb3740e818c7e58ab0243d302b27",
     "platform": "linux/amd64",
-    "sizeBytes": 94833432,
+    "sizeBytes": 94835152,
     "node": "v22.23.4",
-    "package": "@bsv/dpp-overlay@0.4.0-beta.14",
-    "releaseSet": "dpp-release-2026-12",
-    "sourceRevision": "36d8655ac17022a52588e78b71baf7632c1e6ac1",
+    "package": "@bsv/dpp-overlay@0.4.0-beta.15",
+    "releaseSet": "dpp-release-2026-12-2",
+    "sourceRevision": "55a4aaa08025d96fee45616f63a1ca480f47c559",
     "sourceState": "committed"
   },
   "dpp-validator": {
-    "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d",
-    "id": "sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d",
+    "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:05f1785744d4051dfb13285104c88801483793a3f2c3d64664b9f7e04042cbb0",
+    "id": "sha256:05f1785744d4051dfb13285104c88801483793a3f2c3d64664b9f7e04042cbb0",
     "platform": "linux/amd64",
-    "sizeBytes": 93846741,
+    "sizeBytes": 93844990,
     "node": "v22.23.4",
     "package": "@bsv/dpp-profiles@0.3.0-beta.11",
-    "releaseSet": "dpp-release-2026-12",
-    "sourceRevision": "36d8655ac17022a52588e78b71baf7632c1e6ac1",
+    "releaseSet": "dpp-release-2026-12-2",
+    "sourceRevision": "55a4aaa08025d96fee45616f63a1ca480f47c559",
     "sourceState": "committed"
   },
   "npm": {
@@ -194,26 +194,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 9.4,
-        "maxMs": 31.7
+        "medianMs": 8,
+        "maxMs": 26.4
       },
       "validate": {
         "count": 69,
-        "medianMs": 94.1,
-        "maxMs": 514.4
+        "medianMs": 90.2,
+        "maxMs": 426.1
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 208.4,
-        "vectorMs": 310.6,
+        "ms": 193.6,
+        "vectorMs": 294.6,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 575.1
+        "ms": 477.8
       },
       "failures": 0
     },
@@ -255,26 +255,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 9.1,
-        "maxMs": 28.5
+        "medianMs": 9.3,
+        "maxMs": 24.8
       },
       "validate": {
         "count": 69,
-        "medianMs": 92.2,
-        "maxMs": 490.4
+        "medianMs": 85.6,
+        "maxMs": 409.9
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 205.6,
-        "vectorMs": 318,
+        "ms": 187.5,
+        "vectorMs": 277.1,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 541.7
+        "ms": 457
       },
       "failures": 0
     },
@@ -312,26 +312,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 5.3,
-        "maxMs": 41.6
+        "medianMs": 5.2,
+        "maxMs": 25.5
       },
       "validate": {
         "count": 69,
-        "medianMs": 70.2,
-        "maxMs": 447.9
+        "medianMs": 65.6,
+        "maxMs": 355.6
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 171.6,
-        "vectorMs": 284.7,
+        "ms": 174.2,
+        "vectorMs": 259.4,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 497
+        "ms": 396.7
       },
       "failures": 0
     },
@@ -370,13 +370,13 @@
     "databaseOutage": {
       "npm": {
         "status": 400,
-        "answeredInMs": 30003,
+        "answeredInMs": 30005,
         "healthDuring": 200,
         "recovered": true
       },
       "image": {
         "status": 400,
-        "answeredInMs": 30004,
+        "answeredInMs": 30005,
         "healthDuring": 200,
         "recovered": true
       }

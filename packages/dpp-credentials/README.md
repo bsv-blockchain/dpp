@@ -15,7 +15,7 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.7`, the version the December set, `dpp-release-2026-12`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)); `0.2.0-beta.5`, selected by the October set, still does and stays on npm. Install this exact version from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.7`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)); `0.2.0-beta.5`, selected by the October set, still does and stays on npm. Install this exact version from npm:
 
 ```sh
 npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.7

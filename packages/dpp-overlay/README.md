@@ -12,10 +12,10 @@ The maintained DPP index runtime.
 
 For a custom integration, install the runtime directly. The operator preset pulls the index image by digest.
 
-This is `@bsv/dpp-overlay@0.4.0-beta.14`, the version the December set, `dpp-release-2026-12`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+This is `@bsv/dpp-overlay@0.4.0-beta.15`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.14
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.15
 ```
 
 This is a Node >=22 library for overlay operators and server integrations. Importing it does not start an HTTP service. Applications using a remote overlay do not need this package in their browser bundle. No repository checkout or package build is needed after installation.
@@ -40,6 +40,8 @@ The [operator preset](../../deploy/README.md) runs this HTTP host with MongoDB, 
 **An application's connection.** `dpp-index connection` issues one application its submit and callback tokens, bound to its publisher key, into the store `dpp-index tokens` uses, revokes the pair the same `--label` (default `app`) issued that key before, and prints the four settings the application starter reads as an env file on stdout: `NETWORK`, `INDEX_URL`, `INDEX_SUBMIT_TOKEN` and `INDEX_CALLBACK_TOKEN`. The publisher defaults to `SERVICE_IDENTITY_KEY`, the address to `PUBLIC_URL`; `--publisher` and `--url` override them. Redirect the output into a private file: the tokens appear once and only their SHA-256 is stored.
 
 **Proofs.** The host does not broadcast, so no broadcaster's callback reaches it unasked. A writer pushes each state's merkle path to `POST /arc-ingest` once its wallet has it, or points its broadcaster's callback URL here; the proof is checked to contain the transaction and validated against the header source before the stored BEEF is updated, and the lookup then serves the state proven (`spec/services.md` §2, `spec/writing.md` §7). Re-announcing a mined state does nothing: the engine skips a txid it already holds.
+
+A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. If the callback times out, a storage operation may already be in progress. Check the stored proof on the same index before retrying.
 
 ## Running it
 

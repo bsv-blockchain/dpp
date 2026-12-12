@@ -8,7 +8,7 @@ The same passport format and verification rules apply on BSV testnet and mainnet
 
 | Target | Source to use |
 |---|---|
-| Current release | Links below describe `dpp-release-2026-12`, whose runtime packages were published on 11 December 2026. It changes no specification or contract of the earlier `dpp-release-2026-11` |
+| Current release | Links below describe `dpp-release-2026-12-2`, whose overlay update was published on 12 December 2026. It changes no specification or contract of the earlier `dpp-release-2026-11` |
 | Installed package | Specification and contract revisions in its [release set and publication receipt](release-sets.md) |
 | Superseded October set | Selects `managed-custody@1` |
 

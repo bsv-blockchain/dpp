@@ -25,7 +25,8 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 
 | Starter route | Pinned release | Runtime versions |
 |---|---|---|
-| Current, `0.1.0-beta.5` | `dpp-release-2026-12`, the current set; set and starter published on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
+| Source only, `0.1.0-beta.6` | `dpp-release-2026-12-2`, current runtime set. This starter is unpublished. | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.15`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
+| Published, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.4` | `dpp-release-2026-11`, superseded; published on 27 November 2026, and this starter version on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
 | Earlier, `0.1.0-beta.1` | `dpp-release-2026-10-10`, superseded; also used by the retired index starter | Protocol and profiles `0.3.0-beta.9`, overlay `0.4.0-beta.12`, SDK `2.8.10` |
 
@@ -68,7 +69,7 @@ The dependency record identifies the generator and all four installed runtime ar
 
 ### Stop before activating live writes
 
-Choose the instructions for the starter you installed. The current starter, `0.1.0-beta.5`, has a go-live command, as every version from `0.1.0-beta.2` does. The earlier `0.1.0-beta.1` uses manual network configuration.
+Choose the instructions for the starter you installed. The published starter, `0.1.0-beta.5`, has a go-live command, as every version from `0.1.0-beta.2` does. The earlier `0.1.0-beta.1` uses manual network configuration.
 
 ### Run on testnet or mainnet
 

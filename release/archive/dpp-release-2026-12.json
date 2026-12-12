@@ -1,0 +1,566 @@
+{
+  "releaseSet": "dpp-release-2026-12",
+  "status": "superseded",
+  "distTag": "latest",
+  "description": "Experimental prerelease candidate that carries dpp-release-2026-11 onto current dependencies with no wire change: @bsv/dpp-protocol and @bsv/dpp-profiles move to 0.3.0-beta.11, @bsv/dpp-overlay to 0.4.0-beta.14 and @bsv/dpp-credentials to 0.2.0-beta.7. The runtime moves to @bsv/sdk 4.1.2, @bsv/overlay 2.8.2, mongodb 7.9.1 and @bsv/wallet-toolbox-client 2.18.0; @bsv/dpp-profiles depends on canonicalize 5.1.0 and @bsv/dpp-credentials on undici 8.13.1. Under the 2.8 engine the index rejects a refused spend of an admitted tip before any storage change, and a state refused before its predecessor arrives is judged afresh when it is offered again. A synchronisation peer and a discovered peer must be an HTTPS URL without credentials, query or fragment. Proof ingestion needs a chain tracker: an index configured for scripts only answers 503 to a pushed proof. The index retries a header lookup that the SDK client fails without a stated reason, and the documentation the attestation topic serves states the admission rule in force. Record versions stay 1 and 2 on PushDrop, as in the superseded set; record version 3, the token carrier, stays parked, and the application starter refuses live publishing with a protocol package that supports it. The wire versions, contracts, custody profile, baseline, selected claims and entry points are those of dpp-release-2026-11, whose archived declaration records how each came about. The application starter that pins this set is @bsv/create-dpp-app 0.1.0-beta.5. From this set the index image is named dpp-index, after the command it runs; dpp-overlay, its former name, is deprecated: it holds only the November index image, receives no later image and is to be removed. The operator images of this set, dpp-index and dpp-validator, were published on 11 December 2026 and are pinned by digest in its images member. Package publication does not establish deployment readiness or product qualification.",
+  "baseline": "native-baseline@2",
+  "selection": "conformance/selections/dpp-release-2026-12.json",
+  "runtime": {
+    "node": ">=22",
+    "dependencies": [
+      {
+        "name": "@bsv/sdk",
+        "version": "4.1.2"
+      },
+      {
+        "name": "@bsv/overlay",
+        "version": "2.8.2",
+        "note": "resolves @bsv/gasp 1.3.11 in this repository's lockfile and in the index image; a consumer's own install resolves its range, ^1.3.11, and may get a later version; consumed by @bsv/dpp-overlay only"
+      },
+      {
+        "name": "mongodb",
+        "version": "7.9.1",
+        "note": "the reference persistence of the index node, replaceable"
+      },
+      {
+        "name": "@bsv/wallet-toolbox-client",
+        "version": "2.18.0",
+        "note": "the application service's wallet, and from this set an optional dependency of @bsv/dpp-overlay for advertising, at the same version; npm install --omit=optional leaves it out"
+      }
+    ]
+  },
+  "packages": [
+    {
+      "name": "@bsv/dpp-protocol",
+      "version": "0.3.0-beta.11",
+      "directory": "packages/dpp-protocol",
+      "role": "the passport record models, signatures, custody rules, chain and evidence verification, native lifecycle claims, attestation anchors, publisher policies and portable evidence",
+      "entryPoints": [
+        ".",
+        "./schemas/*"
+      ],
+      "carries": [
+        "dist",
+        "schemas"
+      ],
+      "nodeBuiltins": [],
+      "support": [
+        {
+          "entryPoint": ".",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "untested",
+          "types": true,
+          "sideEffects": false,
+          "notes": "Depends on @bsv/sdk only and imports no Node built-in; a browser bundle is not tested and not promised."
+        },
+        {
+          "entryPoint": "./schemas/*",
+          "kind": "data",
+          "runtime": "any",
+          "browser": "supported",
+          "types": false,
+          "carries": [
+            "schemas/*.schema.json"
+          ],
+          "notes": "Normative JSON schemas copied byte for byte from contracts; relative schema references remain alongside one another."
+        }
+      ]
+    },
+    {
+      "name": "@bsv/dpp-overlay",
+      "version": "0.4.0-beta.14",
+      "directory": "packages/dpp-overlay",
+      "role": "the topic managers, lookup services, storage adapters, capabilities, history, evidence export, retraction and synchronisation of the index; a supported server entry point and dpp-index executable also run the HTTP node",
+      "entryPoints": [
+        ".",
+        "./server"
+      ],
+      "carries": [
+        "dist",
+        "schemas"
+      ],
+      "nodeBuiltins": [
+        "node:crypto",
+        "node:fs",
+        "node:http",
+        "node:path",
+        "node:process",
+        "node:util",
+        "node:url"
+      ],
+      "support": [
+        {
+          "entryPoint": ".",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "Server only: Node built-ins, the overlay engine and the MongoDB driver. Importing never starts the HTTP host."
+        },
+        {
+          "entryPoint": "./server",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "HTTP host and runFromEnvironment for an operator process. Importing starts nothing; the dpp-index executable calls the runner explicitly."
+        }
+      ],
+      "serverOnly": true
+    },
+    {
+      "name": "@bsv/dpp-profiles",
+      "version": "0.3.0-beta.11",
+      "directory": "packages/dpp-profiles",
+      "role": "the industry, exchange and operator profiles as frozen manifests with generated schemas and consumer documents, the lifecycle mapping for both record versions, and the GS1 identifier helpers; the GS1 discovery helpers, the interoperability manifests, the shared evidence shapes, the declarative applicability evaluator and the deterministic passport projection; structural profile change reports; the retired sector profiles as frozen files, read for inspection and never written or validated under; profile bindings for externally defined profiles, with the profile registry, the binding payload validator and the product-to-passport identity rules; profile bundles that carry those bindings and their files in an evidence package, restored through the destination's own trusted digests; the binding update check, which reports what a candidate set of files would change and proposes the next binding version without registering it; a validator service that runs the JSON-LD and SHACL engines in another process under the dpp-validator/1 contract (./validator-service), the client an application configures in the engines' place (./validator-client), and the dpp-validator executable that starts the service",
+      "entryPoints": [
+        ".",
+        "./validation-engine",
+        "./validator-client",
+        "./validator-service",
+        "./manifests/*",
+        "./schemas/*",
+        "./generated/*",
+        "./frozen.json"
+      ],
+      "carries": [
+        "dist",
+        "manifests",
+        "schemas",
+        "generated",
+        "frozen.json",
+        "bindings"
+      ],
+      "nodeBuiltins": [
+        "node:crypto",
+        "node:fs",
+        "node:http",
+        "node:path",
+        "node:url",
+        "node:worker_threads"
+      ],
+      "support": [
+        {
+          "entryPoint": ".",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "Reads its data files through the Node file system; the one runtime dependency is the RFC 8785 canonicaliser."
+        },
+        {
+          "entryPoint": "./validation-engine",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "untested",
+          "types": true,
+          "sideEffects": false,
+          "notes": "The JSON-LD and SHACL engines for profiles held by a binding. Importing it loads nothing; createValidationEngine loads jsonld, n3 and shacl-engine, which the caller installs and the package does not depend on."
+        },
+        {
+          "entryPoint": "./validator-client",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "The JSON-LD and SHACL engines answered by a validator service over the dpp-validator/1 contract. Importing it loads nothing and creating a client opens no connection; a service that cannot be used answers as an engine that could not run, never as a pass."
+        },
+        {
+          "entryPoint": "./validator-service",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "The validation engine behind a network call. Importing it starts nothing; startValidatorService listens, and runs the engine in threads it can stop, loading jsonld, n3 and shacl-engine there, which the caller installs and the package does not depend on. The dpp-validator executable calls it."
+        },
+        {
+          "entryPoint": "./manifests/*",
+          "kind": "data",
+          "runtime": "any",
+          "browser": "supported",
+          "types": false,
+          "carries": [
+            "manifests/<id>@<version>.json",
+            "manifests/exchange/*.json",
+            "manifests/operator/*.json",
+            "manifests/interoperability/*.json"
+          ],
+          "notes": "Frozen profile manifests, plain JSON."
+        },
+        {
+          "entryPoint": "./schemas/*",
+          "kind": "data",
+          "runtime": "any",
+          "browser": "supported",
+          "types": false,
+          "carries": [
+            "schemas/*.schema.json"
+          ],
+          "notes": "The manifest, binding, bundle descriptor, identity, exchange, operator and interoperability schemas. The GS1 resolver schemas are pinned by digest in GS1_RESOLVER_ARTEFACTS and are not carried."
+        },
+        {
+          "entryPoint": "./generated/*",
+          "kind": "data",
+          "runtime": "any",
+          "browser": "supported",
+          "types": false,
+          "carries": [
+            "generated/payload-schema/*.schema.json",
+            "generated/consumer/*.json",
+            "generated/mapping/*.md",
+            "generated/index.json"
+          ],
+          "notes": "Generated payload schemas, consumer documents and mapping inventories."
+        },
+        {
+          "entryPoint": "./frozen.json",
+          "kind": "data",
+          "runtime": "any",
+          "browser": "supported",
+          "types": false,
+          "carries": [
+            "frozen.json"
+          ],
+          "notes": "The digests every published file is held to."
+        }
+      ]
+    },
+    {
+      "name": "@bsv/dpp-credentials",
+      "version": "0.2.0-beta.7",
+      "directory": "packages/dpp-credentials",
+      "role": "external W3C Verifiable Credential 2.0 verification under ecdsa-rdfc-2019 over P-256 from did:web issuers, with authenticated Bitstring Status List status and bounded did:web resolution (./exchange), and the EPCIS source helpers, which pin the EPCIS 2.0.1 artefacts by digest and read the schema from a folder the deployment provisions from GS1 (./epcis-source), and durable EPCIS source exchange over storage the application supplies, with its two storage adapters, the shared adapter suite, a bounded pull of the standard events query over a transport the application supplies, and the authorised recovery export and restore that move an exchange to another store (./epcis-exchange), and the EPCIS lifecycle claim dpp-epcis-lifecycle@1, one EPCIS 2.0.1 event signed in an envelope that binds it to its passports, with its RFC 8785 bytes, its anchors and the credential verifier a verification report is given (./epcis-lifecycle), the one entry point that imports @bsv/dpp-protocol and @bsv/sdk; the root re-exports the EPCIS source helpers, strict parsing and did:web resolution, exports the GS1 provisioning functions and loads no proof suite, and the dpp-gs1-artefacts executable fetches and verifies the GS1 files. The parked VSC draft compatibility profile, its two proof suites and the EPCIS-to-SEAL mappings are no longer in the package, which keeps the owned context and schema artefacts their parked manifests pin",
+      "entryPoints": [
+        ".",
+        "./exchange",
+        "./epcis-source",
+        "./epcis-exchange",
+        "./epcis-lifecycle",
+        "./artifacts/*"
+      ],
+      "carries": [
+        "dist",
+        "artifacts"
+      ],
+      "nodeBuiltins": [
+        "node:assert/strict",
+        "node:crypto",
+        "node:dns/promises",
+        "node:fs",
+        "node:fs/promises",
+        "node:module",
+        "node:net",
+        "node:os",
+        "node:path",
+        "node:util",
+        "node:zlib"
+      ],
+      "support": [
+        {
+          "entryPoint": ".",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "Server only: reads the provisioned GS1 files through the file system and, when asked to provision, fetches them from GS1."
+        },
+        {
+          "entryPoint": "./exchange",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "The external ecdsa-rdfc-2019 credential verifier; server only: reads its artefacts through the file system and decompresses status lists with node:zlib."
+        },
+        {
+          "entryPoint": "./epcis-source",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "The EPCIS source helpers; server only for the same reasons."
+        },
+        {
+          "entryPoint": "./epcis-exchange",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "unsupported",
+          "types": true,
+          "sideEffects": false,
+          "notes": "Durable EPCIS source exchange; server only: it validates against the provisioned GS1 schema, and its file-system storage adapter reads and writes one folder. Loading it opens no database and reaches no network; a query pull requests only through the transport it is handed, and a recovery export or restore reads and writes only the storage it is handed and, for a snapshot on disk, the folder it is given."
+        },
+        {
+          "entryPoint": "./epcis-lifecycle",
+          "kind": "module",
+          "runtime": "node",
+          "browser": "untested",
+          "types": true,
+          "sideEffects": false,
+          "notes": "The EPCIS lifecycle claim. The only entry point that imports @bsv/dpp-protocol and @bsv/sdk, and it imports no Node built-in; it fetches nothing and reads no file, and takes the schema check, the authority resolver, the anchors and the header source from its caller. A browser bundle is not tested and not promised."
+        },
+        {
+          "entryPoint": "./artifacts/*",
+          "kind": "data",
+          "runtime": "any",
+          "browser": "supported",
+          "types": false,
+          "carries": [
+            "artifacts/context-0.1.0.jsonld",
+            "artifacts/seal-0.1.0.schema.json",
+            "artifacts/disclosure-0.1.0.schema.json",
+            "artifacts/profile-0.1.0.json",
+            "artifacts/external/*",
+            "artifacts/w3c/*"
+          ],
+          "notes": "The pinned W3C artefact and the external passport context and schema, each with a notice file naming its digest, and the owned context and schemas of the parked VSC profile, kept because its manifests pin them, with their digests in profile-0.1.0.json. No GS1 file is carried."
+        }
+      ]
+    }
+  ],
+  "wire": {
+    "records": [
+      {
+        "version": "1",
+        "fieldCount": 14,
+        "protocolId": [
+          1,
+          "dpp token v1"
+        ],
+        "specification": "spec/record-model.md"
+      },
+      {
+        "version": "2",
+        "fieldCount": 17,
+        "protocolId": [
+          1,
+          "dpp token v2"
+        ],
+        "specification": "spec/record-model-v2.md"
+      }
+    ],
+    "nativeClaim": "dpp-lifecycle-v1",
+    "anchor": "bsv-attestation-anchor-v1",
+    "acceptanceRecord": "dpp-managed-acceptance@2",
+    "verificationReport": "2",
+    "overlayContract": "0.14.0-draft"
+  },
+  "custody": {
+    "selected": "managed-custody@2",
+    "profile": "custody",
+    "specification": "spec/managed-custody.md",
+    "alsoSupported": [
+      "managed-custody@1 records, read under spec/managed-custody.md section 9 and never written",
+      "record-model-baseline@2"
+    ]
+  },
+  "serviceInterface": {
+    "package": "@dpp/service",
+    "version": "0.2.0",
+    "entryPoints": [
+      ".",
+      "./verify",
+      "./server"
+    ],
+    "operations": [
+      "issue",
+      "update",
+      "offer",
+      "accept",
+      "decline",
+      "retire",
+      "upgrade",
+      "status",
+      "operation",
+      "settle",
+      "verify",
+      "exportEvidence"
+    ],
+    "note": "PassportService in the reference application, whose source is not public, is the account-agnostic entry point over the writer's journal; it consumes the packages above and is not itself published in this set."
+  },
+  "artefacts": [
+    {
+      "path": "conformance/baseline-native-2.json",
+      "sha256": "7b28b6383438bd28852da5be62fc9774b40c998698c61654f36e018ebf95b285",
+      "pins": "the baseline this set claims, with every fixture digest"
+    },
+    {
+      "path": "contracts/overlay.yaml",
+      "sha256": "1fece76017562506f047b6cfd349557982682c54491939437a8289e8dd03d73e",
+      "pins": "the index's HTTP contract: the core, version 1, and its versioned extensions"
+    },
+    {
+      "path": "contracts/verification-report.schema.json",
+      "sha256": "1f3d33ea7d23b3e445e197f4e3f7c152f42a3acd643b7f7d3d6de1598ff5b1f0",
+      "pins": "the report schema and reason codes"
+    },
+    {
+      "path": "contracts/verification-report-v1.schema.json",
+      "sha256": "8ef6a93aee82f7a38f9434c4719bbcacdb14e283d08e313638e20f73f3b9c4bd",
+      "pins": "the version 1 report schema, under which a stored version 1 report validates"
+    },
+    {
+      "path": "contracts/capabilities.schema.json",
+      "sha256": "93b45960333dbb4f6e07c32863ab9e27f75a7cf6ec7a6fd89f00a9890a159dea",
+      "pins": "the capability document, naming the identity key whose derived child signs each evidence package"
+    },
+    {
+      "path": "contracts/registry-capabilities.schema.json",
+      "sha256": "d87ef93bbe749f74169b260d8ba459374a1bf8ce52bdeb93c30250fb9c4bc020",
+      "pins": "the registry role conditions for the capability document"
+    },
+    {
+      "path": "packages/dpp-profiles/frozen.json",
+      "sha256": "1a6a4116cd6aeed5bc996b5d111f33d3116a70ccd127ff7c5e647c8ae7ed252d",
+      "pins": "the frozen profile manifests"
+    },
+    {
+      "path": "contracts/epcis-import.schema.json",
+      "sha256": "323abe890bc84bbef81eacbbfc9b3573314f6a98da6f0b8a9cc523c37c3557bf",
+      "pins": "the durable EPCIS import record, version 2, which requires the request digest, the idempotency rule and the document validity"
+    },
+    {
+      "path": "contracts/epcis-import-v1.schema.json",
+      "sha256": "730e848347246ddd783a7cbbbe423a56fab016d3ba1e67811cf09579dc36c706",
+      "pins": "the version 1 import record schema, under which a stored version 1 record validates"
+    },
+    {
+      "path": "contracts/epcis-exchange-records.schema.json",
+      "sha256": "dbbc4ab52d87a5fcbfb2fd44342550851f401b676e53e8a0bdae7658b8d6a925",
+      "pins": "the other durable records of an EPCIS exchange: observations, conflict decisions, association index entries, retention entries, the journal, the state of each query pull with the pages it acknowledged, and the record of each recovery snapshot restored into a store with where each original was placed"
+    },
+    {
+      "path": "contracts/epcis-recovery.schema.json",
+      "sha256": "d52dd5f452bc4b4182e5e50dbd6fbbd06dd70c5de3d8781b3a15ba8bea5e54ad",
+      "pins": "the descriptor of an EPCIS exchange snapshot, format 1: every file the snapshot needs, the source scopes covered, the boundary, what is left out and what is claimed, for an authorised recovery snapshot and for the public form"
+    },
+    {
+      "path": "contracts/validator.schema.json",
+      "sha256": "e6dedc9ed9f1173363e961682592692465ee8563c077b591330d84747fa3aceb",
+      "pins": "the wire contract of the validator service, dpp-validator/1: the two engine operations, the capability document and the refusals"
+    },
+    {
+      "path": "contracts/profile-evidence.schema.json",
+      "sha256": "adc9327eb19767c974b851ddd11a99f26b8de52f5cf9fa1e7f92e96e15bc9bc8",
+      "pins": "the shared evidence, measurement, certification, document and language shapes of spec/profiles.md section 3"
+    },
+    {
+      "path": "packages/dpp-profiles/schemas/interoperability-profile.schema.json",
+      "sha256": "1a12993154bc8396080d3808de8b6cca1095a8bbeb74fe9af48e033e40525c9e",
+      "pins": "the interoperability manifest contract"
+    },
+    {
+      "path": "packages/dpp-profiles/schemas/profile-manifest-v2.schema.json",
+      "sha256": "dbb99ff6ea5c939d9aef34c2cbb45acc2e44bc702a8bcb1a9870e998680c0a6d",
+      "pins": "the successor industry manifest contract"
+    },
+    {
+      "path": "fixtures/managed-acceptance-v2.json",
+      "sha256": "93bd39f22d8d05a8a3e2b4f3e3082fd9b02726d101d86b4ce80e85e0b573b55f",
+      "pins": "the acceptance record a managed custodian signs with its derived key, with its binding and seven refusals"
+    },
+    {
+      "path": "fixtures/index-registration-v1.json",
+      "sha256": "6a5b102186a3ca0b691d45354f909d7265f828663ea47362ac5ba1df90573a4c",
+      "pins": "the registration request an application's wallet signs with its derived key, the index's expectations and seven refusals"
+    },
+    {
+      "path": "fixtures/attestation-anchor-v1.json",
+      "sha256": "5a08fab4ee1739262b1f5f3c4521b92c3e84c9553e9077f1b78b8c786f6befd1",
+      "pins": "the native claim with its outpoint recordId and the anchor over its bytes"
+    },
+    {
+      "path": "fixtures/vectors/dpp/attestation-anchor/v1.json",
+      "sha256": "417dda3c9353283302041a9fac03bde31fe2627c12e4a02260e8c3027fcaa34f",
+      "pins": "the same claim and anchor in the stack vector format, with the six refusals only this form carries"
+    },
+    {
+      "path": "contracts/registry.yaml",
+      "sha256": "19ffe32eb6e134c4315bd342b653aac6301bd3986096252c48ab81822c98d6ab",
+      "pins": "the registry contract, the minimum every registry serves, with the claim schema that refuses any recordId but an outpoint, the envelope of the parked epcis-event-vc@1, the refusal of the parked vsc-seal-json-v1, no legacy intake and no status list routes"
+    }
+  ],
+  "consumers": [
+    {
+      "name": "the reference application",
+      "consumes": "exact npm dependencies; adoption of @bsv/dpp-profiles 0.3.0-beta.9 and explicit profile activation require a separate application change",
+      "note": "the example consumer with sector workflows; package installation, supported readers and selected writers are separate adoption decisions"
+    },
+    {
+      "name": "the reference registry",
+      "consumes": "the packages as vendored tarballs, to be replaced by the published packages of this set"
+    },
+    {
+      "name": "a second stack under the same administration",
+      "consumes": "the packages through public entry points at exact public registry versions",
+      "note": "an index, registry, writer and reader application built from the public documentation, repository and packages alone; a reference consumer under the same administration, not an independent implementation, and no federated operation claim"
+    }
+  ],
+  "image": {
+    "dockerfile": "packages/dpp-overlay/Dockerfile",
+    "preset": "deploy/compose.yml",
+    "tag": "dpp-index:0.4.0"
+  },
+  "images": {
+    "registry": "ghcr.io/bsv-blockchain",
+    "preset": "deploy/compose.yml",
+    "own": [
+      {
+        "name": "dpp-index",
+        "service": "overlay",
+        "package": "@bsv/dpp-overlay",
+        "dockerfile": "packages/dpp-overlay/Dockerfile",
+        "runtime": {
+          "node": "22.23.4",
+          "baseImage": "node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"
+        },
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "digestVariable": "OVERLAY_IMAGE_DIGEST",
+        "digest": "sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742"
+      },
+      {
+        "name": "dpp-validator",
+        "service": "validator",
+        "package": "@bsv/dpp-profiles",
+        "dockerfile": "packages/dpp-profiles/validator-image/Dockerfile",
+        "runtime": {
+          "node": "22.23.4",
+          "baseImage": "node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d"
+        },
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "digestVariable": "VALIDATOR_IMAGE_DIGEST",
+        "digest": "sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d"
+      }
+    ],
+    "thirdParty": [
+      {
+        "name": "mongo",
+        "service": "mongo",
+        "repository": "mongo",
+        "tag": "7.0.48",
+        "digest": "sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71",
+        "resolvedAt": "2026-11-15",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ],
+        "licence": "SSPL-1.0",
+        "distribution": "MongoDB Community Server, named by the preset and pulled by the operator from its publisher. No image, package, bundle or mirror of this repository contains it."
+      }
+    ]
+  }
+}
