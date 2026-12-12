@@ -8,8 +8,8 @@ The transfer walkthrough uses the November runtime packages published on 27 Nove
 
 | Release or deployment | Custody profile | Acceptance signature and format |
 |---|---|---|
-| Published October set and the reference index at `dpp-overlay.bsvb.net` | `managed-custody@1` | Custodian signs `dpp-managed-acceptance@1` with its identity key |
-| Published November runtime packages and the [testnet and mainnet registration indexes](../deployment.md#services) | `managed-custody@2` | Custodian signs `dpp-managed-acceptance@2` with a BRC-42 derived key through a BRC-100 wallet |
+| Published October set | `managed-custody@1` | Custodian signs `dpp-managed-acceptance@1` with its identity key |
+| Published November runtime packages and the [hosted testnet and mainnet indexes](../deployment.md#services), `dpp-overlay.bsvb.net` since 11 December 2026 | `managed-custody@2` | Custodian signs `dpp-managed-acceptance@2` with a BRC-42 derived key through a BRC-100 wallet |
 
 | Task | Required input and source |
 |---|---|
