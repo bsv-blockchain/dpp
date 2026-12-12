@@ -1,0 +1,15 @@
+# Optional. Add after compose.registry.yml to use the registry operator's
+# dedicated MongoDB replica set. The index's standalone MongoDB is unsuitable.
+services:
+  registry:
+    stop_grace_period: 30s
+    volumes:
+      - type: bind
+        source: ${DPP_REGISTRY_CONFIG:?set DPP_REGISTRY_CONFIG to the private server configuration directory}
+        target: /operator
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      REGISTRY_MODE: persistent
+      REGISTRY_CONFIG_DIR: /operator

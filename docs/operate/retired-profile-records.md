@@ -22,7 +22,7 @@ The listing and removal commands for both databases are run by the repository's 
 | Input | Source |
 |---|---|
 | The application's project and its `.env` | The project `@bsv/create-dpp-app` generated. `MONGO_URL` and `MONGO_DB` name its database; the default database is `dpp_app` |
-| The index's checkout and `deploy/operator.env` | The Compose preset from [run an index from source](README.md). `MONGO_DB` names its database; the default is `dpp` |
+| The index's checkout and `deploy/operator.env` | The Compose preset from [run the index with Docker Compose](README.md). `MONGO_DB` names its database; the default is `dpp` |
 | `mongosh` | Inside the `mongo` container of each Compose project, as the commands below use it. For a managed database, your own `mongosh` with its connection string |
 | A backup of both databases | [Back up a whole index](export-import-recovery.md#back-up-and-restore-a-whole-index). The application's volume is `dpp-platform_mongo-data`: stop its MongoDB and copy the volume the same way |
 | A decision for each record | Whether it is a demonstration record. Keep any record of a real product |

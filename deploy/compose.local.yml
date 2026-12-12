@@ -1,0 +1,9 @@
+# Add after compose.yml for local development. The local registry already
+# disables automatic restarts. Index data stays on its named volume.
+services:
+  mongo:
+    restart: "no"
+  overlay:
+    restart: "no"
+  validator:
+    restart: "no"

@@ -207,7 +207,7 @@ Choose one index route:
 | Route | Procedure and completion check |
 |---|---|
 | Arranged provider | Verify the provider inputs listed above, then continue to step 3 with its settings |
-| Your own index | Follow 2.1 to 2.5 below: the repository's Compose preset, [run an index from source](../operate/README.md) in brief |
+| Your own index | Follow 2.1 to 2.5 below: the repository's Compose preset, [run the index with Docker Compose](../operate/README.md) in brief |
 
 The hosted reference admits the programme's two publisher keys. It provides no general write entitlement or general-use `POST /submit` and `POST /arc-ingest` tokens ([access details](../deployment.md#what-is-open-and-what-needs-a-token)).
 
@@ -251,7 +251,7 @@ Set these in `deploy/operator.env` and leave the rest as the example has them:
 | `ACCEPTANCE_COMMITMENT` | `required`, the default | Selects the managed custody profile, `managed-custody@2` in this release: a version 2 `TRANSFER` is admitted only with its acceptance commitment |
 | `CHAIN_TRACKER` | Empty | `scripts-only` is a fixture setting that admits unproven history and claims no inclusion |
 
-`SERVICE_IDENTITY_KEY` alone is an implicit policy with no activation windows: every state is checked against that key whatever its date. To admit several keys or retire one, give the index a signed publisher policy ([sign a publisher policy](../operate/federation.md#3-sign-a-publisher-policy)). [Run an index from source](../operate/README.md) explains the other settings.
+`SERVICE_IDENTITY_KEY` alone is an implicit policy with no activation windows: every state is checked against that key whatever its date. To admit several keys or retire one, give the index a signed publisher policy ([sign a publisher policy](../operate/federation.md#3-sign-a-publisher-policy)). [Run the index with Docker Compose](../operate/README.md) explains the other settings.
 
 ### 2.4 Start the index
 
@@ -260,7 +260,7 @@ docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d
 curl --fail http://localhost:8080/health
 ```
 
-Your index is at `http://localhost:8080`, or the `OVERLAY_PORT` you set. The preset pulls the index and validator images by digest. To run changes from your checkout, follow the [source build](../operate/README.md#build-from-source). If `curl` is refused, the index may still be starting: retry after a few seconds, and if it stays down, read the logs as [run an index from source](../operate/README.md) shows.
+Your index is at `http://localhost:8080`, or the `OVERLAY_PORT` you set. The preset pulls the index and validator images by digest. To run changes from your checkout, follow the [source build](../operate/README.md#build-from-source). If `curl` is refused, the index may still be starting: retry after a few seconds, and if it stays down, read the logs as [run the index with Docker Compose](../operate/README.md) shows.
 
 ### 2.5 Confirm it names your key
 

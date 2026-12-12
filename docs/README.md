@@ -16,6 +16,16 @@ A digital product passport connects a product to its history. This standard reco
 
 The standard provides shared rules, reference packages and implementation guides. Use the packages or implement the published rules yourself; you do not need every package or service.
 
+## Which service do I need?
+
+The starter includes a development wallet and index. You can issue your first local passport without Docker. For a live app, connect to a provider or run the services you need.
+
+- **DPP Index** finds passport records and published claim anchors.
+- **DPP Validator** checks product documents against the rules selected by an application.
+- **DPP Registry** stores signed claims and exports evidence for offline checks. The developer preview builds from the DPP checkout.
+
+Use [npm libraries](packages/README.md) to add code to your application. Use [Docker Compose](operate/README.md#choose-services) to run a service with its dependencies included. The [compatibility matrix](reference/release-sets.md#compatibility-matrix) connects package names, commands and images.
+
 ## Before you start
 
 Choose your intended outcome from the routes below. Optional demonstration access depends on the mode:

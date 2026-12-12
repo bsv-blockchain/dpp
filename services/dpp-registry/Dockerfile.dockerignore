@@ -1,0 +1,14 @@
+# Deny every path by default, including operator configuration, installed
+# dependencies, the root workspaces, local evidence and licensed GS1 files.
+**
+!LICENSE
+!NOTICE
+!PATENTS
+!contracts/evidence-package.schema.json
+!contracts/verification-report.schema.json
+!fixtures/attestation-anchor-v1.json
+!services/dpp-registry/package.json
+!services/dpp-registry/package-lock.json
+!services/dpp-registry/tsconfig.json
+!services/dpp-registry/tsconfig.build.json
+!services/dpp-registry/src/**/*.ts

@@ -26,7 +26,7 @@ Obtain each route's prerequisites from the owner or guide named below.
 | Hand a passport on, or receive one | A custodian application | [Hand on or receive](#hand-on-or-receive) |
 | Run an index | Git, Docker Compose, a source checkout and your publisher public key | [Run an index](#run-an-index) |
 | Exchange records with the hosted reference | Your own index | [Exchange with the reference](#exchange-with-the-reference) |
-| Run a registry | Your implementation of its contract; no package or image is published. Reference helpers use Node.js 22 | [Run a registry](#run-a-registry) |
+| Run a registry | A DPP checkout and Docker Compose for the developer preview, or your own implementation of the contract | [Run a registry](#run-a-registry) |
 | Use GS1 Digital Link, EPCIS or W3C credentials with what we have | Your existing system | [Connect other standards](#connect-other-standards) |
 | Choose or author product data fields | Product requirements; for validation, Node.js 22 and a [checkout](../quick-start.md#get-the-code) after `npm ci` and `npm run build`, your profile and payload file | [Product data](#product-data) |
 | Implement the rules in another language | The specifications and test vectors | [Implement independently](#implement-independently) |
@@ -77,7 +77,7 @@ Obtain each route's prerequisites from the owner or guide named below.
 1. [Plan your platform](plan-your-platform.md): define the full production scope, responsibilities and acceptance criteria.
 2. Select capabilities from [what an application offers](../packages/what-an-application-offers.md) and [the application service](../packages/application-service.md). That service is outside the published package release.
 3. Follow [read and verify](#read-and-verify) and, if your platform publishes passports, [issue passports](#issue-passports).
-4. For stored claims, [add a claim](#add-a-claim) and arrange or [implement a registry](#run-a-registry). For peer exchange, follow [federation](../operate/federation.md).
+4. For stored claims, [add a claim](#add-a-claim) and arrange access to a registry or [run your own](#run-a-registry). For peer exchange, follow [federation](../operate/federation.md).
 5. [Prepare for production](../operate/production-readiness.md): demonstrate your chosen features, evidence handling, recovery and operating responsibilities.
 
 **Completion check:** agreed functional and operational checks pass, with unresolved dependencies recorded. Include another reader's verification and, when selected, claim retrieval and verification. A working demonstration alone is insufficient.
@@ -101,7 +101,7 @@ Obtain each route's prerequisites from the owner or guide named below.
 
 ## Run an index
 
-1. [Run an index from source](../operate/README.md): configure the Compose preset, start it with Docker, check its configuration and write an application's connection file. The preset's index image is the runtime; do not separately install `@bsv/dpp-overlay`.
+1. [Run the index with Docker Compose](../operate/README.md): configure the Compose preset, start it with Docker, check its configuration and write an application's connection file. The preset's index image is the runtime; do not separately install `@bsv/dpp-overlay`.
 2. [Wallet, broadcast and proofs](../operate/wallet-broadcast-proofs.md): how proofs reach your index.
 3. [Export, import and recovery](../operate/export-import-recovery.md): back up and restore.
 4. [Known limitations](../operate/limitations.md#index-host): what the index does not do yet.
@@ -118,11 +118,9 @@ Obtain each route's prerequisites from the owner or guide named below.
 
 ## Run a registry
 
-Build against the contract with the reference helpers or your own implementation of the selected role.
-
-1. [Registry](../implement/roles/registry.md): the operations, in the order to build them.
-2. [Contracts](../reference/contracts.md): the exact request and response shapes.
-3. Compare your answers with the hosted registry at `https://dpp-resolver.bsvb.net`, whose validation is open.
+1. Build the [local registry demo](../operate/README.md#local-registry-demo) from this checkout and submit the public fixture. For an independent implementation, follow the [registry guide](../implement/roles/registry.md).
+2. Check the [request and response shapes](../reference/contracts.md#registry-routes). The hosted registry at `https://dpp-resolver.bsvb.net` offers open validation for comparison.
+3. Configure the [persistent preview](../operate/README.md#persistent-registry) to test submission grants, retrieval across restarts and signed evidence exports. Use only evidence approved for public disclosure.
 
 **First milestone:** `POST /validate` gives the expected answer for the quick start's claim, malformed input and missing evidence.
 

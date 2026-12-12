@@ -4,10 +4,8 @@
 // event, entered by a member or retained by the EPCIS exchange, in an
 // envelope that binds it to the passports whose products it names and says
 // in which role the member signs. The member's managed identity signs it;
-// that is the wallet step. Sending it to a registry, which verifies it,
-// stores the exact bytes and anchors them once per bound passport, is a
-// separate step the member asks for; that is the blockchain step, and this
-// application takes neither without being asked.
+// the member decides separately whether to submit it to a registry.
+// The receipt records storage. Readers check publication independently.
 //
 // Native claims with one of four event types (`dpp-lifecycle-v1`) are no
 // longer issued here. Those this application issued before are kept, read
@@ -169,9 +167,8 @@ export class Claims {
   }
 
   /**
-   * Send a claim to the registry to verify, store and anchor (POST /attestations): the exact bytes, which the registry
-   * anchors once per bound passport. Storing needs the registry's permission. Only EPCIS lifecycle claims are sent:
-   * this application issues no other kind.
+   * Send the exact signed EPCIS bytes for verification and storage.
+   * Check each passport's anchor separately from the admission receipt.
    */
   async submit(record: ClaimRecord): Promise<ClaimRecord> {
     const registry = this.options.registry

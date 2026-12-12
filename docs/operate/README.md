@@ -1,12 +1,38 @@
-# Run an index from source
+# Run the DPP services
 
-Operators can use this guide to run an index from the overlay image and the repository's Docker Compose preset, check its admission and access settings, and hand an application its connection file. The preset runs an index, a persistent MongoDB and the validator service an application calls, not a complete passport platform. It is the supported way to run a new index; the retired index starter's projects [move to it](../packages/create-dpp-index.md#move-a-generated-project).
+Choose **DPP Index** to find passport records and claim anchors, **DPP Validator** to check product documents against profile rules, or **DPP Registry** to store signed statements and export evidence. You can run any combination. Applications can also connect to services that another operator runs.
 
-The preset pulls the index, validator and MongoDB images by digest. To use a modified checkout, follow the [source build](#build-from-source).
+The default preset runs the index, its MongoDB database and the validator. The [registry developer preview](#local-registry-demo) is optional and builds from this same checkout.
 
-From `dpp-release-2026-12` the index image is named `dpp-index`. Its former name, `dpp-overlay`, is deprecated: it holds only the November index image, receives no later image and is to be removed.
+The preset pulls the index, validator and MongoDB images by digest. Check the [compatibility matrix](../reference/release-sets.md#compatibility-matrix) for the release selection. To use a modified checkout, follow the [source build](#build-from-source).
 
-Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The [environment example](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/operator.env.example) lists this preset's configuration.
+Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The [environment example](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/operator.env.example) lists this preset's configuration.
+
+## Choose services
+
+Use `overlay` in Compose commands for the index. This existing service name and the project name `dpp-overlay` preserve the original networks and database volume. The published image is `dpp-index`. No separate npm installation is required.
+
+Run commands from the checkout root. When starting the index, [prepare the operator configuration](#what-to-prepare) and keep both image pins in `deploy/operator.env`. Compose reads both pins before filtering. For the validator or registry without the index, use `--env-file deploy/operator.env.example` and skip the index settings. To include the registry, add `-f deploy/compose.registry.yml` before `up`. Compose builds it from `services/dpp-registry/Dockerfile` in this repository.
+
+For local development, add `-f deploy/compose.local.yml` after `-f deploy/compose.yml` for any selection below. This disables automatic restarts. Keep your local development project separate from a hosted operator with `-p dpp-development`. Use `down` without volume removal to retain index data. The optional registry has automatic restarts disabled in both modes.
+
+| Services to start | Add after `up -d --wait` | Extra file |
+|---|---|---|
+| Index and its MongoDB | `overlay` | None |
+| Validator | `validator` | None |
+| Index, MongoDB and validator | `overlay validator` or omit the service names | None |
+| Fixture registry | `--build registry` | `compose.registry.yml` |
+| Index, MongoDB and fixture registry | `--build overlay registry` | `compose.registry.yml` |
+| Validator and fixture registry | `--build validator registry` | `compose.registry.yml` |
+| Index, its MongoDB, validator and fixture registry | `--build overlay validator registry` | `compose.registry.yml` |
+
+For example, start a local development index and its database with the following command.
+
+```sh
+docker compose -p dpp-development -f deploy/compose.yml -f deploy/compose.local.yml --env-file deploy/operator.env up -d --wait overlay
+```
+
+For any selection with a registry, add the [persistent configuration](#persistent-registry) to keep its records across restarts. Selecting fewer services on a later run leaves existing containers running. Use the same files for `ps`, `stop` and `down`. To stop only one service, use `stop` with its service name. The [validator](#give-an-application-the-validator) and the [registry demo](#local-registry-demo) each have their own network. Selecting them together does not configure clients to call them.
 
 ## What to prepare
 
@@ -17,15 +43,15 @@ Read [limitations](limitations.md) and [the hosted reference](../deployment.md) 
 | Publisher key | Publisher's compressed public identity key: for a generated application, the key its `npm run wallet` prints; that command's first run generates the application's wallet root key into its `.env`. Use the fixture lookup only for an empty local rehearsal. |
 | Access and custody settings | Operator's policy and writer arrangements, entered below before startup. |
 
-The preset keeps admitted records in a named MongoDB volume. It starts no writer, wallet or attestation registry.
+The default preset keeps admitted records in a named MongoDB volume. It starts no writer, wallet or attestation registry.
 
 | Service | What it runs | Licence |
 |---|---|---|
-| `overlay` | The index: `@bsv/dpp-overlay`, the same built files the npm package ships, started by the same entry point | Apache-2.0, with its dependencies under their own terms |
+| `overlay` | The `dpp-index` image runs the same files as the `@bsv/dpp-overlay` npm package | Apache-2.0, with its dependencies under their own terms |
 | `validator` | The [validator service](../packages/dpp-profiles.md#run-the-engines-as-a-service) of `@bsv/dpp-profiles` | Apache-2.0, with its engine libraries under their own terms |
 | `mongo` | MongoDB Community Server 7.0, pinned by digest and pulled from its publisher | Server Side Public License, not this repository's licence ([licence and reuse](../contribute/licence.md#the-operator-preset)) |
 
-The index never calls the validator: it admits and serves states and checks no industry rule. An application calls it when it validates a product document under a profile held by a binding, and [reaches it on purpose](#give-an-application-the-validator). To run the index and its database without the validator, start the index by name: add `overlay` to the end of the start command below.
+The index never calls the validator. An application [connects to it separately](#give-an-application-the-validator) when it validates a product document against a profile binding.
 
 1. Create the local environment file once. If it exists, edit it without overwriting its values:
 
@@ -112,7 +138,7 @@ docker compose -f deploy/compose.yml --env-file deploy/operator.env logs --tail=
 docker compose -f deploy/compose.yml --env-file deploy/operator.env down
 ```
 
-The [Compose source](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/compose.yml) fixes the local arrangement. The [host configuration](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/src/index.ts) defines the remaining options. Use the returned capability document when selecting clients; [contracts](../reference/contracts.md) identify its schema and the service interface.
+The [Compose source](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/compose.yml) fixes the local arrangement. The [host configuration](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/packages/dpp-overlay/src/index.ts) defines the remaining options. Use the returned capability document when selecting clients; [contracts](../reference/contracts.md) identify its schema and the service interface.
 
 Follow [broadcast and proofs](wallet-broadcast-proofs.md), [export and recovery](export-import-recovery.md), and [peer synchronisation](federation.md) for exchange or replication. Overlay beta.10 onwards can also discover peers and advertise when configured, options parked outside the standard; see the federation guide.
 
@@ -120,7 +146,7 @@ Stored records and cursors have different lifetimes: per-process cursor secrets 
 
 ### Build from source
 
-Use the same preset to build both images from a checkout. Two files are added to the command: `deploy/compose.build.yml`, which replaces the two pinned references with a build, and `deploy/build.env`, which stands in for the digests the preset requires. MongoDB is still pulled by its pinned digest.
+Use the same preset to build the index and validator from a checkout. Add `deploy/compose.build.yml` to replace the two pinned references with a build, and `deploy/build.env` to stand in for the digests the preset requires. MongoDB is still pulled by its pinned digest. To build only the registry, use the [registry add-on](#local-registry-demo).
 
 ```sh
 docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env --env-file deploy/build.env up -d --build
@@ -134,10 +160,62 @@ The validator service publishes no port. It is on a Compose network of its own, 
 
 | The application runs | Give it access by | Its validator client is set to |
 |---|---|---|
-| In a container on the same Docker host | Joining that container to the preset's `dpp-overlay_validation` network | `http://validator:8090` |
+| In a container on the same Docker host | Joining that container to the Compose validation network, `dpp-overlay_validation` by default or `dpp-development_validation` in the local examples | `http://validator:8090` |
 | Outside Docker, or on another host | Adding `-f deploy/compose.validator-port.yml` to the start command, with `VALIDATOR_TOKEN` set in the env file. The port is published on the loopback address unless `VALIDATOR_PUBLISH` names another; put a TLS proxy in front for another host | That address, with the token |
 
 The application passes the address, and the token where one is set, to `createValidatorClient` from `@bsv/dpp-profiles/validator-client`. A validator that is stopped or unreachable gives `unknown`, never a pass.
+
+### Local registry demo
+
+The `dpp-registry` developer preview is an independently deployable application in this repository. It consumes DPP libraries and is excluded from npm publication. No registry image is published in the [release set](../reference/release-sets.md#images). The commands below build the image locally using the same checkout as the index and validator.
+
+For a temporary registry, run the first command in the foreground and the HTTP checks in a second terminal. Stop the registry with Ctrl+C when finished. Docker removes the container on exit. For a longer-running stack, use the [service selection table](#choose-services) and the local override. The default demo listens on the host's loopback port 4000, admits only supported test fixtures, uses memory and makes no wallet payments. A restart loses its records. Keep real data and operator credentials out of this exercise.
+
+```sh
+docker compose -p dpp-development -f deploy/compose.yml -f deploy/compose.local.yml -f deploy/compose.registry.yml --env-file deploy/operator.env.example run --rm --service-ports --build registry
+```
+
+After the registry reports ready, check both endpoints.
+
+```sh
+curl --fail http://127.0.0.1:4000/health
+curl --fail http://127.0.0.1:4000/capabilities
+```
+
+To test a native claim from a fresh start, use `jq` to send only the signed claim from the public fixture. The first request should return HTTP 202. Confirm the attestation identifier in the subject listing.
+
+```sh
+fixture=fixtures/attestation-anchor-v1.json
+jq -c '.claim' "$fixture" | curl --fail -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:4000/attestations
+curl --fail -G --data-urlencode "subject=$(jq -r '.claim.passportId' "$fixture")" http://127.0.0.1:4000/attestations
+```
+
+For signed EPCIS lifecycle fixtures, [provision and verify the GS1 files](../packages/dpp-credentials.md#gs1-files) first. Set `DPP_GS1_ARTEFACTS_DIR` to the absolute path of that directory on the Docker host. Stop the first demo with Ctrl+C to free port 4000. This clears its in-memory state. Start the demo again with `deploy/compose.registry-epcis.yml` to mount the files read-only.
+
+```sh
+docker compose -p dpp-development -f deploy/compose.yml -f deploy/compose.local.yml -f deploy/compose.registry.yml -f deploy/compose.registry-epcis.yml --env-file deploy/operator.env.example run --rm --service-ports --build registry
+```
+
+For a starter API running directly on this host, set `REGISTRY_URL=http://127.0.0.1:4000` and leave `REGISTRY_TOKEN` empty for the demo. The demo refuses newly issued starter claims because it accepts only published fixtures. The starter reader checks local records and index anchors before fetching missing proof bytes. This demo creates no anchors. Use the registry's [list and proof routes](../packages/dpp-protocol.md#gather-a-passports-evidence) for direct discovery. For a persistent store and application credentials, follow the instructions below.
+
+### Persistent registry
+
+Use the same service selection as the [demo](#local-registry-demo) and add `deploy/compose.registry-persistent.yml` after `deploy/compose.registry.yml`. This runs the same local image with your own access policy and persistent store.
+
+1. Follow `services/dpp-registry/docs/operator.md` in this checkout to prepare the registry configuration. Configure a dedicated MongoDB replica set reachable from the container. The index's standalone MongoDB cannot provide the required transactions. Inside the registry container, `127.0.0.1` is the registry itself.
+2. Set `DPP_REGISTRY_CONFIG` to the absolute path of the private `server` directory on the Docker host. The container mounts it read-only at `/operator`. Grant read access to the container's `node` user. Keep the application's submission token outside that directory.
+3. Start the registry. For signed EPCIS inputs, add `-f deploy/compose.registry-epcis.yml` with the verified GS1 directory as in the demo. For an index, use the configured env file and include `overlay` in the service list.
+
+```sh
+docker compose -p dpp-development -f deploy/compose.yml -f deploy/compose.local.yml -f deploy/compose.registry.yml -f deploy/compose.registry-persistent.yml --env-file deploy/operator.env.example up -d --wait --build registry
+curl --fail http://127.0.0.1:4000/health
+```
+
+**Connecting the app starter?** It submits new claims only as signed EPCIS events. Include `-f deploy/compose.registry-epcis.yml` and mount the [verified GS1 files](../packages/dpp-credentials.md#gs1-files). In the starter API, set `REGISTRY_URL` and a submission bearer in `REGISTRY_TOKEN`. Replace the registry's fixture policy with grants for that submitter, the issuer and every bound passport. The [app's signing grants](../packages/create-dpp-app.md) are separate.
+
+A `202` confirms storage. The wallet operator must still publish the anchors and announce them to the index. The starter reader fetches missing proofs without a bearer, so protected proof routes need a different reader. See `services/dpp-registry/docs/anchoring.md` in the checkout.
+
+The registry stops on missing keys, invalid configuration or an unavailable database. The port stays on loopback. Authenticate the operator's advertised public key independently before checking downloaded packages. An application writing to the service needs its own granted issuer and passport identifiers. Keep credentials separate from the index and validator.
 
 ### Connect an application
 
@@ -184,7 +262,7 @@ Keep these roles separate in deployment configuration.
 
 1. Complete [start and inspect](#start-and-inspect), including capabilities and lookup checks.
 2. [Connect an application](#connect-an-application) or another writer on the same network under the expected publisher policy. Exercise admission, broadcast response and later proof ingestion before relying on retrieval with inclusion evidence.
-3. Add a registry only if the workflow needs stored claims.
+3. Add a registry only if the workflow needs stored claims. Use the [local registry demo](#local-registry-demo) for fixtures and a separately configured persistent registry for real records.
 4. Add peers after one operator admits, retrieves and exports the intended records. [Federation](federation.md) covers the second instance; [recovery](export-import-recovery.md) covers retained evidence for replacing one. The MongoDB volume is service storage, not an independently administered replica.
 5. Before serving real products, use [Prepare for production](production-readiness.md) to record access, retention, recovery and support responsibilities, and the checks supporting your release decision.
 
@@ -192,9 +270,9 @@ Keep these roles separate in deployment configuration.
 
 | Configure | Source |
 |---|---|
-| Index, database and validator containers | [Compose preset](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/compose.yml), with `deploy/compose.build.yml` and `deploy/compose.validator-port.yml` beside it |
+| Index, database and validator containers | [Compose preset](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/compose.yml), with `deploy/compose.build.yml` and `deploy/compose.validator-port.yml` beside it |
 | Image names and digests | The `images` member of the [release set](../reference/release-sets.md#images), rendered into the env example |
-| Environment and policy files | [Environment example](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/operator.env.example), [host configuration](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/src/index.ts) |
+| Environment and policy files | [Environment example](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/operator.env.example), [host configuration](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/packages/dpp-overlay/src/index.ts) |
 | Wallet, broadcast and proof retrieval | [Integration guide](wallet-broadcast-proofs.md) |
 | Another operator | [Federation](federation.md) |
 | Retention and replacement provider | [Recovery](export-import-recovery.md) |

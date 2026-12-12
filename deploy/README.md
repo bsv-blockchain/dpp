@@ -1,16 +1,19 @@
-# Running the reference index as an operator
+# Run the DPP services with Docker Compose
 
-One supported preset, on Docker Compose: the index node from this repository's image, a MongoDB beside it on a named volume, and the validator service an application calls, each from an image pinned by digest and configured from one env file. The index is the same node `packages/dpp-overlay/README.md` documents, with nothing added and nothing taken away; this directory only fixes an arrangement that persists. Everything here is informative, as [`../docs/deployment.md`](../docs/deployment.md) is: the standard requires no particular host.
+[Choose the services to run](../docs/operate/README.md#choose-services) with Docker Compose. The default preset pulls the index, MongoDB and validator by digest. Keep those image pins together with the npm versions and standard revision in the [compatibility matrix](../docs/reference/release-sets.md#compatibility-matrix). The [hosted reference](../docs/deployment.md) can run a different release.
 
-This is how to run a new index. It replaces the retired index starter, `@bsv/create-dpp-index`, whose published `0.1.0-beta.1` stays on npm; [Index starter (retired)](../docs/packages/create-dpp-index.md) maps what that starter generated onto this preset. [Run an index from source](../docs/operate/README.md) is the step-by-step guide.
+The optional [attestation registry](../services/dpp-registry/README.md) builds from this checkout when you select the [local demo](../docs/operate/README.md#local-registry-demo) or [persistent service](../docs/operate/README.md#persistent-registry). It is an independent application outside the npm release. The developer preview has no published registry image. For local development add `-f deploy/compose.local.yml` after the base file to disable automatic restarts.
+
+Use this preset for a new index. It replaces the [retired `@bsv/create-dpp-index` starter](../docs/packages/create-dpp-index.md). [Run the DPP services](../docs/operate/README.md) is the step-by-step guide.
 
 ## What the preset is
 
 | Piece | What it runs | Where its state lives |
 |---|---|---|
-| `overlay` | The `dpp-overlay` image, pinned by digest: the built files of `@bsv/dpp-overlay`, the same ones the npm package ships, serving `tm_dpp`, `tm_attestation`, the historical UORA topic, their lookup services and the HTTP routes of `contracts/overlay.yaml` | Nothing on disk of its own. Everything admitted is in MongoDB |
+| `overlay` | The `dpp-index` image, pinned by digest. It runs `@bsv/dpp-overlay` and serves `tm_dpp`, `tm_attestation`, the historical UORA topic, their lookup services and the HTTP routes of `contracts/overlay.yaml` | Nothing on disk of its own. Everything admitted is in MongoDB |
 | `mongo` | MongoDB Community Server 7.0, the publisher's image pinned by tag and digest. It is under the Server Side Public License, not this repository's licence ([images and licences](#images-and-licences)) | The named volume `mongo-data`: the engine's outputs and transactions, the passport and anchor indexes, the sequences |
 | `validator` | The `dpp-validator` image, pinned by digest: the JSON-LD and SHACL engines of `@bsv/dpp-profiles` behind the `dpp-validator/1` contract ([the validator service](#the-validator-service)) | Nothing. Every rule file arrives in a request, and nothing a request carries is logged or kept |
+| `registry` (optional) | `compose.registry.yml` builds [the registry image](../services/dpp-registry/Dockerfile) from the repository root | Memory for public fixtures, or a dedicated MongoDB replica set with the [operator configuration](../services/dpp-registry/docs/operator.md) |
 | `deploy/operator.env` | The configuration, copied from `operator.env.example` | Local file, never committed (`.gitignore`) |
 | `deploy/app.env` | An application's connection, written by `dpp-index connection` | Local file, never committed; handed to the application's operator |
 | `deploy/config/` | A publisher policy chain, when one is used as a file; `PUBLISHER_POLICY_JSON` carries the same chain inline where a host cannot mount one | Mounted read-only at `/config` |
@@ -27,9 +30,9 @@ curl -s http://localhost:8080/health
 curl -s http://localhost:8080/capabilities
 ```
 
-The preset builds nothing: it pulls three images, each by digest, so `compose.yml`, the env file and an empty `config/` folder beside them are all it needs. The env file's image block, rendered from the release set, carries the registry and the digest of each of the two images this repository publishes, both for `linux/amd64` and `linux/arm64`. From `dpp-release-2026-12` the index image is named `dpp-index`. Its former name, `dpp-overlay`, is deprecated: it holds only the November index image, receives no later image and is to be removed.
+The default preset pulls three images by digest. It needs only `compose.yml`, the env file and an empty `config/` folder beside them. The env file's image block, rendered from the release set, carries the container registry and the digests of the published index and validator images, both for `linux/amd64` and `linux/arm64`. From `dpp-release-2026-12` the index image is named `dpp-index`. Its former name, `dpp-overlay`, is deprecated: it holds only the November index image, receives no later image and is to be removed.
 
-To run the index and its database without the validator service, name the index: `docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d overlay` starts `overlay` and `mongo` and nothing else.
+The Compose project is still called `dpp-overlay`, the service is `overlay` and its npm package is `@bsv/dpp-overlay`. Keep those names for existing volumes, networks and commands. [Service selection](../docs/operate/README.md#choose-services) covers each combination. Run `node --test deploy/compose.test.mjs` from a checkout to check the resolved configurations without starting containers.
 
 `/health` names the topics and services; `/capabilities` is the capability document (`contracts/capabilities.schema.json`), which says which custody profiles this node admits (`managed-custody@2` when `ACCEPTANCE_COMMITMENT=required` in this release, `managed-custody@1` in the October set, otherwise the record model's baseline), whether it exports, and whether it synchronises.
 
@@ -37,7 +40,7 @@ The header source is the trust boundary of the inclusion check. Left empty, `CHA
 
 ## Build from source
 
-To build both images from your checkout, run the same preset with the build override.
+To build the index and validator from your checkout, run the same preset with the build override.
 
 ```
 docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file deploy/operator.env --env-file deploy/build.env up -d --build
@@ -45,7 +48,7 @@ docker compose -f deploy/compose.yml -f deploy/compose.build.yml --env-file depl
 
 | File | What it adds |
 |---|---|
-| `compose.build.yml` | Replaces the two pinned references with images built from `packages/dpp-overlay/Dockerfile` and `packages/dpp-profiles/validator-image/Dockerfile`, under the local tags `dpp-overlay:local` and `dpp-validator:local`. Services, settings, networks and volumes are unchanged, and MongoDB is still pulled by digest |
+| `compose.build.yml` | Replaces the two pinned references with images built from `packages/dpp-overlay/Dockerfile` and `packages/dpp-profiles/validator-image/Dockerfile`, under the local tags `dpp-index:local` and `dpp-validator:local`. Services, settings, networks and volumes are unchanged, and MongoDB is still pulled by digest |
 | `build.env` | Two words that stand in for the digests `compose.yml` requires. They are not digests, so without `compose.build.yml` Docker refuses the reference and the pinned preset cannot be started from this file by mistake. It holds no secret and is committed |
 
 Give every later `docker compose` command the same two `-f` and two `--env-file` options, so that Compose reads the same configuration. `compose.second-operator.build.yml` does the same for the second operator. `node scripts/release-images.mjs build` builds the two images outside Compose, labelled with the source revision, the release set and the package version, and `node scripts/release-images.mjs inspect dpp-index=dpp-index:local` reads the labels back.

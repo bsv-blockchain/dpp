@@ -7,7 +7,7 @@ Application teams and operators can use this page to choose a release and identi
 | npm versions checked | **28 November 2026** |
 | Hosted capability documents and merged source checked | **12 November 2026**, against [merged source](https://github.com/bsv-blockchain/dpp/tree/08bdfa0a056d970c64b1749064b92bd1e6ae9d67). |
 | Standard and packages | Working draft before version 1.0; experimental packages under the Apache 2.0 licence. |
-| Available work | Build passport applications, readers, writers and indexes; implement a registry against the published contract. |
+| Available work | Build passport applications, readers, writers and indexes. Run the [registry developer preview](../operate/README.md#local-registry-demo) from this checkout or [implement the contract](../implement/roles/registry.md). |
 
 ## Before you start
 
@@ -65,7 +65,7 @@ Match these gaps to your version using [known limitations and open questions](..
 - a later proof does not follow synchronisation;
 - readers on the October packages have no token-payload schema check, and readers on the November packages must opt in with a validator;
 - identity assurance in the reference application is Ring 0: an account and brand name do not establish a verified legal identity;
-- no public registry implementation package or operator image is published, and the hosted registry does not serve a complete export;
+- the registry preview has no published npm package or container image. The [hosted registry](../deployment.md) is a separate deployment with no complete export.
 - independently administered replication, deployment recovery objectives and Union DPP Registry integration remain unproven or unimplemented.
 
 ## Conformance evidence

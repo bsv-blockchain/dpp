@@ -14,18 +14,51 @@ Installers, implementers and reviewers can use this page to select a release set
 
 ## The current set
 
-The current set is `dpp-release-2026-12`, declared in `release/dpp-release-2026-12.json`. It carries the earlier `dpp-release-2026-11` onto current dependencies, `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and `@bsv/wallet-toolbox-client@2.18.0`, and changes no wire version, contract, profile or selected claim ([move to the December set](../migration.md#move-to-the-december-set)).
+The December set updates the dependencies of the earlier `dpp-release-2026-11` and keeps the same wire formats, contracts, profiles and selected claims. See [move to the December set](../migration.md#move-to-the-december-set).
 
-| | `dpp-release-2026-12` |
+### Compatibility matrix
+
+Use the current declaration to install matching versions and pull images. Use the standard revision from the approved npm plan to reproduce the published packages. The declaration's SHA-256 changes when image digests are added after npm publication. The declaration can still carry the status `candidate` after publication. Check the [receipt](publication-history/beta-13-publication.md) for publication evidence.
+
+<!-- compatibility:start -->
+
+| Compatibility target | Value |
 |---|---|
-| Declaration | `release/dpp-release-2026-12.json`. The npm plan identifies the [release set as published](https://github.com/bsv-blockchain/dpp/blob/36d8655ac17022a52588e78b71baf7632c1e6ac1/release/dpp-release-2026-12.json). |
-| Status | All four runtime packages were published to npm under `latest` on 11 December 2026. The application starter `@bsv/create-dpp-app@0.1.0-beta.5`, which pins this set, was published the same day through its own workflow. The operator images were published the same day. |
-| Main packages | `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-overlay@0.4.0-beta.14`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-credentials@0.2.0-beta.7`, on `@bsv/sdk@4.1.2` and Node 22 |
-| Licence | Apache 2.0 for the packages and for this repository's code in both images. The operator preset also runs MongoDB Community Server, which is under the Server Side Public License ([the operator preset](../contribute/licence.md#the-operator-preset)) |
-| Images | Published `dpp-index` and `dpp-validator` images for `linux/amd64` and `linux/arm64`. [Digests](#images) |
-| npm tag | `latest`; install exact versions and retain the lockfile |
-| Receipt | [Beta.13 publication receipt](publication-history/beta-13-publication.md) and [approved plan](publication-history/beta-13-publication-plan.json) |
-| Selection | `conformance/selections/dpp-release-2026-12.json`. As every selection has from 12 November 2026, it requires one claim per role under `native-baseline@2`, the one baseline a claim names, with `gs1-identifier-discipline` and `profile-governance`, and withholds every other claim with its reason ([conformance](conformance.md)) |
+| Current declaration | `release/dpp-release-2026-12.json` (candidate). SHA-256 `ce3eea8a20218a1a1f72c883decc0e673c2457d3c39f0c859edcb0bd74770512` |
+| Standard at npm publication | [`36d8655ac17022a52588e78b71baf7632c1e6ac1`](https://github.com/bsv-blockchain/dpp/tree/36d8655ac17022a52588e78b71baf7632c1e6ac1/spec) in the [approved npm plan](publication-history/beta-13-publication-plan.json). Declaration SHA-256 `c01022a083fb5ea36f4e0e6c71e15f2f2306c8c25180b89ff0d84d34022a0385` |
+| Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12.json` |
+| Wire formats | Record versions `1`, `2`, report version `2`, `dpp-lifecycle-v1`, `bsv-attestation-anchor-v1`, `dpp-managed-acceptance@2` |
+| Index | HTTP `0.14.0-draft`, core `1` |
+| Validation service | `dpp-validator/1` |
+| Registry contract | HTTP `0.6.0`, `attestation-registry/1` |
+| Runtime | Node `>=22`. `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `mongodb@7.9.1`, `@bsv/wallet-toolbox-client@2.18.0` |
+
+Each row describes one component. When you run an image with Docker Compose, it already includes the code it needs. The npm columns are for developers using the code directly.
+
+| Component | npm package | npm executable | Compose service | Container image |
+|---|---|---|---|---|
+| Protocol library | `@bsv/dpp-protocol@0.3.0-beta.11` | None | None | None |
+| DPP Index | `@bsv/dpp-overlay@0.4.0-beta.14` | `dpp-index` | `overlay` | `ghcr.io/bsv-blockchain/dpp-index@sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742` |
+| DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.11` | `dpp-validator` | `validator` | `ghcr.io/bsv-blockchain/dpp-validator@sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d` |
+| Credentials library | `@bsv/dpp-credentials@0.2.0-beta.7` | `dpp-gs1-artefacts` | None | None |
+| App starter | `@bsv/create-dpp-app@0.1.0-beta.5` | `create-dpp-app` | None | None |
+| DPP Registry `0.1.0-dev.1` (developer preview) | None | None | `registry` | [Build from source](../operate/README.md#local-registry-demo). No registry image is published in this set. |
+| MongoDB (SSPL-1.0) | None | None | `mongo` | `mongo:7.0.48@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71` |
+
+DPP Registry builds locally using `services/dpp-registry/Dockerfile` and the libraries from `dpp-release-2026-12`. Its proposed image name is `ghcr.io/bsv-blockchain/dpp-registry`. The service has no npm distribution.
+
+| Release set image | Dockerfile | Node | Platforms |
+|---|---|---|---|
+| `dpp-index` | `packages/dpp-overlay/Dockerfile` | `22.23.4` | `linux/amd64`, `linux/arm64` |
+| `dpp-validator` | `packages/dpp-profiles/validator-image/Dockerfile` | `22.23.4` | `linux/amd64`, `linux/arm64` |
+
+<!-- compatibility:end -->
+
+The four runtime packages, application starter and two operator images were published on 11 December 2026. The starter has its own publication workflow. Pin the exact versions above and retain the lockfile. The release selection requires a claim for each role under the native baseline, GS1 identifier discipline and profile governance. A contract alone provides no running service or deployment assurance. See [conformance](conformance.md), [registry implementation](../implement/roles/registry.md) and [image details](#images).
+
+The packages and this repository's code in the images use Apache 2.0. MongoDB Community Server comes from its publisher under the Server Side Public License. See [the operator preset](../contribute/licence.md#the-operator-preset).
+
+### Changes carried into this set
 
 The earlier `dpp-release-2026-11` was published on 27 November 2026 as protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13` and credentials `0.2.0-beta.6` on `@bsv/sdk@2.8.10` ([beta.12 receipt](publication-history/beta-12-publication.md)), with its operator images on 28 November 2026 ([digests](#images)). Compared with the superseded `dpp-release-2026-10-10`, that set and this one carry the seven decisions of bsv-blockchain/dpp#177:
 
@@ -44,10 +77,10 @@ The earlier `dpp-release-2026-11` was published on 27 November 2026 as protocol 
 | Sector profiles | Retired on 14 November 2026: `battery@2`, `battery@3`, `battery@4` and `textile@1` to `textile@4`. Their manifests and generated files stay in the profiles package byte for byte. The application starter writes nothing under them, `@bsv/dpp-profiles` prepares and validates nothing under them, and a payload that declares one reads `unknown` with the cause `profile-retired`. An index does not judge profiles, so a state another writer issues under one is still indexed, and still reads as unsupported. `eu-battery@1` and `eu-textile@1`, held by bundled bindings, were the first replacements. Both remain readable. The starter, from `0.1.0-beta.2`, issues new sector passports under `eu-battery@2` and `eu-textile@2` ([move off the retired sector profiles](../migration.md#move-off-the-retired-sector-profiles)). `general@1` and `general@2` are unaffected. The battery demonstration row is in the ledger archive, and `profile-governance` requires the retirement rule. This is the first published set to retire a profile. |
 | Durable EPCIS import | From 14 November 2026 `@bsv/dpp-credentials` has the `./epcis-exchange` entry point: file import into storage the application supplies, with exact-byte retention, idempotent requests, arrival records, conflict decisions, a rebuildable associations index, original-byte export and recovery ([durable EPCIS import](../packages/dpp-credentials.md#durable-epcis-import)). The import record contract is version 2, which requires the request digest, with version 1 kept as `contracts/epcis-import-v1.schema.json`, and `contracts/epcis-exchange-records.schema.json` defines the other durable records. It is no EPCIS repository. |
 | Validator service | From 15 November 2026 `@bsv/dpp-profiles` has the `./validator-service` and `./validator-client` entry points and the `dpp-validator` executable: the JSON-LD and SHACL engines in another process under the `dpp-validator/1` contract, `contracts/validator.schema.json`, with an image of their own built from `packages/dpp-profiles/validator-image/Dockerfile`. An application chooses between the service and the engines in its own process by configuration, and a service it cannot use reads `unknown`, never `pass` ([run the engines as a service](../packages/dpp-profiles.md#run-the-engines-as-a-service)). The operator preset pins the published validator image |
-| Images and the operator preset | From 15 November 2026 the set names its images in an `images` member: `dpp-overlay`, named `dpp-index` from `dpp-release-2026-12`, and `dpp-validator`, each with its Dockerfile, the exact Node version it runs and its digest, and the MongoDB image the preset runs, by tag and digest. The preset pulls each image by digest, includes the validator service, and builds nothing; `deploy/compose.build.yml` builds from source. Both images are labelled with the source revision, the release set and the package version, and the index image carries `NOTICE` and `PATENTS` beside `LICENSE`. The index and the validator service were held to their npm deliveries by `scripts/delivery-parity.mjs` ([images](#images)). `@bsv/dpp-overlay` now names the `mongodb` driver at exactly 7.6.0, the version the image installs. |
+| Images and the operator preset | From 15 November 2026 the set names its images in an `images` member: `dpp-overlay`, named `dpp-index` from `dpp-release-2026-12`, and `dpp-validator`, each with its Dockerfile, the exact Node version it runs and its digest, and the MongoDB image the preset runs, by tag and digest. The preset pulls each image by digest, includes the validator service, and builds nothing; `deploy/compose.build.yml` builds from source. Both images are labelled with the source revision, the release set and the package version, and the index image carries `NOTICE` and `PATENTS` beside `LICENSE`. The index and the validator service were held to their npm deliveries by `scripts/delivery-parity.mjs` ([images](#images)). The [compatibility matrix](#compatibility-matrix) lists the current MongoDB driver and server separately. |
 | EPCIS query pull | From 14 November 2026 the same entry point has `pullEpcisEvents`: one bounded run against a source's standard events query, over a transport and storage the application supplies. Every page goes through the import, the checkpoint moves only after a page is retained, an unusable cursor leads to a bounded replay, and a result says whether the source's pages were exhausted, a limit stopped the run or it failed ([EPCIS query pull](../packages/dpp-credentials.md#epcis-query-pull)). `contracts/epcis-exchange-records.schema.json` gains the pull record and the page record, and the import record may carry `query` provenance. It is a client of the query interface, not a repository, and promises no complete history. |
 | EPCIS recovery | From 15 November 2026 the same entry point moves an exchange to another store: `exportEpcisRecovery` takes every retained original and every durable record of the covered source scopes out as a recovery snapshot at one boundary, and `restoreEpcisRecovery` checks a snapshot and puts it into a store behind any adapter, keeping every identity and relocating only where the bytes are kept ([EPCIS recovery](../packages/dpp-credentials.md#epcis-recovery)). A snapshot is files with one `dpp-evidence-package@1` inventory entry each beside a descriptor, `contracts/epcis-recovery.schema.json`; the package manifest and its schema are unchanged. `contracts/epcis-exchange-records.schema.json` gains the record of a restore, the record of where each original was placed, the journal entry of an unfinished restore and the optional `endpointRemaps` of a pull record. It carries no credential, it is an authorised path apart from public evidence, and it moves an exchange between stores of this module only. |
-| EPCIS lifecycle claims | From 16 November 2026 `@bsv/dpp-credentials` has `dpp-epcis-lifecycle@1`, under its `./epcis-lifecycle` entry point: one EPCIS 2.0.1 event signed by its issuer in an envelope that binds it to the passports whose products it names, with the issuer's asserted role, anchored once per bound passport ([the EPCIS lifecycle claim](../packages/add-a-claim.md#the-epcis-lifecycle-claim)). The application starter issues lifecycle claims only in this format and keeps reading the native claims it issued before, labelled historical ([the starter's lifecycle claims](../packages/create-dpp-app.md#lifecycle-claims)). The native `dpp-lifecycle-v1` is unchanged and still issued by other producers, so a reader verifies both. The selection does not claim the new format, and the reference registry does not accept it. |
+| EPCIS lifecycle claims | From 16 November 2026 `@bsv/dpp-credentials` has `dpp-epcis-lifecycle@1`, under its `./epcis-lifecycle` entry point: one EPCIS 2.0.1 event signed by its issuer in an envelope that binds it to the passports whose products it names, with the issuer's asserted role, anchored once per bound passport ([the EPCIS lifecycle claim](../packages/add-a-claim.md#the-epcis-lifecycle-claim)). The application starter issues lifecycle claims only in this format and keeps reading the native claims it issued before, labelled historical ([the starter's lifecycle claims](../packages/create-dpp-app.md#lifecycle-claims)). The native `dpp-lifecycle-v1` is unchanged and still issued by other producers, so a reader verifies both. The selection makes no claim about the new format. Check the chosen registry’s capabilities before submission. |
 
 The preceding published set introduced record version 3, the token carrier: a seventeen-field body behind a BRC-162 token prefix, representing one unit ([the specification](https://github.com/bsv-blockchain/dpp/blob/647d6eb38ffe3eacab05b5784a2a4393f63a92e0/spec/token-carrier.md)), which this set parks. It also added optional index discovery, advertising and retries ([federation](../operate/federation.md)), and the `single-operator@2` operator profile. Those remain part of this set; neither the package renames nor the overlay republication adds a wire-format change.
 
@@ -124,19 +157,15 @@ The steps above use the values of the published beta.4 set, `dpp-release-2026-10
 
 ## Images
 
-The index and the validator service are each one runtime delivered two ways: as an npm package with a command, and as an image. The set's `images` member is the one place the registry, each image's name and each digest are written.
+The index and validator each run from an npm package or a container image. The [compatibility matrix](#compatibility-matrix) shows each installed command alongside its package, Compose service and image. The release set's `images` member records the container registry, published names and digests.
 
-The table gives the images of the current `dpp-release-2026-12`, published on 11 December 2026. From this set the index image is named `dpp-index`, after the `dpp-index` command it runs. `dpp-overlay` is its former name and is deprecated: it holds only the index image of the earlier `dpp-release-2026-11`, receives no later image and is to be removed. The archived declaration of that set records its digests.
+The [attestation registry preview](../operate/README.md#local-registry-demo) builds separately from the same checkout. Its service manifest names the release set it consumes. The matrix checks that set against the service's dependencies and lockfile, including when the standard advances to a newer set. The image publication and parity checks below cover the index and validator.
 
-| Image | Runs | Dockerfile | Node | Digest |
-|---|---|---|---|---|
-| `dpp-index` | `@bsv/dpp-overlay@0.4.0-beta.14`, the files of the npm package, started by the same entry point as the `dpp-index` command | `packages/dpp-overlay/Dockerfile` | 22.23.4 | `sha256:6b81bd5da06dd6a1735a4053059efa9ea88ab7445fa346ef47a73453f78e3742` |
-| `dpp-validator` | The validator service of `@bsv/dpp-profiles@0.3.0-beta.11`, the files of the npm package, with the engine libraries from the image's own lockfile | `packages/dpp-profiles/validator-image/Dockerfile` | 22.23.4 | `sha256:724b2f1400e26e8019b84b62cebc4d44554f2d40857f1fe47552a9847ca3645d` |
-| `mongo` | MongoDB Community Server 7.0.48, published by its maker under the Server Side Public License; not built here and not contained in anything this repository publishes | none | not applicable | `sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71`, the multi-platform index the tag named on 15 November 2026 |
+Pull the digest references in the [compatibility matrix](#compatibility-matrix). An unpublished entry has no pull reference. From the December set the index image is named `dpp-index`, after the command it runs. The npm package remains `@bsv/dpp-overlay`. The former image name `dpp-overlay` is deprecated. Its November digest is recorded in that set's archived declaration.
 
 | Question | Answer |
 |---|---|
-| Where is the registry named? | `images.registry` in the set, `ghcr.io/bsv-blockchain` in this set. Change it in the set and run `node scripts/release-images.mjs render` to update `deploy/operator.env.example`. Run `node scripts/release-images.mjs check` to verify the preset. |
+| Where is the container registry named? | `images.registry` in the set, `ghcr.io/bsv-blockchain` in this set. After changing the set, run `node scripts/release-images.mjs render` for the preset and `npm run docs:render` for the matrix. Run `node scripts/release-images.mjs check` and `npm run docs:check` to verify both. |
 | What pins an image? | Its digest. The preset has no setting that takes a tag, and refuses to start with a digest missing. |
 | What are the images built on? | The Docker Official Image `node:22.23.4-slim` at `sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d`, the multi-platform index the tag named on 15 November 2026. Each Dockerfile's default and the set's `runtime.baseImage` name it by that digest, and the contents check holds a built image's lowest layers to it. |
 | What does an image say about itself? | Its labels name the source revision, whether that source was committed, the release set, the package and its version, and the Node version. `node scripts/release-images.mjs inspect dpp-index=<image>` reads them back and holds them to the set and to the package manifest inside the image. |

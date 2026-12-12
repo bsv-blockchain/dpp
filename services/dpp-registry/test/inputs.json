@@ -1,0 +1,18 @@
+{
+  "releaseArtefacts": [
+    "contracts/capabilities.schema.json",
+    "contracts/registry-capabilities.schema.json",
+    "contracts/registry.yaml",
+    "contracts/verification-report.schema.json",
+    "fixtures/attestation-anchor-v1.json"
+  ],
+  "additionalInputs": {
+    "contracts/evidence-package.schema.json": "b55ed739493936aa647ef3606c1875686224f1163801eddb41e009a99317f5bb",
+    "contracts/paginated-history.schema.json": "a857fa7e00f4b781b3398c07ed98a906cdf5cc96acc84f46d89d200b5b4e2ca0",
+    "fixtures/chain-v1.json": "1ac2341687a22b6c9c59a64d7616d70b51854bc3414a7d443666306094bcae95",
+    "fixtures/chain-v2.json": "14e9562e4c8a6ec2cbd85e3eca772e854ccd1e6c5c9322178c4f1bfc1addf4b0",
+    "fixtures/record-v2.json": "801aab6bfe14a329bfdac7c2d88ff1cafde7b514ecbfd9f0f3cf80d431bf1a47",
+    "fixtures/vectors/dpp/epcis-lifecycle/v1.json": "6c8d7a8442001e73317ff88e584df053f4c9a54daa893d91289b21b2a8d2ab39",
+    "fixtures/vectors/dpp/evidence-package/v1.json": "1e2546f04983e41ae9f76a2fee2a30b694ad8db1937a98b29895601154aa508a"
+  }
+}

@@ -69,7 +69,7 @@ A publisher obtains its two tokens by registration, which the mainnet operator a
 
 ## Run the same services yourself
 
-The reference application and the two indexes run the November set, with the overlay at `0.4.0-beta.13`. The same index is delivered two ways, as the npm package `@bsv/dpp-overlay` with its `dpp-index` command and as the `dpp-overlay` image, and they are the same runtime.
+The reference application and the two indexes run the November set, with the overlay at `0.4.0-beta.13`. The npm package `@bsv/dpp-overlay` and its `dpp-index` command deliver the same runtime as the corresponding container. The November image was called `dpp-overlay`. Use [`dpp-index`](reference/release-sets.md#images) for the current release.
 
 | You want | Use | Leaves out |
 |---|---|---|
