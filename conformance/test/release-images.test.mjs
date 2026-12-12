@@ -238,3 +238,24 @@ test('the image publication workflow runs only when started by hand and pushes o
   assert.equal(/secrets\./.test(workflow), false, 'the workflow names no secret')
   assert.equal(/docker push|--push\b/.test(workflow), false, 'only the publication script pushes, and by digest')
 })
+
+test('the registry rehearses separately and promotes only the approved manifest from a successful main run', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/publish-images.yaml'), 'utf8')
+  const [images, branches] = workflow.split('\n  registry-rehearsal:\n')
+  assert.match(images, /default: index-and-validator/)
+  assert.match(images, /if: inputs.target == 'index-and-validator'/)
+  const [rehearsal, publish] = branches.split('\n  registry-publication:\n')
+  assert.match(rehearsal, /inputs.target == 'registry-preview' && inputs.dryRun/)
+  assert.doesNotMatch(rehearsal, /packages: write|github.token|skopeo login/)
+  assert.match(publish, /inputs.target == 'registry-preview' && !inputs.dryRun/)
+  for (const job of [rehearsal, publish]) {
+    assert.match(job, /github.repository == 'bsv-blockchain\/dpp' && github.ref == 'refs\/heads\/main'/)
+  }
+  assert.doesNotMatch(publish, /actions\/checkout|buildx|docker run|npm /)
+  assert.match(publish, /\.conclusion == "success"/)
+  assert.match(publish, /\.head_sha == \$sha/)
+  assert.match(publish, /\.path == "\.github\/workflows\/publish-images.yaml"/)
+  assert.match(publish, /skopeo copy --all --preserve-digests/)
+  assert.match(publish, /ghcr.io\/bsv-blockchain\/dpp-registry@sha256:\$APPROVAL/)
+  assert.match(publish, /sha256sum -c -[^]*skopeo login[^]*skopeo copy[^]*sha256sum -c -/)
+})

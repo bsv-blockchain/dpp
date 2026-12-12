@@ -1,32 +1,25 @@
-# The one image publication path, run manually, under the same approval as
-# the npm publication: the SHA-256 of the reviewed publication plan
-# (scripts/publish-candidates.mjs), reproduced here from the same committed
-# revision. It builds the release set's images (the index and the validator
-# service) for every platform the set names, labels them with the source
-# revision, the release set and the package version, pushes each by digest
-# to the registry the set names, reads each back, and uploads the digests as
-# the evidence the operator preset is then pinned from.
-#
-# Nothing here runs on a push or a pull request. A run with dryRun left on,
-# which is the default, builds, checks and rehearses the multi-platform
-# build, and pushes nothing. Recording the digests in the release set is a
-# reviewed change made afterwards with scripts/release-images.mjs pin; this
-# workflow writes nothing to the repository.
-#
-# The registry is the one the release set names (images.registry). For
-# ghcr.io the workflow signs in with its own token, which needs the packages
-# permission below and no secret. Any other registry needs its credentials
-# added here first, and the sign-in step refuses until they are.
+# The index and validator share the npm publication plan. The registry
+# preview has no npm delivery. It uses the reviewed OCI digest from a
+# successful rehearsal on main. Neither target updates the operator preset.
 name: Publish images
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: Images to release
+        type: choice
+        options: [index-and-validator, registry-preview]
+        default: index-and-validator
       releaseSet:
-        description: Candidate filename under release; empty selects the current set
+        description: Index and validator only. Candidate filename under release (defaults to the current set)
         required: false
         default: ""
       sourceRevision:
-        description: Full release commit SHA in the dispatch ref's history (defaults to the dispatch commit)
+        description: Index and validator only. Full release SHA in the dispatch history (defaults to the dispatch commit)
+        type: string
+        required: false
+      registryRun:
+        description: Registry publication only. Successful rehearsal run ID at the current main commit
         type: string
         required: false
       dryRun:
@@ -34,12 +27,11 @@ on:
         type: boolean
         default: true
       approval:
-        description: SHA-256 of the reviewed publication plan, required to publish
+        description: Required to publish. SHA-256 of the npm plan or the registry OCI index (64 hex digits)
         required: false
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: dpp-image-publication
@@ -47,6 +39,10 @@ concurrency:
 
 jobs:
   images:
+    if: inputs.target == 'index-and-validator'
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     env:
       RELEASE_SET: ${{ inputs.releaseSet }}
@@ -207,3 +203,77 @@ jobs:
             release/image-digests.json
             release/image-contents*.json
             release/delivery-parity*.json
+
+  registry-rehearsal:
+    if: >-
+      inputs.target == 'registry-preview' && inputs.dryRun &&
+      github.repository == 'bsv-blockchain/dpp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Use the dispatch commit and its registry dependencies
+        if: inputs.sourceRevision != '' || inputs.releaseSet != '' || inputs.registryRun != '' || inputs.approval != ''
+        run: echo 'Leave the optional inputs empty for a registry rehearsal.' >&2 && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Build once and test both platforms from the archive
+        run: bash services/dpp-registry/scripts/rehearse-image.sh "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: registry-preview
+          path: ${{ runner.temp }}/registry.oci.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  registry-publication:
+    if: >-
+      inputs.target == 'registry-preview' && !inputs.dryRun &&
+      github.repository == 'bsv-blockchain/dpp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    env:
+      APPROVAL: ${{ inputs.approval }}
+      RUN_ID: ${{ inputs.registryRun }}
+    steps:
+      - name: Refuse overrides for the registry
+        if: inputs.sourceRevision != '' || inputs.releaseSet != ''
+        run: echo 'Leave sourceRevision and releaseSet empty for the registry.' >&2 && exit 1
+      - name: Verify the rehearsal and the reviewed image digest
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$APPROVAL" =~ ^[0-9a-f]{64}$ ]] || {
+            echo "Supply the rehearsal run ID and the 64-digit approval from its summary." >&2
+            exit 1
+          }
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$GITHUB_SHA" '
+            .path == ".github/workflows/publish-images.yaml" and .event == "workflow_dispatch" and
+            .head_branch == "main" and .head_sha == $sha and .conclusion == "success"'
+          gh run download "$RUN_ID" --name registry-preview
+          skopeo inspect --raw oci-archive:registry.oci.tar > index.json
+          printf '%s  index.json\n' "$APPROVAL" | sha256sum -c -
+      - name: Copy the reviewed registry image by digest and read it back
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export REGISTRY_AUTH_FILE="$RUNNER_TEMP/registry-auth.json"
+          trap 'rm -f "$REGISTRY_AUTH_FILE"' EXIT
+          printf '%s' "$GH_TOKEN" | skopeo login --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          ref="ghcr.io/bsv-blockchain/dpp-registry@sha256:$APPROVAL"
+          skopeo copy --all --preserve-digests oci-archive:registry.oci.tar "docker://$ref"
+          skopeo inspect --raw "docker://$ref" > published.json
+          printf '%s  published.json\n' "$APPROVAL" | sha256sum -c -
+          printf 'Published and verified %s from %s (run %s).\n' "$ref" "$GITHUB_SHA" "$RUN_ID" >> "$GITHUB_STEP_SUMMARY"

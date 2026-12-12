@@ -84,7 +84,7 @@ The parity check starts the index twice, from a clean consumer's `dpp-index` com
 
 ### Publish the images
 
-The images are published by `.github/workflows/publish-images.yaml`, run manually with `dryRun` defaulting to `true`, under the same approval as the npm packages: the SHA-256 of the publication plan above. The [December run](https://github.com/bsv-blockchain/dpp/actions/runs/48788627959) published the index and validator images from the npm release revision.
+Run `.github/workflows/publish-images.yaml` manually. The default target is `index-and-validator` and `dryRun` defaults to `true`. This target uses the same approved SHA-256 publication plan digest as the npm packages. The [December run](https://github.com/bsv-blockchain/dpp/actions/runs/48788627959) published the index and validator images from the npm release revision.
 
 | Step | What happens |
 |---|---|
@@ -95,9 +95,18 @@ The images are published by `.github/workflows/publish-images.yaml`, run manuall
 
 For `ghcr.io` the workflow signs in with its own token and needs no secret; the organisation must allow the workflow to create the two packages. Any other registry needs its sign-in added to the workflow first, and the workflow refuses until then. `scripts/publish-images.mjs` refuses to execute outside the workflow, from a tree with changes, under a digest that is not the plan's, and for a set whose images are already recorded as published.
 
+### Release the registry developer preview
+
+The registry uses the same manual **Publish images** workflow. Choose `registry-preview` on `main` and leave `releaseSet` and `sourceRevision` blank. This target only handles `ghcr.io/bsv-blockchain/dpp-registry`. It has no npm publication.
+
+1. Confirm the [registry checks](../.github/workflows/registry.yml) and CI passed for the source. Follow the [release review](../services/dpp-registry/docs/compatibility.md#reproduce-the-review), including the recovery drill.
+2. Keep `dryRun` on and leave the other inputs empty. The read-only rehearsal builds one OCI archive for Linux AMD64 and ARM64. It tests offline verification, intake and duplicate refusal on each platform. The `registry-preview` workflow artefact is available for seven days. There is no push to GHCR.
+3. Check the test logs, then review the source commit and OCI index digest in the run summary. For publication, select `registry-preview` again, turn `dryRun` off and supply the successful run ID as `registryRun` and its approved 64-character digest as `approval`. If the commit changed or the artefact expired, rehearse again.
+4. The workflow copies the reviewed archive by digest without rebuilding or moving a tag. It checks the digest returned by GHCR. For a new package, confirm the organisation allows publication and check package visibility. Verify an anonymous pull by digest before proposing the Compose pin and [compatibility matrix](../docs/reference/release-sets.md#compatibility-matrix) update.
+
 ## What a consumer does with it
 
-The hosted reference application consumes exact npm package versions, and the hosted registry consumes the packages as vendored tarballs packed from a named revision; each names the set it is aligned to and the revision it was packed from. The generic example with no brand, wallet or account prerequisite is `examples/lifecycle-v2.mjs` in this repository; the recommended journey through the set is in [`../docs/quick-start.md`](../docs/quick-start.md), and the support declaration of every entry point is in [`../docs/packages/support-table.md`](../docs/packages/support-table.md).
+The hosted reference application and the [DPP Registry developer preview](../services/dpp-registry/README.md) consume exact npm package versions. The registry pins its dependencies in its own lockfile. The generic example with no brand, wallet or account prerequisite is `examples/lifecycle-v2.mjs` in this repository; the recommended journey through the set is in [`../docs/quick-start.md`](../docs/quick-start.md), and the support declaration of every entry point is in [`../docs/packages/support-table.md`](../docs/packages/support-table.md).
 
 For a step-by-step walkthrough of this profile release, see [publishing a profile package update](../docs/reference/publishing-profile-updates.md).
 
