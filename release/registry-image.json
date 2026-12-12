@@ -1,0 +1,14 @@
+{
+  "repository": "ghcr.io/bsv-blockchain/dpp-registry",
+  "version": "0.1.0-dev.1",
+  "node": "22.23.4",
+  "releaseSet": "dpp-release-2026-12",
+  "sourceRevision": "bdfee457b8ff5ddcc638931c702f9fad227cb950",
+  "rehearsalRun": 48947751754,
+  "publicationRun": 48948396779,
+  "digest": "sha256:140bef9ec90ae33705372ca305dcdcbd01ef72951bafe980eb66d1df1fddf977",
+  "platforms": {
+    "amd64": "sha256:07c78866dd577b3ab08977764afc82d1761c6c052352f6b35b650af57c49719e",
+    "arm64": "sha256:640795666e85da32432b7efb6ccc81b08f4530eac74a65973447cf59799e5392"
+  }
+}

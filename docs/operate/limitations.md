@@ -91,7 +91,7 @@ The overlay package keeps SHIP peer discovery and SHIP/SLAP advertising as optio
 
 | Limit | Effect | Action |
 |---|---|---|
-| The registry developer preview ships as source only | It has no published npm package or container image. The demo loses its records on restart. | Build the [local demo](README.md#local-registry-demo) from this checkout or configure a [persistent registry](README.md#persistent-registry) for evidence cleared for public disclosure. |
+| The registry image starts in demo mode | The [local demo](README.md#local-registry-demo) accepts supported fixtures only. A restart clears the records and changes the signing key. | Configure a [persistent registry](README.md#persistent-registry) for evidence cleared for public disclosure. |
 | The preview limits each signed export to 500 records and 16 MiB | Larger exports return HTTP 413 without a partial package. | Page `GET /attestations` and retrieve each claim's proof. Keep a separate database backup. |
 | Registry exports are scoped | They lack token history, restricted evidence and keys. | [Retain these separately](export-import-recovery.md). |
 | Hosted registry has no complete export | One-step export is unavailable. | Page `GET /attestations`. |

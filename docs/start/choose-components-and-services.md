@@ -56,7 +56,7 @@ These libraries are code components. Dependencies included by a starter or anoth
 | Browser | Check [supported entry points](../packages/support-table.md); JavaScript alone does not establish browser module support |
 | Profile assets | Follow the separate JSON/schema asset-packaging instructions |
 
-There is no released turnkey application service. Review [application responsibilities](../packages/what-an-application-offers.md) when planning one. The registry developer preview consumes the published libraries and builds from this checkout. It has no npm distribution or published image.
+There is no released turnkey application service. Review [application responsibilities](../packages/what-an-application-offers.md) when planning one. The registry developer preview uses the published libraries and ships as the `dpp-registry` Docker image. It has no npm distribution.
 
 ## Decide which services to run or use
 
@@ -83,9 +83,9 @@ One deployment can supply several capabilities. MongoDB belongs to the reference
 | An index inside your own process or host | `@bsv/dpp-overlay`, which brings `@bsv/dpp-protocol` and `@bsv/dpp-profiles`, and its `dpp-index` command (index-only, by npm) | The credentials package, the validator service and its engine libraries. The index never calls a validator |
 | An index as an operator | The Compose preset's `overlay` and `mongo` services, started by naming `overlay` (index-only, by image) | The validator service, which is not started |
 | An index and a validator service for applications | The default Compose preset | Your application, which validates industry data, imports EPCIS events and connects to both services |
-| A registry to try signed claims | The [registry add-on](../operate/README.md#local-registry-demo) builds `services/dpp-registry` from this checkout | Index, validator and funded wallet. The demo accepts only supported fixtures. |
+| A registry to try signed claims | The [registry add-on](../operate/README.md#local-registry-demo) pulls `dpp-registry` by digest | Index, validator and funded wallet. The demo accepts only supported fixtures. |
 
-The npm command and the image are the same runtime. The clean consumer check installs the first two in projects of their own and runs them, and the delivery parity check starts the index both ways and asks both the same things ([images](../reference/release-sets.md#images)).
+For the index and validator, the npm command and image run the same code. The clean consumer check installs the first two in projects of their own and runs them, and the delivery parity check starts the index both ways and asks both the same things ([images](../reference/release-sets.md#images)).
 
 ## What the existing hosted services allow
 

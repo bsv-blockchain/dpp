@@ -1,6 +1,6 @@
 # Registry compatibility and release readiness
 
-**Source review only.** This project makes no conformance or certification claim. It targets [registry HTTP 0.6.0 at DPP `b38d7fd`][http] and consumes packages from `dpp-release-2026-12`. Use the [DPP compatibility matrix][matrix] for package versions, image digests and release revisions. The [release test](../test/release.test.ts) checks the shared contracts and fixtures against the selected release and [additional input hashes](../test/inputs.json).
+**Developer preview.** The [published image](../README.md#run-the-published-image) has passed the [two-platform rehearsal](https://github.com/bsv-blockchain/dpp/actions/runs/48947751754). This project makes no conformance or certification claim. It targets [registry HTTP 0.6.0 at DPP `b38d7fd`][http] and consumes packages from `dpp-release-2026-12`. Use the [DPP compatibility matrix][matrix] for package versions, image digests and release revisions. The [release test](../test/release.test.ts) checks the shared contracts and fixtures against the selected release and [additional input hashes](../test/inputs.json).
 
 A `verified` outcome covers the checks required for that representation. A filing grant authorises a submitter. Neither establishes that an event happened, that the issuer held a particular role or that a transaction was mined. Inspect the individual checks. A `202` receipt records storage and leaves publication to the operator.
 

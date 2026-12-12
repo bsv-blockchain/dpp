@@ -1,6 +1,7 @@
 // Exercise the actual Compose merge and service selection without starting containers.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { currentReleaseSet } from '../scripts/lib/candidates.mjs'
@@ -35,12 +36,31 @@ test('the published preset still runs the index, MongoDB and validator without a
   assert.equal(current.mongo.image, thirdPartyReference(images.thirdParty[0]))
 })
 
-function assertRegistryBuild(registry) {
-  assert.equal(registry.image, undefined)
+function assertRegistryImage(registry) {
+  assert.equal(registry.build, undefined)
+  const { digest } = JSON.parse(readFileSync(resolve(root, 'release/registry-image.json'), 'utf8'))
+  assert.equal(registry.image, pinnedReference('ghcr.io/bsv-blockchain', 'dpp-registry', digest))
+  assert.notEqual(registry.pull_policy, 'never')
+}
+
+test('the registry runs on its own without index settings or a source checkout', () => {
+  const json = execFileSync('docker', ['compose', '-f', 'deploy/compose.registry.yml', 'config', '--format', 'json'],
+    { cwd: root, env: { PATH: process.env.PATH, HOME: process.env.HOME }, encoding: 'utf8' })
+  const { services } = JSON.parse(json)
+  assert.deepEqual(Object.keys(services), ['registry'])
+  assertRegistryImage(services.registry)
+})
+
+test('the registry build override uses a local tag and leaves both other images pinned', () => {
+  const targets = ['overlay', 'validator', 'registry']
+  const { overlay, validator, registry } = services(targets, ['registry.build'])
+  assert.equal(overlay.build, undefined)
+  assert.equal(validator.build, undefined)
+  assert.equal(registry.image, 'dpp-registry:local')
   assert.equal(registry.pull_policy, 'never')
   assert.equal(registry.build.context, root)
   assert.equal(registry.build.dockerfile, 'services/dpp-registry/Dockerfile')
-}
+})
 
 for (const names of ['overlay', 'validator', 'overlay validator', 'registry', 'overlay registry', 'validator registry', 'overlay validator registry']) {
   test('service selection for ' + names, () => {
@@ -54,15 +74,15 @@ for (const names of ['overlay', 'validator', 'overlay validator', 'registry', 'o
     if (selected.overlay) assert.equal(selected.overlay.depends_on.mongo.condition, 'service_healthy')
     if (selected.validator) assert.equal(selected.validator.ports, undefined)
     if (selected.registry) {
-      assertRegistryBuild(selected.registry)
-      assertRegistryBuild(local.registry)
+      assertRegistryImage(selected.registry)
+      assertRegistryImage(local.registry)
       assert.deepEqual(Object.keys(selected.registry.networks), ['claims'])
       for (const name of ['mongo', 'overlay', 'validator']) assert.equal(selected[name]?.networks.claims, undefined)
     }
   })
 }
 
-test('the fixture registry has a local build, a loopback port and no inherited secrets, schema mount or persistent storage', () => {
+test('the fixture registry has a loopback port and no inherited secrets, schema mount or persistent storage', () => {
   const { registry } = services(['registry'], [], {
     REGISTRY_MODE: 'persistent', SERVER_PRIVATE_KEY: 'unrelated', EXPORTER_PRIVATE_KEY: 'unrelated',
     MONGO_URL: 'unrelated', REGISTRY_TOKEN: 'unrelated', DPP_GS1_ARTEFACTS_DIR: '/unrelated',
@@ -78,12 +98,12 @@ test('the fixture registry has a local build, a loopback port and no inherited s
   assert.match(registry.healthcheck.test.join(' '), /127\.0\.0\.1:4000\/health/)
 })
 
-test('signed EPCIS fixtures require an explicit read-only GS1 directory and use the same registry build', () => {
+test('signed EPCIS fixtures require an explicit read-only GS1 directory and use the pinned registry image', () => {
   const files = ['registry-epcis']
   assert.throws(() => services(['registry'], files), /DPP_GS1_ARTEFACTS_DIR/)
   const gs1 = resolve(root, 'node_modules/.cache/dpp-gs1')
   const { registry } = services(['registry'], files, { DPP_GS1_ARTEFACTS_DIR: gs1 })
-  assertRegistryBuild(registry)
+  assertRegistryImage(registry)
   assert.equal(registry.volumes.length, 1)
   const [mount] = registry.volumes
   assert.equal(mount.type, 'bind')
@@ -98,7 +118,7 @@ test('the registry add-on preserves the existing source builds and validator tok
   const files = ['build', 'validator-port']
   assert.throws(() => services(targets, files), /VALIDATOR_TOKEN/)
   const selected = services(targets, files, { VALIDATOR_TOKEN: 'fixture' })
-  assertRegistryBuild(selected.registry)
+  assertRegistryImage(selected.registry)
   assert.equal(selected.overlay.image, 'dpp-index:local')
   assert.equal(selected.validator.image, 'dpp-validator:local')
   assert.equal(selected.validator.ports[0].host_ip, '127.0.0.1')
@@ -111,7 +131,7 @@ test('persistent registry requires its own server files and works with each serv
   const config = resolve(root, '../private-operator/server')
   for (const others of [[], ['overlay'], ['validator'], ['overlay', 'validator']]) {
     const { registry } = services(['registry', ...others], files, { DPP_REGISTRY_CONFIG: config })
-    assertRegistryBuild(registry)
+    assertRegistryImage(registry)
     assert.equal(registry.environment.REGISTRY_MODE, 'persistent')
     assert.equal(registry.restart, 'no')
     assert.equal(registry.environment.REGISTRY_CONFIG_DIR, '/operator')
@@ -126,6 +146,7 @@ test('persistent registry requires its own server files and works with each serv
   const { registry } = services(['registry'], [...files, 'registry-epcis'], {
     DPP_REGISTRY_CONFIG: config, DPP_GS1_ARTEFACTS_DIR: resolve(root, '../local-gs1'),
   })
+  assertRegistryImage(registry)
   assert.deepEqual(registry.volumes.map(v => v.target).sort(), ['/gs1', '/operator'])
   assert.ok(registry.volumes.every(v => v.read_only && !v.bind.create_host_path))
 })

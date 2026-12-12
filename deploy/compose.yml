@@ -61,7 +61,7 @@
 # POST /arc-ingest, and CHAIN_TRACKER=scripts-only is a local fixture setting
 # that claims no inclusion (packages/dpp-overlay/README.md, Configuration).
 # See docs/operate/README.md for service selection. The optional
-# compose.registry.yml builds services/dpp-registry from this checkout.
+# compose.registry.yml pins the separately released DPP Registry preview.
 # deploy/README.md also covers a second operator.
 name: dpp-overlay
 

@@ -5,7 +5,7 @@
  * were built from, read those labels back, and record published digests.
  *
  *   node scripts/release-images.mjs check                       # hold deploy/ and the Dockerfiles to the set; exit 1 on a difference
- *   node scripts/release-images.mjs render                      # write the image block of deploy/operator.env.example and the third-party references
+ *   node scripts/release-images.mjs render                      # write the image block of deploy/operator.env.example and the pinned Compose references
  *   node scripts/release-images.mjs build [--prefix <text>] [--tag <tag>] [--base-image <ref>]
  *                                                               # build both images for this machine, labelled from the checkout and the set
  *   node scripts/release-images.mjs inspect <image>=<reference> [...] [--revision <sha>] [--state committed|working-tree]
@@ -13,8 +13,8 @@
  *   node scripts/release-images.mjs pin <image>=sha256:<digest> [...]
  *                                                               # record published digests in the set and render the preset from them
  *
- * The release set is the one place the registry, the image names and the
- * digests are written (release/README.md, Images). `render` and `pin` write
+ * The release set and the independent registry image record supply the
+ * operator pins (release/README.md, Images). `render` and `pin` write
  * files under deploy/ and release/; `check`, `build` and `inspect` write
  * none. `build` tags images locally and never pushes; publication is the
  * workflow .github/workflows/publish-images.yaml and nothing else.
@@ -27,7 +27,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { currentReleaseSet } from './lib/candidates.mjs'
-import { DIGEST, ENV_EXAMPLE, PRESET_FILES, UNPUBLISHED, buildArguments, docker, imagesOf, inspectImage, labelFindings, presetFindings, renderEnvBlock, replaceEnvBlock, sourceState, thirdPartyReference } from './lib/images.mjs'
+import { DIGEST, ENV_EXAMPLE, PRESET_FILES, REGISTRY_IMAGE, REGISTRY_PRESET, UNPUBLISHED, buildArguments, docker, imagesOf, inspectImage, labelFindings, presetFindings, registryImage, renderEnvBlock, replaceEnvBlock, sourceState, thirdPartyReference } from './lib/images.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const [command, ...rest] = process.argv.slice(2)
@@ -39,8 +39,15 @@ let failures = 0
 const say = (ok, sentence) => { console.log(`${ok ? 'Holds:' : 'FAILS:'} ${sentence}`); if (!ok) failures += 1 }
 const named = (name) => { const image = images.own.find((i) => i.name === name); if (image == null) throw new Error(`${set.releaseSet} has no image called ${name}; it has ${images.own.map((i) => i.name).join(' and ')}`); return image }
 
-/** Write the files rendered from the set: the env example's block, and each third-party reference in the preset files. */
+/** Render both the release set and the independently published registry. */
 function render() {
+  const { reference } = registryImage(root)
+  const registry = join(root, REGISTRY_PRESET)
+  const text = readFileSync(registry, 'utf8')
+  if (text.match(/^    image: .+$/gm)?.length !== 1) throw new Error(`Expected one image in ${REGISTRY_PRESET}`)
+  writeFileSync(registry, text.replace(/^    image: .+$/m, `    image: ${reference}`))
+  console.log(`wrote the image of ${REGISTRY_PRESET} from ${REGISTRY_IMAGE}`)
+
   const example = join(root, ENV_EXAMPLE)
   writeFileSync(example, replaceEnvBlock(readFileSync(example, 'utf8'), renderEnvBlock(set)))
   console.log(`wrote the image block of ${ENV_EXAMPLE} from ${setPath}`)

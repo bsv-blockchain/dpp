@@ -54,7 +54,7 @@ Complete this table using [choose packages and services](choose-components-and-s
 
 Count a provider towards reduced operating work only once its role and access are agreed. The hosted reference allows public reads, but writes require operator credentials; a public URL grants no general production onboarding entitlement. See [hosted services and access](../deployment.md).
 
-Running a reference index still requires an application and write workflow. For a registry, public material supplies a contract and implementation guide, but no released package or image.
+Running a reference index still requires an application and write workflow. For a registry, run the [developer preview image](../operate/README.md#local-registry-demo) or [implement the contract](../implement/roles/registry.md).
 
 ## 4. Plan production responsibilities
 

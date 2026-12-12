@@ -4,7 +4,17 @@ Store signed lifecycle claims about Digital Product Passports and give a reader 
 
 A manufacturer can run a registry for its products. An industry body or service provider can run one for multiple issuers, with separate submission grants. Readers decide which operators and issuers they trust. A claim records what an issuer signed. Its signature alone cannot establish the issuer's authority, ownership of the product or the truth of the event.
 
-**Developer preview.** This application uses the published DPP protocol, profile and credential packages. It has no separate npm distribution. The [compatibility review](docs/compatibility.md) maps the implementation to the draft, describes the tests and lists the open release checks. The image builds locally.
+**Developer preview.** This application uses the published DPP protocol, profile and credential packages. It has no separate npm distribution. The [compatibility review](docs/compatibility.md) maps the implementation to the draft, describes the tests and lists the open release checks. The public Docker image supports Linux AMD64 and ARM64.
+
+## Run the published image
+
+From the DPP repository root, start the disposable HTTP demo with Docker Compose. The [Compose file](../../deploy/compose.registry.yml) pins the published image. No npm install, GitHub login or database is required.
+
+```sh
+docker compose -p dpp-development -f deploy/compose.registry.yml run --rm --service-ports registry
+```
+
+[Send a signed fixture](#submit-a-signed-claim) from a second terminal. Stop the service with Ctrl+C. To try changes in this checkout, use the [source build override](../../docs/operate/README.md#build-from-source).
 
 ## Try it in one terminal
 
@@ -30,17 +40,9 @@ Use the [offline guide](docs/offline.md) to check the bundled test vector, a pac
 
 ## Start the HTTP service
 
-From `services/dpp-registry`, run the built Node application or build the image with Docker. Both serve a disposable demo at `http://127.0.0.1:4000`. The demo accepts only the supplied native fixture and two signed EPCIS fixtures when enabled. A restart clears its database and changes its signing key.
+Start the [published image](#run-the-published-image) or run `npm start` from `services/dpp-registry` after building the Node application. Both serve a disposable demo at `http://127.0.0.1:4000`. The demo accepts only the supplied native fixture and two signed EPCIS fixtures when enabled. A restart clears its database and changes its signing key.
 
-```sh
-npm start
-```
-
-```sh
-docker build -f Dockerfile -t dpp-registry:local ../..
-docker run --rm --init --read-only --cap-drop ALL --security-opt no-new-privileges \
-  -p 127.0.0.1:4000:4000 dpp-registry:local
-```
+### Submit a signed claim
 
 In a second terminal, change into `services/dpp-registry` and use curl and jq. Send only the signed claim. The fixture also contains **publicly known test keys**. Never use these keys to protect data or receive funds.
 

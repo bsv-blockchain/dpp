@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { releaseSetPath, sha256 } from './candidates.mjs'
-import { SOURCE_REPOSITORY, UNPUBLISHED, pinnedReference, thirdPartyReference } from './images.mjs'
+import { SOURCE_REPOSITORY, UNPUBLISHED, pinnedReference, registryImage, thirdPartyReference } from './images.mjs'
 
 const code = value => '`' + value + '`'
 const coordinate = pkg => `${pkg.name}@${pkg.version}`
@@ -45,11 +45,15 @@ function registryPreview(root, current) {
   const read = file => JSON.parse(readFileSync(join(root, file), 'utf8'))
   const pkg = read(`${directory}/package.json`)
   const lock = read(`${directory}/package-lock.json`)
+  const release = id => {
+    const file = /^dpp-release-\d{4}-\d{2}(-[a-z0-9]+)?$/.test(id) && releaseSetPath(root, id)
+    if (!file) throw new Error('Unknown registry release set')
+    const set = id === current.releaseSet ? current : read(file)
+    if (set.releaseSet !== id) throw new Error(`Registry release set identifier differs from ${file}`)
+    return set
+  }
   const id = pkg.dpp?.releaseSet
-  const file = /^dpp-release-\d{4}-\d{2}(-[a-z0-9]+)?$/.test(id) && releaseSetPath(root, id)
-  if (!file) throw new Error('Unknown registry release set')
-  const target = id === current.releaseSet ? current : read(file)
-  if (target.releaseSet !== id) throw new Error(`Registry release set identifier differs from ${file}`)
+  const target = release(id)
   if (pkg.name !== 'dpp-registry' || pkg.private !== true ||
       [current, target].some(set => set.packages.some(p => p.name === pkg.name || p.directory === directory))) {
     throw new Error('The registry must be a private application outside the npm release packages')
@@ -66,14 +70,23 @@ function registryPreview(root, current) {
       throw new Error(`Registry must pin ${name} to the version in ${id}`)
     }
   }
-  const inputs = id === current.releaseSet
-    ? code(id)
-    : `the earlier set ${code(id)}. Verify compatibility before combining it with the current set`
-  const dockerfile = code(`${directory}/Dockerfile`)
-  const image = code(`${current.images.registry}/${pkg.name}`)
+
+  // A checkout can already target the next version while operators still
+  // pull the previous release. Only the publication record describes that image.
+  const image = registryImage(root)
+  if (image.releaseSet !== id) {
+    if (image.version === pkg.version) throw new Error('Registry dependency set changed without a new version')
+    release(image.releaseSet)
+  }
+  const inputs = image.releaseSet === current.releaseSet
+    ? code(image.releaseSet)
+    : `the earlier set ${code(image.releaseSet)}. Verify compatibility before combining it with the current set`
+  const platforms = Object.keys(image.platforms).sort().map(arch => code('linux/' + arch))
+  const source = `${SOURCE_REPOSITORY}/tree/${image.sourceRevision}/${directory}`
   return {
-    row: `| DPP Registry ${code(pkg.version)} (developer preview) | None | None | ${code('registry')} | [Build from source](../operate/README.md#local-registry-demo). No registry image is published in this set. |`,
-    note: `DPP Registry builds locally using ${dockerfile} and the libraries from ${inputs}. Its proposed image name is ${image}. The service has no npm distribution.`,
+    row: `| DPP Registry ${code(image.version)} (developer preview) | None | None | ${code('registry')} | ${code(image.reference)} |`,
+    note: `DPP Registry uses the libraries from ${inputs}. The image was [tested](${SOURCE_REPOSITORY}/actions/runs/${image.rehearsalRun}) and [published](${SOURCE_REPOSITORY}/actions/runs/${image.publicationRun}) from [${code(image.sourceRevision)}](${source}). It has no npm distribution. [Run the preview](../operate/README.md#local-registry-demo) or [build from source](../operate/README.md#build-from-source).`,
+    runtime: `| ${code(pkg.name)} | ${code(directory + '/Dockerfile')} | ${code(image.node)} | ${platforms.join(', ')} |`,
   }
 }
 
@@ -136,11 +149,12 @@ export function compatibilityMatrix(root, { path, set }) {
   for (const entry of images.thirdParty) {
     lines.push(`| ${entry.repository === 'mongo' ? 'MongoDB' : code(entry.repository)} (${entry.licence}) | None | None | ${code(entry.service)} | ${code(thirdPartyReference(entry))} |`)
   }
-  lines.push('', preview.note, '', '| Release set image | Dockerfile | Node | Platforms |', '|---|---|---|---|')
+  lines.push('', preview.note, '', '| DPP image | Dockerfile | Node | Platforms |', '|---|---|---|---|')
   for (const image of images.own) {
     if (!set.packages.some(pkg => pkg.name === image.package)) throw new Error(`${image.name} names an unknown package`)
     lines.push(`| ${code(image.name)} | ${code(image.dockerfile)} | ${code(image.runtime.node)} | ${image.platforms.map(code).join(', ')} |`)
   }
+  lines.push(preview.runtime)
   return lines.join('\n')
 }
 

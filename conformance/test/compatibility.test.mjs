@@ -11,6 +11,7 @@ const current = currentReleaseSet(root)
 const guide = 'docs/reference/release-sets.md'
 const history = 'docs/reference/publication-history'
 const registryManifest = 'services/dpp-registry/package.json'
+const registryImage = 'release/registry-image.json'
 const registryLock = 'services/dpp-registry/package-lock.json'
 const read = (dir, path) => readFileSync(join(dir, path), 'utf8')
 
@@ -39,16 +40,18 @@ test('the checked-in matrix covers every package, image, contract and the curren
   assert.equal(replaceMatrix(stale, matrix), page)
 })
 
-test('the registry is a source-built service outside the npm packages and published images', () => {
+test('the matrix includes the independently published registry outside the npm release', () => {
   const matrix = compatibilityMatrix(root, current)
   const pkg = JSON.parse(read(root, registryManifest))
   assert.equal(pkg.private, true)
   assert.equal(current.set.images.own.some(image => image.name === pkg.name), false)
   assert.equal(current.set.packages.some(entry => entry.name === pkg.name || entry.directory === 'services/dpp-registry'), false)
-  for (const value of ['developer preview', pkg.version, pkg.dpp.releaseSet, 'services/dpp-registry/Dockerfile',
-    '`registry`', 'No registry image', `${current.set.images.registry}/${pkg.name}`]) assert.ok(matrix.includes(value), value)
-  assert.doesNotMatch(matrix, /dpp-registry@|\/dpp-registry:/)
-  assert.ok(matrix.includes('DPP Registry `' + pkg.version + '` (developer preview) | None | None | `registry` |'))
+  assert.match(matrix, /ghcr\.io\/bsv-blockchain\/dpp-registry@sha256:[0-9a-f]{64}/)
+  const image = JSON.parse(read(root, registryImage))
+  for (const value of [image.releaseSet, 'services/dpp-registry/Dockerfile', image.digest,
+    image.sourceRevision, `/actions/runs/${image.rehearsalRun}`, `/actions/runs/${image.publicationRun}`]) assert.ok(matrix.includes(value), value)
+  assert.doesNotMatch(matrix, /\/dpp-registry:/)
+  assert.ok(matrix.includes('DPP Registry `' + image.version + '` (developer preview) | None | None | `registry` |'))
 })
 
 test('the generator refuses to rewrite outside a single marked section', () => {
@@ -70,7 +73,9 @@ function fixture(t) {
   const files = new Set([path, set.selection, ...set.artefacts.map(a => a.path),
     ...set.packages.map(p => `${p.directory}/package.json`),
     'packages/create-dpp-app/package.json', 'packages/create-dpp-app/template/apps/api/package.json',
-    registryManifest, registryLock, releaseSetPath(root, JSON.parse(read(root, registryManifest)).dpp.releaseSet)])
+    registryManifest, registryLock, registryImage,
+    releaseSetPath(root, JSON.parse(read(root, registryManifest)).dpp.releaseSet),
+    releaseSetPath(root, JSON.parse(read(root, registryImage)).releaseSet)])
   for (const file of files) {
     mkdirSync(dirname(join(dir, file)), { recursive: true })
     cpSync(join(root, file), join(dir, file))
@@ -165,6 +170,34 @@ test('the registry preview refuses npm publication, unknown sets and dependency 
   assert.throws(render, /@bsv\/dpp-profiles/)
 })
 
+test('the registry publication needs valid image metadata and a known dependency set', t => {
+  const { dir, write, render } = fixture(t)
+  const image = JSON.parse(read(dir, registryImage))
+  for (const change of [{ digest: 'latest' }, { sourceRevision: 'main' }, { publicationRun: null },
+    { version: 'latest' }, { node: '>=22' }, { releaseSet: 'dpp-release-1900-01' },
+    { repository: 'ghcr.io/example/other-service' }, { platforms: { amd64: image.platforms.amd64 } }]) {
+    write(registryImage, { ...image, ...change })
+    assert.throws(render, /registry/i)
+  }
+})
+
+test('preparing the next source version leaves the published registry version and runtime intact', t => {
+  const { dir, write, render } = fixture(t)
+  const image = JSON.parse(read(dir, registryImage))
+  const pkg = JSON.parse(read(dir, registryManifest))
+  const lock = JSON.parse(read(dir, registryLock))
+  const version = '9.9.9-dev.1'
+  write(registryManifest, { ...pkg, version })
+  lock.version = lock.packages[''].version = version
+  write(registryLock, lock)
+  const matrix = render()
+  const published = matrix.split('\n').find(line => line.startsWith('| DPP Registry '))
+  assert.ok(published.includes(image.version) && published.includes(image.digest))
+  assert.ok(!published.includes(version))
+  assert.match(image.node, /^\d+\.\d+\.\d+$/)
+  assert.ok(matrix.includes('`services/dpp-registry/Dockerfile` | `' + image.node + '`'))
+})
+
 test('a later release can advance while the registry stays on its declared set', t => {
   const { dir, write, render } = fixture(t)
   const pkg = JSON.parse(read(dir, registryManifest))
@@ -189,6 +222,6 @@ test('a later release can advance while the registry stays on its declared set',
   write(apiPath, api)
   const matrix = render()
   assert.ok(matrix.includes(`@bsv/dpp-protocol@${protocol.version}`))
-  assert.ok(matrix.includes('earlier set `' + pkg.dpp.releaseSet + '`'))
+  assert.ok(matrix.includes('earlier set `' + JSON.parse(read(dir, registryImage)).releaseSet + '`'))
   assert.match(matrix, /Verify compatibility before combining it with the current set/)
 })
