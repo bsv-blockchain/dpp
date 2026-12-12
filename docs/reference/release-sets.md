@@ -24,7 +24,7 @@ Use the current declaration to install matching versions and pull images. Use th
 
 | Compatibility target | Value |
 |---|---|
-| Current declaration | `release/dpp-release-2026-12.json` (candidate). SHA-256 `ce3eea8a20218a1a1f72c883decc0e673c2457d3c39f0c859edcb0bd74770512` |
+| Current declaration | `release/dpp-release-2026-12.json` (candidate). SHA-256 `417687094b4c8f57e1c78ac63f2515bf485dcf653657e77206d57cfde6d1f7d9` |
 | Standard at npm publication | [`36d8655ac17022a52588e78b71baf7632c1e6ac1`](https://github.com/bsv-blockchain/dpp/tree/36d8655ac17022a52588e78b71baf7632c1e6ac1/spec) in the [approved npm plan](publication-history/beta-13-publication-plan.json). Declaration SHA-256 `c01022a083fb5ea36f4e0e6c71e15f2f2306c8c25180b89ff0d84d34022a0385` |
 | Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12.json` |
 | Wire formats | Record versions `1`, `2`, report version `2`, `dpp-lifecycle-v1`, `bsv-attestation-anchor-v1`, `dpp-managed-acceptance@2` |

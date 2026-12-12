@@ -6,8 +6,8 @@ Generated from `release/dpp-release-2026-12.json` in the documentation build for
 |---|---|---|---|---|---|---|---|---|
 | `@bsv/dpp-protocol` 0.3.0-beta.11 | `.` | module | Node >=22 | Untested | Yes | None | none | `dist/`, `schemas/` |
 | `@bsv/dpp-protocol` 0.3.0-beta.11 | `./schemas/*` | data | Any | Plain data | No | None | none | `schemas/*.schema.json` |
-| `@bsv/dpp-overlay` 0.4.0-beta.14 | `.` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:util`, `node:url` | `dist/`, `schemas/` |
-| `@bsv/dpp-overlay` 0.4.0-beta.14 | `./server` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:util`, `node:url` | `dist/`, `schemas/` |
+| `@bsv/dpp-overlay` 0.4.0-beta.14 | `.` | module | Node >=22 | Unsupported | Yes | None | `node:async_hooks`, `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:timers/promises`, `node:util`, `node:url` | `dist/`, `schemas/` |
+| `@bsv/dpp-overlay` 0.4.0-beta.14 | `./server` | module | Node >=22 | Unsupported | Yes | None | `node:async_hooks`, `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:process`, `node:timers/promises`, `node:util`, `node:url` | `dist/`, `schemas/` |
 | `@bsv/dpp-profiles` 0.3.0-beta.11 | `.` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:url`, `node:worker_threads` | `dist/`, `manifests/`, `schemas/`, `generated/`, `frozen.json`, `bindings/` |
 | `@bsv/dpp-profiles` 0.3.0-beta.11 | `./validation-engine` | module | Node >=22 | Untested | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:url`, `node:worker_threads` | `dist/`, `manifests/`, `schemas/`, `generated/`, `frozen.json`, `bindings/` |
 | `@bsv/dpp-profiles` 0.3.0-beta.11 | `./validator-client` | module | Node >=22 | Unsupported | Yes | None | `node:crypto`, `node:fs`, `node:http`, `node:path`, `node:url`, `node:worker_threads` | `dist/`, `manifests/`, `schemas/`, `generated/`, `frozen.json`, `bindings/` |

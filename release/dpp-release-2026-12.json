@@ -81,11 +81,13 @@
         "schemas"
       ],
       "nodeBuiltins": [
+        "node:async_hooks",
         "node:crypto",
         "node:fs",
         "node:http",
         "node:path",
         "node:process",
+        "node:timers/promises",
         "node:util",
         "node:url"
       ],

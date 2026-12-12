@@ -95,7 +95,6 @@ import {
   PrivateKey,
   Transaction,
   Utils,
-  WhatsOnChain,
   type ChainTracker,
   type STEAK,
 } from '@bsv/sdk'
@@ -129,7 +128,7 @@ import { RegistrationRateLimiter, processRegistration, refreshPolicyChain, regis
 import { startPeerSynchronisation, syncConfigurationFor, syncSettingsFromEnvironment, type SyncSettings } from './sync.js'
 import { discoverySettingsFromEnvironment, shipAdvertLookup, startPeerDiscovery, type DiscoverySettings } from './discovery.js'
 import { advertiseIndex, advertiserWallet, advertisingSettingsFromEnvironment } from './advertise.js'
-import { pacedChainTracker } from './headerSource.js'
+import { headerTracker, pacedChainTracker, withProofDeadline } from './headerSource.js'
 
 export const TOPIC = DPP_TOPIC
 export const SERVICE = DPP_SERVICE
@@ -227,6 +226,8 @@ export interface OverlayHttpOptions {
    * the engine performs its own header check.
    */
   chainTracker?: ChainTracker | 'scripts only'
+  /** Includes queueing and header checks. Leave time for a five-second caller to receive the result. */
+  proofTimeoutMs?: number
   /** Reported by /health. */
   network?: string
   /** Reported by /health. Defaults to the moment the handler was made. */
@@ -714,6 +715,7 @@ export function createRequestHandler(
   const resolved: HandlerOptions = {
     submitToken,
     proofToken,
+    proofTimeoutMs: options.proofTimeoutMs ?? 4_000,
     chainTracker,
     network,
     startedAt,
@@ -734,6 +736,7 @@ export function createRequestHandler(
 interface HandlerOptions {
   submitToken?: string
   proofToken?: string
+  proofTimeoutMs: number
   chainTracker?: ChainTracker | 'scripts only'
   network: string
   startedAt: string
@@ -746,6 +749,84 @@ interface HandlerOptions {
   knownOnChain?: (txid: string) => Promise<boolean>
   software: string
   registrationLimiter?: RegistrationRateLimiter
+}
+
+async function ingestProof(
+  engine: OverlayEngine,
+  request: IncomingMessage,
+  options: HandlerOptions,
+  signal: AbortSignal
+) {
+  // A merkle proof for a state this index holds, in the shape an
+  // ARC-compatible broadcaster's callback carries, so a writer offering a
+  // proof and a broadcaster whose callback URL points here send the same
+  // body (spec/writing.md section 7). The token is checked before the body
+  // is read, as on /submit.
+  const writer = await resolveWriter(request, 'POST /arc-ingest', 'callback', options.proofToken, options.components?.publisherTokens, 'POST /arc-ingest requires the callback token')
+  if (typeof writer === 'object' && 'unavailable' in writer) {
+    request.resume()
+    throw new HttpError(503, STORE_UNAVAILABLE)
+  }
+  if (typeof writer === 'object' && 'refused' in writer) {
+    request.resume()
+    throw new HttpError(401, writer.refused)
+  }
+  signal.throwIfAborted()
+  const callback = parseProofCallback(await readBody(request))
+  signal.throwIfAborted()
+  if (typeof writer === 'object' && 'publisherKey' in writer && options.components != null) {
+    // A per-publisher callback token delivers proofs for the states its
+    // key signed: every held output of the transaction is checked. A
+    // transaction this index does not hold is answered as before, 404.
+    for (const held of await options.components.engineStorage.findOutputsForTransaction(callback.txid, true)) {
+      if (held.beef == null) continue
+      const mismatch = signerMismatch(Transaction.fromBEEF(held.beef), writer.publisherKey, held.outputIndex)
+      if (mismatch != null) throw new NamedError(403, 'token-publisher-mismatch', mismatch)
+    }
+  }
+  if (callback.merklePath === undefined) {
+    // A status-only callback (seen, rejected) carries no proof and is not
+    // an error: answering 200 keeps a broadcaster from retrying it forever.
+    return { status: 'ignored', txid: callback.txid, reason: 'no merkle path' }
+  }
+  signal.throwIfAborted()
+  const { txid, merklePath } = callback
+  // spec/services.md section 2: a pushed proof is admission of a kind, so
+  // it is validated against the header source before anything is stored.
+  // No answer from the source is neither agreement nor refutation; the
+  // proof is not applied and the caller is told to try again.
+  const tracker = options.chainTracker
+  if (tracker === 'scripts only') {
+    if (options.components != null && (await options.components.engineStorage.findOutputsForTransaction(txid)).length === 0) {
+      throw new HttpError(404, 'this index holds no output of that transaction')
+    }
+    throw new HttpError(503, 'proof ingestion requires a chain tracker')
+  }
+  if (tracker != null) {
+    signal.throwIfAborted()
+    let proven: boolean
+    try {
+      proven = await merklePath.verify(txid, tracker)
+    } catch (cause) {
+      console.warn(`POST /arc-ingest could not evaluate the proof for ${txid}:`, cause)
+      throw new HttpError(503, 'header source unavailable; the proof was not applied, try again')
+    }
+    if (!proven) throw new HttpError(400, 'merklePath does not validate against block headers')
+  }
+  signal.throwIfAborted()
+  try {
+    await engine.handleNewMerkleProof(txid, merklePath, merklePath.blockHeight)
+  } catch (cause) {
+    if (cause instanceof Error && cause.message === 'Merkle proof ingestion requires a ChainTracker') {
+      throw new HttpError(503, 'proof ingestion requires a chain tracker')
+    }
+    if (cause instanceof Error && /Could not find matching transaction outputs/.test(cause.message)) {
+      throw new HttpError(404, 'this index holds no output of that transaction')
+    }
+    throw cause
+  }
+  console.log(`POST /arc-ingest applied the proof for ${txid} at height ${merklePath.blockHeight}`)
+  return { status: 'applied', txid, blockHeight: merklePath.blockHeight }
 }
 
 async function handle(
@@ -982,74 +1063,19 @@ async function handle(
     }
 
     if (route === 'POST /arc-ingest') {
-      // A merkle proof for a state this index holds, in the shape an
-      // ARC-compatible broadcaster's callback carries, so a writer offering a
-      // proof and a broadcaster whose callback URL points here send the same
-      // body (spec/writing.md section 7). The token is checked before the body
-      // is read, as on /submit.
-      const writer = await resolveWriter(request, 'POST /arc-ingest', 'callback', options.proofToken, options.components?.publisherTokens, 'POST /arc-ingest requires the callback token')
-      if (typeof writer === 'object' && 'unavailable' in writer) {
-        request.resume()
-        json(response, 503, { status: 'error', description: STORE_UNAVAILABLE })
-        return
-      }
-      if (typeof writer === 'object' && 'refused' in writer) {
-        request.resume()
-        json(response, 401, { status: 'error', description: writer.refused })
-        return
-      }
-      const callback = parseProofCallback(await readBody(request))
-      if (typeof writer === 'object' && 'publisherKey' in writer && options.components != null) {
-        // A per-publisher callback token delivers proofs for the states its
-        // key signed: every held output of the transaction is checked. A
-        // transaction this index does not hold is answered as before, 404.
-        for (const held of await options.components.engineStorage.findOutputsForTransaction(callback.txid, true)) {
-          if (held.beef == null) continue
-          const mismatch = signerMismatch(Transaction.fromBEEF(held.beef), writer.publisherKey, held.outputIndex)
-          if (mismatch != null) throw new NamedError(403, 'token-publisher-mismatch', mismatch)
-        }
-      }
-      if (callback.merklePath === undefined) {
-        // A status-only callback (seen, rejected) carries no proof and is not
-        // an error: answering 200 keeps a broadcaster from retrying it forever.
-        json(response, 200, { status: 'ignored', txid: callback.txid, reason: 'no merkle path' })
-        return
-      }
-      const { txid, merklePath } = callback
-      // spec/services.md section 2: a pushed proof is admission of a kind, so
-      // it is validated against the header source before anything is stored.
-      // No answer from the source is neither agreement nor refutation; the
-      // proof is not applied and the caller is told to try again.
-      const tracker = options.chainTracker
-      if (tracker === 'scripts only') {
-        if (options.components != null && (await options.components.engineStorage.findOutputsForTransaction(txid)).length === 0) {
-          throw new HttpError(404, 'this index holds no output of that transaction')
-        }
-        throw new HttpError(503, 'proof ingestion requires a chain tracker')
-      }
-      if (tracker != null) {
-        let proven: boolean
-        try {
-          proven = await merklePath.verify(txid, tracker)
-        } catch (cause) {
-          console.warn(`POST /arc-ingest could not evaluate the proof for ${txid}:`, cause)
-          throw new HttpError(503, 'header source unavailable; the proof was not applied, try again')
-        }
-        if (!proven) throw new HttpError(400, 'merklePath does not validate against block headers')
-      }
       try {
-        await engine.handleNewMerkleProof(txid, merklePath, merklePath.blockHeight)
+        const result = await withProofDeadline(options.proofTimeoutMs, signal =>
+          ingestProof(engine, request, options, signal)
+        )
+        json(response, 200, result)
       } catch (cause) {
-        if (cause instanceof Error && cause.message === 'Merkle proof ingestion requires a ChainTracker') {
-          throw new HttpError(503, 'proof ingestion requires a chain tracker')
-        }
-        if (cause instanceof Error && /Could not find matching transaction outputs/.test(cause.message)) {
-          throw new HttpError(404, 'this index holds no output of that transaction')
+        if (cause instanceof Error && cause.name === 'AbortError') {
+          // A store call may have started already. The caller must reconcile
+          // this uncertain result before offering the same proof again.
+          throw new HttpError(503, 'proof deadline exceeded, check the stored proof before retrying')
         }
         throw cause
       }
-      console.log(`POST /arc-ingest applied the proof for ${txid} at height ${merklePath.blockHeight}`)
-      json(response, 200, { status: 'applied', txid, blockHeight: merklePath.blockHeight })
       return
     }
 
@@ -1527,7 +1553,7 @@ function chainTracker(network: 'main' | 'test'): ChainTracker | 'scripts only' {
   const keyed = apiKey != null && apiKey !== ''
   // Paced and remembered (headerSource.ts): anonymous WhatsOnChain answers 429
   // past a few requests a second, which a synchronisation round exceeds.
-  return pacedChainTracker(new WhatsOnChain(network, keyed ? { apiKey } : undefined), { minIntervalMs: keyed ? 100 : 350 })
+  return pacedChainTracker(headerTracker(network, apiKey), { minIntervalMs: keyed ? 100 : 350 })
 }
 
 /**

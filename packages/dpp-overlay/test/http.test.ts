@@ -646,6 +646,21 @@ const tracker = (answer: () => Promise<boolean>): ChainTracker => ({
 })
 
 describe('a proof, over HTTP', () => {
+  it('defers a slow header check without applying the proof after the response', async () => {
+    const base = await serve(realEngine(), {
+      proofTimeoutMs: 75,
+      chainTracker: tracker(async () => {
+        await new Promise(resolve => setTimeout(resolve, 175))
+        return true
+      }),
+    })
+    const txid = await submitGenesis(base)
+    const response = await pushProof(base, { txid, merklePath: proofFor(txid, 800_001).toHex() })
+    expect(response.status).toBe(503)
+    await new Promise(resolve => setTimeout(resolve, 200))
+    expect((await servedState(base)).merklePath).toBeUndefined()
+  })
+
   it('attaches a pushed proof to a held state, and the lookup then serves it', async () => {
     const base = await serve(realEngine())
     const txid = await submitGenesis(base)
