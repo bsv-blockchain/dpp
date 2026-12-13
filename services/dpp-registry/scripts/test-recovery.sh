@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck source-path=SCRIPTDIR/..
 # Local fixture only. Never connect to an operator's running registry or database.
 set -eu
 umask 077
@@ -7,59 +8,85 @@ unset REGISTRY_CONFIG_DIR NODE_DEBUG
 image='mongo:7.0.48@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71'
 
 fail() { printf '%s\n' "$1" >&2; exit 1; }
+published=false
+if [ "${1:-}" = --published ]; then
+  published=true
+  shift
+fi
 if [ "$#" -eq 0 ]; then
   unset DPP_GS1_ARTEFACTS_DIR
 elif [ "$#" -eq 1 ] && [ "$1" = --epcis ]; then
   [ -n "${DPP_GS1_ARTEFACTS_DIR:-}" ] || fail 'The EPCIS drill requires pinned GS1 files.'
 else
-  fail 'Usage: npm run test:recovery [-- --epcis]'
+  fail 'Usage: sh scripts/test-recovery.sh [--published] [--epcis]'
 fi
 case "${DOCKER_HOST:-unix://}" in unix://*) ;; *) fail 'Use a local Docker socket.' ;; esac
 case "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" in
   unix://*) ;;
   *) fail 'Use a local Docker context.' ;;
 esac
-npm run --silent build
+if ! "$published"; then npm run --silent build; fi
 
-run=$(node -p 'require("node:crypto").randomUUID()')
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/dpp-recovery.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/dpp-recovery.XXXXXXXXXXXX")
+run=$(printf '%s' "${work##*.}" | tr '[:upper:]' '[:lower:]')
 pid=
+server=
+network_id=
 cleanup() {
   if [ -n "$pid" ]; then
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   fi
-  # Only the two container IDs written by Docker into our private directory.
-  for file in "$scratch/source.cid" "$scratch/restored.cid"; do
+  if [ -n "$server" ]; then docker stop --time 30 "$server" >/dev/null 2>&1 || true; fi
+  for file in "$work/source.cid" "$work/restored.cid"; do
     [ -s "$file" ] || continue
     docker stop --time 30 "$(cat "$file")" >/dev/null 2>&1 || true
   done
-  rm -rf "$scratch"
+  if [ -n "$network_id" ]; then docker network rm "$network_id" >/dev/null || true; fi
+  rm -rf "$work"
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
+scratch=$work/data
+mkdir "$scratch"
+
+# The same fixture, HTTP assertions and transaction checks run in both modes.
+dir=$scratch
+if "$published"; then
+  . ./scripts/recovery-image.sh
+  setup_image
+  network_id=$(docker network create --internal "$network")
+else
+  run_node() { node "$@"; }
+fi
 
 start_database() {
-  docker run --rm --detach --cidfile "$scratch/$1.cid" --name "dpp-recovery-$run-$1" \
+  phase=$1
+  if "$published"; then
+    set -- --network "$network" --network-alias database
+  else
+    set -- --network bridge --publish 127.0.0.1::27017
+  fi
+  docker run --rm --detach --cidfile "$work/$phase.cid" --name "dpp-recovery-$run-$phase" \
     --tmpfs /data/db:rw,nosuid,nodev,size=768m --tmpfs /data/configdb:rw,nosuid,nodev,size=32m \
-    --network bridge --publish 127.0.0.1::27017 "$image" \
-    --replSet "$1" --bind_ip_all --quiet >/dev/null
-  cid=$(cat "$scratch/$1.cid")
-  endpoint=$(docker port "$cid" 27017/tcp)
-  node --input-type=module - "$endpoint" "$1" "$scratch/$1/server/mongo.url" <<'NODE'
+    "$@" "$image" --replSet "$phase" --bind_ip_all --quiet >/dev/null
+  cid=$(cat "$work/$phase.cid")
+  if "$published"; then endpoint=database:27017; else endpoint=$(docker port "$cid" 27017/tcp); fi
+  run_node --input-type=module - "$endpoint" "$phase" "$dir/$phase/server/mongo.url" <<'NODE'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { MongoClient } from 'mongodb'
 
 const [address, name, file] = process.argv.slice(2)
-assert.match(address, /^127\.0\.0\.1:[1-9]\d*$/)
+const internal = address === 'database:27017'
+if (!internal) assert.match(address, /^127\.0\.0\.1:[1-9]\d*$/)
 const uri = 'mongodb://' + address + '/?directConnection=true'
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 30000 })
 try {
   await client.connect()
   const admin = client.db('admin')
-  await admin.command({ replSetInitiate: { _id: name, members: [{ _id: 0, host: 'localhost:27017' }] } })
+  await admin.command({ replSetInitiate: { _id: name, members: [{ _id: 0, host: internal ? address : 'localhost:27017' }] } })
   const deadline = Date.now() + 30000
   while (!(await admin.command({ hello: 1 })).isWritablePrimary) {
     if (Date.now() >= deadline) throw new Error('Temporary database did not elect a primary')
@@ -73,13 +100,13 @@ NODE
 
 stop_database() {
   docker stop --time 30 "$cid" >/dev/null
-  rm "$scratch/$1.cid"
+  rm "$work/$1.cid"
 }
 
 # Check both collections before starting the restored service. It would
 # otherwise initialise an absent counter and recreate missing indexes.
 fingerprint() {
-  node --input-type=module - "$scratch/$1/server/mongo.url" "$scratch/receipt.json" <<'NODE'
+  run_node --input-type=module - "$dir/$1/server/mongo.url" "$dir/receipt.json" <<'NODE'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -108,7 +135,7 @@ try {
 NODE
 }
 
-exercise_registry() {
+start_source() {
   port=$(node -e '
     const s = require("node:net").createServer()
     s.listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close() })
@@ -123,18 +150,23 @@ exercise_registry() {
     [ "$tries" -lt 150 ] || fail 'Registry readiness timed out.'
     sleep 0.2
   done
+  address=127.0.0.1:$port
+}
 
-  node --input-type=module - "$scratch" "$1" "$port" <<'NODE'
+exercise_registry() {
+  # A restart reuses the source configuration and writes a separate snapshot.
+  if "$published"; then start_image "$1"; else start_source "$1"; fi
+  run_node --input-type=module - "$dir" "$1" "$address" "${2:-$1}" <<'NODE'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { checkCommitment, fixture, syntheticReceipt } from './scripts/recovery-fixture.mjs'
 
-const [dir, phase, port] = process.argv.slice(2)
+const [dir, phase, address, stage] = process.argv.slice(2)
 const file = name => dir + '/' + name
 const json = name => JSON.parse(readFileSync(file(name), 'utf8'))
 const save = (name, value) => writeFileSync(file(name), JSON.stringify(value), { flag: 'wx' })
-const original = phase === 'source'
+const original = stage === 'source'
 const { id, subjects } = fixture
 const { exporter } = json('identity.json')
 const proofPath = '/attestations/' + encodeURIComponent(id) + '/proof'
@@ -142,7 +174,7 @@ const env = { ...process.env, REGISTRY_MODE: 'persistent', REGISTRY_CONFIG_DIR: 
 const prepare = ['dist/publish.js', 'prepare', id]
 const attach = receipt => ['dist/publish.js', 'attach', id, file('tx.hex'), receipt.broadcastAt, '--broadcast-txid', receipt.recordId]
 async function request(path, status, options) {
-  const response = await fetch('http://127.0.0.1:' + port + path, {
+  const response = await fetch('http://' + address + path, {
     ...options, redirect: 'error', signal: AbortSignal.timeout(15000),
   })
   assert.equal(response.status, status, path + ' gave HTTP ' + response.status)
@@ -189,7 +221,7 @@ if (original) {
   assert.equal(result.error, 'duplicate_attestation')
 }
 const receipt = json('receipt.json')
-await snapshot(phase, receipt)
+await snapshot(stage, receipt)
 if (!original) {
   for (const args of [prepare, attach(receipt)]) {
     const retry = spawnSync(process.execPath, args, { env, encoding: 'utf8' })
@@ -198,14 +230,19 @@ if (!original) {
   }
 }
 NODE
-  kill "$pid"
-  wait "$pid"
-  pid=
+  if "$published"; then
+    docker stop --time 30 "$server" >/dev/null
+    server=
+  else
+    kill "$pid"
+    wait "$pid"
+    pid=
+  fi
 }
 
-node dist/init.js "$scratch/source" >"$scratch/identity.json"
+run_node dist/init.js "$dir/source" >"$scratch/identity.json"
 if [ "${1:-}" = --epcis ]; then
-  node --input-type=module - "$scratch/source/server/policy.json" <<'NODE'
+  run_node --input-type=module - "$dir/source/server/policy.json" <<'NODE'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fixture } from './scripts/recovery-fixture.mjs'
 
@@ -219,9 +256,12 @@ printf '%s\n' 'Admitting the signed fixture and attaching an unfunded transactio
 start_database source
 exercise_registry source
 original=$(fingerprint source)
+printf '%s\n' 'Restarting the service against the same database and checking retries.'
+exercise_registry source restarted
+[ "$(fingerprint source)" = "$original" ] || fail 'A restart or retry changed stored history.'
 # All writers are stopped. Capture the registry data and retain its identity separately.
-docker exec "$cid" mongodump --quiet --db dpp_registry --archive --gzip >"$scratch/database.gz"
-[ -s "$scratch/database.gz" ] || fail 'The database archive is empty.'
+docker exec "$cid" mongodump --quiet --db dpp_registry --archive --gzip >"$work/database.gz"
+[ -s "$work/database.gz" ] || fail 'The database archive is empty.'
 mkdir -p "$scratch/restored/server"
 for file in policy.json export.key cursor.key; do
   cp "$scratch/source/server/$file" "$scratch/restored/server/$file"
@@ -230,14 +270,15 @@ stop_database source
 
 printf '%s\n' 'Restoring into a new replica set after stopping the temporary source database.'
 start_database restored
-docker exec -i "$cid" mongorestore --quiet --archive --gzip --nsInclude='dpp_registry.*' --stopOnError <"$scratch/database.gz"
+docker exec -i "$cid" mongorestore --quiet --archive --gzip --nsInclude='dpp_registry.*' --stopOnError <"$work/database.gz"
 [ "$(fingerprint restored)" = "$original" ] || fail 'The restored collections differ from the source.'
 exercise_registry restored
 [ "$(fingerprint restored)" = "$original" ] || fail 'A refused operation changed stored history.'
 stop_database restored
 
 # Both registry processes and databases are now unavailable.
-node --input-type=module - "$scratch" <<'NODE'
+if "$published"; then offline_reader; fi
+run_node --input-type=module - "$dir" <<'NODE'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -248,8 +289,9 @@ const json = name => JSON.parse(readFileSync(dir + '/' + name, 'utf8'))
 const { exporter } = json('identity.json')
 const { policyId } = json('admission.json')
 const receipt = json('receipt.json')
+const stages = ['admitted', 'source', 'restarted', 'restored']
 for (const [i, subject] of fixture.subjects.entries()) {
-  for (const phase of ['admitted', 'source', 'restored']) {
+  for (const phase of stages) {
     const checked = JSON.parse(execFileSync(process.execPath, [
       'dist/check.js', dir + '/' + phase + '-' + i + '.json', '--passport', subject,
       '--exporter', exporter, '--policy', policyId,
@@ -272,5 +314,5 @@ for (const [i, subject] of fixture.subjects.entries()) {
   }
 }
 console.log('Recovery passed. Original admission, anchor, signer and all %d offline exports verified. Inclusion remains unknown.',
-  fixture.subjects.length * 3)
+  fixture.subjects.length * stages.length)
 NODE

@@ -6,7 +6,9 @@ Use a persistent registry when authorised applications need to file signed claim
 
 ## Local exercise
 
-Run the commands below from `services/dpp-registry`. Use the [quick start](../README.md#try-it-in-one-terminal) to install and build. The automatic [recovery drill](recovery.md) runs the persistent service twice on temporary databases and checks its exports. To leave a local instance running, follow the steps below. Use only the example claim.
+To try persistent storage without a source build, run `sh scripts/test-recovery.sh --published` from `services/dpp-registry`. The [recovery drill](recovery.md#published-image) starts the published image, restarts it, restores a backup into a fresh database and verifies the signed exports. It removes the temporary deployment afterwards.
+
+To leave a local instance running, use the [quick start](../README.md#try-it-in-one-terminal) to install and build. Run the commands below from `services/dpp-registry`. Use only the example claim.
 
 ### 1. Prepare an isolated database
 
@@ -104,7 +106,7 @@ JS
 
 ## Run with the DPP Compose preset
 
-Follow the [service selection guide](../../../docs/operate/README.md#choose-services) from the repository root. Set `DPP_REGISTRY_CONFIG` to the absolute path of the private `server` directory on the Docker host. For local development add `compose.local.yml` after the base file to disable automatic restarts. Then add `compose.registry.yml` and `compose.registry-persistent.yml`. The latter mounts only the server directory read-only. Grant the container's `node` user access without making secrets world-readable. The container can reach a dedicated replica set through its configured network. Its loopback is separate from the host.
+Follow the [service selection guide](../../../docs/operate/README.md#choose-services) from the repository root. Set `DPP_REGISTRY_CONFIG` to the absolute path of the private `server` directory on the Docker host. For local development add `compose.local.yml` after the base file to disable automatic restarts. Then add `compose.registry.yml` and `compose.registry-persistent.yml`. The latter mounts only the server directory read-only. Grant the container's `node` user access without making secrets world-readable. Replace the host exercise URI in `server/mongo.url` with a dedicated replica set address reachable from the container. The address `127.0.0.1:27027` inside the container points back to the registry container.
 
 For [signed EPCIS inputs](../README.md#signed-epcis-events), also select `compose.registry-epcis.yml` and set `DPP_GS1_ARTEFACTS_DIR` on the Docker host to the verified cache. The registry checks the schema and context digests at startup. It never fetches them from a claim URL.
 

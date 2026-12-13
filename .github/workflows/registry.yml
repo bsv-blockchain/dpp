@@ -58,6 +58,8 @@ jobs:
       - name: Check registry image inputs at the checked-out revision
         working-directory: .
         run: bash services/dpp-registry/scripts/rehearse-image.sh "$RUNNER_TEMP" --check-inputs
+      - name: Restore the published registry using Docker Compose
+        run: sh scripts/test-recovery.sh --published
       - run: npm ci --ignore-scripts
       - run: npm run verify
       - run: npm run test:integration
@@ -78,4 +80,5 @@ jobs:
           node_modules/.bin/dpp-gs1-artefacts verify
           npm run test:integration
           npm run test:recovery -- --epcis
+          sh scripts/test-recovery.sh --published --epcis
           npm run test:starter

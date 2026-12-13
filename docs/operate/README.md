@@ -209,7 +209,15 @@ For a starter API running directly on this host, set `REGISTRY_URL=http://127.0.
 
 ### Persistent registry
 
-Use the same service selection as the [demo](#local-registry-demo) and add `deploy/compose.registry-persistent.yml` after `deploy/compose.registry.yml`. This runs the same pinned image with your own access policy and persistent store.
+To check the published image before configuring your own database, run the recovery drill from the DPP repository root. It uses Docker Compose and temporary databases. No local Node.js installation, operator keys or wallet are required.
+
+```sh
+sh services/dpp-registry/scripts/test-recovery.sh --published
+```
+
+Expect `Recovery passed` and four verified exports. The drill removes its temporary deployment. See `services/dpp-registry/docs/recovery.md` for the two-passport example and the limits of this check.
+
+For your own deployment, use the same service selection as the [demo](#local-registry-demo) and add `deploy/compose.registry-persistent.yml` after `deploy/compose.registry.yml`. This runs the same pinned image with your own access policy and persistent store.
 
 1. Follow `services/dpp-registry/docs/operator.md` in this checkout to prepare the registry configuration. Configure a dedicated MongoDB replica set reachable from the container. The index's standalone MongoDB cannot provide the required transactions. Inside the registry container, `127.0.0.1` is the registry itself.
 2. Set `DPP_REGISTRY_CONFIG` to the absolute path of the private `server` directory on the Docker host. The container mounts it read-only at `/operator`. Grant read access to the container's `node` user. Keep the application's submission token outside that directory.

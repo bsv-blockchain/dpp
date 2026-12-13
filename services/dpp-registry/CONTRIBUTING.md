@@ -17,13 +17,14 @@ This checks TypeScript, compiles the service, runs the test suite and completes 
 | Command | Requirements and scope |
 |---|---|
 | `npm run test:integration` | Runs a temporary MongoDB replica set and a standalone refusal test. Use `MONGOMS_SYSTEM_BINARY` for an installed `mongod`, or let the test harness download a suitable server. Set `MONGOMS_RUNTIME_DOWNLOAD=false` to forbid downloads. |
-| `npm run test:recovery` | Requires a local Docker Engine. Runs the [recovery drill](docs/recovery.md) against the pinned MongoDB image. |
+| `sh scripts/test-recovery.sh --published` | Runs the [published recovery drill](docs/recovery.md#published-image) with Docker Compose. No host Node.js installation is required. |
+| `npm run test:recovery` | Builds the current source and runs the same recovery checks using the pinned MongoDB image. |
 | `npm run test:starter` | Requires a POSIX shell, curl, tar, network access and the [GS1 cache](README.md#signed-epcis-events). Fetches the public starter by its pinned SHA-512, installs its API in a temporary directory and exercises local discovery. The published template has no lockfile, so its indirect dependencies can vary. |
 | `DPP_CHECK_HISTORY=1 node --import tsx --test test/release.test.ts` | With Git history available, compare shared contracts and fixtures to the published package source. The default tests check the local bytes against the release set and [additional input hashes](test/inputs.json) in a shallow checkout. |
 
 Set `DPP_GS1_ARTEFACTS_DIR` before testing to include actual GS1 schema and context checks. An enabled integration suite should report zero skipped cases. Check the reports for a synthetic transaction independently of live network inclusion. Tests must never use a funded wallet, production database, live operator credentials or a broadcast service.
 
-The [checks workflow](../../.github/workflows/registry.yml) runs the native build, MongoDB tests, recovery drill and a network-isolated container check. The optional workflow input enables GS1 provisioning and the published starter. The workflow has read access only. No job releases a package or image.
+The [checks workflow](../../.github/workflows/registry.yml) checks recovery with the published image and the source build. It also runs the MongoDB tests and a network-isolated container check. The optional workflow input enables GS1 provisioning and the published starter. The workflow has read access only. No job releases a package or image.
 
 ## Changing behaviour
 
