@@ -33,6 +33,7 @@ To issue your first local passport, the [app starter](docs/start/app-quick-start
 | Find a passport or look up a claim's blockchain anchor | **DPP Index** | [Run the index](docs/operate/README.md#choose-services) |
 | Check a product document against the rules of a selected profile | **DPP Validator** | [Connect the validator](docs/operate/README.md#give-an-application-the-validator) |
 | Store a signed claim and export evidence that another party can check offline | **DPP Registry** | [Run the developer preview](docs/operate/README.md#local-registry-demo) |
+| Check an issuer's published keys across rotations | **BSVA did:bsv resolver** or a compatible mainnet resolver | [Try a lookup](docs/learn/dids.md) |
 
 For example, a repairer signs a statement that a battery was replaced. The **registry** keeps the statement. A wallet operator publishes a fingerprint of it on the blockchain. Once the **index** receives that transaction, a reader can find the fingerprint and check it against the statement. The **validator** has a separate job. It can check whether the battery document includes the fields required by its profile.
 
@@ -80,6 +81,8 @@ The standard uses two kinds of record:
 | **Attestation anchor** | Connects a separately signed claim, such as a repair or inspection, to a blockchain record without updating the passport state. | The signed claim stays off chain. Its digest and identifying metadata are anchored on chain. |
 
 Passport states and attestation anchors can be verified independently.
+
+Lifecycle issuers can use `did:key` offline or keep one identifier through key changes with the [optional `did:bsv` specification](spec/did-bsv.md). The [BSV Association resolver](https://did.bsvblockchain.com/) serves current and historical documents. Readers check the signing root's assertion grant and the issuer's authority separately.
 
 A **writer** prepares a record, asks a wallet to sign and broadcast it, then retains the transaction and proof. An **index** makes records discoverable and serves their transaction bytes and available proofs. A **verifier** checks signatures, history and blockchain inclusion against a block header source.
 

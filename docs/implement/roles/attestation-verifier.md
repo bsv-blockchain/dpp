@@ -159,6 +159,8 @@ An anchor names the claim's digest, identifier, issuer, subject and anchoring se
 
 Live identity assurance is Ring 0: the platform vouches only for the account and brand label ([identity and authority](../../learn/identity-and-authority.md)). A `did:key` names a key, not a legal entity. `issuerAuthority` passes only against a policy naming the issuers you trust.
 
+For [`did:bsv`](../../learn/dids.md#connect-a-did-to-a-claim), match the verified parent key to an `assertionMethod` grant in the applicable document. Check current status even on historical responses. A claim timestamp, a listed DID or an authentication key alone cannot establish that binding.
+
 ## Exact implementation sources
 
 - [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md)

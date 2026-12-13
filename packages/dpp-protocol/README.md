@@ -51,6 +51,12 @@ This offline example creates a temporary key and signs a native claim, `dpp-life
 
 The `@bsv/dpp-protocol/schemas/*` export carries the standard's JSON schemas. For example, load `@bsv/dpp-protocol/schemas/verification-report.schema.json` using a JSON import or Node's `createRequire`. The evidence export schema and its referenced evidence package schema are shipped together. They are data files and may also be used by other runtimes.
 
+## Resolvable lifecycle issuers
+
+For [`did:bsv`](../../spec/did-bsv.md), use the bare issuance DID in `issuer` and the parent identity key's `did:key` in `issuerKeyDid`. `verifyLifecycleClaim` checks the signature offline and returns `identityBinding: 'requires-resolution'` with the compressed parent in `issuerKey`.
+
+In `verifyPassportEvidence`, an excluded claimant fails the policy. A permitted `did:bsv` claimant still needs `authority.verify` to check the signing root and role. The callback receives `identity`, `issuerKey`, `at` and `ref` for the signed claim. Without a binding check, required authority stays unknown. The [optional resolution client](../dpp-credentials/README.md#resolve-a-didbsv-lifecycle-issuer) lives outside the protocol package.
+
 ## Public API
 
 `src/index.ts` re-exports the whole surface, so `@bsv/dpp-protocol` is the only

@@ -69,7 +69,7 @@ There is no released turnkey application service. Review [application responsibi
 | Publisher countersigning | Issuing or updating | Authorised application signing or agreed service; running an index does not supply it automatically |
 | DPP Registry | Retain signed claims and export evidence | Use a compatible service, configure the [persistent preview](../operate/README.md#persistent-registry) or [implement the contract](../implement/roles/registry.md). Arrange transaction funding and broadcast separately. |
 | GS1 resolution service | Passport identifiers are GS1 Digital Links | Your identifier host resolves them, or redirects every `/01/` request to a resolver ([GS1 discovery](../interoperability/gs1-discovery.md)). |
-| DID resolution | Selected identity method requires it | Supported method resolution; `did:key` resolves locally |
+| DID resolution | A lifecycle issuer uses [`did:bsv`](../learn/dids.md) | Use [BSVA's mainnet resolver](https://did.bsvblockchain.com/) or a compatible source. `did:key` resolves locally. The external credential profile selects `did:web`. |
 | Additional index peers | Replication, availability or interoperability goals require them | Agree admission compatibility and data flow with operators. Not required for every first integration. |
 | Product and restricted-evidence storage | Promised retention of data and referenced artefacts | Application storage or provider, with access and recovery arrangements |
 

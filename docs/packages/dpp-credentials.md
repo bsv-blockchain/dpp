@@ -64,6 +64,10 @@ A bare `npm install @bsv/dpp-credentials` selects `latest`, the newest beta. Pin
 
 For qualified issuance, supply the event schema validator, product comparison evidence, any required extension rules and an authority resolver as the third argument to `signEpcisLifecycleClaim`. It checks the issuer identity and key, role, purpose and scoped passports at the EPCIS event time. For a correction of another issuer's original, supply that signed original as `corrects`. The generated starter's operator configuration covers each bound passport. [Configure lifecycle issuance grants](../migration.md#configure-lifecycle-issuance-grants).
 
+## Resolve a lifecycle issuer
+
+The source checkout adds `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
+
 ## GS1 files
 
 GS1 publishes the EPCIS schemas and context under its own terms. This repository and its packages do not redistribute them. Each deployment obtains them from GS1 and the package checks every byte against a pinned digest. After that, validation runs offline from a local folder.

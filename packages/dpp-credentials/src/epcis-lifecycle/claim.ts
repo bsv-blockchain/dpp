@@ -1,5 +1,6 @@
 import { CachedKeyDeriver, Hash, LockingScript, Signature, Utils, type ChainTracker, type Transaction, type WalletProtocol } from '@bsv/sdk'
 import {
+  assertIssuerDid,
   buildAttestationAnchor,
   compareCodePoints,
   decodeAttestationAnchor,
@@ -293,7 +294,6 @@ const URI = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s\u0000-\u001f\u007f-\u009f]+$/
 const ABSOLUTE = /^(?:https?:\/\/[^\s]+|urn:[^\s]+)$/
 const TIMESTAMP = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|([+-])(\d{2}):(\d{2}))$/
 const OFFSET = /^[+-]((0[0-9]|1[0-3]):[0-5][0-9]|14:00)$/
-const DID = /^did:[a-z0-9]+:(?:[A-Za-z0-9._:-]|%[0-9A-Fa-f]{2})*(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})$/
 const HEX64 = /^[0-9a-f]{64}$/
 const CBV_HASH_ID = /^ni:\/\/\/sha-256;([0-9a-f]{64})\?ver=CBV2\.0$/
 const LOCAL_IDENTITY = /^urn:bsv:dpp:epcis:local-event:sha256:([0-9a-f]{64})$/
@@ -370,7 +370,7 @@ function envelopeShape(value: unknown, signed: boolean): asserts value is Signed
     seen.add(key)
   })
   text(value.issuer, 'issuer', 512)
-  if (!DID.test(value.issuer)) throw new Error('issuer must be a DID without a path, query or fragment')
+  assertIssuerDid(value.issuer)
   if (value.issuer.startsWith('did:key:')) {
     if (value.issuerKeyDid !== undefined) throw new Error('a did:key issuer omits issuerKeyDid')
     identityKeyFromDidKey(value.issuer)

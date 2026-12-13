@@ -214,6 +214,8 @@ export interface AuthorityQuestion {
   role: 'genesis-issuer' | 'lifecycle-claimant' | 'anchoring-service' | 'acceptance-custodian'
   /** The identity as the evidence names it: a compressed key for native roles, a DID for claims. */
   identity: string
+  /** For a verified native claim, the compressed signing root in hex. */
+  issuerKey?: string
   at?: string
   ref: string
 }
@@ -230,7 +232,7 @@ export type AuthorityPolicy =
       anchoringServices?: string[]
       /** Custodian identity keys whose managed acceptance records this policy accepts. */
       acceptanceCustodians?: string[]
-      /** Verifies a role the lists above do not settle, on evidence the policy names. */
+      /** Verifies unlisted roles and binds a did:bsv issuer to its signing root even when listed. */
       verify?: (question: AuthorityQuestion) => Promise<PartialCheck>
     }
 
@@ -1006,23 +1008,35 @@ export async function verifyPassportEvidence(
     if (token.genesis != null) {
       questions.push({ role: 'genesis-issuer', identity: token.genesis.state.actorIdentityKey, at: token.genesis.state.timestamp, ref: outpointRef({ txid: token.genesis.txid, outputIndex: token.genesis.outputIndex }) })
     }
-    for (const c of native.claims) questions.push({ role: 'lifecycle-claimant', identity: c.claim.issuer, at: c.claim.timestamp, ref: c.ref })
+    for (const c of native.claims) questions.push({ role: 'lifecycle-claimant', identity: c.claim.issuer, issuerKey: c.issuerKey, at: c.claim.timestamp, ref: c.ref })
     for (const a of anchors) if (a.metadata != null) questions.push({ role: 'anchoring-service', identity: a.metadata.anchoredBy, ref: a.ref })
     questions.push(...acceptanceCustodianQuestions)
     const parts: PartialCheck[] = []
     for (const q of questions) {
       const list = q.role === 'genesis-issuer' ? auth.genesisIssuers : q.role === 'lifecycle-claimant' ? auth.claimIssuers : q.role === 'anchoring-service' ? auth.anchoringServices : auth.acceptanceCustodians
+      const needsBinding = q.role === 'lifecycle-claimant' && q.identity.startsWith('did:bsv:')
       if (list != null) {
         const names = q.role === 'genesis-issuer' ? [q.identity, didKeyFromIdentityKey(q.identity)] : [q.identity]
-        parts.push(names.some((n) => list.includes(n)) ? { status: 'pass', evidenceRefs: [q.ref, policyId] } : { status: 'fail', reasonCode: 'authority-unconfirmed', evidenceRefs: [q.ref], detail: `${q.role} ${q.identity} is not permitted by ${policyId}` })
-      } else if (auth.verify != null) {
+        if (!names.some((n) => list.includes(n))) {
+          parts.push({ status: 'fail', reasonCode: 'authority-unconfirmed', evidenceRefs: [q.ref], detail: `${q.role} ${q.identity} is not permitted by ${policyId}` })
+          continue
+        }
+        if (!needsBinding) {
+          parts.push({ status: 'pass', evidenceRefs: [q.ref, policyId] })
+          continue
+        }
+      }
+      if (auth.verify != null) {
         try {
-          parts.push({ ...(await auth.verify(q)), evidenceRefs: [q.ref] })
+          const answer = await auth.verify(q)
+          parts.push({ ...answer, evidenceRefs: [q.ref, ...(answer.evidenceRefs ?? [])] })
         } catch (cause) {
           parts.push({ status: 'unknown', reasonCode: 'authority-unavailable', evidenceRefs: [q.ref], detail: cause instanceof Error ? cause.message : String(cause) })
         }
       } else {
-        parts.push({ status: 'unknown', reasonCode: 'authority-unconfirmed', evidenceRefs: [q.ref], detail: `${policyId} names no authority for ${q.role}` })
+        parts.push({ status: 'unknown', reasonCode: 'authority-unconfirmed', evidenceRefs: [q.ref], detail: needsBinding
+          ? `${policyId} supplies no evidence binding ${q.identity} to the signing root`
+          : `${policyId} names no authority for ${q.role}` })
       }
     }
     parts.push(...credentialParts('authority'))

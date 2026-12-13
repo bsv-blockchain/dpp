@@ -1,6 +1,6 @@
 import { CachedKeyDeriver, Hash, Signature, Utils, type WalletProtocol } from '@bsv/sdk'
 import { canonicalBytes } from './canonical.js'
-import { identityKeyFromDidKey } from './did.js'
+import { assertIssuerDid, identityKeyFromDidKey } from './did.js'
 import type { DataSigner } from './signatures.js'
 
 export const LIFECYCLE_CLAIM_FORMAT = 'dpp-lifecycle-v1' as const
@@ -71,10 +71,10 @@ function validate(value: unknown, signed: boolean): asserts value is LifecycleCl
   if (!date || !Number.isFinite(Date.parse(claim.timestamp))) throw new Error('timestamp must be an ISO date-time with timezone')
   const days = new Date(Date.UTC(Number(date[1]), Number(date[2]), 0)).getUTCDate()
   if (Number(date[3]) < 1 || Number(date[3]) > days) throw new Error('timestamp contains an invalid calendar day')
-  if (!/^did:[a-z0-9]+:(?:[A-Za-z0-9._:-]|%[0-9A-Fa-f]{2})*(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})$/.test(claim.issuer as string)) throw new Error('issuer must be a DID without a path, query or fragment')
-  if ((claim.issuer as string).startsWith('did:key:')) {
+  assertIssuerDid(claim.issuer)
+  if (claim.issuer.startsWith('did:key:')) {
     if (claim.issuerKeyDid !== undefined) throw new Error('did:key issuer must omit issuerKeyDid')
-    identityKeyFromDidKey(claim.issuer as string)
+    identityKeyFromDidKey(claim.issuer)
   } else {
     text(claim.issuerKeyDid, 'issuerKeyDid', 256)
     identityKeyFromDidKey(claim.issuerKeyDid)

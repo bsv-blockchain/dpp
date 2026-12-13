@@ -34,15 +34,18 @@ describe('native lifecycle claim v1', () => {
     expect(verifyLifecycleClaim(fixture.claim, { recordId: 'other-state' }).signature).toBe('invalid')
   })
 
-  it('does not infer a resolvable issuer identity from its nominated signing key', async () => {
-    const claim: LifecycleClaim = { ...fixture.unsignedClaim, issuer: 'did:web:issuer.example', issuerKeyDid: fixture.claim.issuer }
+  it.each(['did:web:issuer.example', 'did:bsv:' + 'ab'.repeat(32)])('does not infer %s from its nominated signing key', async issuer => {
+    const claim: LifecycleClaim = { ...fixture.unsignedClaim, issuer, issuerKeyDid: fixture.claim.issuer }
     const signed = await signLifecycleClaim(claim, wallet)
     expect(verifyLifecycleClaim(signed)).toMatchObject({ signature: 'verified', identityBinding: 'requires-resolution' })
     const { issuerKeyDid: _unused, ...missingKey } = signed
     expect(verifyLifecycleClaim(missingKey).signature).toBe('invalid')
   })
 
-  it.each(['did:', 'did:web:', 'did:WEB:issuer.example', 'did:web:issuer.example#key', 'did:web:bad%escape'])('refuses malformed issuer %s even with a usable signing key', async issuer => {
+  it.each([
+    'did:', 'did:web:', 'did:WEB:issuer.example', 'did:web:issuer.example#key', 'did:web:bad%escape',
+    'did:bsv:1234', 'did:bsv:' + 'AB'.repeat(32), 'did:bsv:' + 'ab'.repeat(32) + '#subject-key',
+  ])('refuses malformed issuer %s even with a usable signing key', async issuer => {
     await expect(signLifecycleClaim({ ...fixture.unsignedClaim, issuer, issuerKeyDid: fixture.claim.issuer }, wallet)).rejects.toThrow('issuer must be a DID')
   })
 
