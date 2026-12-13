@@ -15,10 +15,10 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.7`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)); `0.2.0-beta.5`, selected by the October set, still does and stays on npm. Install this exact version from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.8`, selected by `dpp-release-2026-12-3`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. Install this exact version from npm:
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.7
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.8
 ```
 
 To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
@@ -27,7 +27,7 @@ The runtime and its exchange and EPCIS subpaths require Node >=22 and ECMAScript
 
 ## Resolve a did:bsv lifecycle issuer
 
-The source checkout includes an opt-in client for the [BSV Association's mainnet resolver](https://did.bsvblockchain.com/). Build the workspace before running the [public example](../../docs/learn/dids.md#check-a-current-key-with-the-source-packages).
+This package includes an opt-in client for the [BSV Association's mainnet resolver](https://did.bsvblockchain.com/). Build the workspace before running the [public example](../../docs/learn/dids.md#check-a-current-key-with-the-source-packages).
 
 ```js
 import { createDidBsvResolver, didBsvAuthorisesAssertion } from '@bsv/dpp-credentials'

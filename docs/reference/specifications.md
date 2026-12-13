@@ -8,7 +8,7 @@ The same passport format and verification rules apply on BSV testnet and mainnet
 
 | Target | Source to use |
 |---|---|
-| Current release | Links below describe `dpp-release-2026-12-2`, whose overlay update was published on 12 December 2026. It changes no specification or contract of the earlier `dpp-release-2026-11` |
+| Source candidate | `dpp-release-2026-12-3` adds optional `did:bsv` issuers to the earlier rules published with `dpp-release-2026-12-2` on 12 December 2026. |
 | Installed package | Specification and contract revisions in its [release set and publication receipt](release-sets.md) |
 | Superseded October set | Selects `managed-custody@1` |
 
@@ -38,6 +38,7 @@ If a fixture disagrees with text, retain the input, both readings and selected r
 | Custody | [custody.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/custody.md), where the keys may live | You decide who holds a passport's keys. |
 | Custody | [managed-custody.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/managed-custody.md), the `managed-custody@2` profile | A custodian holds the keys for the parties and a recipient accepts without a wallet. |
 | Identity | [identity.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/identity.md), identity, control and application boundaries | You separate product identity, signing keys and control authority. |
+| Identity | `spec/did-bsv.md` in the source candidate, [BSVA `did:bsv` lifecycle issuers](../learn/dids.md) | You need to check a mainnet DID document, the signing key and its `assertionMethod` grant. |
 | Profiles | [profiles.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/profiles.md), profiles and identifiers | You choose, check or publish an industry profile, or relate model, batch and item identifiers. |
 | Interoperability | [gs1-discovery.md](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/gs1-discovery.md), the `gs1-digital-link@1` profile | You mint or read GS1 Digital Link identifiers: the DPP identifier rules, citing GS1-Conformant Resolver 1.2.1 and GS1 Digital Link URI Syntax 1.7.0 for resolution, link types and linksets. Status: proposed. |
 | Interoperability | [exchange.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/exchange.md), exchange profiles | You carry passport evidence in a credential format beside the native record. |

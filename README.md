@@ -96,17 +96,21 @@ For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.
 
 For a new index, use the [operator preset](deploy/README.md) to run the `dpp-index` image with persistent MongoDB storage in Docker Compose. The [index starter](docs/packages/create-dpp-index.md) `@bsv/create-dpp-index` is retired. Both published versions remain on npm.
 
-The packages below are reusable components. Select them directly when integrating their APIs into your own code. The current release set, `dpp-release-2026-12-2`, has been on npm since 12 December 2026: protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.15` and credentials `0.2.0-beta.7`. It carries the earlier `dpp-release-2026-11` onto current dependencies, with no wire change. An application using an existing index over HTTP needs no hosting runtime.
+Select these packages directly when integrating their APIs into your own code. An application using an existing index over HTTP needs no hosting runtime.
+
+**Published on npm.** The earlier December set `dpp-release-2026-12-2` has been available since 12 December 2026. It includes protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.15` and credentials `0.2.0-beta.7`.
+
+**Source candidate.** [Test `dpp-release-2026-12-3` from local archives](docs/packages/README.md#test-unreleased-source) with protocol and profiles `0.3.0-beta.12`, overlay `0.4.0-beta.16` and credentials `0.2.0-beta.8`. The credentials package adds an optional [BSVA `did:bsv` client](docs/packages/dpp-credentials.md#resolve-a-lifecycle-issuer). The protocol package now requires evidence that the issuer authorised the key before a `did:bsv` claim can pass the authority check. The wire format is unchanged.
 
 | Package | npm | Purpose |
 |---|---|---|
 | [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=)](https://www.npmjs.com/package/@bsv/create-dpp-app) | Scaffold a working application: web app, API and database configuration. |
 | [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-protocol?label=)](https://www.npmjs.com/package/@bsv/dpp-protocol) | Read, write and verify passport records, signatures, history, attestations and portable evidence. Supports record versions 1 and 2. |
-| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-overlay?label=)](https://www.npmjs.com/package/@bsv/dpp-overlay) | The index runtime the operator preset pulls by digest. Direct installation is for custom or embedded indexes; it admits and retrieves records, exports evidence and synchronises with configured peers. |
+| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-overlay?label=)](https://www.npmjs.com/package/@bsv/dpp-overlay) | The index runtime for the operator preset. Direct installation is for custom or embedded indexes; it admits and retrieves records, exports evidence and synchronises with configured peers. |
 | [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-profiles?label=)](https://www.npmjs.com/package/@bsv/dpp-profiles) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
 | [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-credentials?label=)](https://www.npmjs.com/package/@bsv/dpp-credentials) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
 
-The [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) lists the published Docker images and their digests.
+Check the [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) before running Compose. The candidate index and validator images are unpublished. [Build from source](docs/operate/README.md#build-from-source) or use [previously published digests](docs/reference/publication-history/beta-14-publication.md).
 
 | Image | Compose service | What it runs |
 |---|---|---|
@@ -128,7 +132,7 @@ Optional interoperability profiles cover GS1 Digital Link discovery, EPCIS event
 
 ## Run an index
 
-The [repository's Docker Compose preset](deploy/README.md) pulls the pinned index image and runs it with persistent MongoDB storage. A build override uses this checkout instead. Once it runs, its `dpp-index connection` command writes the connection file an application reads. [Run the index with Docker Compose](docs/operate/README.md) is the step-by-step guide.
+The [repository's Docker Compose preset](deploy/README.md) runs the index with persistent MongoDB storage. Use the [build override](docs/operate/README.md#build-from-source) for this checkout. Once it runs, its `dpp-index connection` command writes the connection file an application reads. [Run the index with Docker Compose](docs/operate/README.md) is the step-by-step guide.
 
 To build the index image directly:
 

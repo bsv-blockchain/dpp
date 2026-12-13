@@ -1,6 +1,6 @@
 # Release sets
 
-Installers, implementers and reviewers can use this page to select a release set and reproduce its checks. A set declares package versions, wire and contract versions, profiles and a conformance selection as one compatibility target. Install the current set from npm, or use a publication receipt to reproduce a published set.
+Installers, implementers and reviewers can use this page to select a release set and reproduce its checks. A set declares package versions, wire and contract versions, profiles and a conformance selection as one compatibility target. Build the source candidate locally or install the [published versions](../packages/README.md#install-from-npm) from npm.
 
 ## Prerequisites and choice of target
 
@@ -14,11 +14,11 @@ Installers, implementers and reviewers can use this page to select a release set
 
 ## The current set
 
-The 12 December maintenance set updates only the overlay from the earlier `dpp-release-2026-12`. It keeps the same wire formats, contracts, profiles and selected claims. See [move to the December set](../migration.md#move-to-the-december-set).
+The source candidate `dpp-release-2026-12-3` adds optional [BSVA `did:bsv` issuers](../learn/dids.md) for lifecycle claims. It retains the wire formats, contracts, profiles and selected claims of the earlier `dpp-release-2026-12-2`, [published on 12 December](publication-history/beta-14-publication.md). See [migration](../migration.md).
 
 ### Compatibility matrix
 
-Use the current declaration for the npm libraries, index and validator. The registry has a separate image pin in the same matrix. Use the standard revision from the approved npm plan to reproduce the published packages. The declaration's SHA-256 changes when image digests are added after npm publication. The declaration can still carry the status `candidate` after publication. Check the [receipt](publication-history/beta-14-publication.md) for publication evidence.
+The matrix lists the source candidate. Its runtime packages and operator images are unpublished. The registry has a separate image pin in the same matrix. Use the standard revision from the approved npm plan to reproduce the published packages. The declaration's SHA-256 changes when image digests are added after npm publication. The declaration can still carry the status `candidate` after publication. Check the [receipt](publication-history/beta-14-publication.md) for publication evidence.
 
 The app starter row describes the source checkout. For npm installation use [the published starter](../packages/create-dpp-app.md#create-your-project), which still selects the earlier overlay.
 
@@ -26,9 +26,9 @@ The app starter row describes the source checkout. For npm installation use [the
 
 | Compatibility target | Value |
 |---|---|
-| Current declaration | `release/dpp-release-2026-12-2.json` (candidate). SHA-256 `c2317409ac4a04ddd8e1f542f119445f20e63db925d827c06e8a01767dbbe59e` |
-| Standard at npm publication | [`55a4aaa08025d96fee45616f63a1ca480f47c559`](https://github.com/bsv-blockchain/dpp/tree/55a4aaa08025d96fee45616f63a1ca480f47c559/spec) in the [approved npm plan](publication-history/beta-14-publication-plan.json). Declaration SHA-256 `a50140965d6b4d1839b6251d943009645ceb01eca0a3e6da46c9e77a25adcefb` |
-| Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12-2.json` |
+| Current declaration | `release/dpp-release-2026-12-3.json` (candidate). SHA-256 `8265b966b7354b8576dc83bef9a64c7b14ba8f59b42dab6246d2d54db05c2c51` |
+| Standard at npm publication | No archived publication plan for this set. |
+| Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12-3.json` |
 | Wire formats | Record versions `1`, `2`, report version `2`, `dpp-lifecycle-v1`, `bsv-attestation-anchor-v1`, `dpp-managed-acceptance@2` |
 | Index | HTTP `0.14.0-draft`, core `1` |
 | Validation service | `dpp-validator/1` |
@@ -39,11 +39,11 @@ Each row describes one component. When you run an image with Docker Compose, it 
 
 | Component | npm package | npm executable | Compose service | Container image |
 |---|---|---|---|---|
-| Protocol library | `@bsv/dpp-protocol@0.3.0-beta.11` | None | None | None |
-| DPP Index | `@bsv/dpp-overlay@0.4.0-beta.15` | `dpp-index` | `overlay` | `ghcr.io/bsv-blockchain/dpp-index@sha256:182325f574f1e39305386900d59b79acf18ddb3740e818c7e58ab0243d302b27` |
-| DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.11` | `dpp-validator` | `validator` | `ghcr.io/bsv-blockchain/dpp-validator@sha256:05f1785744d4051dfb13285104c88801483793a3f2c3d64664b9f7e04042cbb0` |
-| Credentials library | `@bsv/dpp-credentials@0.2.0-beta.7` | `dpp-gs1-artefacts` | None | None |
-| App starter | `@bsv/create-dpp-app@0.1.0-beta.6` | `create-dpp-app` | None | None |
+| Protocol library | `@bsv/dpp-protocol@0.3.0-beta.12` | None | None | None |
+| DPP Index | `@bsv/dpp-overlay@0.4.0-beta.16` | `dpp-index` | `overlay` | unpublished |
+| DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.12` | `dpp-validator` | `validator` | unpublished |
+| Credentials library | `@bsv/dpp-credentials@0.2.0-beta.8` | `dpp-gs1-artefacts` | None | None |
+| App starter | `@bsv/create-dpp-app@0.1.0-beta.7` | `create-dpp-app` | None | None |
 | DPP Registry `0.1.0-dev.2` (developer preview) | None | None | `registry` | `ghcr.io/bsv-blockchain/dpp-registry@sha256:edcd2db51c2a22fd8cddb6b41babb66d88867e96c4fe7ca6f5c49c56ec89bb38` |
 | MongoDB (SSPL-1.0) | None | None | `mongo` | `mongo:7.0.48@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71` |
 
@@ -57,7 +57,7 @@ DPP Registry uses the libraries from the earlier set `dpp-release-2026-12`. Veri
 
 <!-- compatibility:end -->
 
-The overlay and both operator images were published on 12 December 2026. Protocol, profiles and credentials retain their 11 December releases. The registry preview retains its own release pin. The published starter beta.5 selects overlay beta.14. The unpublished source starter beta.6 selects beta.15. The starter has its own publication workflow. Pin the exact versions above and retain the lockfile. The release selection requires a claim for each role under the native baseline, GS1 identifier discipline and profile governance. A contract alone provides no running service or deployment assurance. See [conformance](conformance.md), [registry implementation](../implement/roles/registry.md) and [image details](#images).
+The published starter beta.5 selects overlay beta.14. The unpublished source starter beta.7 selects beta.16. The starter has its own publication workflow. Pin exact versions and retain the lockfile. The release selection requires a claim for each role under the native baseline, GS1 identifier discipline and profile governance. A contract alone provides no running service or deployment assurance. See [conformance](conformance.md), [registry implementation](../implement/roles/registry.md) and [image details](#images).
 
 The packages and this repository's code in the images use Apache 2.0. MongoDB Community Server comes from its publisher under the Server Side Public License. See [the operator preset](../contribute/licence.md#the-operator-preset).
 
@@ -79,15 +79,15 @@ The earlier `dpp-release-2026-11` was published on 27 November 2026 as protocol 
 | Directly signed EPCIS events | Parked on 14 November 2026 while the representation is reconsidered: the `epcis-event-vc@1` module stays in the repository and `@bsv/dpp-protocol` no longer exports it ([parked: sign an event](../interoperability/epcis.md#parked-sign-an-event)). Its manifest reads `parked`, its vectors stay as published, and its rows and claim are in the ledger archive. No published set exported it. |
 | Sector profiles | Retired on 14 November 2026: `battery@2`, `battery@3`, `battery@4` and `textile@1` to `textile@4`. Their manifests and generated files stay in the profiles package byte for byte. The application starter writes nothing under them, `@bsv/dpp-profiles` prepares and validates nothing under them, and a payload that declares one reads `unknown` with the cause `profile-retired`. An index does not judge profiles, so a state another writer issues under one is still indexed, and still reads as unsupported. `eu-battery@1` and `eu-textile@1`, held by bundled bindings, were the first replacements. Both remain readable. The starter, from `0.1.0-beta.2`, issues new sector passports under `eu-battery@2` and `eu-textile@2` ([move off the retired sector profiles](../migration.md#move-off-the-retired-sector-profiles)). `general@1` and `general@2` are unaffected. The battery demonstration row is in the ledger archive, and `profile-governance` requires the retirement rule. This is the first published set to retire a profile. |
 | Durable EPCIS import | From 14 November 2026 `@bsv/dpp-credentials` has the `./epcis-exchange` entry point: file import into storage the application supplies, with exact-byte retention, idempotent requests, arrival records, conflict decisions, a rebuildable associations index, original-byte export and recovery ([durable EPCIS import](../packages/dpp-credentials.md#durable-epcis-import)). The import record contract is version 2, which requires the request digest, with version 1 kept as `contracts/epcis-import-v1.schema.json`, and `contracts/epcis-exchange-records.schema.json` defines the other durable records. It is no EPCIS repository. |
-| Validator service | From 15 November 2026 `@bsv/dpp-profiles` has the `./validator-service` and `./validator-client` entry points and the `dpp-validator` executable: the JSON-LD and SHACL engines in another process under the `dpp-validator/1` contract, `contracts/validator.schema.json`, with an image of their own built from `packages/dpp-profiles/validator-image/Dockerfile`. An application chooses between the service and the engines in its own process by configuration, and a service it cannot use reads `unknown`, never `pass` ([run the engines as a service](../packages/dpp-profiles.md#run-the-engines-as-a-service)). The operator preset pins the published validator image |
+| Validator service | From 15 November 2026 `@bsv/dpp-profiles` has the `./validator-service` and `./validator-client` entry points and the `dpp-validator` executable: the JSON-LD and SHACL engines in another process under the `dpp-validator/1` contract, `contracts/validator.schema.json`, with an image of their own built from `packages/dpp-profiles/validator-image/Dockerfile`. An application chooses between the service and the engines in its own process by configuration, and a service it cannot use reads `unknown`, never `pass` ([run the engines as a service](../packages/dpp-profiles.md#run-the-engines-as-a-service)). The [12 December receipt](publication-history/beta-14-publication.md) records the published validator image. |
 | Images and the operator preset | From 15 November 2026 the set names its images in an `images` member: `dpp-overlay`, named `dpp-index` from `dpp-release-2026-12`, and `dpp-validator`, each with its Dockerfile, the exact Node version it runs and its digest, and the MongoDB image the preset runs, by tag and digest. The preset pulls each image by digest, includes the validator service, and builds nothing; `deploy/compose.build.yml` builds from source. Both images are labelled with the source revision, the release set and the package version, and the index image carries `NOTICE` and `PATENTS` beside `LICENSE`. The index and the validator service were held to their npm deliveries by `scripts/delivery-parity.mjs` ([images](#images)). The [compatibility matrix](#compatibility-matrix) lists the current MongoDB driver and server separately. |
 | EPCIS query pull | From 14 November 2026 the same entry point has `pullEpcisEvents`: one bounded run against a source's standard events query, over a transport and storage the application supplies. Every page goes through the import, the checkpoint moves only after a page is retained, an unusable cursor leads to a bounded replay, and a result says whether the source's pages were exhausted, a limit stopped the run or it failed ([EPCIS query pull](../packages/dpp-credentials.md#epcis-query-pull)). `contracts/epcis-exchange-records.schema.json` gains the pull record and the page record, and the import record may carry `query` provenance. It is a client of the query interface, not a repository, and promises no complete history. |
 | EPCIS recovery | From 15 November 2026 the same entry point moves an exchange to another store: `exportEpcisRecovery` takes every retained original and every durable record of the covered source scopes out as a recovery snapshot at one boundary, and `restoreEpcisRecovery` checks a snapshot and puts it into a store behind any adapter, keeping every identity and relocating only where the bytes are kept ([EPCIS recovery](../packages/dpp-credentials.md#epcis-recovery)). A snapshot is files with one `dpp-evidence-package@1` inventory entry each beside a descriptor, `contracts/epcis-recovery.schema.json`; the package manifest and its schema are unchanged. `contracts/epcis-exchange-records.schema.json` gains the record of a restore, the record of where each original was placed, the journal entry of an unfinished restore and the optional `endpointRemaps` of a pull record. It carries no credential, it is an authorised path apart from public evidence, and it moves an exchange between stores of this module only. |
 | EPCIS lifecycle claims | From 16 November 2026 `@bsv/dpp-credentials` has `dpp-epcis-lifecycle@1`, under its `./epcis-lifecycle` entry point: one EPCIS 2.0.1 event signed by its issuer in an envelope that binds it to the passports whose products it names, with the issuer's asserted role, anchored once per bound passport ([the EPCIS lifecycle claim](../packages/add-a-claim.md#the-epcis-lifecycle-claim)). The application starter issues lifecycle claims only in this format and keeps reading the native claims it issued before, labelled historical ([the starter's lifecycle claims](../packages/create-dpp-app.md#lifecycle-claims)). The native `dpp-lifecycle-v1` is unchanged and still issued by other producers, so a reader verifies both. The selection makes no claim about the new format. Check the chosen registry’s capabilities before submission. |
 
-The preceding published set introduced record version 3, the token carrier: a seventeen-field body behind a BRC-162 token prefix, representing one unit ([the specification](https://github.com/bsv-blockchain/dpp/blob/647d6eb38ffe3eacab05b5784a2a4393f63a92e0/spec/token-carrier.md)), which this set parks. It also added optional index discovery, advertising and retries ([federation](../operate/federation.md)), and the `single-operator@2` operator profile. Those remain part of this set; neither the package renames nor the overlay republication adds a wire-format change.
+The earlier record version 3 uses a seventeen-field body behind a BRC-162 token prefix to represent one unit ([the specification](https://github.com/bsv-blockchain/dpp/blob/647d6eb38ffe3eacab05b5784a2a4393f63a92e0/spec/token-carrier.md)). Version 3 remains parked. The candidate retains optional index discovery, advertising and retries ([federation](../operate/federation.md)), and the `single-operator@2` operator profile. The optional `did:bsv` issuer rules leave the wire format unchanged.
 
-The runtime versions above describe the published archives, which a [local build](../packages/README.md#test-unreleased-source) from the published revision reproduces.
+To reproduce a published archive, [build locally](../packages/README.md#test-unreleased-source) at the exact revision in its receipt.
 
 ## Use the current set
 
@@ -99,7 +99,7 @@ These are experimental prereleases: APIs may change during testing. Package vers
 
 ## Verify a published release
 
-The December runtime packages are published under `latest`. The [release history](release-history.md) links earlier publications.
+The 12 December runtime packages are published under `latest`. The [release history](release-history.md) links earlier publications.
 
 Reproduce the published packages with the receipt's [verification steps](publication-history/beta-14-publication.md#verification):
 
@@ -164,7 +164,7 @@ The index and validator each run from an npm package or a container image. The [
 
 The [registry preview](../operate/README.md#local-registry-demo) has its own image release. The registry option in `publish-images.yaml` copies the tested archive by digest. The publication record in `release/registry-image.json` supplies the Compose pin and matrix entry. The matrix lists the published image even while the checkout advances. It checks the checkout's dependency pins against the release set named in the service manifest. The npm publication and parity checks below cover the index and validator.
 
-Pull the digest references in the [compatibility matrix](#compatibility-matrix). An unpublished entry has no pull reference. From the December set the index image is named `dpp-index`, after the command it runs. The npm package remains `@bsv/dpp-overlay`. The former image name `dpp-overlay` is deprecated. Its November digest is recorded in that set's archived declaration.
+The candidate index and validator have no pull references. Use the [12 December image pins](publication-history/beta-14-publication.md) or [build the candidate from source](../operate/README.md#build-from-source). From the December set the index image is named `dpp-index`, after the command it runs. The npm package remains `@bsv/dpp-overlay`. The former image name `dpp-overlay` is deprecated. Its November digest is recorded in that set's archived declaration.
 
 | Question | Answer |
 |---|---|
@@ -184,4 +184,4 @@ Pull the digest references in the [compatibility matrix](#compatibility-matrix).
 
 The [release tooling](https://github.com/bsv-blockchain/dpp/blob/44cc49926042466f5a01074d5b0ef0eed7ebdf29/release/README.md) packs a set into candidate archives and writes a candidate record, `release/candidates.json`, with the source revision and each archive's digest; a set's name alone is not that revision. [Publish a package update](publishing-profile-updates.md) is the maintainer procedure from candidate to npm.
 
-Next: install the current set with [install the selected release](../packages/README.md), or check what it claims on [conformance](conformance.md).
+Next, [install the selected release](../packages/README.md) or check its [conformance claims](conformance.md).

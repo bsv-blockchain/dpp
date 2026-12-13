@@ -6,7 +6,7 @@ To [run the index with Docker Compose](../operate/README.md), select the `overla
 
 An app connecting to an existing index over HTTP needs its URL and access settings; it does not need this hosting package.
 
-**Experimental prerelease:** `@bsv/dpp-overlay` 0.4.0-beta.15 is intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established. Do not use 0.4.0-beta.11: its archive differed from the approved bytes in one file mode, no release set names it, and beta.12 is the same source with the approved bytes.
+**Experimental prerelease:** `@bsv/dpp-overlay` 0.4.0-beta.16 is the [source candidate](README.md#test-unreleased-source) for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established. Do not use 0.4.0-beta.11: its archive differed from the approved bytes in one file mode, no release set names it, and beta.12 is the same source with the approved bytes.
 
 ## Runtime and example prerequisites
 

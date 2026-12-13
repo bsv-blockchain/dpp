@@ -4,7 +4,7 @@ Application teams and operators can use this page to choose a release and identi
 
 | Status fact | Value |
 |---|---|
-| npm versions checked | **28 November 2026** |
+| Latest npm receipt | [12 December 2026](../reference/publication-history/beta-14-publication.md) |
 | Hosted capability documents and merged source checked | **12 November 2026**, against [merged source](https://github.com/bsv-blockchain/dpp/tree/08bdfa0a056d970c64b1749064b92bd1e6ae9d67). |
 | Standard and packages | Working draft before version 1.0; experimental packages under the Apache 2.0 licence. |
 | Available work | Build passport applications, readers, writers and indexes. Run the [registry developer preview](../operate/README.md#local-registry-demo) with Docker Compose or [implement the contract](../implement/roles/registry.md). |
@@ -31,7 +31,9 @@ Install the runtime packages in **`dpp-release-2026-12-2`** from npm. On 12 Dece
 | `@bsv/create-dpp-app` | `0.1.0-beta.5` | `0.1.0-beta.4` |
 | `@bsv/create-dpp-index` | `0.1.0-beta.1`, retired | Run the index from the Compose preset |
 
-The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to the earlier `dpp-release-2026-12` with overlay beta.14. The source starter `0.1.0-beta.6` selects overlay beta.15 and remains unpublished. The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The preset pulls the December index and validator images from GHCR by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
+The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to the earlier `dpp-release-2026-12` with overlay beta.14. The unpublished source starter `0.1.0-beta.7` selects overlay beta.16 from `dpp-release-2026-12-3`. This source candidate adds optional [BSVA `did:bsv` issuers](../learn/dids.md) for lifecycle claims. Its runtime packages and operator images are unpublished.
+
+The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The 12 December preset pulls the published index and validator images from GHCR by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
 
 ## Works today
 

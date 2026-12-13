@@ -6,7 +6,7 @@ Developers, operators and product teams can use these limits to decide whether a
 
 | Input | Source and scope |
 |---|---|
-| Installed release | Your package selection. The current set `dpp-release-2026-12-2` includes `@bsv/dpp-overlay@0.4.0-beta.15`. It supersedes the 11 December set `dpp-release-2026-12`. Rows that apply from the earlier `dpp-release-2026-11` onwards say November. |
+| Installed release | Your package selection. The published set `dpp-release-2026-12-2` includes `@bsv/dpp-overlay@0.4.0-beta.15`. It supersedes the 11 December set `dpp-release-2026-12`. Rows that apply from the earlier `dpp-release-2026-11` onwards say November. |
 | Earlier release | `dpp-release-2026-10-10`, including `@bsv/dpp-overlay@0.4.0-beta.12`. It stays on npm, and a deployment may still run it. |
 | Hosted version | The [hosted reference](../deployment.md)'s capability document. Source changes do not upgrade that deployment. |
 

@@ -2,7 +2,7 @@
 
 The maintained DPP index runtime.
 
-**To run a new index, use the repository's operator preset.** [`deploy/`](../../deploy/README.md) runs this package's image, pinned by digest, with a persistent MongoDB on Docker Compose, configured from one env file; `dpp-index connection` then writes the connection file an application server reads. This page covers direct integration and the runtime configuration both routes share. An application that only connects to an existing index over HTTP needs no hosting package.
+**To run a new index, use the repository's operator preset.** [`deploy/`](../../deploy/README.md) runs this package's image with a persistent MongoDB on Docker Compose, configured from one env file; `dpp-index connection` then writes the connection file an application server reads. This page covers direct integration and the runtime configuration both routes share. An application that only connects to an existing index over HTTP needs no hosting package.
 
 **One runtime, two deliveries.** The npm package with its `dpp-index` command and the `dpp-index` image built from [`Dockerfile`](Dockerfile) are the same built files, started by the same code and configured by the same environment. The image is labelled with the source revision, the release set and this package's version, and `scripts/delivery-parity.mjs` in the repository holds the two to one another over HTTP. Installing the package brings no validator service and no validation engine: the index never calls one.
 
@@ -10,12 +10,12 @@ The maintained DPP index runtime.
 
 ## Install
 
-For a custom integration, install the runtime directly. The operator preset pulls the index image by digest.
+For a custom integration, install the runtime directly. The operator preset accepts a published image pinned by digest or a [local build](../../docs/operate/README.md#build-from-source).
 
-This is `@bsv/dpp-overlay@0.4.0-beta.15`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+This is `@bsv/dpp-overlay@0.4.0-beta.16`, selected by `dpp-release-2026-12-3`. See [release history](../../docs/reference/release-history.md). To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.15
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.16
 ```
 
 This is a Node >=22 library for overlay operators and server integrations. Importing it does not start an HTTP service. Applications using a remote overlay do not need this package in their browser bundle. No repository checkout or package build is needed after installation.

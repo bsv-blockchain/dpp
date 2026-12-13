@@ -50,7 +50,7 @@ These libraries are code components. Dependencies included by a starter or anoth
 | Decision | Requirement |
 |---|---|
 | Installation | Use exact versions from [install the selected release](../packages/README.md) |
-| Published or source | The published set is `dpp-release-2026-12-2`, on npm since 12 December 2026; `dpp-release-2026-11` and `dpp-release-2026-10-10` are superseded. Check [release sets](../reference/release-sets.md). |
+| Published or source | Install `dpp-release-2026-12-2` from npm, published on 12 December 2026. To test [BSVA `did:bsv` issuers](../learn/dids.md), build the unpublished `dpp-release-2026-12-3` candidate locally. See [release sets](../reference/release-sets.md) for earlier versions. |
 | SDK | Declare `@bsv/sdk` directly when your code imports it |
 | Runtime | Node.js 22 or later with ESM |
 | Browser | Check [supported entry points](../packages/support-table.md); JavaScript alone does not establish browser module support |
@@ -85,7 +85,7 @@ One deployment can supply several capabilities. MongoDB belongs to the reference
 | An index and a validator service for applications | The default Compose preset | Your application, which validates industry data, imports EPCIS events and connects to both services |
 | A registry to try signed claims | The [registry add-on](../operate/README.md#local-registry-demo) pulls `dpp-registry` by digest | Index, validator and funded wallet. The demo accepts only supported fixtures. |
 
-For the index and validator, the npm command and image run the same code. The clean consumer check installs the first two in projects of their own and runs them, and the delivery parity check starts the index both ways and asks both the same things ([images](../reference/release-sets.md#images)).
+The 12 December publication covers both npm and images for the index and validator. The source candidate has no published images. The clean consumer check installs the first two in projects of their own and runs them, and the delivery parity check starts the index both ways and asks both the same things ([images](../reference/release-sets.md#images)).
 
 ## What the existing hosted services allow
 

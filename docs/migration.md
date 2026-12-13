@@ -18,6 +18,14 @@ Record the running configuration and obtain these inputs before changing it:
 | The record versions you hold | The operations the reader prints for each passport: version 2 uses `ISSUE`, `UPDATE`, `TRANSFER` and `RETIRE` |
 | The profiles your records declare | The `profile` and `profile_version` in each state's public payload |
 
+## Test the `did:bsv` candidate
+
+The source candidate `dpp-release-2026-12-3` is unpublished. [Build and install local archives](packages/README.md#test-unreleased-source) for protocol and profiles `0.3.0-beta.12`, credentials `0.2.0-beta.8` and overlay `0.4.0-beta.16`. Existing `did:key` claims need no migration.
+
+To use [`did:bsv`](learn/dids.md) for a native or EPCIS lifecycle claim, set `issuer` to `did:bsv:` followed by the mainnet issuance transaction ID in 64 lowercase hexadecimal digits. Set `issuerKeyDid` to the `did:key` of the BRC-42 parent of the signing key.
+
+Signature verification makes no network request. In your authority check, verify that the applicable DID document authorised the parent key under `assertionMethod` at signing time. Check the issuer's permission for the claim separately. For native claims, use `identity` and `issuerKey` in `authority.verify`. A `claimIssuers` entry alone leaves the `did:bsv` binding unknown. For EPCIS, check `issuer` and `issuerKey` in `authorityResolver`.
+
 ## Move to the December set
 
 If you already use the 11 December set, update the embedded overlay to `0.4.0-beta.15` or replace the operator image pins together. The other three runtime versions stay the same. A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. A storage operation may still finish after a timeout. Check the stored proof on the same index before retrying.
@@ -29,8 +37,8 @@ If you already use the 11 December set, update the embedded overlay to `0.4.0-be
 3. **Name peers by HTTPS.** Every `SYNC_PEERS` entry must be an HTTPS URL without credentials, query or fragment, and the index refuses to boot on any other. A discovered peer is held to the same rule.
 4. **Give proof ingestion a chain tracker.** A pushed proof is checked against block headers. An index configured for scripts only answers 503 to it.
 5. **Use Node 22.19 or later with `@bsv/dpp-credentials`,** which `undici@8.13.1` needs.
-6. **Pull the index image by its new name.** The preset's index image is `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: it holds only the November index image, receives no later image and is to be removed. Take `deploy/compose.yml` and the image block of `deploy/operator.env.example` from the new checkout together. The `overlay` service, `OVERLAY_IMAGE_DIGEST` and the Compose project name are unchanged, so the `mongo-data` volume is kept.
-7. **Check the starter pins.** The published `@bsv/create-dpp-app@0.1.0-beta.5` selects the earlier overlay beta.14. To adopt this set in an existing project, update the API dependency and lockfile, record the new release set and rerun the application tests. The source starter `0.1.0-beta.6` already selects this set.
+6. **Pull the index image by its new name.** The preset's index image is `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: it holds only the November index image, receives no later image and is to be removed. Take `deploy/compose.yml` and the image block of `deploy/operator.env.example` from the [12 December deployment files](https://github.com/bsv-blockchain/dpp/tree/ffd9f723728d89659d5f4598ba9fcdfbd37ae991/deploy) together. The `overlay` service, `OVERLAY_IMAGE_DIGEST` and the Compose project name are unchanged, so the `mongo-data` volume is kept.
+7. **Check the starter pins.** The published `@bsv/create-dpp-app@0.1.0-beta.5` selects the earlier overlay beta.14. To adopt this set in an existing project, update the API dependency and lockfile, record the new release set and rerun the application tests. The unpublished source starter `0.1.0-beta.7` selects the newer candidate with overlay beta.16.
 
 ## Move to the November release
 
