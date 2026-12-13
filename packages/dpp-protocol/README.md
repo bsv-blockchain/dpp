@@ -18,10 +18,10 @@ rather than rewritten.
 
 ## Install and consume
 
-This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.11`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. Install these exact versions:
+This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.12`, selected by `dpp-release-2026-12-3`. See [release history](../../docs/reference/release-history.md). Install these exact versions:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.11 @bsv/sdk@4.1.2
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.12 @bsv/sdk@4.1.2
 ```
 
 The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
@@ -50,6 +50,12 @@ console.log(verifyLifecycleClaim(claim))
 This offline example creates a temporary key and signs a native claim, `dpp-lifecycle-v1`. An issuer implementing `native-baseline@2` can produce this format with `signLifecycleClaim`. The application starter uses `@bsv/dpp-credentials/epcis-lifecycle` to sign new EPCIS events as `dpp-epcis-lifecycle@1`. Production callers supply their authorised signing capability. Signature verification alone does not establish authority, current status or blockchain inclusion.
 
 The `@bsv/dpp-protocol/schemas/*` export carries the standard's JSON schemas. For example, load `@bsv/dpp-protocol/schemas/verification-report.schema.json` using a JSON import or Node's `createRequire`. The evidence export schema and its referenced evidence package schema are shipped together. They are data files and may also be used by other runtimes.
+
+## Resolvable lifecycle issuers
+
+For [`did:bsv`](../../spec/did-bsv.md), use the bare issuance DID in `issuer` and the parent identity key's `did:key` in `issuerKeyDid`. `verifyLifecycleClaim` checks the signature offline and returns `identityBinding: 'requires-resolution'` with the compressed parent in `issuerKey`.
+
+In `verifyPassportEvidence`, an excluded claimant fails the policy. A permitted `did:bsv` claimant still needs `authority.verify` to check the signing root and role. The callback receives `identity`, `issuerKey`, `at` and `ref` for the signed claim. Without a binding check, required authority stays unknown. The [optional resolution client](../dpp-credentials/README.md#resolve-a-didbsv-lifecycle-issuer) lives outside the protocol package.
 
 ## Public API
 

@@ -8,7 +8,7 @@ Assessment, repair and recycling systems can use this guide to act as an attesta
 |---|---|
 | Passport identifier | Read it from the assessed item or the request, not whichever record a lookup returned. |
 | Claim details | The event and its time from the assessment; profile and profile version from the passport. |
-| Issuer and signing key | Your issuer identity and authorised signing access. A `did:key` made from your identity key is enough today ([BSV DIDs](../../learn/dids.md)). |
+| Issuer and signing key | Use `did:key` for a single identity key or [BSVA `did:bsv`](../../learn/dids.md#connect-a-did-to-a-claim) for a stable issuer across rotations. For `did:bsv`, publish an assertion grant for the signing root before using it. |
 | Both fixture exercises | Node.js 22 or later, npm and git; complete [setup](../../quick-start.md#get-the-code), including `npm ci` and `npm run build`, then work from the checkout root. Inputs and published test keys come from `fixtures/attestation-anchor-v1.json`. |
 | Live signing | Your application's BRC-100 wallet or other authorised signing access. Never reuse the fixture key. |
 

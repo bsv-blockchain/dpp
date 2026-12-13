@@ -209,6 +209,7 @@ out.push(['profiles: two frozen manifests still compare, as history', changes.fr
 out.push(['profiles: the registry distinguishes an unknown profile from a retired one', consumerRegistry.status('toaster', 9).state === 'unknown' && consumerRegistry.status('general', 2).state === 'registered'])
 
 out.push(['dpp-credentials: root re-exports strict parsing and the EPCIS source helpers, and none of the parked SEAL profile', typeof credentials.parseStrictJsonBytes === 'function' && typeof credentials.parseEpcisSource === 'function' && !('verifySeal' in credentials) && !('mapEpcisEventWithReport' in credentials)])
+out.push(['dpp-credentials: the package root provides the opt-in did:bsv resolver and assertion check', typeof credentials.createDidBsvResolver() === 'function' && typeof credentials.didBsvAuthorisesAssertion === 'function'])
 out.push(['dpp-credentials/exchange: verifies the external representation', typeof exchange.verifyExternalCredential === 'function' && exchange.EXTERNAL_REPRESENTATIONS.includes('vc-di-ecdsa-rdfc-2019@1')])
 const parsed = epcisSource.parseEpcisSource(new TextEncoder().encode(JSON.stringify({ '@context': ['https://ref.gs1.org/standards/epcis/2.0.1/epcis-context.jsonld'], type: 'EPCISDocument', schemaVersion: '2.0', creationDate: '2026-09-06T00:00:00Z', epcisBody: { eventList: [] } })), { mediaType: 'application/json' })
 out.push(['dpp-credentials/epcis-source: parses an empty document', parsed.ok === true])
@@ -277,7 +278,7 @@ import { verifyChain } from '@bsv/dpp-protocol'
 import { DppTopicManager, type DppRecordStore, type EvidenceExportPart } from '@bsv/dpp-overlay'
 import { startOverlayService, type OverlayHttpOptions } from '@bsv/dpp-overlay/server'
 import { readManifest, type ProfileManifest, type InteroperabilityProfileId, type ProfileStatus, type RetiredProfileId } from '@bsv/dpp-profiles'
-import { parseStrictJsonBytes, type Credential } from '@bsv/dpp-credentials'
+import { createDidBsvResolver, didBsvAuthorisesAssertion, parseStrictJsonBytes, type Credential, type DidBsvResolution } from '@bsv/dpp-credentials'
 import { verifyExternalCredential, type ExternalVerification, type ExternalVerificationPolicy } from '@bsv/dpp-credentials/exchange'
 import { parseEpcisSource, type EpcisParseResult, type EpcisLimits } from '@bsv/dpp-credentials/epcis-source'
 import { exportEpcisRecovery, importEpcisSource, pullEpcisEvents, restoreEpcisRecovery, type EpcisExchangeStorage, type EpcisFetch, type EpcisImportRecord, type EpcisImportOutcome, type EpcisPullOutcome, type EpcisPullSource, type EpcisRecoveryExportRefusal, type EpcisRecoveryRefusal, type EpcisRecoverySource, type ExportedEpcisRecovery, type RestoredEpcisRecovery } from '@bsv/dpp-credentials/epcis-exchange'
@@ -299,6 +300,10 @@ export async function check(txs: Transaction[], key: string): Promise<{ v2: DppS
   return { v2: state != null && state.version === '2' ? state : undefined }
 }
 export function stores(store: DppRecordStore, part: EvidenceExportPart): [DppRecordStore, EvidenceExportPart] { return [store, part] }
+export async function currentAssertion(issuer: string, issuerKey: string): Promise<boolean> {
+  const resolution: DidBsvResolution = await createDidBsvResolver()(issuer)
+  return didBsvAuthorisesAssertion(resolution, issuer, issuerKey)
+}
 export async function credentials(credential: Credential, bytes: Uint8Array, policy: ExternalVerificationPolicy, limits: Partial<EpcisLimits>): Promise<[ExternalVerification, EpcisParseResult]> {
   void parseStrictJsonBytes
   const external = await verifyExternalCredential({ bytes, representation: 'vc-di-ecdsa-rdfc-2019@1', policy })

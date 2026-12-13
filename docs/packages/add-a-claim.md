@@ -42,7 +42,7 @@ Use exactly these fields. `signLifecycleClaim` refuses any other with `unsupport
 | `timestamp` | When the event happened: an ISO date-time with a time zone, such as `2026-10-01T09:30:00Z` |
 | `issuer` | Your DID. With a wallet key, `didKeyFromIdentityKey(identityKey)` |
 | `issuerKeyId` | A label for the signing role, such as `repair bench 1`, at most 256 bytes. It does not select a key |
-| `issuerKeyDid` | Omit it when `issuer` is a `did:key`. Otherwise, the `did:key` of the signing key |
+| `issuerKeyDid` | Omit it when `issuer` is a `did:key`. For a resolvable issuer such as [`did:bsv`](../learn/dids.md#connect-a-did-to-a-claim), supply the `did:key` of the parent identity key. |
 | `profile`, `profile_version` | The product data profile, normally the one the passport's payload declares, such as `general` and `2`. A new claim does not name a retired profile |
 
 ## 2. Sign it, have a registry check it and prepare the anchor

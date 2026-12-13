@@ -53,6 +53,16 @@ export class DidFormatError extends Error {
   }
 }
 
+/** A lifecycle issuer is a bare DID. A did:bsv names its mainnet issuance transaction. */
+export function assertIssuerDid(issuer: unknown): asserts issuer is string {
+  if (typeof issuer !== 'string' || !/^did:[a-z0-9]+:(?:[A-Za-z0-9._:-]|%[0-9A-Fa-f]{2})*(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})$/.test(issuer)) {
+    throw new DidFormatError('issuer must be a DID without a path, query or fragment')
+  }
+  if (issuer.startsWith('did:bsv:') && !/^did:bsv:[0-9a-f]{64}$/.test(issuer)) {
+    throw new DidFormatError('issuer must be a DID with a 64-digit lowercase hexadecimal issuance transaction ID for did:bsv')
+  }
+}
+
 /**
  * The canonical compressed key, or a refusal.
  *

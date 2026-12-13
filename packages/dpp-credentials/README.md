@@ -10,20 +10,45 @@
 | `@bsv/dpp-credentials/epcis-source` | The EPCIS 2.0.1 source helpers of `epcis-json@1`, with the pinned schema and context. |
 | `@bsv/dpp-credentials/epcis-exchange` | Durable EPCIS source exchange over storage you supply: `importEpcisSource`, `exportEpcisSource`, `resolveEpcisConflict`, `findEpcisAssociations`, `rebuildEpcisAssociations`, `recoverEpcisExchange`, the in-memory and file-system storage adapters, and `epcisStorageAdapterSuite`, the suite every adapter must pass; and `pullEpcisEvents`, one bounded run against a source's standard events query. |
 | `@bsv/dpp-credentials/epcis-lifecycle` | The EPCIS lifecycle claim `dpp-epcis-lifecycle@1` (`spec/epcis-lifecycle-claim.md` of the standard): `buildEpcisLifecycleClaim`, `signEpcisLifecycleClaim`, `parseEpcisLifecycleClaim`, `verifyEpcisLifecycleClaim` with every finding kept separate, `buildEpcisLifecycleAnchors` for one anchor per bound passport, `epcisLifecycleCredentialVerifierFor` for the passport verification report, and the RFC 8785 functions the claim is signed over (`jcsBytes`, `parseCanonicalJcs`). |
-| `@bsv/dpp-credentials` | Re-exports the EPCIS source helpers and the general `createDidWebResolver`, `parseStrictJsonBytes` and `verifyTemporal`, with the shared credential and check types. It loads no proof suite. |
+| `@bsv/dpp-credentials` | Resolves `did:bsv` lifecycle issuers and checks current assertion keys. Re-exports the EPCIS source helpers and the general `createDidWebResolver`, `parseStrictJsonBytes` and `verifyTemporal`, with the shared credential and check types. It loads no proof suite. |
 | `@bsv/dpp-credentials/artifacts/*` | The pinned W3C, EPCIS and external passport artefacts, and the owned context and schemas of the parked VSC profile, as files. |
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.7`, the version the December set, `dpp-release-2026-12-2`, selects; [release history](../../docs/reference/release-history.md) records when each set was published. It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)); `0.2.0-beta.5`, selected by the October set, still does and stays on npm. Install this exact version from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.8`, selected by `dpp-release-2026-12-3`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. Install this exact version from npm:
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.7
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.8
 ```
 
 To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 The runtime and its exchange and EPCIS subpaths require Node >=22 and ECMAScript modules. Browser runtime use is unsupported; artefact exports are plain data. No repository checkout or package build is needed after installation.
+
+## Resolve a did:bsv lifecycle issuer
+
+This package includes an opt-in client for the [BSV Association's mainnet resolver](https://did.bsvblockchain.com/). Build the workspace before running the [public example](../../docs/learn/dids.md#check-a-current-key-with-the-source-packages).
+
+```js
+import { createDidBsvResolver, didBsvAuthorisesAssertion } from '@bsv/dpp-credentials'
+
+const resolve = createDidBsvResolver()
+
+// Supply the issuer and compressed signing root from a verified lifecycle claim.
+async function currentAssertion(issuer, issuerKey) {
+  const result = await resolve(issuer)
+  return {
+    versionId: result.versionId,
+    deactivated: result.deactivated,
+    pendingUpdate: result.pendingUpdate,
+    authorised: didBsvAuthorisesAssertion(result, issuer, issuerKey)
+  }
+}
+```
+
+`resolve(issuer, versionId)` selects a document transaction. Both calls return the document and both metadata objects. Check `deactivated` even on a successful historical lookup. The assertion helper accepts only current, active results and compares the public point under `assertionMethod`. It leaves the time of signing, subsequent compromise and business authority to the caller. Retrieval failures throw and leave the binding unresolved.
+
+Set `origin` to use another public HTTPS mainnet resolver with the default BSVA response profile and network header. The same transport limits as `did:web` apply. The resolver verifies chain history. This client does not independently check proofs or publish transactions. The [DPP issuer rules](../../spec/did-bsv.md) are separate from the external credential profile.
 
 ## External credential verification
 

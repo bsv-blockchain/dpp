@@ -29,7 +29,8 @@ Read relevant [limitations](../operate/limitations.md) before promising an outco
 | Fact | Value |
 |---|---|
 | Published set | `dpp-release-2026-12-2`, under `latest` since 12 December 2026: `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-overlay@0.4.0-beta.15`, `@bsv/dpp-credentials@0.2.0-beta.7`, with `@bsv/sdk@4.1.2` ([receipt](../reference/publication-history/beta-14-publication.md), [release sets](../reference/release-sets.md)) |
-| Application starter | Published `@bsv/create-dpp-app@0.1.0-beta.5` pins the earlier set with overlay beta.14. Source `0.1.0-beta.6` pins the current set and remains unpublished. |
+| Source candidate | `dpp-release-2026-12-3` adds [BSVA `did:bsv` issuers](../learn/dids.md) for lifecycle claims. Use [local builds](../packages/README.md#test-unreleased-source) until publication. |
+| Application starter | Published `@bsv/create-dpp-app@0.1.0-beta.5` pins the earlier set with overlay beta.14. Source `0.1.0-beta.7` pins the candidate and remains unpublished. |
 | Previous set | `dpp-release-2026-12`, superseded on 12 December. It selects overlay `0.4.0-beta.14` and the same three other runtime packages ([receipt](../reference/publication-history/beta-13-publication.md)) |
 | Earlier set | `dpp-release-2026-10-10`, superseded and still on npm: `@bsv/dpp-protocol@0.3.0-beta.9`, `@bsv/dpp-profiles@0.3.0-beta.9`, `@bsv/dpp-overlay@0.4.0-beta.12`, `@bsv/dpp-credentials@0.2.0-beta.5`, with `@bsv/sdk@2.8.10` ([receipt](../reference/publication-history/beta-11-publication.md)) |
 | Former names | `@bsv/dpp-core`, `@bsv/dpp-overlay-topics` and `@bsv/vsc` stay at their historical versions; the [migration guide](../migration.md) maps each to its new name |

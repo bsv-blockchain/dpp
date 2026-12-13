@@ -1,126 +1,97 @@
 # BSV DIDs
 
-Application builders and claim verifiers can use this page to choose and resolve a Bitcoin SV decentralised identifier (`did:bsv`). A decentralised identifier (DID) names an entity, such as a brand or repairer, and leads readers to its verification keys.
+A repairer can keep the same issuer identifier when its signing key changes. For this use, the DPP standard offers [`did:bsv`](https://bsvblockchain.com/did), maintained by the BSV Association (BSVA). Readers resolve a public document on BSV mainnet to check which keys the issuer authorises.
 
-## Before you start
+## Choose an identifier
 
-| Task | Requirements and limits |
+| Identifier | When to use it |
 |---|---|
-| Resolve the published example | Node.js 22 or later and network access, from any directory. No checkout, wallet or funds. The command supplies the example DID and the reference application's resolver, `https://bsvdid-universal-resolver.nchain.systems`; set `DID_RESOLVER_URL` for another resolver with the same interface. |
-| Plan creation or an update | Public material does not support this today. For planning only, identify the subject's and controller's signing capabilities, public DID document and transaction funding. |
+| `did:key` | Sign a lifecycle claim with one identity key. The reader can recover the key offline. Changing the key changes the identifier. |
+| `did:bsv` | Keep the issuer stable through key rotations. Readers need resolution evidence for the relevant document version. |
+| `did:web` | Verify a partner's credential under the [external credential profile](verifiable-credentials.md), which selects this method and P-256. |
+| Passport identifier | Name the product a claim concerns. It never generates an issuer DID. |
 
-## Do you need a `did:bsv`?
-
-No. Every writer today uses [Ring 0](identity-and-authority.md#ring-0). Passport states are signed with wallet identity keys; lifecycle claims can name issuers by the identity key's `did:key`, needing no resolver or transaction ([rules](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/rules.md#3-native-signed-claim) section 3). [Build an application](../packages/build-an-application.md), "Sign and anchor a lifecycle claim", does this with `didKeyFromIdentityKey(identityKey)`.
-
-Continue to verify a `did:bsv` issuer or plan for changing keys. Credential profiles may select other methods, such as the external profile's `did:web` ([verifiable credentials](verifiable-credentials.md)).
-
-## Which identifier does what
-
-| Identifier | Role in a DPP build |
-|---|---|
-| `did:key` | One public key written as a DID. It works offline, and changing the key changes the identifier. The native helpers accept compressed secp256k1 keys |
-| `did:bsv` | An identity whose document lives in a chain of BSV transactions, so its keys can change while the identifier stays the same |
-| `did:web` | An identity document fetched over HTTPS; the external credential profile uses it |
-| Passport identifier | The product a claim concerns. It is never an issuer's DID, and no DID is derived from it |
-
-Choose `did:bsv` for key history: later documents record new keys under the original identifier. A reader still needs evidence of which key was authorised when a claim was signed.
-
-## Connect a DID to a claim
-
-A native lifecycle claim (`dpp-lifecycle-v1`) names its issuer in `issuer` and uses a key derived from the issuer's identity key, called the signing root.
-
-| `issuer` | Required binding |
-|---|---|
-| `did:key` | Names the signing root directly; the claim has no `issuerKeyDid`. |
-| A resolvable DID, such as `did:bsv` | Must also carry `issuerKeyDid`, the signing root's `did:key`. Verify the signature against that key, then resolve the issuer's DID and check that it authorised the key. |
-
-A key in the claim cannot vouch for its own link to the issuer.
-
-The [native claim source](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/rules.md#L46-L55) defines this binding.
-
-A state names the actor's identity key, but the actor's signature is made with a key derived from it. `@bsv/dpp-protocol` provides converters: `didKeyFromIdentityKey` and `identityKeyFromDidKey` for an identity key, and `signingPublicKeyFor(state)` and `signingDidFor(state)` for the derived key that verifies a state's actor signature ([@bsv/dpp-protocol](../packages/dpp-protocol.md), table "Claims and anchors").
-
-A `did:bsv` document does not automatically satisfy a credential profile that selects `did:web`, another curve or a particular proof purpose.
-
-## How `did:bsv` works
-
-At the time of writing, the publisher's `docs.teranode.group` pages redirect in a loop. These links therefore use archives: the [method specification](https://web.archive.org/web/20260516084819/https://docs.teranode.group/tng-identity-documentation/did/bsv-did-method-specifications), its [transaction definitions](https://web.archive.org/web/20250916170103/https://docs.teranode.group/tng-identity-documentation/did/bsv-did-method-specifications/specification-overview/utxo-did-method-normative-reference) and the [resolver API](https://web.archive.org/web/20260211224122/https://docs.teranode.group/tng-identity-documentation/did/bsv-did-universal-resolver/resolver-api). The reference application adopts this method for identities whose keys can change.
-
-An unspent transaction output (UTXO) has not yet been spent. Spending outputs links identity records. The DID document publishes verification keys, their purposes and any service endpoints.
-
-| Operation | What happens |
-|---|---|
-| Create | An issuance transaction establishes the identifier. A following transaction publishes the DID document |
-| Resolve | A resolver follows the transaction chain and returns the current document and its metadata |
-| Update | A later document changes the identity's published information while the DID stays the same |
-| Fund | A funding transaction pays fees for continuing the chain without changing the DID's state |
-| Revoke | A final transaction ends the chain and deactivates the DID |
-
-These are method operations, not a claim that every DPP integration implements them. The [transaction definitions](https://web.archive.org/web/20250916170103/https://docs.teranode.group/tng-identity-documentation/did/bsv-did-method-specifications/specification-overview/utxo-did-method-normative-reference) govern their encoding and signatures. Scripts grant spending rights; an application account or document's controller list does not.
+The starter uses `did:key`. You can issue and read passports without creating a `did:bsv`. Resolving a DID by itself leaves [identity assurance at Ring 0](identity-and-authority.md#ring-0). An account, a signing key and permission to speak for a business are separate questions.
 
 ## Resolve a `did:bsv`
 
-1. Run the command with the requirements above to read the published BSV DID example.
+Try the [hosted resolver](https://did.bsvblockchain.com/) with the public examples below. You need a shell with `curl` and network access. These are read-only requests and require no wallet, funds or API key. The resolver sees each DID and any version you request.
+
+```sh
+base=${DID_RESOLVER_URL:-https://did.bsvblockchain.com}
+active=did:bsv:665e37443a885965495a123608fbf518832b54474974371a8904c11f8782aec2
+first=ed3f3e7f2593aa1e809441138ccad66fff6020afcb3b15e906c4dfb80cab5019
+revoked=did:bsv:7a3d5be4f0cbafa185de4f3f9169d9e5658ddc68e463a29426839788c1d073be
+version=af2de49132bcc246005a08837db741cbfe0a2d8e73d1c05a0474106e1836e635
+
+curl -sS -i "$base/1.0/identifiers/$active"
+curl -sS -i "$base/1.0/identifiers/$active?versionId=$first"
+curl -sS -i "$base/1.0/identifiers/$revoked"
+curl -sS -i "$base/1.0/identifiers/$revoked?versionId=$version"
+```
+
+Check `X-DID-BSV-Network: main`, the HTTP status and `didResolutionMetadata.error`. Match `didDocument.id` to the requested DID. Read the version and both status flags from `didDocumentMetadata`. These examples use the [default BSVA interface](https://bsvblockchain.com/docs/did/guides/hosted-resolver/). Optional response profiles handle deactivation differently.
+
+| Lookup | Expected result for the published history |
+|---|---|
+| Active, current | 200. The updated document has a `versionId` beginning `183f5716`. |
+| Active, first version | 200. The same DID and `#subject-key` fragment name a different public key. Both documents list it for authentication only. |
+| Deactivated, current | 410. The last document is present, `deactivated` is true and `method.transaction_id` identifies the revocation. |
+| Deactivated, selected version | 200. The document matches the requested version and `deactivated` is **still true**. The method transaction identifies the selected document. |
+
+**Never accept a key on HTTP 200 alone.** A historical version can help assess an earlier signature. For a new assertion, read the current document and check its status and purpose. A missing document (404), invalid history (502) or incomplete chain evidence (503) gives no positive binding. Never fall back to an earlier successful response after a failed lookup.
+
+## Connect a DID to a claim
+
+For either a [native or EPCIS lifecycle claim](../packages/add-a-claim.md), put the bare `did:bsv:<issuance-txid>` in `issuer` and the wallet identity key's `did:key` in `issuerKeyDid`. Use `didKeyFromIdentityKey(identityKey)` from [the protocol package](../packages/dpp-protocol.md). A `did:key` issuer omits `issuerKeyDid`.
+
+1. Verify the claim's signature. Each format derives its own signing child from the identity key. The verifier returns the parent as `issuerKey` and reports `identityBinding: 'requires-resolution'` for a `did:bsv` issuer.
+2. Check that the issuer's document explicitly authorises the **parent** under `assertionMethod`. Match both coordinates of the secp256k1 public JWK. A key listed only under `authentication`, as in the public example, cannot authorise a claim. The native `issuerKeyId` is a label.
+3. For a past claim, establish when it was signed and which document applied. A `versionId` is a document transaction ID. Two versions can share one block time, and the resolver rejects `versionTime` queries. Keep the version and supporting evidence separately from the signed bytes.
+4. Check the issuer's role and permission for the product, event and time with your own evidence. If the binding cannot be established, report it as unresolved.
+
+### Check a current key with the source packages
+
+After [building the checkout](../packages/README.md#source-access), run this from its root with Node.js 22 or later. The example uses the updated public key in the first lookup above. It demonstrates why a valid key alone is insufficient.
 
 ```sh
 node --input-type=module <<'JS'
-const did = 'did:bsv:b5c8407a46b32c4a59b3fe0693860588b00a0e7464d252cc6ac47089925c1e8c'
-const base = process.env.DID_RESOLVER_URL ?? 'https://bsvdid-universal-resolver.nchain.systems'
-const response = await fetch(new URL(`/1.0/identifiers/${did}`, base))
-const result = await response.json()
-console.log(JSON.stringify({
-  httpStatus: response.status,
-  document: result.didDocument,
-  versionId: result.didDocumentMetadata?.versionId,
-  deactivated: result.didDocumentMetadata?.deactivated ?? null,
-  error: result.didResolutionMetadata?.error ?? null,
-}, null, 2))
-if (!response.ok || result.didResolutionMetadata?.error || result.didDocumentMetadata?.deactivated) {
-  process.exitCode = 1
-}
+import { createDidBsvResolver, didBsvAuthorisesAssertion } from '@bsv/dpp-credentials'
+
+const resolve = createDidBsvResolver({ origin: process.env.DID_RESOLVER_URL })
+const issuer = 'did:bsv:665e37443a885965495a123608fbf518832b54474974371a8904c11f8782aec2'
+const issuerKey = '02a34e2496fd1d1fe3c69986eee5a1035e6ba5736bd2eb80cdaec5b1c3664e3df5'
+const result = await resolve(issuer)
+const { versionId, deactivated, pendingUpdate } = result
+const assertion = didBsvAuthorisesAssertion(result, issuer, issuerKey)
+console.log({ versionId, deactivated, pendingUpdate, assertion })
 JS
 ```
 
-2. Compare the response with this table. Inspect `verificationMethod` for keys and relationships such as `authentication` for their permitted uses. Stop on a resolution error or deactivation; resolution alone does not verify a credential.
+Expect `assertion: false`. In a real check take the root from the verified claim. The helper only checks the current assertion relationship and refuses historical and deactivated results. Use `resolve(issuer, versionId)` to inspect an earlier document and its current status.
 
-| Result | Meaning |
+For native evidence reports, the source implementation passes the issuer and verified root to `authority.verify` as `identity` and `issuerKey`. A `claimIssuers` entry alone leaves the `did:bsv` binding unknown. For EPCIS, the `authorityResolver` receives `issuer` and `issuerKey` alongside the event and role. Both policies must check time and authority separately. Neither verifier makes network requests automatically for this method.
+
+## Create or update a DID
+
+Follow the [BSVA producer guide](https://bsvblockchain.com/docs/did/guides/producing/) and [reference implementation](https://github.com/bsv-blockchain/did-bsv). The [method 1.0 release candidate](https://bsvblockchain.com/docs/did/) defines transaction and signature rules. The reference resolver has its own version number. DPP packages leave DID transactions to the producer.
+
+| Step | What to do |
 |---|---|
-| Example success | `"httpStatus": 200`; `id` matches the requested DID; one `JsonWebKey2020` secp256k1 key under `verificationMethod`, also listed under `authentication`; `"deactivated": null`; `"error": null`; exit status 0. |
-| Status limit | A missing `deactivated` field prints as `null`; this is not an independent status check. |
-| `didDocument` | The identity document, or `null` when unavailable or deactivated |
-| `didDocumentMetadata.versionId` | The document transaction the resolver identified |
-| `didResolutionMetadata.error` | The resolution failure, if any |
-| HTTP 410 | The resolver reports the DID deactivated |
-| HTTP 404 | The resolver did not find the DID |
-| HTTP 503 | The resolver reports that its service is unavailable |
+| Issue | Use the final issuance transaction ID, 64 lowercase hexadecimal digits, after `did:bsv:`. The DID contains no resolver hostname. |
+| Publish | Spend issuance output 0 with both signatures and retain both keys. Include an explicit assertion grant for a claim signing root, for example `assertionMethod: [did + '#subject-key']` if that method holds the root. An issuance without a mined document returns 404. Check its spend before retrying. |
+| Update | Either holder can fund an update. Retain both keys on funding. Both holders sign the replacement document, which can rotate keys. Each transaction spends the preceding output 0. A direct document-to-document update is invalid. |
+| Wait for publication | While mined funding awaits its document, the last document remains current with `pendingUpdate: true`. A funding output needs both signatures and cannot be revoked. |
+| Deactivate | Either holder can revoke from the current document output. Confirmation permanently deactivates the DID. Earlier data remains public. |
 
-The [resolver API](https://web.archive.org/web/20260211224122/https://docs.teranode.group/tng-identity-documentation/did/bsv-did-universal-resolver/resolver-api) defines the response. Resolution gives you evidence for checking a key relationship. It does not establish the issuer's business authority, and it does not verify a credential's proof.
+Keep personal data and secrets off chain. Publishing a new document cannot erase previous versions. If relying on an external controller, resolve its DID separately and check its status and key against the controller slot.
 
-## Create a `did:bsv`
+## Change resolver
 
-Public material cannot yet support creation or updates. The reference application's script and document builders, issuance, completion and update operations are application components whose source is not public, not `@bsv/dpp-protocol` exports. Its unpublished notes record differences between the method prose and observed on-chain script encodings. Independent encoders cannot rely on the prose alone until these differences are resolved ([known limitations](../operate/limitations.md)).
-
-**Planning checklist, blocked by the missing public implementation and unresolved encoding differences:**
-
-1. Create the issuance.
-2. Publish the document in a following transaction.
-3. Keep both transaction identifiers and resolve the result to check it.
-
-Complete an issuance missing its document under that same issuance. Minting another identifier does not repair it.
-
-## Limits of resolution
-
-- The example's `didDocumentMetadata.method.block` height and time match the chain, but `hash` contains the transaction identifier, not the block hash. No merkle path is returned. These fields establish neither inclusion nor past key authority.
-- The resolver cannot request past document versions. Past key authority needs transaction evidence retained or fetched separately; the current document cannot establish it.
-- The [core ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json) has no assessment of the BSV DID method. Its tested `ID-2-did-key` row covers the native `did:key` helpers only.
-
-Two related questions are tracked as [open decisions](../start/status.md#open-decisions): physical-object DIDs, which stay optional and are never derived from the passport identifier, and whether the historical anchor format admits issuers other than `did:key`.
+Set `DID_RESOLVER_URL` in these examples to another compatible mainnet origin. Keep the DID and keys. Compare current and historical versions, status flags and transaction evidence using the [migration guide](https://bsvblockchain.com/docs/did/guides/compatibility/). The [hosted service](https://bsvblockchain.com/docs/did/guides/self-hosting/#choose-your-chain-source) uses WhatsOnChain for transactions, headers and spend lookups. A second resolver using the same source shares that dependency. Independently verifying the whole history also requires the prior transactions, proofs, accepted headers and spend evidence.
 
 ## Next
 
-| You are | Go to |
-|---|---|
-| Signing claims with the packages | [Build an application](../packages/build-an-application.md), "Sign and anchor a lifecycle claim", with a `did:key` issuer |
-| Implementing a verifier yourself | [Attestation verifier](../implement/roles/attestation-verifier.md) |
-| Working with W3C credentials | [Verifiable credentials](verifiable-credentials.md) |
+- [Issue a claim](../implement/roles/attestation-issuer.md)
+- [Verify a claim](../implement/roles/attestation-verifier.md)
+- [Choose an authority policy](identity-and-authority.md#accept-the-parties-you-trust)

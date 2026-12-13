@@ -10,11 +10,13 @@ import {
   lifecycleClaimDigest,
   signLifecycleClaim,
   verifyPassportEvidence,
+  type AuthorityQuestion,
   type EvidenceCheck,
   type EvidenceReport,
   type ExpectedSubject,
   type LatestStateObserver,
   type ObservationResult,
+  type PartialCheck,
 } from '../src/index.js'
 import { nativeAnchorMetadataMismatches } from '../src/nativeAnchorBinding.js'
 import { CHAIN_V1_FIXTURE as F } from './chain-v1-fixture.js'
@@ -480,6 +482,27 @@ describe('verifyPassportEvidence, the one verification contract (spec/verificati
     expect(byName(report, 'anchorSignature').status).toBe('pass')
     expect(byName(report, 'anchorDigestAndMetadataBinding')).toMatchObject({ status: 'unknown', reasonCode: 'representation-unsupported' })
     expect(byName(report, 'externalCredentialProof')).toMatchObject({ status: 'unknown', reasonCode: 'verifier-not-supplied' })
+  })
+
+  it('requires evidence binding a listed did:bsv claimant to the verified signing root', async () => {
+    const issuer = 'did:bsv:' + 'ab'.repeat(32)
+    const wallet = new ProtoWallet(PrivateKey.fromHex(ANCHOR.issuerPrivateKey))
+    const claim = await signLifecycleClaim({ ...ANCHOR.unsignedClaim, issuer, issuerKeyDid: ANCHOR.claim.issuer }, wallet)
+    const check = async (claimIssuers: string[], verify?: (q: AuthorityQuestion) => Promise<PartialCheck>) => {
+      const report = await verifyPassportEvidence({ nativeClaims: [claim] }, asked, {
+        checkedAt: CHECKED_AT, authority: { required: true, claimIssuers, verify },
+      })
+      expect(byName(report, 'nativeAttestationSignature').status).toBe('pass')
+      return byName(report, 'issuerAuthority')
+    }
+    expect(await check([issuer])).toMatchObject({ status: 'unknown', reasonCode: 'authority-unconfirmed' })
+    expect(await check([issuer], async q => {
+      expect(q).toMatchObject({ role: 'lifecycle-claimant', identity: issuer, issuerKey: ANCHOR.issuerKey, at: claim.timestamp })
+      return { status: 'pass' }
+    })).toMatchObject({ status: 'pass' })
+    expect(await check([], async () => ({ status: 'pass' }))).toMatchObject({ status: 'fail' })
+    expect(await check([issuer], async () => ({ status: 'fail', reasonCode: 'authority-unconfirmed' }))).toMatchObject({ status: 'fail' })
+    expect(await check([issuer], async () => { throw new Error('resolution unavailable') })).toMatchObject({ status: 'unknown', reasonCode: 'authority-unavailable' })
   })
 
   it('applies the authority policy role by role and never infers it from the evidence', async () => {

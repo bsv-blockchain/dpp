@@ -2,7 +2,7 @@
 
 JavaScript and TypeScript application builders can use `@bsv/dpp-protocol` to build readers, writers and registries. It decodes, builds and signs passport states and claims, and produces verification reports from passport evidence. It does not run an index, hold a wallet or decide whom your application trusts.
 
-**Experimental prerelease:** `@bsv/dpp-protocol` 0.3.0-beta.11 is intended for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
+**Experimental prerelease:** `@bsv/dpp-protocol` 0.3.0-beta.12 is the [source candidate](README.md#test-unreleased-source) for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
 
 ## Runtime and evidence prerequisites
 
@@ -247,7 +247,7 @@ Take `passportId` from the requested scan, label or request, never the evidence 
 |---|---|---|
 | `chainTracker` | A header source, or `'scripts only'` to skip header checks | `inclusion` |
 | `publisherKeys`, or `publisherPolicy` with its operators' keys (the chain from an index's `GET /publisher-policy`) | Publishers whose countersignature you accept | `publisherSignatures` |
-| `authority` | `{ required: true, genesisIssuers, claimIssuers, anchoringServices, acceptanceCustodians }`: the genesis actor keys, claim issuer DIDs, anchor `anchoredBy` keys and acceptance custodians you accept; `verify` answers any role the lists leave open. `{ required: false, reason }` skips the check | `issuerAuthority`; `unknown` for any role a required policy does not list |
+| `authority` | `{ required: true, genesisIssuers, claimIssuers, anchoringServices, acceptanceCustodians }`: the genesis actor keys, claim issuer DIDs, anchor `anchoredBy` keys and acceptance custodians you accept. `verify` answers roles the lists leave open. In the source implementation it also checks [`did:bsv` key bindings](../learn/dids.md#connect-a-did-to-a-claim) for permitted issuers. `{ required: false, reason }` skips the check | `issuerAuthority` is `unknown` when required evidence is missing |
 | `observers` | Sources asked whether the tip is still the latest state; each answers `unspent`, `spent`, `not-found`, `unavailable` or `conflicting` | `report.observations.latestState`: `observed`, `superseded`, `conflicting`, or `unknown` with no observer |
 | `managedAcceptance` | `{ required: true }` demands an acceptance commitment on every version 2 `TRANSFER` | `linkage`; fails with `acceptance-commitment-absent` for a transfer without one |
 | `controlAuthorities` | The identity keys whose version 2 `UPDATE`, `TRANSFER` or `RETIRE` passes without equality or linkage, such as a recovery authority; none when absent | `linkage` |

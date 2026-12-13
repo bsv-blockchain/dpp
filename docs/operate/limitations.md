@@ -6,7 +6,7 @@ Developers, operators and product teams can use these limits to decide whether a
 
 | Input | Source and scope |
 |---|---|
-| Installed release | Your package selection. The current set `dpp-release-2026-12-2` includes `@bsv/dpp-overlay@0.4.0-beta.15`. It supersedes the 11 December set `dpp-release-2026-12`. Rows that apply from the earlier `dpp-release-2026-11` onwards say November. |
+| Installed release | Your package selection. The published set `dpp-release-2026-12-2` includes `@bsv/dpp-overlay@0.4.0-beta.15`. It supersedes the 11 December set `dpp-release-2026-12`. Rows that apply from the earlier `dpp-release-2026-11` onwards say November. |
 | Earlier release | `dpp-release-2026-10-10`, including `@bsv/dpp-overlay@0.4.0-beta.12`. It stays on npm, and a deployment may still run it. |
 | Hosted version | The [hosted reference](../deployment.md)'s capability document. Source changes do not upgrade that deployment. |
 
@@ -102,6 +102,7 @@ The overlay package keeps SHIP peer discovery and SHIP/SLAP advertising as optio
 |---|---|---|
 | Token-payload schema checks need a caller validator | Readers before protocol `0.3.0-beta.10` do not check token payload profiles. From that version, without policy `payloadValidator`, `schema` is `unknown` for every token state. A payload declaring no profile produces `unknown`, `profile-undeclared` either way. | Supply `profilePayloadValidator(ajv)` from `@bsv/dpp-profiles` as `payloadValidator` ([profiles](../packages/dpp-profiles.md#check-a-payload-against-its-profile)); declare `profile` and `profile_version` in every payload. |
 | Identity assurance is Ring 0 | The platform vouches for account and brand name; nobody checks legal identity. | Treat the name as the [platform's statement](../learn/identity-and-authority.md). |
+| DID publication is separate from DPP issuance | The starter signs as `did:key`. The DPP packages do not publish or update DID documents. | Use the [BSVA producer guide](https://bsvblockchain.com/docs/did/guides/producing/) for `did:bsv` and [check the issuer's assertion grant](../learn/dids.md#connect-a-did-to-a-claim). |
 
 ## The hosted reference
 
@@ -129,6 +130,5 @@ Do not invent answers. Allow for changes, and stop a dependent operation until i
 | Question | Where it stands |
 |---|---|
 | Operation-specific `event_data` fields | No profile defines them. |
-| Creating/updating `did:bsv` from public material | Not shown; Ring 0 writers need no `did:bsv` ([BSV DIDs](../learn/dids.md)). |
 | Profile versioning and canonical definitions | Until governance is settled, frozen `@bsv/dpp-profiles` manifests define them ([status](../start/status.md)). |
 | Remaining decisions and boundaries | Older-anchor issuer formats, long-term reference-index hosting, companion-profile submission and brand self-custody remain in [open decisions](../start/status.md#open-decisions). The fixture guide explains how to record a disagreement under the draft governance rules ([source gaps](../implement/fixture-runner.md#source-gaps)). |

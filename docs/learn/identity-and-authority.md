@@ -76,6 +76,8 @@ The `issuerAuthority` check reports:
 | No list for a role | `unknown` with `authority-unconfirmed` for a role you give no list for |
 | Party excluded by its list | `fail` with `authority-unconfirmed` |
 
+For a [`did:bsv` lifecycle issuer](dids.md#connect-a-did-to-a-claim), the list identifies a party you accept. You also need evidence that its document authorised the verified signing root at the relevant time. The source implementation leaves this binding unknown without an `authority.verify` policy.
+
 A repairer's signature establishes the signing key. Your policy decides whether to accept that party as a repairer.
 
 ## Supply the expected subject

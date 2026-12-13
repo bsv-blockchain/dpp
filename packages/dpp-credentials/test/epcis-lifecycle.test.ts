@@ -268,11 +268,16 @@ describe('signing, bytes and identity', () => {
     await expect(signEpcisLifecycleClaim(claim, S.carrier.wallet, fixtureIssuancePolicy(S.maker))).rejects.toThrow('signer does not match')
   })
 
-  it('names the signing key by issuerKeyDid when the issuer is resolvable, and reports that its binding needs resolution', async () => {
-    const signed = await signEpcisLifecycleClaim(buildEpcisLifecycleClaim(input(S.maker, EVENTS.receiving, [bind(P.battery, 'epcList', ID.battery)], { issuer: 'did:web:maker.example.org', issuerKeyDid: S.maker.issuer })), S.maker.wallet, fixtureIssuancePolicy(S.maker))
+  it.each(['did:web:maker.example.org', 'did:bsv:' + 'ab'.repeat(32)])('names the signing key by issuerKeyDid and requires resolution of %s', async issuer => {
+    const signed = await signEpcisLifecycleClaim(buildEpcisLifecycleClaim(input(S.maker, EVENTS.receiving, [bind(P.battery, 'epcList', ID.battery)], { issuer, issuerKeyDid: S.maker.issuer })), S.maker.wallet, fixtureIssuancePolicy(S.maker))
     const v = await verifyEpcisLifecycleClaim(text(signed))
     expect(v.findings.signature.status).toBe('pass')
     expect(v.identityBinding).toBe('requires-resolution')
+  })
+
+  it('requires a canonical issuance transaction ID for a did:bsv issuer', () => {
+    const fields = { issuer: 'did:bsv:' + 'AB'.repeat(32), issuerKeyDid: S.maker.issuer }
+    expect(() => buildEpcisLifecycleClaim(input(S.maker, EVENTS.receiving, [bind(P.battery, 'epcList', ID.battery)], fields))).toThrow('issuer must be a DID')
   })
 
   it('dispatches by claimFormat: the native claim and the EPCIS claim each refuse the other', async () => {

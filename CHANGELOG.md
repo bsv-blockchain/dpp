@@ -2,6 +2,14 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](docs/migration.md) gives the steps for each change that needs one.
 
+## BSVA did:bsv candidate, 13 December 2026
+
+The [optional issuer rules](spec/did-bsv.md) in `dpp-release-2026-12-3` select the BSV Association's did:bsv 1.0 release candidate. Existing identifiers can use the new resolver without reissuance. Check [current and historical results](docs/learn/dids.md) before relying on a key.
+
+- `@bsv/dpp-credentials` 0.2.0-beta.8 adds opt-in mainnet resolution and checks whether a current document authorises a signing root for assertions. External credentials continue to use did:web.
+- `@bsv/dpp-protocol` 0.3.0-beta.12 validates the issuance identifier shared with EPCIS claims. A listed did:bsv issuer now needs a key binding through `authority.verify`. Without one, required authority remains unknown. Offline did:key handling is unchanged.
+- `@bsv/dpp-profiles` 0.3.0-beta.12 and `@bsv/dpp-overlay` 0.4.0-beta.16 update their exact package pins. The source starter pins this set separately. Claim bytes, wire formats and profile definitions stay the same.
+
 ## December maintenance release, 12 December 2026
 
 Only `@bsv/dpp-overlay` advances in `dpp-release-2026-12-2`, to `0.4.0-beta.15`. A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. A storage operation may still finish after a timeout. Check the stored proof on the same index before retrying. Wire formats and stored records are unchanged. The [receipt](docs/reference/publication-history/beta-14-publication.md) records the npm archive and the new index and validator images. The published starter stays on beta.5 with overlay beta.14.
