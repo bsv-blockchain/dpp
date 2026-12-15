@@ -4,7 +4,7 @@ This file records what a consumer of the `@bsv/dpp-*` packages, the contracts an
 
 ## Evidence recovery candidate, 15 December 2026
 
-The unpublished `dpp-release-2026-12-4` candidate keeps the previous issuer checks. Install the four local archives together and retain their digests.
+The `dpp-release-2026-12-4` candidate keeps the previous issuer checks. The [index and validator images](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) are available on GHCR. The four runtime packages are still npm candidates. Install their local archives together and retain their digests.
 
 - Protocol and profiles 0.3.0-beta.13 and credentials 0.2.0-beta.9 carry the evidence and profile checks for this set. An incomplete history cannot establish the latest state.
 - Overlay 0.4.0-beta.17 adds recovery and comparison across the passport, attestation and UORA topics. Preserve previous checkpoints and reconcile them with the approved service keys and legacy policy before switching.

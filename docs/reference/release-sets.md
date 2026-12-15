@@ -18,7 +18,7 @@ The source candidate `dpp-release-2026-12-4` adds scheduled replica comparison a
 
 ### Compatibility matrix
 
-The matrix lists the source candidate. Its runtime packages and operator images are unpublished. The registry has a separate image pin in the same matrix. Use the standard revision from the approved npm plan to reproduce the published packages. The declaration's SHA-256 changes when image digests are added after npm publication. The declaration can still carry the status `candidate` after publication. Check the [receipt](publication-history/beta-15-publication.md) for publication evidence.
+The index and validator images for this candidate were [published on 15 December](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761). The runtime packages remain unpublished on npm. The registry has a separate image pin. The [13 December receipt](publication-history/beta-15-publication.md) covers the previous npm set. Use its approved plan and source revision to reproduce those packages.
 
 The app starter row describes the source checkout. For npm installation use [the published starter](../packages/create-dpp-app.md#create-your-project), which still selects the earlier overlay.
 
@@ -26,7 +26,7 @@ The app starter row describes the source checkout. For npm installation use [the
 
 | Compatibility target | Value |
 |---|---|
-| Current declaration | `release/dpp-release-2026-12-4.json` (candidate). SHA-256 `66b323fbd3f896050737030490d4605e8f51a3c3ca14cde1fd8ec7c188922418` |
+| Current declaration | `release/dpp-release-2026-12-4.json` (candidate). SHA-256 `e094501512e71e5fc84f6080f067342e40e545925f2820cf9d95d2beaa9da172` |
 | Standard at npm publication | No archived publication plan for this set. |
 | Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12-4.json` |
 | Wire formats | Record versions `1`, `2`, report version `2`, `dpp-lifecycle-v1`, `bsv-attestation-anchor-v1`, `dpp-managed-acceptance@2` |
@@ -40,8 +40,8 @@ Each row describes one component. When you run an image with Docker Compose, it 
 | Component | npm package | npm executable | Compose service | Container image |
 |---|---|---|---|---|
 | Protocol library | `@bsv/dpp-protocol@0.3.0-beta.13` | None | None | None |
-| DPP Index | `@bsv/dpp-overlay@0.4.0-beta.17` | `dpp-index` | `overlay` | unpublished |
-| DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.13` | `dpp-validator` | `validator` | unpublished |
+| DPP Index | `@bsv/dpp-overlay@0.4.0-beta.17` | `dpp-index` | `overlay` | `ghcr.io/bsv-blockchain/dpp-index@sha256:adfa7b2bf228431f7851ed2336f7b9fd64491e72d62e0b39aabc7e62fcf1ac2f` |
+| DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.13` | `dpp-validator` | `validator` | `ghcr.io/bsv-blockchain/dpp-validator@sha256:fad81da0f53ec692f1113cf77c67eadc572c86594b46308a83f8eb58eafa4587` |
 | Credentials library | `@bsv/dpp-credentials@0.2.0-beta.9` | `dpp-gs1-artefacts` | None | None |
 | App starter | `@bsv/create-dpp-app@0.1.0-beta.8` | `create-dpp-app` | None | None |
 | DPP Registry `0.1.0-dev.2` (developer preview) | None | None | `registry` | `ghcr.io/bsv-blockchain/dpp-registry@sha256:edcd2db51c2a22fd8cddb6b41babb66d88867e96c4fe7ca6f5c49c56ec89bb38` |
@@ -166,7 +166,7 @@ For new publications, GitHub Packages shows the service description and a versio
 
 The [registry preview](../operate/README.md#local-registry-demo) has its own image release. The registry option in `publish-images.yaml` copies the tested archive by digest. The publication record in `release/registry-image.json` supplies the Compose pin and matrix entry. The matrix lists the published image even while the checkout advances. It checks the checkout's dependency pins against the release set named in the service manifest. The npm publication and parity checks below cover the index and validator.
 
-The candidate index and validator have no pull references. Use the [12 December image pins](publication-history/beta-14-publication.md) or [build the candidate from source](../operate/README.md#build-from-source). From the December set the index image is named `dpp-index`, after the command it runs. The npm package remains `@bsv/dpp-overlay`. The former image name `dpp-overlay` is deprecated. Its November digest is recorded in that set's archived declaration.
+The [rehearsal](https://github.com/bsv-blockchain/dpp/actions/runs/49547124991) and [publication](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) built both images from [`82663c9ca1d8`](https://github.com/bsv-blockchain/dpp/commit/82663c9ca1d8bdc61c1907919bcd7846a2054825). The [Compose preset](../operate/README.md) uses the digests in the [matrix](#compatibility-matrix). You can also [build from source](../operate/README.md#build-from-source). From the December set the index image is named `dpp-index`, after the command it runs. The npm package remains `@bsv/dpp-overlay`. The former image name `dpp-overlay` is deprecated. Its November digest is recorded in that set's archived declaration.
 
 | Question | Answer |
 |---|---|
@@ -174,8 +174,8 @@ The candidate index and validator have no pull references. Use the [12 December 
 | What pins an image? | Its digest. The preset has no setting that takes a tag, and refuses to start with a digest missing. |
 | What are the images built on? | The Docker Official Image `node:22.23.4-slim` at `sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d`, the multi-platform index the tag named on 15 November 2026. Each Dockerfile's default and the set's `runtime.baseImage` name it by that digest, and the contents check holds a built image's lowest layers to it. |
 | What does an image say about itself? | Its labels name the source revision, whether that source was committed, the release set, the package and its version, and the Node version. `node scripts/release-images.mjs inspect dpp-index=<image>` reads them back and holds them to the set and to the package manifest inside the image. |
-| How are the index and validator images published? | By the workflow `publish-images.yaml`, started by hand, under the same approved publication plan digest as the npm packages. It builds for `linux/amd64` and `linux/arm64`, pushes by digest and uploads the digests. Maintainers record them in a reviewed change using `node scripts/release-images.mjs pin`. [December publication](https://github.com/bsv-blockchain/dpp/actions/runs/48953714170) |
-| What was compared? | `deploy/evidence/delivery-parity.json` records 171 passing checks on `linux/amd64` using the published December digests. `deploy/evidence/image-contents.json` records the contents of those images and the npm archives. The publication workflow checked the manifest for each platform. |
+| How are the index and validator images published? | The manual `publish-images.yaml` workflow verifies the approved plan digest, builds for `linux/amd64` and `linux/arm64`, pushes by digest and uploads the image records. Maintainers record the digests in a reviewed change using `node scripts/release-images.mjs pin`. Pinning changes the release declaration, so a later npm publication from that revision requires a new plan. |
+| What was compared? | `deploy/evidence/delivery-parity.json` records 172 passing checks on `linux/amd64` against the published images and the packed npm candidates. `deploy/evidence/image-contents.json` records their contents. The workflow verified the manifest for each platform. |
 | What is a deployment made of? | `conformance/deployment-inventory.json` lists the packages, files, images and services with the terms each is under and the disposition recorded for it ([the whole deployment](../contribute/licence.md#the-whole-deployment)). |
 
 ## Earlier sets
