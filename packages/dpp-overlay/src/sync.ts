@@ -35,6 +35,8 @@ export interface SyncSettings {
   intervalMs: number
   /** Whether the historical UORA topic synchronises too. */
   legacy: boolean
+  /** Revisit current outputs behind the saved checkpoints of named peers at startup. */
+  rescan?: boolean
 }
 
 /** A peer URL without its trailing slashes, scanned rather than matched so a long run of slashes costs linear time. */
@@ -74,11 +76,14 @@ export function syncSettingsFromEnvironment(): SyncSettings {
     intervalMs = Number(rawInterval)
   }
   const legacy = (process.env.SYNC_LEGACY ?? '').trim() === '1'
+  const rescan = (process.env.SYNC_RESCAN ?? '').trim()
+  if (rescan !== '' && rescan !== '0' && rescan !== '1') throw new Error('SYNC_RESCAN must be 0 or 1')
+  if (rescan === '1' && peers.length === 0) throw new Error('SYNC_RESCAN requires a source in SYNC_PEERS')
   const discovering = (process.env.SYNC_DISCOVERY ?? '').trim() !== ''
   if (peers.length === 0 && !discovering && (rawInterval !== '' || legacy)) {
     console.warn('SYNC_INTERVAL_MS or SYNC_LEGACY is set but neither SYNC_PEERS nor SYNC_DISCOVERY is: nothing synchronises')
   }
-  return { peers, intervalMs, legacy }
+  return { peers, intervalMs, legacy, rescan: rescan === '1' }
 }
 
 /**
@@ -105,6 +110,8 @@ export interface ReconciliationSettings {
   storage: ReconciliationStorage
   /** The topics synchronised from the peers, as the Engine's configuration names them. */
   topics: string[]
+  /** Start each configured topic of each named peer at score zero on its first pull. */
+  rescan?: boolean
   /** How many rounds an offered output is asked for again before it is left behind. */
   maxAttempts?: number
   /** The page asked of the peer; the route serves at most 500. */
@@ -269,13 +276,29 @@ export function startPeerSynchronisation(
     return seen
   }
 
+  // A checkpoint can outlive the in-memory retry list. A requested rescan
+  // reuses the ordinary pull, including its graph, proof and policy checks.
+  // Only named peers qualify, even when discovery adds peers to the plan.
+  const pendingRescans = new Set(reconcile?.rescan
+    ? options.peers.flatMap(peer => reconcile.topics.map(topic => `${peer}|${topic}`))
+    : [])
   const checkpoints = async (plan: Record<string, string[]> | undefined): Promise<Map<string, number>> => {
     const before = new Map<string, number>()
     if (reconcile == null) return before
     for (const peer of roundPeers(plan, reconcile.topics)) {
       for (const topic of reconcile.topics) {
         if (!peersFor(plan, topic).includes(peer)) continue
-        before.set(`${peer}|${topic}`, await reconcile.storage.getLastInteraction(peer, topic))
+        const key = `${peer}|${topic}`
+        let since = await reconcile.storage.getLastInteraction(peer, topic)
+        if (pendingRescans.has(key)) {
+          if (since > 0) {
+            await reconcile.storage.updateLastInteraction(peer, topic, 0)
+            log(`peer synchronisation: rescanning ${topic} from ${peer}, previous checkpoint ${since}`)
+            since = 0
+          }
+          pendingRescans.delete(key)
+        }
+        before.set(key, since)
       }
     }
     return before

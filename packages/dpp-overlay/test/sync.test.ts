@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InMemoryOverlayStorage } from '../src/engineStorage.js'
-import { parseSyncPeers, startPeerSynchronisation, type SyncConfiguration, type SyncRound } from '../src/sync.js'
+import { parseSyncPeers, startPeerSynchronisation, syncSettingsFromEnvironment, type SyncConfiguration, type SyncRound } from '../src/sync.js'
 
 /**
  * The reconciliation after a round (sync.ts): the SDK moves the checkpoint to
@@ -18,6 +18,7 @@ let server: Server | undefined
 afterEach(async () => {
   await new Promise<void>((resolve) => (server == null ? resolve() : server.close(() => resolve())))
   server = undefined
+  vi.unstubAllEnvs()
 })
 
 async function peerOffering(offered: Record<string, Array<{ txid: string; outputIndex: number; score: number }>>): Promise<{ base: string; requests: Array<{ topic: string; since: number }> }> {
@@ -42,6 +43,21 @@ function admitted(storage: InMemoryOverlayStorage, txid: string, topic: string):
 }
 
 describe('configured sync peers', () => {
+  it('requires an explicit request and a named source for a startup rescan', () => {
+    vi.stubEnv('SYNC_PEERS', 'https://a.example')
+    vi.stubEnv('SYNC_RESCAN', '')
+    expect(syncSettingsFromEnvironment().rescan).toBe(false)
+    vi.stubEnv('SYNC_RESCAN', '0')
+    expect(syncSettingsFromEnvironment().rescan).toBe(false)
+    vi.stubEnv('SYNC_RESCAN', 'true')
+    expect(() => syncSettingsFromEnvironment()).toThrow('SYNC_RESCAN')
+    vi.stubEnv('SYNC_RESCAN', '1')
+    expect(syncSettingsFromEnvironment().rescan).toBe(true)
+    vi.stubEnv('SYNC_PEERS', '')
+    vi.stubEnv('SYNC_DISCOVERY', 'ship')
+    expect(() => syncSettingsFromEnvironment()).toThrow('SYNC_PEERS')
+  })
+
   it('normalises HTTPS endpoints and refuses unsupported peer URLs', () => {
     expect(parseSyncPeers('https://a.example/,https://a.example')).toEqual(['https://a.example'])
     for (const url of ['http://a.example', 'https://user@a.example', 'https://a.example/?q=1', 'https://a.example/#a']) {
@@ -51,6 +67,76 @@ describe('configured sync peers', () => {
 })
 
 describe('reconciliation after a synchronisation round', () => {
+  it('can recover an older output behind a saved checkpoint once, then resume incremental pulls', async () => {
+    const storage = new InMemoryOverlayStorage()
+    const peer = await peerOffering({ tm_dpp: [{ txid: TXID_A, outputIndex: 0, score: 40 }] })
+    await storage.updateLastInteraction(peer.base, 'tm_dpp', 100)
+    const observed: number[] = []
+    const engine = { startGASPSync: async () => {
+      const since = await storage.getLastInteraction(peer.base, 'tm_dpp')
+      observed.push(since)
+      if (since <= 40) await admitted(storage, TXID_A, 'tm_dpp')
+      await storage.updateLastInteraction(peer.base, 'tm_dpp', 110)
+    } }
+    const start = (rescan?: boolean) => startPeerSynchronisation(engine, {
+      intervalMs: 0, peers: [peer.base], log: () => {},
+      reconcile: { fetchImpl: fetch, storage, topics: ['tm_dpp'], rescan },
+    })
+    const normal = start()
+    await normal.runOnce()
+    normal.stop()
+    expect(await storage.findOutput(TXID_A, 0, 'tm_dpp')).toBeFalsy()
+    const recovery = start(true)
+    expect((await recovery.runOnce()).reconciliation?.[0]).toMatchObject({ offered: 1, missing: 0 })
+    expect(await storage.findOutput(TXID_A, 0, 'tm_dpp')).toBeTruthy()
+    await recovery.runOnce()
+    recovery.stop()
+    expect(observed).toEqual([100, 0, 110])
+    expect(peer.requests.map(r => r.since)).toEqual(observed)
+  })
+
+  it('rescans only configured topics and named peers, including a peer first selected on a later round', async () => {
+    const storage = new InMemoryOverlayStorage()
+    const peer = await peerOffering({})
+    const found = 'https://discovered.example'
+    const topics = ['tm_dpp', 'tm_attestation', 'tm_uora_dpp']
+    for (const p of [peer.base, found]) {
+      for (const topic of [...topics, 'other']) await storage.updateLastInteraction(p, topic, 100)
+    }
+    const sync = startPeerSynchronisation({ startGASPSync: async () => {} }, {
+      intervalMs: 0, peers: [peer.base], log: () => {},
+      plan: async round => Object.fromEntries(topics.map(topic => [topic, round === 1 ? [found] : [found, peer.base]])),
+      reconcile: { storage, topics, rescan: true, fetchImpl: async () => Response.json({ UTXOList: [] }) },
+    })
+    await sync.runOnce()
+    expect(await storage.getLastInteraction(peer.base, 'tm_dpp')).toBe(100)
+    await sync.runOnce()
+    for (const topic of topics) {
+      expect(await storage.getLastInteraction(found, topic)).toBe(100)
+      expect(await storage.getLastInteraction(peer.base, topic)).toBe(0)
+    }
+    expect(await storage.getLastInteraction(peer.base, 'other')).toBe(100)
+    sync.stop()
+  })
+
+  it('keeps a failed rescan request pending until the checkpoint write succeeds', async () => {
+    const peer = await peerOffering({})
+    const storage = new InMemoryOverlayStorage()
+    await storage.updateLastInteraction(peer.base, 'tm_dpp', 80)
+    vi.spyOn(storage, 'updateLastInteraction').mockRejectedValueOnce(new Error('write unavailable'))
+    const warnings: string[] = []
+    const sync = startPeerSynchronisation({ startGASPSync: async () => {} }, {
+      intervalMs: 0, peers: [peer.base], log: () => {}, warn: message => warnings.push(message),
+      reconcile: { storage, topics: ['tm_dpp'], rescan: true, fetchImpl: fetch },
+    })
+    await sync.runOnce()
+    expect(warnings.join(' ')).toContain('write unavailable')
+    expect(await storage.getLastInteraction(peer.base, 'tm_dpp')).toBe(80)
+    await sync.runOnce()
+    expect(await storage.getLastInteraction(peer.base, 'tm_dpp')).toBe(0)
+    sync.stop()
+  })
+
   it('holds the checkpoint at the earliest offered output that did not arrive, so the next round offers it again', async () => {
     const storage = new InMemoryOverlayStorage()
     const peer = await peerOffering({ tm_dpp: [{ txid: TXID_A, outputIndex: 0, score: 40 }, { txid: TXID_B, outputIndex: 0, score: 60 }] })

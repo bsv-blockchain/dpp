@@ -180,7 +180,7 @@ export interface NodeComponents {
    * `peers` is replaced after each plan by every peer the round asks, and
    * `staticPeers` keeps the named ones.
    */
-  sync?: Pick<SyncSettings, 'peers' | 'intervalMs'> & { legacy?: boolean; staticPeers?: string[]; discovery?: DiscoverySettings }
+  sync?: Pick<SyncSettings, 'peers' | 'intervalMs' | 'rescan'> & { legacy?: boolean; staticPeers?: string[]; discovery?: DiscoverySettings }
   /** ADVERTISE=1, reported by the capability document. */
   advertising?: boolean
   /**
@@ -1776,7 +1776,7 @@ async function buildEngineFromEnvironment(
     managedAcceptance: versionTwo.managedAcceptance,
     custodyExportProfile: versionTwo.custodyExportProfile,
     ...(versionTwo.controlAuthorities == null ? {} : { controlAuthorities: versionTwo.controlAuthorities }),
-    sync: { peers: [...sync.peers], staticPeers: [...sync.peers], intervalMs: sync.intervalMs, legacy: sync.legacy, ...(discovery.enabled ? { discovery } : {}) },
+    sync: { peers: [...sync.peers], staticPeers: [...sync.peers], intervalMs: sync.intervalMs, legacy: sync.legacy, rescan: sync.rescan, ...(discovery.enabled ? { discovery } : {}) },
     ...(publisherTokens == null ? {} : { publisherTokens }),
     ...(registration == null ? {} : { registration }),
   }
@@ -1878,6 +1878,7 @@ export async function runFromEnvironment(): Promise<void> {
         reconcile: {
           storage: components.engineStorage,
           topics: synchronisedTopics,
+          rescan: sync.rescan,
         },
         ...(discovery == null
           ? {}
