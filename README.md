@@ -110,7 +110,7 @@ Select these packages directly when integrating their APIs into your own code. A
 | [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-profiles?label=)](https://www.npmjs.com/package/@bsv/dpp-profiles) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
 | [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-credentials?label=)](https://www.npmjs.com/package/@bsv/dpp-credentials) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
 
-Check the [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) before running Compose. The candidate index and validator images are unpublished. [Build from source](docs/operate/README.md#build-from-source) or use [previously published digests](docs/reference/publication-history/beta-14-publication.md).
+The [Compose preset](docs/operate/README.md) pulls the index and validator for `dpp-release-2026-12-4` by digest. Check the [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) before upgrading or [build from source](docs/operate/README.md#build-from-source).
 
 | Image | Compose service | What it runs |
 |---|---|---|

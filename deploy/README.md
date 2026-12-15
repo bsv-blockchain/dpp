@@ -2,7 +2,7 @@
 
 [Choose the services to run](../docs/operate/README.md#choose-services) with Docker Compose. The default preset pulls the index, MongoDB and validator by digest. Keep those image pins together with the npm versions and standard revision in the [compatibility matrix](../docs/reference/release-sets.md#compatibility-matrix). The [hosted reference](../docs/deployment.md) can run a different release.
 
-The index and validator images for `dpp-release-2026-12-4` are unpublished. [Build this candidate from source](#build-from-source) or use the [12 December deployment files](https://github.com/bsv-blockchain/dpp/tree/ffd9f723728d89659d5f4598ba9fcdfbd37ae991/deploy) together to pull the published images.
+Use `compose.yml` and the image block in `operator.env.example` from the same checkout. They select the [published images](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) for `dpp-release-2026-12-4`. You can also [build from source](#build-from-source).
 
 The optional [DPP Registry](../services/dpp-registry/README.md) pulls its own published image. Use the [local demo](../docs/operate/README.md#local-registry-demo) for fixtures or configure a [persistent service](../docs/operate/README.md#persistent-registry). For local development with the index or validator, add `-f deploy/compose.local.yml` after the base file to disable automatic restarts.
 

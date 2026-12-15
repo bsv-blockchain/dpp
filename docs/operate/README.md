@@ -4,9 +4,9 @@ Choose **DPP Index** to find passport records and claim anchors, **DPP Validator
 
 The default preset runs the index, its MongoDB database and the validator. The [registry developer preview](#local-registry-demo) is optional and can run on its own.
 
-To pull published images by digest, use the [12 December deployment files](https://github.com/bsv-blockchain/dpp/tree/ffd9f723728d89659d5f4598ba9fcdfbd37ae991/deploy). The [source candidate](../reference/release-sets.md#compatibility-matrix) has no published index or validator image. For that checkout, follow the [source build](#build-from-source).
+The preset pulls the [published index and validator images](../reference/release-sets.md#compatibility-matrix) for `dpp-release-2026-12-4`. Use the Compose files and the image block in `deploy/operator.env.example` from the same checkout or [build from source](#build-from-source).
 
-Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The [environment example](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/operator.env.example) lists this preset's configuration.
+Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The environment example lists the settings for this preset.
 
 ## Choose services
 
@@ -93,7 +93,7 @@ That key belongs to synthetic data; use the actual publisher key for a deploymen
 
 To publish the HTTP port on loopback only, behind a TLS proxy on the same host, set `OVERLAY_PORT=127.0.0.1:8080`. To use another database, set `MONGO_URL` to its authenticated URI; the bundled MongoDB is reachable only on the Compose network and publishes no port.
 
-The 12 December env file carries `DPP_IMAGE_REGISTRY` and the index and validator digests from the release set. Keep that block as supplied. The optional registry digest is in `deploy/compose.registry.yml`, so existing env files need no new settings.
+The image block in `deploy/operator.env.example` carries `DPP_IMAGE_REGISTRY` and the index and validator digests from the release set. Keep that block as supplied. The optional registry digest is in `deploy/compose.registry.yml`, so existing env files need no new settings.
 
 ## Start and inspect
 
@@ -126,7 +126,7 @@ docker compose -f deploy/compose.yml --env-file deploy/operator.env logs --tail=
 
 | Failure | Interpretation |
 |---|---|
-| `required variable ..._IMAGE_DIGEST is missing a value` | Use `deploy/operator.env.example` from the published release or [build the candidate from source](#build-from-source). |
+| `required variable ..._IMAGE_DIGEST is missing a value` | Copy the image block from the matching `deploy/operator.env.example` or [build from source](#build-from-source). |
 | `invalid reference format` | Something other than a `sha256:` digest is in a digest setting. A tag is not accepted. |
 | Host stops | A missing identity key or invalid policy can prevent startup. |
 | Connection refused | Host may be starting, failed or exposed on another `OVERLAY_PORT`. |

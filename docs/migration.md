@@ -20,7 +20,7 @@ Record the running configuration and obtain these inputs before changing it:
 
 ## Test evidence recovery and replica comparison
 
-The source candidate `dpp-release-2026-12-4` is unpublished. [Build and install local archives](packages/README.md#test-unreleased-source) for protocol and profiles `0.3.0-beta.13`, credentials `0.2.0-beta.9` and overlay `0.4.0-beta.17`. Keep the original signed bytes and checkpoints. Compare full histories and current outputs on all three topics. Treat missing history, issuer authority and current status as separate findings. Reconcile uncertain transaction outcomes before any retry.
+For `dpp-release-2026-12-4`, the [Compose preset](operate/README.md) pins the published index and validator images. The runtime packages remain npm candidates. [Build and install local archives](packages/README.md#test-unreleased-source) for protocol and profiles `0.3.0-beta.13`, credentials `0.2.0-beta.9` and overlay `0.4.0-beta.17`. Keep the original signed bytes and checkpoints. Compare full histories and current outputs on all three topics. Treat missing history, issuer authority and current status as separate findings. Reconcile uncertain transaction outcomes before any retry.
 
 ## Check `did:bsv` issuer authority
 

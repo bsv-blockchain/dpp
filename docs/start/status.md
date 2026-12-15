@@ -31,9 +31,9 @@ Install the runtime packages in **`dpp-release-2026-12-3`** from npm. The [13 De
 | `@bsv/create-dpp-app` | `0.1.0-beta.5` | `0.1.0-beta.4` |
 | `@bsv/create-dpp-index` | `0.1.0-beta.1`, retired | Run the index from the Compose preset |
 
-The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to the earlier `dpp-release-2026-12` with overlay beta.14. The unpublished source starter `0.1.0-beta.8` selects overlay beta.17 from `dpp-release-2026-12-4`. This source candidate adds evidence recovery and comparison of replicas. Its runtime packages and operator images are unpublished.
+The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to the earlier `dpp-release-2026-12` with overlay beta.14. The unpublished source starter `0.1.0-beta.8` selects overlay beta.17 from `dpp-release-2026-12-4`. This source candidate adds evidence recovery and comparison of replicas. Its runtime packages remain npm candidates. The index and validator images are available on GHCR.
 
-The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The 12 December preset pulls the published index and validator images from GHCR by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
+The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The preset pins both 15 December images by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
 
 ## Works today
 
