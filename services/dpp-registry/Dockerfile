@@ -26,6 +26,7 @@ COPY contracts/evidence-package.schema.json contracts/verification-report.schema
 COPY LICENSE NOTICE PATENTS /repo/
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.title="dpp-registry" \
+      org.opencontainers.image.description="Developer preview. DPP Registry stores signed lifecycle claims and exports evidence for offline verification. It is released independently of DPP Index and DPP Validator." \
       org.opencontainers.image.source="https://github.com/bsv-blockchain/dpp" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.opencontainers.image.licenses="Apache-2.0"

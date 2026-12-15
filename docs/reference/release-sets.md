@@ -162,6 +162,8 @@ The steps above use the values of the published beta.4 set, `dpp-release-2026-10
 
 The index and validator each run from an npm package or a container image. The [compatibility matrix](#compatibility-matrix) shows each installed command alongside its package, Compose service and image. The release set's `images` member records the container registry, published names and digests.
 
+For new publications, GitHub Packages shows the service description and a version tag. Index and validator tags include the package version and release identifier because the same package can appear in several builds. The registry developer preview uses its own service version. Earlier images may have no tags. Use the recorded digest for deployment.
+
 The [registry preview](../operate/README.md#local-registry-demo) has its own image release. The registry option in `publish-images.yaml` copies the tested archive by digest. The publication record in `release/registry-image.json` supplies the Compose pin and matrix entry. The matrix lists the published image even while the checkout advances. It checks the checkout's dependency pins against the release set named in the service manifest. The npm publication and parity checks below cover the index and validator.
 
 The candidate index and validator have no pull references. Use the [12 December image pins](publication-history/beta-14-publication.md) or [build the candidate from source](../operate/README.md#build-from-source). From the December set the index image is named `dpp-index`, after the command it runs. The npm package remains `@bsv/dpp-overlay`. The former image name `dpp-overlay` is deprecated. Its November digest is recorded in that set's archived declaration.

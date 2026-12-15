@@ -114,9 +114,11 @@ Check the [compatibility matrix](docs/reference/release-sets.md#compatibility-ma
 
 | Image | Compose service | What it runs |
 |---|---|---|
-| `dpp-index` | `overlay` | The index from `@bsv/dpp-overlay`. The existing service name preserves installed configurations. |
-| `dpp-validator` | `validator` | The document checking engines from `@bsv/dpp-profiles`. |
-| `dpp-registry` | `registry` | The [registry developer preview](docs/operate/README.md#local-registry-demo), released independently with no npm distribution. |
+| [`dpp-index`](https://github.com/bsv-blockchain/dpp/pkgs/container/dpp-index) | `overlay` | Finds passport records and the blockchain anchors for signed lifecycle claims. |
+| [`dpp-validator`](https://github.com/bsv-blockchain/dpp/pkgs/container/dpp-validator) | `validator` | Checks product documents against profile rules using JSON-LD and SHACL. |
+| [`dpp-registry`](https://github.com/bsv-blockchain/dpp/pkgs/container/dpp-registry) | `registry` | [Developer preview](docs/operate/README.md#local-registry-demo). Stores signed lifecycle claims and exports evidence for offline verification. Released independently with no npm distribution. |
+
+The `dpp-overlay` container image is deprecated. If you use the November image, [update the Compose file and image digests together](docs/migration.md#move-to-the-december-set). The npm package remains `@bsv/dpp-overlay` and the Compose service remains `overlay`.
 
 The shared library is published as `@bsv/dpp-protocol`, the new name for `@bsv/dpp-core`; install the [exact versions from npm](docs/packages/README.md#install-from-npm), or [local archives](docs/packages/README.md#test-unreleased-source) to test unreleased changes. Existing applications migrate their imports and schema paths from `@bsv/dpp-core`; the active release uses only the new name. See [migration](docs/migration.md#rename-dpp-core-to-dpp-protocol).
 

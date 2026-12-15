@@ -23,6 +23,10 @@ trap cleanup EXIT
 git archive "$revision" -- .nvmrc LICENSE NOTICE PATENTS release contracts fixtures "$service" | tar -x -C "$work"
 cd "$work"
 version=$(jq -er 'select(.private == true and .name == "dpp-registry") | .version' "$service/package.json")
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ && ${#version} -le 128 ]] || {
+  echo "Invalid registry version tag" >&2
+  exit 1
+}
 set_id=$(jq -er '.dpp.releaseSet | select(test("^dpp-release-[a-z0-9-]+$"))' "$service/package.json")
 # The registry can stay on a reviewed dependency set after the npm release advances.
 declaration="release/$set_id.json"
@@ -36,8 +40,17 @@ if [[ ${2:-} == --check-inputs ]]; then
   exit 0
 fi
 
+# GitHub displays the description on the multi-platform index. Include it
+# and the independent service version in the bytes approved for publication.
+description=$(sed -n 's/^[[:space:]]*org\.opencontainers\.image\.description="\([^"]*\)".*/\1/p' "$service/Dockerfile")
+[[ "$description" == "Developer preview."* && ${#description} -le 512 ]] || {
+  echo "Expected the registry developer preview description" >&2
+  exit 1
+}
 docker buildx build -f "$service/Dockerfile" \
   --platform linux/amd64,linux/arm64 --output "type=oci,dest=$archive" \
+  --annotation "index:org.opencontainers.image.description=$description" \
+  --annotation "index:org.opencontainers.image.version=$version" \
   --build-arg "SOURCE_REVISION=$revision" \
   --label "org.opencontainers.image.version=$version" \
   --label "io.github.bsv-blockchain.dpp.release-set=$set_id" \
@@ -47,8 +60,11 @@ docker buildx build -f "$service/Dockerfile" \
   --label "io.github.bsv-blockchain.dpp.licence-scope=Apache-2.0 for this repository's code. The base image and dependencies keep their own terms." .
 
 skopeo inspect --raw "oci-archive:$archive" > "$work/index.json"
-jq -e '[.manifests[] | select(.annotations["vnd.docker.reference.type"] != "attestation-manifest")
-  | .platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' "$work/index.json"
+jq -e --arg description "$description" --arg version "$version" '
+  .annotations["org.opencontainers.image.description"] == $description and
+  .annotations["org.opencontainers.image.version"] == $version and
+  ([.manifests[] | select(.annotations["vnd.docker.reference.type"] != "attestation-manifest")
+  | .platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"])' "$work/index.json"
 digest=$(sha256sum "$work/index.json" | cut -d' ' -f1)
 fixture=fixtures/attestation-anchor-v1.json
 passport=$(jq -r .claim.passportId "$fixture")
@@ -90,5 +106,5 @@ for arch in amd64 arm64; do
   image=
 done
 
-printf 'DPP Registry %s from %s (%s), linux/amd64 and linux/arm64\n\nRun ID %s\n\nApproval %s\n' \
-  "$version" "$revision" "$set_id" "${GITHUB_RUN_ID:-local}" "$digest" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+printf 'DPP Registry developer preview from %s (%s), linux/amd64 and linux/arm64\n\nTag dpp-registry:%s\n\n%s\n\nRun ID %s\n\nApproval %s\n' \
+  "$revision" "$set_id" "$version" "$description" "${GITHUB_RUN_ID:-local}" "$digest" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
