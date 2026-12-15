@@ -90,10 +90,18 @@ Run `.github/workflows/publish-images.yaml` manually. The default target is `ind
 |---|---|
 | Every run | Builds, type-checks, tests, packs, checks an external consumer, qualifies the selected claims, writes the publication plan, builds both images for the runner, reads their contents, and holds the two deliveries to one another. |
 | Dry run | Builds both images for `linux/amd64` and `linux/arm64` into local archives. Nothing is pushed. |
-| With `dryRun: false` and `approval` | Reproduces the approved plan from the committed revision, signs in to the registry the set names, pushes each image by digest, with no tag, reads each back by that digest, holds its platforms and labels to the set, and starts the unchanged preset from the published digests for the parity check. |
+| With `dryRun: false` and `approval` | Reproduces the approved plan, pushes each image by digest, checks its platforms, annotations and labels, then runs the parity check against the published digests. Once both images pass, the workflow adds and verifies their version tags. |
 | Afterwards, by a maintainer | `node scripts/release-images.mjs pin dpp-index=sha256:… dpp-validator=sha256:…` records the digests from the uploaded `release/image-digests.json` in the set and renders the env example from them. That is a reviewed change; the workflow writes nothing to the repository. Recording a digest changes the set file, so its digest changes with it. |
 
 For `ghcr.io` the workflow signs in with its own token and needs no secret; the organisation must allow the workflow to create the two packages. Any other registry needs its sign-in added to the workflow first, and the workflow refuses until then. `scripts/publish-images.mjs` refuses to execute outside the workflow, from a tree with changes, under a digest that is not the plan's, and for a set whose images are already recorded as published.
+
+### GitHub Packages descriptions and tags
+
+GitHub displays the description on the multi-platform OCI index. Keep `org.opencontainers.image.description` on one line in each Dockerfile. The rehearsal copies that label to the index and checks the exported bytes. The registry description starts with **Developer preview**.
+
+The index and validator tags combine the package version and release identifier, for example `dpp-validator:0.3.0-beta.12_2026-12-3`. Two release sets can use the same npm package while producing different image digests. The independent registry uses its own service version as the tag. Check the proposed tags in the rehearsal before publication.
+
+The workflow copies the verified digest to each new tag and checks that the tag returns the same OCI index, including both platforms. It accepts an existing tag only when the digest matches. If a lookup fails or a tag conflicts, investigate before retrying. The workflow creates no `latest` tag. Keep Compose and release records pinned by digest. Earlier images retain their original metadata and digests.
 
 ### Release the registry developer preview
 
@@ -102,7 +110,7 @@ The registry uses the same manual **Publish images** workflow. Choose `registry-
 1. Confirm the [registry checks](../.github/workflows/registry.yml) and CI passed for the source. Follow the [release review](../services/dpp-registry/docs/compatibility.md#reproduce-the-review), including the recovery drill.
 2. Keep `dryRun` on and leave the other inputs empty. The read-only rehearsal builds one OCI archive for Linux AMD64 and ARM64. It tests offline verification, intake and duplicate refusal on each platform. The `registry-preview` workflow artefact is available for seven days. There is no push to GHCR.
 3. Check the test logs, then review the source commit and OCI index digest in the run summary. For publication, select `registry-preview` again, turn `dryRun` off and supply the successful run ID as `registryRun` and its approved 64-character digest as `approval`. If the commit changed or the artefact expired, rehearse again.
-4. The workflow copies the reviewed archive by digest without rebuilding or moving a tag. It checks the digest returned by GHCR. For a new package, confirm the organisation allows publication and check package visibility. Verify an anonymous pull by digest on both platforms.
+4. The workflow copies the reviewed archive by digest without rebuilding. It checks the digest returned by GHCR before adding the version tag from the approved OCI index. For a new package, confirm the organisation allows publication and check package visibility. Verify an anonymous pull by digest on both platforms.
 5. Update [the registry image record](registry-image.json) with the service and Node versions, dependency set, source commit, rehearsal and publication run IDs, OCI index digest and the two platform manifest digests. Keep the npm release set unchanged. Run `node scripts/release-images.mjs render` and `npm run docs:render` to refresh the Compose pin and [compatibility matrix](../docs/reference/release-sets.md#compatibility-matrix). Check the change with `node scripts/release-images.mjs check`, `node --test deploy/compose.test.mjs` and `npm run docs:check` before submitting it for review.
 
 ## What a consumer does with it

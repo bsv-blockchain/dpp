@@ -16,7 +16,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import { currentReleaseSet, integrityOf, sha256 } from '../../scripts/lib/candidates.mjs'
 import { BUILD_FILES, ENV_EXAMPLE, PRESET_FILES, STARTER_COMPOSE, buildArguments, composeImages, imagesOf, pinnedReference, presetFindings, presetImageValue, renderEnvBlock, replaceEnvBlock, thirdPartyReference } from '../../scripts/lib/images.mjs'
-import { imagePublicationPlan } from '../../scripts/publish-images.mjs'
+import { imageMetadata, imagePublicationPlan, verifyIndex } from '../../scripts/publish-images.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { path: setPath, set } = currentReleaseSet(root)
@@ -202,6 +202,34 @@ test('an image is labelled with the revision, the set and the version of its own
   assert.throws(() => buildArguments(set, { ...images.own[0], package: '@bsv/absent' }, source), /does not carry/)
 })
 
+test('different releases of the same validator package get distinct version tags', () => {
+  const dockerfile = readFileSync(join(root, 'packages/dpp-profiles/validator-image/Dockerfile'), 'utf8')
+  const first = imageMetadata(dockerfile, '0.3.0-beta.11', 'dpp-release-2026-12')
+  const second = imageMetadata(dockerfile, '0.3.0-beta.11', 'dpp-release-2026-12-2')
+  assert.equal(first.tag, '0.3.0-beta.11_2026-12')
+  assert.equal(second.tag, '0.3.0-beta.11_2026-12-2')
+  assert.match(first.annotations['org.opencontainers.image.description'], /DPP Validator.*profile rules/)
+  assert.throws(() => imageMetadata(dockerfile, 'latest', set.releaseSet), /Invalid image version tag/)
+  assert.throws(() => imageMetadata('', '1.0.0', set.releaseSet), /description/)
+  assert.throws(() => imageMetadata(dockerfile.replace('DPP Validator', 'x'.repeat(513)), '1.0.0', set.releaseSet), /description/)
+})
+
+test('the verified digest covers both platform manifests and the GitHub package description', () => {
+  const dockerfile = readFileSync(join(root, 'packages/dpp-overlay/Dockerfile'), 'utf8')
+  const image = { ...images.own[0], ...imageMetadata(dockerfile, '0.4.0-beta.15', 'dpp-release-2026-12-2') }
+  const { annotations } = image
+  assert.match(annotations['org.opencontainers.image.description'], /DPP Index.*anchors/)
+  const manifests = ['amd64', 'arm64'].map((architecture, i) => ({ platform: { os: 'linux', architecture }, digest: i ? DIGEST_B : DIGEST_A }))
+  const sha256Digest = bytes => `sha256:${sha256(bytes)}`
+  const bytes = Buffer.from(JSON.stringify({ annotations, manifests }))
+  assert.deepEqual(verifyIndex(bytes, sha256Digest(bytes), image).map(m => m.platform), image.platforms)
+  assert.throws(() => verifyIndex(bytes, DIGEST_A, image), /differs from the build digest/)
+  const missing = Buffer.from(JSON.stringify({ manifests }))
+  assert.throws(() => verifyIndex(missing, sha256Digest(missing), image), /annotation/)
+  const single = Buffer.from(JSON.stringify({ annotations, manifests: manifests.slice(0, 1) }))
+  assert.throws(() => verifyIndex(single, sha256Digest(single), image), /lacks linux\/arm64/)
+})
+
 test('the image publication is planned from the npm plan and refuses anything else', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dpp-image-plan-'))
   try {
@@ -222,6 +250,8 @@ test('the image publication is planned from the npm plan and refuses anything el
         assert.deepEqual(image.platforms, ['linux/amd64', 'linux/arm64'])
         assert.equal(image.buildArguments.SOURCE_REVISION, record.sourceRevision)
         assert.equal(image.buildArguments.RELEASE_SET, set.releaseSet)
+        assert.equal(image.annotations['org.opencontainers.image.version'], image.buildArguments.PACKAGE_VERSION)
+        assert.equal(image.tag, `${image.buildArguments.PACKAGE_VERSION}_${set.releaseSet.slice('dpp-release-'.length)}`)
       }
       assert.throws(() => imagePublicationPlan({ record, set, setBytes, plan: { ...plan, sourceRevision: 'e'.repeat(40) }, candidateDir: dir }), /not the plan of these candidates/)
       assert.throws(() => imagePublicationPlan({ record, set, setBytes, plan: { ...plan, releaseSetSha256: 'f'.repeat(64) }, candidateDir: dir }), /not the plan of these candidates/)
@@ -243,14 +273,17 @@ test('the image publication workflow runs only when started by hand and pushes o
   assert.equal(/^ {2}(push|pull_request|schedule|release|workflow_run|workflow_call):/m.test(triggers), false, 'the workflow must start by hand only')
   assert.match(workflow, /dryRun:\n\s+description: .*\n\s+type: boolean\n\s+default: true/)
   // Every step that reaches the registry is behind the dry-run switch.
-  for (const step of ['Sign in to the registry', 'Publish approved images', 'Check the published images']) {
-    const at = workflow.indexOf(`- name: ${step}`)
+  for (const step of ['Sign in to the registry', 'Publish approved images', 'Check the published images', 'Tag verified image digests']) {
+    const at = workflow.indexOf(`name: ${step}`)
     assert.ok(at > 0, step)
     assert.match(workflow.slice(at, at + 200), /if: \$\{\{ !inputs\.dryRun/, `${step} must not run on a dry run`)
   }
   assert.match(workflow, /publish-images\.mjs --execute --approval="\$APPROVED_PLAN"/)
   assert.equal(/secrets\./.test(workflow), false, 'the workflow names no secret')
-  assert.equal(/docker push|--push\b/.test(workflow), false, 'only the publication script pushes, and by digest')
+  assert.equal(/docker push|--push\b/.test(workflow), false, 'the build publishes by digest')
+  assert.ok(workflow.indexOf('name: Tag verified image digests') > workflow.indexOf('delivery-parity-published.json'))
+  assert.match(workflow, /skopeo list-tags[^]*if \[\[ "\$existing" == absent \]\]; then\s+skopeo copy --all --preserve-digests "docker:\/\/\$repo@\$digest" "docker:\/\/\$repo:\$tag"/)
+  assert.match(workflow, /skopeo inspect --raw "docker:\/\/\$repo:\$tag" \| sha256sum[^]*"sha256:\$actual" != "\$digest"/)
 })
 
 test('the registry rehearses separately and promotes only the approved manifest from a successful main run', () => {
@@ -272,4 +305,10 @@ test('the registry rehearses separately and promotes only the approved manifest 
   assert.match(publish, /skopeo copy --all --preserve-digests/)
   assert.match(publish, /ghcr.io\/bsv-blockchain\/dpp-registry@sha256:\$APPROVAL/)
   assert.match(publish, /sha256sum -c -[^]*skopeo login[^]*skopeo copy[^]*sha256sum -c -/)
+  assert.match(publish, /sha256sum -c -[^]*\.annotations\["org.opencontainers.image.version"\][^]*sha256sum -c -[^]*- \*version-tags/)
+  const registry = readFileSync(join(root, 'services/dpp-registry/Dockerfile'), 'utf8')
+  assert.match(registry, /org.opencontainers.image.description="Developer preview\..*independently/)
+  const script = readFileSync(join(root, 'services/dpp-registry/scripts/rehearse-image.sh'), 'utf8')
+  assert.match(script, /--annotation "index:org.opencontainers.image.description=\$description"/)
+  assert.match(script, /--annotation "index:org.opencontainers.image.version=\$version"/)
 })

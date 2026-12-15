@@ -13,9 +13,9 @@
  * package and an image of one release name the same source.
  *
  * Execution builds each image for every platform the set names and pushes
- * it by digest: no tag is written or moved, and the multi-platform digest is
- * what the operator preset pins. It then reads each pushed image back from
- * the registry by that digest, holds its platforms and its labels to the
+ * it by digest. The workflow adds version tags after the parity check.
+ * Only the multi-platform digest pins the preset. This script reads each
+ * image back by digest, holds its platforms, annotations and labels to the
  * set, and writes release/image-digests.json. Nothing in the repository is
  * changed: recording the digests in the release set is a reviewed change
  * made afterwards with `node scripts/release-images.mjs pin`, which this
@@ -27,8 +27,8 @@
  * published: a new publication is a new release set. Registry credentials
  * are the workflow's; this script takes none and stores none.
  *
- * It needs Docker with buildx, and for the platforms that are not the
- * runner's own, emulation. Results print one sentence per step.
+ * It needs Docker with buildx, tar and emulation for platforms other than
+ * the runner's own.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -50,6 +50,28 @@ if (values.execute && values.rehearse) throw new Error('choose execution or a re
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
 
+// A package version can occur in multiple sets with different image digests.
+// GitHub reads the multi-platform description from the OCI index.
+export function imageMetadata(dockerfile, version, releaseSet) {
+  const description = /^\s*org\.opencontainers\.image\.description="([^"\n$\\]{1,512})"/m.exec(dockerfile)?.[1]
+  if (!description?.trim()) throw new Error('Expected a literal image description of 1 to 512 characters in the Dockerfile')
+  const tag = `${version}_${releaseSet.replace(/^dpp-release-/, '')}`
+  if (!/^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?_\d{4}-\d{2}(-[a-z0-9]+)?$/.test(tag) || tag.length > 128) throw new Error(`Invalid image version tag ${tag}`)
+  return { tag, annotations: { 'org.opencontainers.image.description': description, 'org.opencontainers.image.version': version } }
+}
+
+export function verifyIndex(bytes, digest, image) {
+  if (`sha256:${sha256(bytes)}` !== digest) throw new Error(`${image.name}: the OCI index differs from the build digest`)
+  const index = JSON.parse(bytes)
+  for (const [key, value] of Object.entries(image.annotations)) {
+    if (index.annotations?.[key] !== value) throw new Error(`${image.name}: incorrect OCI index annotation ${key}`)
+  }
+  const manifests = (index.manifests ?? []).filter((m) => m.platform != null && m.platform.os !== 'unknown').map((m) => ({ platform: `${m.platform.os}/${m.platform.architecture}`, digest: m.digest }))
+  const lacking = image.platforms.filter((platform) => !manifests.some((m) => m.platform === platform))
+  if (lacking.length > 0) throw new Error(`${image.name} lacks ${lacking.join(' and ')}`)
+  return manifests
+}
+
 /**
  * What would be published, from the candidate record and the plan beside
  * it: one entry per image with its repository, Dockerfile, platforms and
@@ -70,7 +92,11 @@ export function imagePublicationPlan({ record, set, setBytes, plan, candidateDir
     sourceRevision: record.sourceRevision,
     sourceState: record.sourceState,
     registry: images.registry,
-    images: images.own.map((image) => ({ name: image.name, repository: `${images.registry}/${image.name}`, dockerfile: image.dockerfile, platforms: image.platforms, package: image.package, buildArguments: buildArguments(set, image, source) })),
+    images: images.own.map((image) => {
+      const args = buildArguments(set, image, source)
+      const metadata = imageMetadata(readFileSync(join(root, image.dockerfile), 'utf8'), args.PACKAGE_VERSION, set.releaseSet)
+      return { name: image.name, repository: `${images.registry}/${image.name}`, dockerfile: image.dockerfile, platforms: image.platforms, package: image.package, buildArguments: args, ...metadata }
+    }),
   }
 }
 
@@ -101,31 +127,38 @@ if (process.argv[1] != null && resolve(process.argv[1]) === fileURLToPath(import
   try {
     for (const image of planned.images) {
       const metadata = join(scratch, `${image.name}.json`)
+      const archive = join(scratch, `${image.name}.oci.tar`)
       const output = values.execute
-        // By digest: the registry is given the bytes and no tag, so nothing that exists there is moved.
-        ? `type=image,name=${image.repository},push-by-digest=true,name-canonical=true,push=true`
-        : `type=oci,dest=${join(scratch, `${image.name}.oci.tar`)}`
-      const args = ['buildx', 'build', '--platform', image.platforms.join(','), ...Object.entries(image.buildArguments).flatMap(([name, value]) => ['--build-arg', `${name}=${value}`]), ...(values['base-image'] == null ? [] : ['--build-arg', `BASE_IMAGE=${values['base-image']}`]), '-f', image.dockerfile, '--output', output, '--metadata-file', metadata, '.']
+        ? `type=image,name=${image.repository},push-by-digest=true,name-canonical=true,push=true,oci-mediatypes=true`
+        : `type=oci,dest=${archive}`
+      const args = ['buildx', 'build', '--platform', image.platforms.join(','),
+        ...Object.entries(image.annotations).flatMap(([key, value]) => ['--annotation', `index:${key}=${value}`]),
+        ...Object.entries(image.buildArguments).flatMap(([name, value]) => ['--build-arg', `${name}=${value}`]),
+        ...(values['base-image'] == null ? [] : ['--build-arg', `BASE_IMAGE=${values['base-image']}`]),
+        '-f', image.dockerfile, '--output', output, '--metadata-file', metadata, '.']
       console.log(`${values.execute ? 'building and pushing' : 'rehearsing'} ${image.repository} for ${image.platforms.join(' and ')}`)
       const built = docker(args, { cwd: root, stdio: ['ignore', 'inherit', 'inherit'] })
       if (built.status !== 0) throw new Error(`${image.name} did not build for ${image.platforms.join(' and ')}`)
       const digest = JSON.parse(readFileSync(metadata, 'utf8'))['containerimage.digest']
       if (!DIGEST.test(String(digest))) throw new Error(`${image.name}: the build reported no digest`)
-      if (!values.execute) { results.push({ name: image.name, rehearsalDigest: digest, platforms: image.platforms }); console.log(`${image.name} builds for ${image.platforms.join(' and ')}. Rehearsal digest ${digest}: the digest of a local archive, not of a published image.`); continue }
-
-      // Read back from the registry what was pushed, by its digest and nothing else.
       const reference = pinnedReference(planned.registry, image.name, digest)
-      const inspected = docker(['buildx', 'imagetools', 'inspect', reference, '--format', '{{json .Manifest}}'])
-      if (inspected.status !== 0) throw new Error(`${reference} cannot be read back from the registry: ${inspected.stderr.trim()}`)
-      const manifests = (JSON.parse(inspected.stdout).manifests ?? []).filter((m) => m.platform != null && m.platform.os !== 'unknown').map((m) => ({ platform: `${m.platform.os}/${m.platform.architecture}`, digest: m.digest }))
-      const lacking = image.platforms.filter((platform) => !manifests.some((m) => m.platform === platform))
-      if (lacking.length > 0) throw new Error(`${reference} lacks ${lacking.join(' and ')}`)
+      // The OCI archive wraps the built image index in a separate index.json.
+      const bytes = values.execute
+        ? execFileSync('docker', ['buildx', 'imagetools', 'inspect', '--raw', reference])
+        : execFileSync('tar', ['-xOf', archive, `blobs/sha256/${digest.slice(7)}`])
+      const manifests = verifyIndex(bytes, digest, image)
+      const result = { name: image.name, tag: image.tag, platforms: image.platforms, manifests }
+      if (!values.execute) {
+        results.push({ ...result, rehearsalDigest: digest })
+        console.log(`Rehearsed ${image.repository}:${image.tag} locally at ${digest}.`)
+        continue
+      }
       if (docker(['pull', reference], { stdio: ['ignore', 'inherit', 'inherit'] }).status !== 0) throw new Error(`${reference} cannot be pulled`)
       const ownImage = imagesOf(set).own.find((i) => i.name === image.name)
       const { findings } = labelFindings(set, ownImage, reference, { revision: planned.sourceRevision, state: 'committed' })
       for (const finding of findings) console.log(`${finding.ok ? 'Holds:' : 'FAILS:'} ${finding.sentence}`)
       if (findings.some((finding) => !finding.ok)) throw new Error(`${reference} is not labelled as the image of this release`)
-      results.push({ name: image.name, reference, digest, platforms: image.platforms, manifests })
+      results.push({ ...result, reference, digest })
       console.log(`${image.name} is published at ${reference}.`)
     }
   } finally {

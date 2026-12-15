@@ -193,6 +193,34 @@ jobs:
           validator=$(node -e 'const e = require("./release/image-digests.json"); console.log(e.images.find((i) => i.name === process.argv[1]).digest)' "$VALIDATOR")
           node scripts/image-contents-check.mjs --overlay-image "$REGISTRY/$OVERLAY@$overlay" --validator-image "$REGISTRY/$VALIDATOR@$validator" --record release/image-contents-published.json
           node scripts/delivery-parity.mjs --overlay-image "$REGISTRY/$OVERLAY@$overlay" --validator-image "$REGISTRY/$VALIDATOR@$validator" --record release/delivery-parity-published.json
+          # A release revision from before version tags keeps its original publication behaviour.
+          jq -r --arg registry "$REGISTRY" '.images[] | select(has("tag")) | [($registry + "/" + .name), .digest, .tag] | @tsv' \
+            release/image-digests.json > "$RUNNER_TEMP/image-tags.tsv"
+      - &version-tags
+        name: Tag verified image digests
+        if: ${{ !inputs.dryRun }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export REGISTRY_AUTH_FILE="$RUNNER_TEMP/tag-auth.json"
+          trap 'rm -f "$REGISTRY_AUTH_FILE"' EXIT
+          printf '%s' "$GH_TOKEN" | skopeo login --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          while IFS=$'\t' read -r repo digest tag; do
+            [[ "$repo" =~ ^ghcr\.io/[a-z0-9._/-]+/dpp-(index|validator|registry)$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+[a-zA-Z0-9_.-]*$ && ${#tag} -le 128 ]]
+            # Fail on lookup errors. A retry may verify a tag but must never move it.
+            existing=$(skopeo list-tags "docker://$repo" | jq -er --arg tag "$tag" '.Tags | arrays | (index($tag) // "absent")')
+            if [[ "$existing" == absent ]]; then
+              skopeo copy --all --preserve-digests "docker://$repo@$digest" "docker://$repo:$tag"
+            fi
+            actual=$(skopeo inspect --raw "docker://$repo:$tag" | sha256sum | cut -d' ' -f1)
+            if [[ "sha256:$actual" != "$digest" ]]; then
+              echo "$repo:$tag differs from $digest. Refusing to move the tag." >&2
+              exit 1
+            fi
+            printf 'Verified %s:%s at %s.\n\n' "$repo" "$tag" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          done < "$RUNNER_TEMP/image-tags.tsv"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
@@ -264,6 +292,10 @@ jobs:
           gh run download "$RUN_ID" --name registry-preview
           skopeo inspect --raw oci-archive:registry.oci.tar > index.json
           printf '%s  index.json\n' "$APPROVAL" | sha256sum -c -
+          # Only the approved OCI index supplies the registry version.
+          version=$(jq -er '.annotations["org.opencontainers.image.version"]' index.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ && ${#version} -le 128 ]]
+          printf 'ghcr.io/bsv-blockchain/dpp-registry\tsha256:%s\t%s\n' "$APPROVAL" "$version" > "$RUNNER_TEMP/image-tags.tsv"
       - name: Copy the reviewed registry image by digest and read it back
         env:
           GH_TOKEN: ${{ github.token }}
@@ -277,3 +309,4 @@ jobs:
           skopeo inspect --raw "docker://$ref" > published.json
           printf '%s  published.json\n' "$APPROVAL" | sha256sum -c -
           printf 'Published and verified %s from %s (run %s).\n' "$ref" "$GITHUB_SHA" "$RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+      - *version-tags
