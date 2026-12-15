@@ -62,11 +62,21 @@ Steps 3 and 5 can come later than the screen that caused them. The worker loop i
 
 ## Custody: who signs
 
-This application runs managed custody: the platform wallet funds and publishes each state. Each new passport output is locked to the controller key signed into that state. The platform manages the signing keys for brands, recipients and members. When updating an older passport that still carries the platform wallet’s per-passport lock, the writer spends that original output with the platform wallet and locks its successor to the signed controller. Sign-in decides who may act for which brand; the signature itself is always made with a platform-held key. A recipient of a hand-on needs no wallet: they accept with a claim code, and that code is how they act on the passport from then on.
+This starter uses **managed custody**. The operator holds every signing and spending key. A brand or recipient needs the service to continue a passport. A compromised operator can sign for them and can decrypt their restricted data.
 
-This is a choice, not a rule of the standard. The standard lets any role be filled by a person's own BRC-100 wallet, and `apps/api/src/parties.ts` is the seam: a party that signs from a user's wallet replaces a managed identity without changing the writer. A passport can also leave managed custody by a transfer to a key the recipient's own wallet derived.
+| Action | Who requests it | How the service signs |
+|---|---|---|
+| Issue | A brand member | The brand acts and controls the new output. The operator derives the brand identity from `BRAND_ROOT_SECRET` and the brand ID. |
+| Hand on | The current holder offers and the recipient accepts | The custodian signs the acceptance record. The current holder's managed key authorises the transfer. The new output locks to the recipient's managed controller key. |
+| Update, hand on again or retire | A brand member while the brand holds it, otherwise the recipient | The service acts for the current holder. It derives recipient identities from `MANAGED_IDENTITY_SECRET` and the offer ID for a claim code, or the user ID for a named member. |
 
-Under managed custody a compromised platform can forge what it holds. Keep the root key, the two identity secrets and the acceptance records as the secrets they are.
+The platform wallet funds and countersigns each live state. New outputs lock to the per-passport controller key in the signed state. For an older output locked to the platform wallet, the writer spends it with that wallet and locks the successor to the signed controller.
+
+The web app uses claim codes. Anyone with the code can request holder actions while that recipient holds the passport, including the sender if they kept a copy. The [API](apps/api/API.md) also supports a named recipient through the signed-in member's managed identity. Neither method gives the recipient a private key. Keep the signed acceptance record private. Its commitment in the transfer cannot reconstruct it.
+
+**Recovery.** A claim code, account or evidence export cannot recover a spending key. For an operator move, retain the [recovery package and separate backups](#export-and-restore), including the wallet, identity secrets and sign-in records. Protect them separately from public evidence.
+
+**Personal wallets.** The standard permits other custody arrangements. This starter has no personal BRC-100 wallet connection, split custody mode or transfer out to an independently controlled key. The `Party` interface in `apps/api/src/parties.ts` describes signing operations. A wallet integration must also authenticate the destination, arrange funding and publication, deliver protected data and evidence, and demonstrate that the recipient can spend the new output independently.
 
 ## Identifiers
 
@@ -382,7 +392,7 @@ Things this starter leaves to you, each a known path:
 - **Authority evidence.** Maintain the operator grants described under [Lifecycle claims](#lifecycle-claims). A deployment with its own source of evidence can supply a resolver for the same issuer, passport, role, purpose and event-time questions.
 - **More links at the identifier host.** The resolver lists two links: the passport page of an item, and a plain product page for its GTIN. Your own product page as the GTIN's default, a link at lot level, or an evidence package once you serve one at a stable address, are records to add where `apps/api/src/resolver.ts` makes them, and the checks of `@bsv/dpp-profiles` it applies refuse a set that breaks a rule. It answers a linkset request with JSON whatever the `Accept`, with no page for a person, and it answers only for identifiers under its own `PASSPORT_HOST`.
 - **Server-rendered passport pages.** The public page renders in the browser. If crawlers or no-JavaScript readers matter, serve a plain HTML view of it from the API at the page's own path, not at the identifier's.
-- **Self-custody.** Let a brand or a holder sign from their own BRC-100 wallet: implement a `Party` backed by a wallet connection in the browser, and let a transfer go to a key the holder's wallet derived.
+- **Self-custody.** See the [wallet integration and recovery requirements](#custody-who-signs) before offering this option to brands or holders.
 - **Who sees which events.** Every signed-in user sees every import and may start a pull, as with the wallet and operations pages. Scope them to a brand if your users should not see each other's.
 - **An operator role.** Export and restore are commands on the host because the API has no operator to authorise. If you want them over HTTP, add the role first.
 - **Moving sign-in.** An export carries no account, session or membership. Moving them with a deployment is yours to do.

@@ -29,6 +29,7 @@ import {
   type WalletProtocol,
 } from '@bsv/sdk'
 import { OWNER_PROTOCOL_ID, type DataSigner } from '@bsv/dpp-protocol'
+import { matchesRequestedOutput } from './checked-tip.js'
 import type { Network } from './config.js'
 
 export interface Tip {
@@ -203,6 +204,7 @@ export async function openToolboxWallet(options: ToolboxWalletOptions): Promise<
       if (signable == null) throw new Error('the wallet did not return a transaction to sign')
       try {
         const unsigned = Transaction.fromAtomicBEEF(signable.tx)
+        if (!matchesRequestedOutput(unsigned, lockingScript.toHex())) throw new Error('the wallet changed the requested passport output')
         const at = unsigned.inputs.findIndex((input) => (input.sourceTXID ?? input.sourceTransaction?.id('hex')) === tip.txid && input.sourceOutputIndex === tip.outputIndex)
         if (at === -1) throw new Error('the wallet built a transaction that does not spend the tip')
         const unlockingScript = await new PushDrop(tip.signer as WalletInterface).unlock(OWNER_PROTOCOL_ID, passportId, 'self').sign(unsigned, at)

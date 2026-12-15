@@ -460,8 +460,8 @@ export class DppTopicManager implements TopicManager, AdmissionRefusals {
    * passport reaches the funding state through its change output, where only
    * the transaction itself is needed: asking for its predecessor sends the
    * peer after a lineage the serving node may not hold, and the graph is
-   * dropped. `@bsv/overlay` up to 2.6.2 does not pass the index, and without
-   * it the answer is the predecessor, as before.
+   * dropped. The host supplies this index for proven nodes when the overlay
+   * would otherwise ask for a predecessor from the other lineage.
    */
   async identifyNeededInputs(
     beef: number[],

@@ -95,7 +95,7 @@ function AcceptOffer({ requestId }: { requestId: string }) {
     try {
       if (kind === 'accept') {
         setAccepted(await api.acceptOffer(requestId, claimCode.trim()))
-        toast.success('Accepted. You now hold this passport.')
+        toast.success('Accepted. The operator manages this passport for you.')
       } else {
         setDeclined(await api.declineOffer(requestId, claimCode.trim()))
         toast.success('Declined. Nothing was written.')
@@ -130,7 +130,7 @@ function AcceptOffer({ requestId }: { requestId: string }) {
         <Card className="border-[color-mix(in_oklab,var(--positive)_45%,var(--border))]">
           <CardHeader>
             <CardTitle>Accepted</CardTitle>
-            <CardDescription>The transfer was written.</CardDescription>
+            <CardDescription>The service recorded the transfer and holds your spending key.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Field label="Transfer txid">
@@ -138,7 +138,7 @@ function AcceptOffer({ requestId }: { requestId: string }) {
                 {shortTxid(accepted.transferTxid)}
               </Copyable>
             </Field>
-            <p className="text-sm">You now hold this passport. Keep your claim code: it is how you act on the passport from here, including handing it on or retiring it.</p>
+            <p className="text-sm">Keep your claim code private. You need it for later requests to this service. Anyone who kept a copy can also act for you while you hold the passport.</p>
             {publicPath == null ? null : (
               <Button asChild variant="outline">
                 <Link to={publicPath}>Open the passport page</Link>
@@ -155,21 +155,19 @@ function AcceptOffer({ requestId }: { requestId: string }) {
         </Card>
       ) : !open ? (
         <Notice title={`This offer is ${humanise(preview.status).toLowerCase()}`}>
-          <p>Nothing can be done with it.</p>
+          {preview.status === 'superseded' ? (
+            <p>The passport changed edition. Ask the holder for a new offer. Any earlier acceptance stays with the previous record.</p>
+          ) : (
+            <p>Nothing can be done with it.</p>
+          )}
         </Notice>
       ) : (
         <Card>
           <CardHeader>
             <CardTitle>Your claim code</CardTitle>
-            <CardDescription>The code the current holder gave you. Accepting writes the transfer to you; declining writes nothing.</CardDescription>
-            <ul className="list-disc space-y-1 pt-1 pl-5 text-sm text-muted-foreground">
-              <li>
-                <span className="font-medium text-foreground">Accept:</span> the passport is yours. Keep the code, it is how you act on it later.
-              </li>
-              <li>
-                <span className="font-medium text-foreground">Decline:</span> the offer closes and nothing changes.
-              </li>
-            </ul>
+            <CardDescription>Enter the code from the sender. Accepting transfers the passport under managed custody. Declining closes the offer.</CardDescription>
+            <p className="pt-1 text-sm">The operator holds the spending key and signs for you. If the service disappears, the code cannot recover the key or let you continue in another wallet.</p>
+            <p className="text-sm">Anyone with the code can act for you after acceptance, including the sender if they kept a copy.</p>
           </CardHeader>
           <CardContent className="space-y-4">
             <Field

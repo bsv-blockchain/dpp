@@ -12,6 +12,8 @@
   "scripts": {
     "build": "npm run build -w @bsv/dpp-protocol -w @bsv/dpp-profiles -w @bsv/dpp-overlay -w @bsv/dpp-credentials -w @bsv/create-dpp-app",
     "test": "npm run test --workspaces --if-present && npm run conformance:test && npm run conformance:check && npm run docs:check",
+    "test:shutdown:editions": "node operator/run.mjs",
+    "test:shutdown": "vitest run --silent=false packages/dpp-overlay/test/shutdown.test.ts packages/dpp-overlay/test/shutdown-links.test.ts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "conformance:check": "node conformance/check.mjs",
     "conformance:test": "node --test conformance/test/*.test.mjs",

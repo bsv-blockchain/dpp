@@ -84,8 +84,8 @@ Each applies to any new index, whatever its code. [Known limitations](../../oper
 
 - Only `tm_dpp` says why it refused: `X-Admission-Refusal` names the check for a passport state, and a refused anchor on `tm_attestation` answers `none` with the reason only in your own log.
 - No one is named to deliver a later proof to a peer that synchronised a state; its readers see `inclusion` pending until someone does.
-- An output your node left behind while synchronising is visible only in its log, and it is not asked for again until you move that peer's checkpoint back; no setting re-synchronises from a chosen point.
-- A state funded from another passport's transaction does not reach a peer that lacks that other passport's history until the new state is mined.
+- Check the receiving index's log for missed outputs. This host retries after a delay. Fix missing evidence or admission problems before moving a checkpoint back.
+- A peer needs every input of an unproven transaction in its temporary graph. A proven change output from another passport can supply funding without requiring that passport's full history. Earlier receivers may still need the new state's proof.
 - From the beta.10 overlay package an index can [find advertised peers and advertise itself](../../operate/federation.md#parked-find-peers-automatically) when configured, options parked outside the standard; the hosted reference index names no peers since 11 December 2026 and does not advertise itself through SHIP and SLAP. To have the hosted reference pull and admit your records, its operator must agree your node and publisher keys; ask through the [BSV Association contact form](https://bsvassociation.org/contact/) with your index URL and publisher keys ([overlays running now](../../deployment.md#overlays-running-now)).
 
 ## Exact implementation sources

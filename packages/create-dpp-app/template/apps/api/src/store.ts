@@ -14,6 +14,8 @@ export type IndexAnswer = 'pending' | 'admitted' | 'duplicate' | 'refused' | 'un
 export type NetworkAnswer = 'pending' | 'accepted' | 'refused' | 'unanswered' | 'not-sent' | 'dry-run'
 
 export interface StateEntry {
+  /** Exact scope checked by the configured policy, kept across reconciliation. */
+  generalMigration?: import('./general-migration.js').GeneralMigration
   op: 'ISSUE' | 'UPDATE' | 'TRANSFER' | 'RETIRE'
   txid: string
   outputIndex: number

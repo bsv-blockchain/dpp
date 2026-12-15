@@ -18,7 +18,7 @@ import { HttpError } from './http-error.js'
 import { isDemonstrationPolicy, mintPassportId } from './identifiers.js'
 import { eventSchemaCheck, readLifecycleClaim, readPassportClaims, type ClaimsReaderOptions } from './lifecycle.js'
 import { sectorExamples } from './sector-examples.js'
-import { offerHolderName } from './custody.js'
+import { offerHolderName, offerStatusFor } from './custody.js'
 import type { Party } from './parties.js'
 import type { Platform } from './platform.js'
 import { resolverRoutes } from './resolver.js'
@@ -369,6 +369,16 @@ export function createServer(options: ServerOptions): express.Express {
     wrap(async (req) => {
       const record = await passportFrom(param(req, 'ref'))
       const actor = await actorFor(req, record)
+      if (Object.hasOwn(req.body ?? {}, 'migrateTo')) {
+        const body = objectOf(req.body)
+        const payload = objectOf(body?.payload)
+        if (!body || body.migrateTo !== 'general@2' || typeof body.source !== 'string' || !payload ||
+            Object.keys(body).some(key => !['migrateTo', 'source', 'payload', 'claimCode'].includes(key))) {
+          throw new HttpError(400, 'migration-request-invalid', 'Supply migrateTo general@2, the source outpoint and a complete public payload only.')
+        }
+        const outcome = await writer.migrateGeneral({ record, actor, source: body.source, payload })
+        return publicView(outcome.record, demo)
+      }
       // ownerFields absent carries the current owner tier unchanged; {} seals an empty one.
       const ownerFields = typeof req.body?.ownerFields === 'object' && req.body.ownerFields != null ? req.body.ownerFields : undefined
       const product = objectOf(req.body?.product)
@@ -394,7 +404,8 @@ export function createServer(options: ServerOptions): express.Express {
     wrap(async (req) => {
       const record = await passportFrom(param(req, 'ref'))
       const terms = typeof req.body?.terms === 'object' && req.body.terms != null ? req.body.terms : { word: 'Handed on' }
-      return await custody.offer({ record, holder: name => actorFor(req, record, name), requestId: req.body?.requestId, terms, mechanism: req.body?.mechanism, recipientIdentityKey: req.body?.recipientIdentityKey })
+      const created = await custody.offer({ record, holder: name => actorFor(req, record, name), requestId: req.body?.requestId, terms, mechanism: req.body?.mechanism, recipientIdentityKey: req.body?.recipientIdentityKey })
+      return { ...created, offer: { ...created.offer, status: offerStatusFor(record, created.offer) } }
     })
   )
 
@@ -414,7 +425,10 @@ export function createServer(options: ServerOptions): express.Express {
     wrap(async (req) => {
       const record = await passportFrom(param(req, 'ref'))
       await requireMember(req, record.brandId)
-      return (await store.listOffers({ passportId: record.passportId })).map(({ claimCodeHash: _hidden, ...offer }) => offer)
+      return (await store.listOffers({ passportId: record.passportId })).map(offer => {
+        const { claimCodeHash: _hidden, ...publicFields } = offer
+        return { ...publicFields, status: offerStatusFor(record, offer) }
+      })
     })
   )
 

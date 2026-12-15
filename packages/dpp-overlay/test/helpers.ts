@@ -11,7 +11,8 @@ import {
   Utils,
   type PublicKey,
 } from '@bsv/sdk'
-import { Engine, type LookupService } from '@bsv/overlay'
+import type { Engine, LookupService } from '@bsv/overlay'
+import { PeerEngine } from '../src/peerEngine.js'
 import { readFileSync } from 'node:fs'
 import { buildLockingScript, completeState, ownerBlobHash, type DppState, type DppStateData } from '@bsv/dpp-protocol'
 import { DppTopicManager, type DppAdmissionOptions } from '../src/tmDpp.js'
@@ -70,7 +71,8 @@ export function fundingTx(): Transaction {
   const tx = new Transaction()
   tx.lockTime = ++fundingNonce
   tx.addOutput({ satoshis: 10_000, lockingScript: ANYONE })
-  tx.merklePath = MerklePath.fromCoinbaseTxidAndHeight(tx.id('hex'), 800_000)
+  // Each simulated one-transaction block has its own root, so it needs a distinct height.
+  tx.merklePath = MerklePath.fromCoinbaseTxidAndHeight(tx.id('hex'), 700_000 + fundingNonce)
   return tx
 }
 
@@ -240,7 +242,7 @@ export function newNode(identityKey: string = SERVER_ID, admission: DppAdmission
   const logger = options.quiet
     ? ({ ...console, log: silence, info: silence, warn: silence, error: silence } as typeof console)
     : console
-  const engine = new Engine(
+  const engine = new PeerEngine(
     {
       tm_dpp: new DppTopicManager(identityKey, { ...admission, publisherPolicy: chain, admittedOutputs: storage }),
       tm_attestation: new AttestationTopicManager(options.anchorServices ?? [], { publisherPolicy: chain, now: options.now }),

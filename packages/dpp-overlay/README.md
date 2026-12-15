@@ -173,6 +173,146 @@ A `dpp-index-registration@1` request (`contracts/index-registration.schema.json`
 
 The two upstream GASP routes a synchronising peer reads, exactly as the overlay protocol defines them: the first lists the unspent outputs this node holds for the topic in `X-BSV-Topic` since the peer's checkpoint (body: the SDK's `GASPInitialRequest`), the second serves one transaction of a graph with its merkle path when this node holds one (body: `graphID`, `txid`, `outputIndex`). Both are open, like `/lookup`, and bounded like every other POST route: the request body at 8 MiB, and the first route's page at 500 outputs, the request's `limit` defaulting to that and clamped to it (`limits.maxSyncPageSize` in the capability document), because the engine's storage applies no cap of its own and an anonymous peer would otherwise receive every unspent output of a topic in one answer. A peer holding more than 500 tips is synchronised 500 per round, continuing from the checkpoint. Nothing listed by them is trusted by being listed: the peer admits what it fetches through its own topic managers.
 
+## Testing provider shutdown
+
+From the repository root, use the Node version in `.nvmrc` and the locked dependencies.
+
+```sh
+npm ci
+npm run build
+npm run test:shutdown
+```
+
+The command prints paths to two temporary JSON reports. To keep both, set `DPP_SHUTDOWN_REPORT` and `DPP_SHUTDOWN_LINKS_REPORT` to distinct new absolute file paths in an existing directory. The tests refuse to overwrite an existing report. Check the exit code for the combined result. The same assertions run under `npm test`.
+
+The second report contains synthetic examples for all seven retired sector editions. Each includes the signed candidate and base64 BEEF packets for the original history, separate issue, update, retirement and rejected later spend. The expected signers, time windows and outpoints are test inputs. A real reader needs its own authenticated expectations. Never use these examples as evidence of inclusion or live authority.
+
+The experimental reader in `src/profileSuccessor.ts` checks one public replacement issue. `resolveProfileSuccessor` checks a supplied candidate list. `resolveIndexedProfileSuccessor` takes a local lookup function, authenticates the first response and requires the same single signed candidate under the other exact identifier. Start from the original label. Starting from the replacement also requires its independently trusted identifier and genesis. An absent copy leaves discovery unresolved. Competing or different copies are ambiguous. Neither function contacts a resolver or establishes the replacement's latest state.
+
+For the separate process checks across supported and historical editions, run `npm run test:shutdown:editions` after the build. See the [edition exercise](../../operator/README.md) for its inputs, isolation requirements and interpretation. This longer run includes the original baseline.
+
+The exercise uses synthetic transactions, local wallets, a signed EPCIS repair fixture and two in-memory overlay engines. GASP uses a loopback peer. The public and authorised export routes run on temporary local ports. The original index closes before recovery and the reader blocks network requests. No transaction is broadcast. The URL resolver, issuer file store, custody backup and registry are local fixtures. Each can be withdrawn separately. These tests cannot establish availability on a public network or independence between real operators.
+
+The `retention` section reports a signed commitment, renewal and handover for a holder archive on disk. Before acknowledging each copy, the exercise reopens all twelve classes, verifies the original history and claim, decrypts the receipts and checks the holder tier. It removes the old operator's files and measures retrieval through verification of the replacement copy. The clock for renewal deadlines is simulated. The measured interval starts with files, trust inputs and wallet keys already available. It excludes operator response and key recovery. The exercise also checks that late access to an otherwise valid replacement leaves a gap.
+
+The `scenarios` section compares a control, five individual outages and the loss of all original services. Identifier and key lookups have only the sources available in that scenario. The separate authorised backup probe measures whether a custodian can still supply receipts. The other inputs were retained before the outage and are read offline.
+
+| Input | What the test requires |
+| --- | --- |
+| Product URL | Try the original resolver, exact lookup and GS1 fallback separately. Reject ambiguous origins. A cold index has no history. |
+| Wallet keys alone | Record whether the index offers a key selector. No identifier, basket or transaction is supplied. |
+| Public package | Verify the exporter, inventory, raw transactions, proofs and links. Without an independent identifier the subject remains unknown. The two acceptance receipts are absent. |
+| Authorised archive | Combine the public package, the expected identifier, the separate claim and anchor, the issuer attachment, receipts, encrypted tier and a decrypt-only capability. Check each binding. |
+| Synchronised replica | Rebuild the original history from an exact identifier and from a bare GS1 key. Verify the anchor independently. Its digest cannot reconstruct the claim body. |
+| Replacement writer | Use the archive, the wallet that received control before shutdown, synthetic change and a previously authorised publisher. Spend the same tip, admit the update and verify the extended history. The new transaction remains unconfirmed. |
+
+`snapshotComplete` compares transaction IDs with a test-only inventory. It says nothing about later spends or undisclosed claims. Inclusion uses synthetic roots frozen before recovery. The report records those roots, the policy, the trust keys, package versions and the lockfile digest. The two transfer participants can still derive their shared decryption key. The prior holder cannot spend the new output.
+
+`faults` covers missing, changed and conflicting evidence, including a valid prefix with and without a spend observation. `boundaries` compares the public and authorised exports at 499, 500 and 501 states. At 501 the public snapshot omits genesis. All authorised parts are needed to recover the history. No header source is supplied for this longer fixture, so inclusion remains pending.
+
+The report also records three additional exercises.
+
+- `custody` checks [holder delivery](../../spec/holder-handover.md) at issuance and assisted transfer. A signed receipt can still bind to a diverted transaction. The independent destination check must refuse that lock.
+- `retention` reads a separate copy of twelve classes after shutdown. The holder decrypts the receipts. Missing bytes, withheld attachments, unproved inclusion, expired status and late renewal are reported separately. The test simulates independent administration and uses a synthetic clock.
+- `continuity` exercises the proposed [profile policy](../../spec/profile-continuity.md), including transfer, retirement, a same-history upgrade and a separately issued archival successor. Its local index and test signatures demonstrate the links. They define no shared discovery service.
+
+### Retention acknowledgement
+
+Use `acknowledgeRetention` and `checkRetention` for an optional, local implementation of [durable publication](../../spec/durable-publication.md). Pin a `RecoveryInventory` from the original commitments independently of the recovery service. Supply its passport identifier, exporter identity key, combined source snapshot identifier and purpose. For each required class retain a complete bundle with its member inventory and bind its byte length and SHA-256 digest. States, transactions, proofs, authority, policies, profiles and status are always required. For claims, anchors, receipts, attachments and protected data, declare any genuinely unused class as `not-applicable`. Only a reader may use `outside-disclosure`. This helper's reader scope excludes receipt bodies and protected tiers. Include commitments and safe coverage findings in the public inventory. Use a separately encrypted copy for each authorised scope.
+
+The service first commits the copy, verifies each class and reads it back. The callback supplies these bytes and a verification status. A hash check cannot inspect the class contents or decide whether an item is required. The caller must perform those checks, enforce the disclosure policy and check for omissions. No wallet secrets belong in the inventory. The service wallet signs canonical JSON under `[1, 'dpp retention v1']` with counterparty `anyone` and the canonical inventory digest as key identifier. The receipt carries this digest, service identifier, acknowledgement, renewal and retention times in Unix milliseconds, maximum recovery time in milliseconds and a maximum loss of zero. Keep the receipt private.
+
+On each check pin the original source, independently trusted replica identity and current service mandate. Supply the earliest valid receipt time, minimum retention horizon, maximum recovery time and an independent administrative assessment. Recheck the replica bytes. Renew before the deadline and update the trusted minimum receipt time after rotation. A positive result applies to this inventory and inspection alone. Test restoration and record the actual recovery time separately.
+
+For renewal or service succession, retain an ordered inspection log outside both services. After verifying each signed receipt and reading back the exact bytes under the intended access grant, record the following trusted inputs.
+
+- Pin `retentionReceiptDigest(receipt)` and the service policy used for that inspection. Use an independently approved signer and service identity for a successor. Do not learn these pins from the copy being recovered.
+- Set `inspectedAt` to the time the authorised readback succeeded. Set `expiresAt` to the earliest grant expiry, mandate expiry or revocation, or required recheck. Use UTC milliseconds. Record changes to authority separately and apply them even if an existing receipt promises a longer term.
+- Call `checkRetentionContinuity(receipts, inventory, checkpoints, now, read)` with the entire trusted list and access to the current replica. This helper checks chronological signatures for **one immutable inventory**. Each new inspection must succeed before the previous deadline. A successful result gives the exclusive `nextCheckBy` deadline. A late renewal may establish a current copy but cannot close an earlier gap. Start a separate series for a changed inventory.
+
+The log is a local trust input. A digest alone cannot attest to the time of a check or prove storage independence. Overlapping commitments cannot establish uninterrupted availability.
+
+For a shutdown drill, record `declaredAt` when loss is declared and supply the recipient's exclusive access deadline as `accessUntil`. Use the inspection log and receipts held at the time of loss. Include access recovery, retrieval and semantic verification in the timed callback.
+
+```ts
+const result = await assessRecovery(
+  { inventory, receipts, checkpoints, declaredAt, accessUntil },
+  async checkAccess => {
+    checkAccess()
+    const grant = await recoverAccess()
+    checkAccess()
+    return retrieveAndVerifyClasses(grant, checkAccess) // returns a ReadRetained
+  },
+)
+```
+
+Call `checkAccess()` before each protected operation and again after awaiting it. The caller enforces authorisation and cancels outstanding work if needed. The helper checks the signed time limit through the final digest check. A complete but late copy can show `zeroLoss: 'observed'` and `recoveryTime: 'missed'`. Record any pre-provisioned keys or trust inputs alongside the result. The measurement covers only this inventory and relies on the supplied clock.
+
+For a single public state history, `readRetainedStateExport` checks the retained parts of `GET /evidence-export`. Before closure, pin the full passport identifier, exporter identity, snapshot ID, part and state counts, genesis and tip outpoints, profile list and publisher key or policy chain with its operator keys. Supply the expected control rules and a separately trusted header source for that network. Keep these inputs outside the replica. Save every numbered response. Bearer credentials belong outside the evidence.
+
+```ts
+const copy = await readRetainedStateExport(pins, async index => loadSavedPart(index))
+const read: ReadRetained = kind => copy.read(kind) ?? readOtherVerifiedClass(kind)
+const inspection = checkRetention(receipt, pinnedInventory, policy, Date.now(), read)
+```
+
+The loader returns a parsed part for each one-based index. A missing or contradictory part, mismatched raw transaction, broken spend edge, untrusted publisher or unproved state stops recovery. The reader checks each original transaction against its own proof and the source's spend observations. It returns the ordered history, declared absences and withholding, and four class bundles for retention checks. The states bundle binds signed coverage and manifests, excluding resumption cursors. Transactions, proofs and status each bind a map of original file paths to base64 bytes. All four use canonical JSON. Compare `copy.required` with the commitments pinned at publication. Never replace those commitments with digests calculated from the copy being tested.
+
+Acquire the remaining classes from their authorised sources and verify each separately. A public state history can disclose missing acceptance receipts without supplying them. The result cannot establish other branches, later spends, undisclosed claims or control of a wallet. Run `npm test -- test/retainedStates.test.ts` in this package for local disk recovery under synthetic headers.
+
+## Announcing with the SDK
+
+The DPP overlay contract uses a JSON array in `X-Topics`. The SDK's generic SHIP facilitator can instead send a comma-separated list. For a DPP index you have selected, configure the SDK's HTTP hook on the publisher server.
+
+```ts
+import { HTTPSOverlayBroadcastFacilitator } from '@bsv/sdk'
+import { dppSubmitClient } from '@bsv/dpp-overlay'
+
+const httpClient = dppSubmitClient(origin, { bearer: submitToken })
+const writer = new HTTPSOverlayBroadcastFacilitator(httpClient)
+const result = await writer.send(origin, { topics: ['tm_dpp'], beef })
+```
+
+Supply a canonical HTTPS origin without credentials, path, query or fragment. Keep any operator token on the server and use one client per origin. Omit `bearer` for an open submission service. The client accepts distinct DPP topic names, including `tm_attestation` and the historical `tm_uora_dpp`. Confirm the target's network, advertised topics, legacy policy, issuer and publisher authority before announcing. Select only the topics relevant to the transaction.
+
+This hook encodes the topic header. It leaves BEEF, off-chain framing and response handling to the SDK. It will not follow redirects or attach the selected credential to a different host. A successful response can contain empty admission lists. Check the returned outputs and independently confirm any earlier admission before treating a retry as successful. Inclusion, history completeness and independent retention require separate checks.
+
+## Comparing index holdings
+
+For a full recovery peer, synchronise `tm_dpp`, `tm_attestation` and the historical v3 `tm_uora_dpp` topic. Set `SYNC_LEGACY=1` on the pulling peer, name the source in `SYNC_PEERS` and configure approved historical anchoring keys. Historical admission remains closed with no keys. This policy preserves existing v3 records and gives no permission to issue new legacy records. Verify that the two indexes and the comparator run the same release and check deployment digests separately.
+
+A pulling host declares `syncLegacy` in its operator profile. A disabled setting is `false`. A source that never pulls omits this option. For the replica, the comparator requires an explicit `true`, GASP from the expected source and a positive recurring interval. Operator and top-level settings must agree where both declare them. A startup-only pull can leave matching inventories while the next update goes unobserved. The comparator flags that configuration even when every stored output matches.
+
+Run `dpp-index compare --env-file /private/comparison.env` from a monitoring host with authorised read access to both stores. Set the following in a private file or the process environment.
+
+| Source | Replica | Meaning |
+| --- | --- | --- |
+| `PUBLIC_URL` | `REPLICA_URL` | Distinct HTTPS index base URLs. Plain HTTP is accepted on loopback for local tests |
+| `MONGO_URL` | `REPLICA_MONGO_URL` | Read-only connection strings managed by the respective operators |
+| `MONGO_DB` | `REPLICA_MONGO_DB` | Explicit database names. Check that each URL actually serves its paired database |
+
+Grant read access only to `overlayOutputs`, `overlayTransactions`, `dppRecords`, `dppCounters`, `attestationAnchorsV1` and `uoraAnchors`. No service, signing or submission keys are required. The command exits with 0 for matched holdings, 2 for drift or an unavailable comparison and 1 for configuration failure.
+
+Use a separate durable file for each ordered pair of public URLs, database seed addresses or SRV hostnames, and database names. Set `COMPARE_STATE_FILE` to an absolute path in a private directory on a local filesystem that supports hard links and atomic rename. Keep one writer per file. Give that writer no database write permissions. The file stores outpoints, prior proof availability, a hash of the pair, incident state and a checksum. Protect it and the reports. Keep an independent copy. The checksum detects damage. It cannot prevent deliberate replacement or rollback.
+
+Older checkpoints omitted database hosts. The comparator refuses these files unchanged. Preserve the original checkpoint and reports. Verify both hosts independently and initialise a separate file. Reconcile every retained outpoint, proof and open incident against the previous baseline before switching jobs. Investigate any gap before relying on the new file.
+
+1. Run a single comparison with `COMPARE_INITIALISE=1` and a new file path. Inspect the report against independently held inventories. The command records valid observations from either side even during drift. It cannot initialise an inventory with no usable entries.
+2. Remove `COMPARE_INITIALISE` and keep the same path on subsequent runs. A missing, changed, unreadable or mismatched checkpoint needs investigation. After an interruption check for a sibling ending in `.pending`. Confirm there is no active writer and compare with retained reports before moving that sibling aside. Never promote a partial file or silently reset the inventory.
+3. Set `COMPARE_INTERVAL_MS=300000` for five minutes between scans, or use a supervised scheduler with the default single scan. Route `alert` and `recovered` JSON lines to the operators. Watch for missing rounds and non-zero exits too. A recovery report can repeat after interruption. Capture of a line does not establish delivery to an operator.
+
+For a supervised job that also checks the public inventories, set `COMPARE_RECEIPT=1` for one scan against an existing checkpoint. Leave the interval, initialisation and retraction settings off. This replaces the detailed JSON line with a private `dpp-index-comparison@1` receipt. It records the start and finish times, ordered origins, declared builds, store comparison result and losses. Each topic includes counts and SHA-256 digests of the sorted outpoint strings for both full histories and both current sets. Each string uses `txid.outputIndex`. The hash input is the UTF-8 encoding of the compact JSON array. An unavailable scan emits an alert without inventories. Exit statuses are unchanged.
+
+Pin the receipt's `scope` independently after checking both database connections. It hashes the compact JSON array of two triples in source then replica order. Each triple contains the index base URL, the driver's SRV hostname or sorted comma-joined seed addresses, and the database name. These settings cannot prove which database a public service actually uses. Keep the receipt in a private job directory. Its checksum detects accidental changes to the preceding fields in their emitted JSON order. It is unsigned and requires a trusted local handoff. Recheck a mismatch against stable snapshots and use the detailed comparison for diagnostics.
+
+Without a state file only successive scans in the same process share an inventory. A restart then loses the history of incidents, outpoints and previously observed paths. Each full scan compares both current and spent holdings. Both peers must advertise the topic and lookup service and hold some history for each of the three topics. This full recovery check deliberately alerts on an empty topic even at a site that has never issued that type of record.
+
+The comparison checks local pagination bounds, reciprocal passport links, lookup selectors against scripts, transaction and output bindings, and the presence and structure of each transaction's own Merkle path. Local sequence numbers can differ. Equivalent individual and compound paths compare alike. Reports count unproved entries and identify missing, changed and invalid outpoints. An observed path disappearing from both peers still raises an alert. A path never seen by either peer is counted as unproved and can still compare equal. Check `revisionKnown` and release artefacts separately.
+
+Restore a missing record through normal admission or rebuild a fresh index from a verified complete peer. A successful GASP round with matching tips can leave spent history missing. Repeat the comparison and retrieve the history and proofs before switching readers. For a legitimate retraction, independently confirm both operators' retraction records. Run a single scan with `COMPARE_RETRACTION` set to that exact `txid.outputIndex`, then remove the setting. This acknowledges only a previously observed unproved passport output absent from both matching, structurally consistent passport stores. It cannot remove a proved entry or either kind of anchor. Keep the report with the retraction records. The comparison never changes the indexes.
+
+Match results describe observed copies. They cannot establish proof validity against trusted headers, complete coverage before observation, current unspent status, independent administration or registry document availability. Scans can race with ingestion. Repeat after catch-up or use quiescent copies to diagnose persistent drift. Memory and checkpoint size grow with retained history. Measure scan time and load before setting the interval.
+
 ## Running two operators locally
 
 Two nodes on two ports under one administration, sharing one publisher policy file that names both operators. This proves the mechanism, which is what `test/federation.test.ts` does end to end: the routes, the synchronisation, admission during synchronisation, partition recovery, operator loss and policy rotation. It proves nothing about independence. The operator manifest (`packages/dpp-profiles/manifests/operator/federated-operators@1.json`) says so in as many words: two processes under one administration prove only the mechanism, and `federated-operators@1` cannot be claimed by a deployment until two organisations with separate administrations, credentials, databases and infrastructure have run the exercises and observed the same results. The capability document of a node with a two-operator policy and peers configured therefore claims the profile as a claim of support, not of independence.
@@ -209,9 +349,9 @@ Announce states and anchors to A with its token (`POST http://127.0.0.1:18081/su
 What synchronises, and what does not, with the SDK as it stands (`@bsv/overlay` 2.8.2, `@bsv/gasp` 1.3.11). The engine stores a proven state as the compact atomic BEEF of that state alone, so this node answers a peer's `POST /requestForeignGASPNode` from its own storage by the transaction the peer names (the engine's own walk from the graph's root would stop at the first unhydrated input of a proven tip), and a fresh peer fetches a proven lineage state by state through the tip's inputs:
 
 - A peer offers the unspent outputs of a topic, the tips. The whole lineage behind an unproven tip arrives through the tip's inputs, so a node that knows nothing of a passport receives every retained state, spent ones included, and admits them genesis first through the same topic managers as `/submit`; a second round admits nothing and creates no duplicate.
-- A state on top of a lineage the peer already holds synchronises once it is proven. The SDK's graph builder needs an unproven transaction's parent in its temporary graph, and its input stripping keeps a parent the peer already holds out of it, so an unproven state announced during a partition waits until its proof reaches the source node (`/arc-ingest`); on the next round it arrives with the proof and is admitted against the predecessor the peer holds. `tm_dpp` reads that predecessor from the engine's storage when the offered BEEF does not carry it, and remembers the states it inspected in one synchronisation pass, because the SDK hands it one state at a time.
+- On an incremental pull, the receiving index asks for every input of an unproven transaction, including a predecessor already in its topic store. The SDK needs those inputs in the temporary graph to verify the spend. The graph remains subject to the SDK's node and byte limits. If the source lacks an input, reconciliation records the missing state. A later proof can shorten the graph.
 - A proof that reaches one operator after another has synchronised the state does not travel through GASP: the SDK offers outpoints and never re-fetches one the peer holds. Proofs reach each operator through its own `/arc-ingest`, which is what the operator manifest means by proof updates being ingested separately from replaying held outputs; a writer or a gateway pushes the proof to every operator it knows, and a reader of either sees `inclusion` pending until it has.
-- A wallet-funded state can spend both the passport output and the change from one parent transaction. During initial sync, the receiving index replays that parent once before processing the state. This works for both proven and unproven lineages.
+- A state can spend both the passport output and change from one parent. The receiving index replays that parent once. When funding comes from the proven change output of another passport, the host uses the reached output index to avoid requesting that other passport's history. The same topic admission and graph checks still apply.
 - An offered state countersigned by a key outside the policy, or timestamped outside its key's window, is refused by the peer's own `tm_dpp` and the refusal is logged; the offering node changes what can be found, never what can be believed. A refused state is offered again on later rounds until the reconciliation leaves it behind, five rounds on, and says so; it is asked for again after about an hour of rounds, with the wait doubling each time, and refused again.
 
 ## A refused spend of the tip

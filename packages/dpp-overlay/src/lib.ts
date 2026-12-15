@@ -63,3 +63,6 @@ export {
   UORA_ANCHOR_PROTOCOL,
   type UoraAnchor,
 } from './uoraAnchor.js'
+export * from './retention.js'
+export * from './profileSuccessor.js'
+export { dppSubmitClient } from './submitClient.js'

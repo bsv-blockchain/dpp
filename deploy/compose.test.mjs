@@ -36,6 +36,21 @@ test('the published preset still runs the index, MongoDB and validator without a
   assert.equal(current.mongo.image, thirdPartyReference(images.thirdParty[0]))
 })
 
+test('the second operator pulls historical anchors unless explicitly disabled', () => {
+  const env = {
+    PATH: process.env.PATH, HOME: process.env.HOME, ...pending,
+    SUBMIT_TOKEN: 'test-submit', ARC_CALLBACK_TOKEN: 'test-callback', SYNC_PEERS: 'https://source.example',
+  }
+  for (const [setting, expected] of [['', '1'], ['0', '0'], ['1', '1']]) {
+    const json = execFileSync('docker', ['compose', '-f', 'deploy/compose.second-operator.yml',
+      '--env-file', 'deploy/operator.env.example', 'config', '--format', 'json'],
+    { cwd: root, env: { ...env, SYNC_LEGACY: setting }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    const peer = JSON.parse(json).services['overlay-b'].environment
+    assert.equal(peer.SYNC_LEGACY, expected)
+    assert.equal(peer.SYNC_PEERS, env.SYNC_PEERS)
+  }
+})
+
 function assertRegistryImage(registry) {
   assert.equal(registry.build, undefined)
   const { digest } = JSON.parse(readFileSync(resolve(root, 'release/registry-image.json'), 'utf8'))

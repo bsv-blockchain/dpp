@@ -226,11 +226,11 @@ export interface TestApp {
  * opened on the platform's own database and client unless a test hands it another. `signIn` turns sign-in on as main.ts
  * does with a database: Better Auth on that same database, and no development session.
  */
-export async function startApp(options: { config?: Config; mode?: 'live' | 'test'; signIn?: boolean; db?: Db; storage?: EpcisExchangeStorage; session?: Session | null; fetch?: typeof globalThis.fetch; lines?: string[]; now?: () => string } = {}): Promise<TestApp> {
+export async function startApp(options: { approveGeneralMigration?: import('../src/general-migration.js').MigrationPolicy; config?: Config; mode?: 'live' | 'test'; signIn?: boolean; db?: Db; storage?: EpcisExchangeStorage; session?: Session | null; fetch?: typeof globalThis.fetch; lines?: string[]; now?: () => string } = {}): Promise<TestApp> {
   const config = options.config ?? testConfig()
   const lines = options.lines ?? []
   const log = (line: string): void => void lines.push(line)
-  const platform = await openPlatform({ config, mode: options.mode ?? 'test', log })
+  const platform = await openPlatform({ config, mode: options.mode ?? 'test', log, approveGeneralMigration: options.approveGeneralMigration })
   const db = options.db ?? platform.db
   const exchange = await startEpcisExchange({ config: config.epcis, ...(db == null ? {} : { db }), ...(options.storage == null ? {} : { storage: options.storage }), ...(options.fetch == null ? {} : { fetch: options.fetch }), ...(options.now == null ? {} : { now: options.now }), log })
   if (options.signIn === true && platform.db == null) throw new Error('sign-in needs the platform on a database: start it with mode live and a reachable MONGO_URL')

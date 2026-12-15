@@ -1,6 +1,8 @@
 # The application API
 
-JSON under `/api`. Reads are open. Writes need a signed-in member of the brand that holds the passport, or, for a recipient who accepted a hand-on, the claim code they accepted with. Sign-in is Better Auth under `/api/auth/*` (email and password, organisations as brands); without MongoDB the API runs a development session instead and every request is "Developer", a member of brand `dev-brand`.
+JSON under `/api`. Sign-in uses Better Auth under `/api/auth/*` (email and password, organisations as brands). Without MongoDB the API runs a development session instead and every request is "Developer", a member of brand `dev-brand`.
+
+The operator holds all signing and spending keys under [managed custody](../../README.md#custody-who-signs). A brand member can request passport actions while the brand holds it. After a transfer the service checks the claim code or the named member's identity. A `recipientIdentityKey` names the managed member who can accept the offer. It does not connect an external wallet or give the recipient independent spending control.
 
 Errors are `{ error: <code>, description: <sentence> }`. A refused write is HTTP 409 with the writer's own code (`identifier-refused`, `payload-invalid`, `index-refused`, `not-the-controller`, `retired`, `live-publishing-off`, `spend-cap`, and so on); 401 means sign in; 403 means not a member or no claim code; 404 means not in this platform's journal, or an unknown offer or state. A body that is not JSON is 400 `body-not-json`. The body is never echoed or logged.
 
@@ -41,8 +43,9 @@ A passport reference `:ref` is the URL-encoded passport identifier, for example 
 | `GET /api/brands/:brandId/passports` | | Journal views of the brand's passports |
 | `POST /api/brands/:brandId/passports` | `{ profile, itemReference, serial, payload, ownerFields }`, or for a profile held by a binding `{ profile, itemReference, serial, product }` | The issued passport's journal view. `itemReference` is the digits after the GS1 prefix (nine for prefix 952), `serial` the item's serial. `product` is the complete product document: the API validates it against the identifier it mints, splits it, signs the public part and seals the rest |
 | `POST /api/passports/:ref/update` | `{ payload, ownerFields?, eventData?, claimCode? }`, or under a binding `{ product, eventData?, claimCode? }` | The journal view after the UPDATE. Omit `ownerFields` to carry the current owner tier unchanged; send `{}` to seal an empty one. Under a binding, `product` is the new complete document. For a manifest profile the API never returns the owner tier |
+| `POST /api/passports/:ref/update` | `{ migrateTo: "general@2", source, payload, claimCode? }` | Explicit edition change for an existing `general@1` passport only. Supply the current transaction ID and decimal output index joined by a colon in `source`. Supply the complete new public document in `payload`. The holder and a separately configured migration policy must both permit the change. |
 | `POST /api/passports/:ref/authorised-view` | `{ claimCode? }` | For a passport under a binding, the holder's view: `{ passportId, profile, ownerTier: { status, txid, detail }, authorisedView, restrictedProduct?, product?, access? }`. `ownerTier` is the protocol's check of the stored ciphertext against the state's `payload_owner_hash`, made before anything is decrypted, and the only statement about the commitment. `authorisedView` is the two parts rejoined and checked whole; it is `not-checked` when the restricted part could not be opened. 409 `profile-not-bound` for a manifest profile |
-| `POST /api/passports/:ref/offer` | `{ requestId?, terms: { word, note? }, mechanism?, recipientIdentityKey?, claimCode? }` | `{ offer, claimCode? }`. Give the one-time claim code to the recipient out of band |
+| `POST /api/passports/:ref/offer` | `{ requestId?, terms: { word, note? }, mechanism?, recipientIdentityKey?, claimCode? }` | `{ offer, claimCode? }`. Send the code privately, separately from the link. The API returns it once and checks it again for later holder actions |
 | `GET /api/passports/:ref/offers` | | The passport's offers, without claim-code hashes; the brand's view, so it needs brand membership even after a hand-on |
 | `POST /api/offers/:requestId/withdraw` | `{ claimCode? }` | The offer, withdrawn |
 | `POST /api/passports/:ref/retire` | `{ reason, claimCode? }` | The journal view after the RETIRE |
@@ -56,9 +59,9 @@ A passport reference `:ref` is the URL-encoded passport identifier, for example 
 
 To retry offer creation after a lost response, choose a request ID once (for example, a random UUID) and resend it with the same passport, holder credentials, terms, mechanism and recipient. Omit the ID to let the server choose it. IDs must be printable UTF-8 text of 1 to 128 bytes and cannot be the URL segments `.` or `..`. A matching retry returns the existing offer and its current status, including after withdrawal or transfer. A conflicting use of an ID returns `offer-request-conflict`. A different offer for the same predecessor must wait while its transfer is pending. Once the predecessor is spent, a new offer from the current holder can replace a stale open offer. A claim code is returned only on first creation. If that response was lost and the code is needed for an open offer, withdraw it and create another with a fresh ID.
 
-For a named offer the session supplies the recipient's managed identity. That member keeps using the same session for holder actions. After acceptance, an authorised repeat returns the retained transfer transaction ID. An unsettled send requires reconciliation before the offer can be marked transferred.
+For a named offer the session supplies the recipient's managed identity. That member signs in with the same user ID for holder actions. After acceptance, an authorised repeat returns the retained transfer transaction ID. An unsettled send requires reconciliation before the offer can be marked transferred.
 
-`claimCode` on update, authorised-view, offer, withdraw and retire is for a recipient who holds the passport after a hand-on; a brand member omits it.
+Use `claimCode` on update, authorised-view, offer, withdraw and retire for a recipient who accepted with a code. Anyone who retains it can act for that recipient. A brand acting as holder or a named member uses a session instead.
 
 ## EPCIS exchange
 
@@ -117,3 +120,11 @@ A path under `/01` that is not a GS1 Digital Link for a GTIN, a GTIN whose check
 A redirect's `Location` is a path, so it lands on this application wherever it was asked: at `PASSPORT_HOST`, behind a proxy, or at the Vite origin in development, where Vite passes these routes to the API. One difference in development: Vite answers an `OPTIONS` request itself, with its own headers.
 
 The API serves the built web app for every other path outside `/api`, the two public pages among them: `/passport/01/<gtin>/21/<serial>` for a passport and `/passport/01/<gtin>` for a product. The passport page takes the identifier from the passport host and its own path without `/passport`, then calls `GET /api/verify` and `GET /api/passports/:ref`.
+
+## Superseded general passports
+
+Issue new general passports under `general@2`. A passport at `general@1` needs an explicit UPDATE before ordinary edits, offers, transfers or retirement. The update preserves the identifier, original genesis, controller, carrier and object identity, notice and protected evidence. The writer signs the source outpoint in the event data. Omit owner fields and event data from this request. The journal changes edition when the update settles. Resolve any interrupted draft before retrying.
+
+By default no migration is approved. An operator embedding the starter may supply `approveGeneralMigration` to `openPlatform`. This trusted policy must verify the holder's mandate, evidence and authority to change the data independently. It receives the network, identifier, genesis, source outpoint, old and new public SHA-256 digests, protected commitment and controller, actor and publisher keys. It must approve this scope before signing and confirm the same scope with the exact unsent `update` outpoint before submission. Keep that decision and its evidence independently. The journal records the scope for recovery. It does not prove the mandate to another reader. A client cannot supply its own approval.
+
+After a confirmed migration, an open or accepted offer for the previous outpoint appears as `superseded` on preview, listing and creation retry. The journal keeps any earlier signed acceptance. A retry cannot transfer the new output. Create an offer with a fresh request ID and obtain a separate acceptance. An unanswered or abandoned update cannot supersede an offer. A completed transfer retains its original receipt and response.

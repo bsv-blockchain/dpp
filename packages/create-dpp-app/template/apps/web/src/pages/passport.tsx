@@ -122,7 +122,7 @@ function PassportPage() {
       facts={[
         ...(ident == null ? [] : [{ label: 'Serial', value: ident.serial, mono: true }, { label: 'GTIN', value: ident.gtin, mono: true }]),
         { label: 'Profile', value: view.profile, mono: true },
-        { label: 'Held by', value: <Party party={view.holder.party} brandId={view.brandId} brandName={brand.name} />, detail: <Mono className="text-xs">{shortKey(view.holder.controllerKey)}</Mono> },
+        { label: 'Managed holder', value: <Party party={view.holder.party} brandId={view.brandId} brandName={brand.name} />, detail: <Mono className="text-xs">{shortKey(view.holder.controllerKey)}</Mono> },
         { label: 'Issued', value: <Time iso={view.createdAt} /> },
       ]}
       tabs={{
@@ -220,8 +220,8 @@ function PassportPage() {
         </Notice>
       )}
       {needsClaimCode ? (
-        <Notice title="Held by a recipient">
-          <p>This passport was handed on. Every action on it now needs the claim code the recipient accepted with.</p>
+        <Notice title="Managed for the recipient">
+          <p>The operator holds the spending key. Holder requests now need the claim code the recipient accepted with.</p>
         </Notice>
       ) : null}
 
@@ -302,7 +302,7 @@ function PassportPage() {
                   steps={[
                     { icon: Link2, title: 'Make an offer', body: 'You get a link and a claim code.' },
                     { icon: Send, title: 'Send both, apart', body: 'The code is shown once. Copy it.' },
-                    { icon: UserCheck, title: 'They accept', body: 'The passport is theirs. Actions then need their code.' },
+                    { icon: UserCheck, title: 'They accept', body: 'The operator holds their key. They use the code for later requests.' },
                   ]}
                 />
               </div>
@@ -338,7 +338,7 @@ function PassportPage() {
           <DevNote
             title="Why a recipient needs only a code"
             flow={[['Offer', 'link + claim code'], ['Recipient', 'enters the code'], ['Platform', 'signs for them'], ['Transfer', 'written']]}
-            summary="Custody is managed: the platform holds the keys, and the claim code stands in for a wallet."
+            summary="The operator holds the spending keys. The claim code authorises requests to this service."
             routes={['POST /api/passports/:ref/offer', 'POST /api/offers/:requestId/accept']}
             refs={['custody', 'api']}
           />
@@ -639,7 +639,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Hand on this passport</DialogTitle>
-          <DialogDescription>The platform offers it under these terms. The recipient accepts with a claim code, and the transfer is written then.</DialogDescription>
+          <DialogDescription>The recipient accepts with a claim code. The operator keeps custody and signs for the recipient after the transfer.</DialogDescription>
         </DialogHeader>
         {result == null ? (
           <form onSubmit={submit} className="space-y-4">
@@ -689,7 +689,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
                       <code className="text-2xl font-semibold tracking-wider">{result.claimCode}</code>
                       <CopyButton text={result.claimCode} label="Copy the claim code" />
                     </div>
-                    <p className="mt-3 text-sm">Give this code to the recipient out of band. It is shown once and never stored.</p>
+                    <p className="mt-3 text-sm">Send the code privately, separately from the link. It is shown once. Delete your copy after delivery. Anyone with the code can act for the recipient while they hold the passport.</p>
                   </div>
                 ) : null}
                 <Field label="Accept link" help="Where the recipient enters the code.">

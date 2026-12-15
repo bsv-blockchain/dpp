@@ -17,6 +17,13 @@ import { K1, K2, OPERATORS, policyChain } from './policy-fixture.js'
  * nothing but the package, after which B answers the lookup A did.
  */
 
+it('produces a valid Atomic BEEF when successive states use separate funding proofs', async () => {
+  const genesis = await genesisTx()
+  const event = await eventTx(genesis.tx)
+  const packet = Beef.fromBinary(event.tx.toAtomicBEEF())
+  expect(packet.verifyValid(false).valid).toBe(true)
+})
+
 const root = new URL('../../../', import.meta.url)
 const schema = JSON.parse(readFileSync(new URL('contracts/evidence-package.schema.json', root), 'utf8'))
 const ajv = new Ajv2020({ strict: true, allowUnionTypes: true, allErrors: true })

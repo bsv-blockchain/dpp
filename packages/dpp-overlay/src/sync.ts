@@ -3,7 +3,7 @@
  * standard (this package's README, synchronisation): pulling the states and anchors another operator
  * holds, through the overlay SDK's GASP, from a declared list of peers.
  *
- * The SDK does the protocol: `Engine.startGASPSync` walks every topic the
+ * The host composes the SDK's GASP adapters in `PeerEngine`. It walks every topic the
  * `syncConfiguration` names, asks each peer for the outputs it holds since
  * the last checkpoint, fetches each unknown output's graph, checks it against
  * Bitcoin's rules and this node's own topic managers, and admits it through

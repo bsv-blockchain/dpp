@@ -94,7 +94,8 @@ export function federatedChain(): { genesis: PublisherPolicy; rotation: Publishe
 }
 
 /** `topics` scopes both versions to the named topics; absent, the policy covers every topic. */
-export function policyChain(options: { topics?: string[] } = {}): PublisherPolicy[] {
+export function policyChain(options: { topics?: string[] } = {},
+  keys = { operatorPriv, K1, K2, A1 }): PublisherPolicy[] {
   const scope = { operatorProfile: 'single-operator@1' as const, operators: [OPERATOR], ...(options.topics == null ? {} : { topics: options.topics }) }
   const genesis = signPolicy(
     {
@@ -102,10 +103,10 @@ export function policyChain(options: { topics?: string[] } = {}): PublisherPolic
       policyVersion: 1,
       scope,
       issuedAt: T0,
-      publishers: [{ key: pub(K1), role: 'state-publisher', activeFrom: T0 }],
+      publishers: [{ key: pub(keys.K1), role: 'state-publisher', activeFrom: T0 }],
       authorisation: { kind: 'genesis', signer: '', suite: 'bsv-ecdsa-der', value: '' },
     },
-    operatorPriv
+    keys.operatorPriv
   )
   const rotation = signPolicy(
     {
@@ -114,13 +115,13 @@ export function policyChain(options: { topics?: string[] } = {}): PublisherPolic
       issuedAt: T1,
       supersedes: { policyVersion: 1, sha256: policyDigest(genesis) },
       publishers: [
-        { key: pub(K1), role: 'state-publisher', activeFrom: T0, retiredAt: T1 },
-        { key: pub(K2), role: 'state-publisher', activeFrom: T1 },
-        { key: pub(A1), role: 'anchor-publisher', activeFrom: T1 },
+        { key: pub(keys.K1), role: 'state-publisher', activeFrom: T0, retiredAt: T1 },
+        { key: pub(keys.K2), role: 'state-publisher', activeFrom: T1 },
+        { key: pub(keys.A1), role: 'anchor-publisher', activeFrom: T1 },
       ],
       authorisation: { kind: 'rotation', signer: '', suite: 'bsv-ecdsa-der', value: '' },
     },
-    K1
+    keys.K1
   )
   return [genesis, rotation]
 }

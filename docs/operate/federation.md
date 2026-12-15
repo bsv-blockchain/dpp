@@ -261,7 +261,7 @@ import { tryParseDppOutput } from '@bsv/dpp-protocol'
 
 const [first, second] = process.argv.slice(2)
 if (!first || !second) throw new Error('usage: node compare-indexes.mjs <first index URL> <second index URL>')
-// A state reaches a peer only once it is proven, up to about an hour after it was written, so a difference counts only once it is older than this.
+// Allow time for scheduled pulls and retries before counting a persistent difference.
 const graceMs = Number(process.env.GRACE_MINUTES ?? 120) * 60_000
 const stateFile = process.env.STATE_FILE ?? 'compare-indexes-state.json'
 const firstSeen = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : {}
@@ -384,7 +384,7 @@ the two indexes agree
 
 #### Read comparison outcomes
 
-A difference prints as `pending` until it has been seen for longer than `GRACE_MINUTES`, 120 by default, because a new state reaches a peer only once its proof arrives, up to about an hour after it was written.
+A difference prints as `pending` until it has been seen for longer than `GRACE_MINUTES`, 120 by default. Choose this window for the pull interval and expected retry time. The host can synchronise an unproven state before its proof arrives.
 
 | Result or setting | Meaning |
 |---|---|
@@ -591,8 +591,8 @@ Retry repairs nothing: admission still refuses an unacceptable state, and a grap
 | `Failed to verify merkleroot for height <height>` | Your header source did not answer for that block, usually WhatsOnChain limiting anonymous requests, so the proven state was dropped for that round. | Set `WOC_API_KEY`; if an output was left behind, [move the checkpoint back](#move-a-checkpoint-back). |
 | `Error with incoming UTXO <txid>.<output>: HTTP error! Status: 404` | The peer cannot serve the state's graph, usually because it holds a mined state without its merkle path, so your index asks for ancestors the peer lacks. | Ask the peer's operator to deliver the missing proofs to its own `POST /arc-ingest`, then move the checkpoint back. Or [take the record from the chain](#take-a-record-from-the-chain) yourself. |
 | `Historical GASP graph contains a conflicting spend` during initial sync of a wallet-funded passport | If the state spends both the passport output and the change from one parent, `@bsv/overlay` 2.8.0 and 2.8.1 can replay that parent twice. | Upgrade the receiving index to a build using `@bsv/overlay` 2.8.2 and retry. If the index has moved past the output, [move the checkpoint back](#move-a-checkpoint-back). |
-| The state is unproven and its writer's wallet funded it from another passport's change | A known limit of the overlay package: the peer reaches the other passport through the change output and asks for its predecessor, which it cannot get. The topic now asks only through the passport output, but `@bsv/overlay` up to 2.6.2 does not say which output a walk arrived by. | Wait for the first round after the state is mined ([known limitations](limitations.md)). |
-| Nothing: the peer keeps the previous tip of a passport it holds | The new state is unproven. The overlay SDK needs an unproven state's parent in the graph it assembles but leaves out a parent the peer already holds, so the state cannot arrive; a new passport can. | Push the state's proof to the node the peer pulls from. The next round carries the state with its proof, and the peer admits it on the tip it holds. |
+| A state spends change from another passport | Older receivers can ask for the unrelated history. This host only needs the funding transaction when that change is proven. | Check that the source can supply the funding transaction and proof. If the transaction is unproven, check its inputs too. |
+| The peer keeps the previous tip | The receiving index needs the parent inside the temporary graph even when it holds that output. Earlier receivers can omit it. | Check the receiver build, the missing outpoint and the graph bounds. Restore the required inputs or supply the state's proof and retry. |
 | Nothing: the state arrived, but readers of the peer see `inclusion` pending | A proof that arrives after a peer synchronised the state does not follow it. | Deliver the proof to the peer (below), or [take it from the chain](#take-a-record-from-the-chain) yourself. |
 
 A proof reaches an index only through that index's own `POST /arc-ingest`, and a peer's `/arc-ingest` answers 404 until the state has arrived there. A writer that knows its index's peers can deliver each proof to them too, retrying that 404, with each peer's own callback token from that peer's operator ([wallet, broadcast and proofs](wallet-broadcast-proofs.md)). Nobody is named yet to do this: a writer offers each proof to the indexes it announced the state to ([writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/writing.md) section 7), and the [overlay package](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#running-two-operators-locally) expects a writer or gateway to push it to every operator it knows. The [federation test](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/test/federation.test.ts#L395-L419) shows a later proof staying on one index until it is pushed to the other.

@@ -1,11 +1,13 @@
 import { PushDrop, Spend, Transaction, Utils, type WalletInterface } from '@bsv/sdk'
-import { findDppOutputs, OWNER_PROTOCOL_ID } from '@bsv/dpp-protocol'
+import { bindAcceptanceToState, buildLockingScript, findDppOutputs, ownerKeyFor, OWNER_PROTOCOL_ID, parseDppOutput } from '@bsv/dpp-protocol'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { matchesRequestedOutput } from '../src/checked-tip.js'
 import { loadConfig } from '../src/config.js'
 import { Custody } from '../src/custody.js'
 import { mintPassportId } from '../src/identifiers.js'
+import { managedParties } from '../src/parties.js'
 import { openPlatform, type Platform } from '../src/platform.js'
 import { samplePayload } from '../src/profiles.js'
 import { MongoStore } from '../src/store.js'
@@ -266,11 +268,20 @@ describe('completion of a journalled custody transfer', () => {
     }
   })
 
-  it('locks to the signed controller and accepts only that controller’s spend after handover', async () => {
-    const offer = await offered('claim-code')
+  it.each(['claim-code', 'named-recipient'] as const)('locks to the managed controller and requires its spending key after a %s handover', async mechanism => {
+    const offer = await offered(mechanism)
     const { record: acceptance } = await platform.custody.accept(offer)
     const transferred = (await platform.store.getPassport(offer.passportId))!
-    const recipient = platform.custody.holderOf(transferred)
+    // Reconstruct the signer from operator-held material, without the member session or claim code.
+    function recoverRecipient(managedIdentitySecret: string) {
+      const parties = managedParties({ brandRootSecret: config.brandRootSecret, managedIdentitySecret })
+      return mechanism === 'claim-code' ? parties.recipient(offer.requestId) : parties.member('sample-member')
+    }
+    const recipient = recoverRecipient(config.managedIdentitySecret)
+    expect(recipient.identityKey).toBe(acceptance.acceptance.recipientIdentityKey)
+    const otherOperator = recoverRecipient('another-operator-secret')
+    expect(otherOperator.name).toBe(recipient.name)
+    expect(otherOperator.identityKey).not.toBe(recipient.identityKey)
     const { record } = await platform.writer.update({ record: transferred, actor: recipient, payload: samplePayload('general@2', true) })
     const states = record.states.map(entry => Transaction.fromAtomicBEEF(Utils.toArray(entry.beef, 'base64')))
     const outputs = states.map(tx => findDppOutputs(tx)[0]!)
@@ -290,8 +301,8 @@ describe('completion of a journalled custody transfer', () => {
     }
     expect(spendAt(1)).toBe(true)
     expect(spendAt(2)).toBe(true)
-    // The previous holder and the funding wallet cannot authorise the new holder's input.
-    for (const wallet of [platform.parties.brand('sample-brand').wallet, platform.wallet.publisher]) {
+    // The same account or offer ID under another operator's secret does not reproduce the key.
+    for (const wallet of [otherOperator.wallet, platform.parties.brand('sample-brand').wallet, platform.wallet.publisher]) {
       const wrong = await new PushDrop(wallet as WalletInterface).unlock(OWNER_PROTOCOL_ID, offer.passportId, 'self').sign(states[2]!, 0)
       expect(() => spendAt(2, wrong)).toThrow()
     }
@@ -411,5 +422,56 @@ describe('completion of a journalled custody transfer', () => {
     expect(await platform.custody.accept(args)).toEqual(completed)
     await expect(platform.custody.accept(wrong)).rejects.toMatchObject({ code })
     expect((await platform.store.getPassport(args.passportId))!.states.map(entry => entry.op)).toEqual(['ISSUE', 'TRANSFER'])
+  })
+})
+
+describe('new writes require the agreed managed locking key', () => {
+  it('refuses a wallet that changed only the transfer lock before publication', async () => {
+    const offer = await offered('claim-code')
+    const treasury = await ownerKeyFor(offer.passportId, platform.wallet.publisher)
+    const adapter = platform.wallet.adapter
+    const build = adapter.build.bind(adapter)
+    const send = vi.spyOn(adapter, 'send')
+    const discard = vi.spyOn(adapter, 'discard')
+    let receiptBound = false
+    vi.spyOn(adapter, 'build').mockImplementationOnce(async args => {
+      const { state } = parseDppOutput(args.lockingScript)
+      const altered = await build({ ...args, lockingScript: buildLockingScript(state, treasury) })
+      const signed = (await platform.store.getOffer(offer.requestId))!.record!
+      const output = findDppOutputs(altered.tx)[0]!
+      receiptBound = output.state.version === '2' && bindAcceptanceToState(signed, output.state).length === 0 &&
+        output.lockingPublicKey.toString() !== signed.acceptance.destinationKey
+      return altered
+    })
+    const announce = vi.spyOn(platform.index, 'announce')
+    await expect(platform.custody.accept(offer)).rejects.toMatchObject({ code: 'own-check-refused' })
+    expect(receiptBound).toBe(true)
+    expect(announce).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
+    expect(discard).toHaveBeenCalledTimes(1)
+    expect((await platform.store.getPassport(offer.passportId))!.states).toHaveLength(1)
+    expect((await platform.store.getOffer(offer.requestId))!.status).toBe('accepted')
+  })
+
+  it('keeps a diverted transfer blocked during interrupted send and offer recovery', async () => {
+    const offer = await offered('claim-code')
+    const treasury = await ownerKeyFor(offer.passportId, platform.wallet.publisher)
+    const adapter = platform.wallet.adapter
+    const build = vi.spyOn(adapter, 'build')
+    vi.spyOn(adapter, 'send').mockResolvedValueOnce('unanswered')
+    await expect(platform.custody.accept(offer)).rejects.toMatchObject({ code: 'network-unanswered' })
+    const passport = (await platform.store.getPassport(offer.passportId))!
+    const draft = passport.states[1]!
+    const args = build.mock.calls[0]![0]
+    const { state } = parseDppOutput(args.lockingScript)
+    const altered = await adapter.build({ ...args, lockingScript: buildLockingScript(state, treasury) })
+    expect(matchesRequestedOutput(altered.tx, args.lockingScript.toHex())).toBe(false)
+    Object.assign(draft, { txid: altered.txid, rawTx: altered.tx.toHex(), beef: Utils.toBase64(altered.beef) })
+    await platform.store.savePassport(passport)
+    await expect(platform.writer.resolveInterrupted(passport, draft.txid, 'sent')).rejects.toMatchObject({ code: 'own-check-refused' })
+    draft.network = 'dry-run'
+    await platform.store.savePassport(passport)
+    await expect(platform.custody.accept(offer)).rejects.toMatchObject({ code: 'acceptance-mismatch' })
+    expect((await platform.store.getOffer(offer.requestId))!.status).toBe('accepted')
   })
 })

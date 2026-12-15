@@ -142,7 +142,7 @@ function NewPassportPage() {
   )
 
   return (
-    <Page width="form" title="Issue a passport" crumbs={[{ label: 'Brands', to: '/brands' }, { label: brandName, to: `/brands/${encodeURIComponent(brandId)}` }, { label: 'Issue a passport' }]} description={<>A new passport for one item, issued by {brandName}.</>}>
+    <Page width="form" title="Issue a passport" crumbs={[{ label: 'Brands', to: '/brands' }, { label: brandName, to: `/brands/${encodeURIComponent(brandId)}` }, { label: 'Issue a passport' }]} description={<>The operator signs for {brandName} and holds the spending key. Your brand needs this service to update, hand on or retire the passport.</>}>
       {(profileId === '' && offered.length === 0) || (profileId !== '' && (profile.loading || profile.error != null || profile.data == null)) ? <div className="rounded-card border bg-card p-4 shadow-elevation-1 sm:p-6">{profileField}</div> : null}
       {profileId !== '' ? null : (
         <>

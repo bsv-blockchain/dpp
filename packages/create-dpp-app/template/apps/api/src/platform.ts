@@ -41,6 +41,7 @@ export interface Platform {
 }
 
 export interface PlatformOptions {
+  approveGeneralMigration?: import('./general-migration.js').MigrationPolicy
   config: Config
   lifecyclePolicy?: Pick<ClaimsOptions, 'authorityResolver' | 'extensionRules'>
   /** 'test' wires a memory store, a test wallet and an in-process index with nothing live. */
@@ -130,6 +131,7 @@ export async function openPlatform(options: PlatformOptions): Promise<Platform> 
 
   const parties = managedParties({ brandRootSecret: config.brandRootSecret, managedIdentitySecret: config.managedIdentitySecret })
   const writer = new Writer({
+    approveGeneralMigration: options.approveGeneralMigration,
     store,
     wallet,
     index,

@@ -4,7 +4,7 @@
   "generatedBy": "scripts/deployment-inventory.mjs",
   "releaseSet": "dpp-release-2026-12-3",
   "releaseSetPath": "release/dpp-release-2026-12-3.json",
-  "lockfileSha256": "ab280adb6d4334e0903cbc998f96c133319c267c90a54b18245b3f42a4e29456",
+  "lockfileSha256": "a3274d670ceb55a3d1c554983c0f803f6f6b339e0e39435eb2c4faa810874ae0",
   "npmPackages": [
     {
       "name": "@bsv/dpp-protocol",
@@ -79,7 +79,7 @@
           {
             "name": "@bsv/gasp",
             "version": "1.3.11",
-            "relation": "transitive",
+            "relation": "direct",
             "licence": "Apache-2.0",
             "licenceFile": "LICENSE",
             "licenceFileOpens": "Apache License",
