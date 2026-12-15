@@ -39,6 +39,7 @@ export * from './profile-bundle.js'
 export { assembleProduct, splitProductByAccess, type AccessBinding, type ProductAssembly, type ProductAssemblyRefusal, type ProductAssemblyRefusalCode, type SplitProduct } from './access-tiers.js'
 export * from './bound-payload.js'
 export * from './retired-profiles.js'
+export * from './profile-continuity.js'
 
 export type ValueType = 'id' | 'text' | 'enum' | 'multi' | 'decimal' | 'integer' | 'percent' | 'monthYear' | 'date' | 'url' | 'document' | 'graphic' | 'country' | 'record' | 'any'
 export type AccessTier = 'public' | 'owner' | 'legitimate' | 'authority'

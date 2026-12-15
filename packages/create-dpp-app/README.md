@@ -32,8 +32,8 @@ The app's Compose file starts only its database, so connecting a separately oper
 - TypeScript throughout, Node 22 or later, npm workspaces.
 - Web: React, Vite, React Router, Tailwind CSS, shadcn/ui, built to static files the API serves.
 - API: Express 5; MongoDB for records, journal and sign-in; Better Auth for sign-in with organisations as brands; a journal-driven worker loop for proofs and re-announcements.
-- Wallet: `@bsv/wallet-toolbox` as a library, service-owned, keys in a SQLite file.
-- Custody: managed, the platform signs for signed-in users; the party interface keeps self-custody open.
+- The operator runs `@bsv/wallet-toolbox` with a root key from the environment and wallet storage in SQLite.
+- The starter uses managed custody. The operator holds the signing and spending keys for both brands and recipients. A claim code authorises requests to the service. The starter cannot transfer control to a personal wallet, and evidence exports contain no spending keys.
 - Identifiers: GS1 Digital Links under the demonstration prefix 952 until you set a licensed one. The API answers each one at its own path as a GS1-Conformant Resolver for GTINs, with the resolver helpers of `@bsv/dpp-profiles`: a browser is redirected with 307 to the passport page at `/passport/01/<gtin>/21/<serial>`, and a client that asks for the linkset gets it.
 - Validation: Ajv for manifest profiles; `jsonld`, `n3` and `shacl-engine`, at the versions `@bsv/dpp-profiles` is tested with, for profiles held by a binding. Nothing is fetched while validating. With `VALIDATOR_URL` set, the same two engines are asked of a validator service through `@bsv/dpp-profiles/validator-client` instead, and a service that does not answer blocks a write as missing libraries do.
 - EPCIS: `@bsv/dpp-credentials/epcis-exchange` for import, pull and export, over a MongoDB storage adapter the template carries. An event is supplied data, kept apart from every passport: an import signs nothing and never reaches the wallet.

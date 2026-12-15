@@ -10,7 +10,7 @@ Every passport state involves four keys, and they answer four different question
 |---|---|---|---|
 | The locking key | The first push of the output script ([`record-model.md`](record-model.md) §2) | Who may extend the chain: spending the tip is the only way to add a state | Anyone; custody-neutral, §3 |
 | The actor key | Fields 7 and 8, verifying field 13 | Who asserts this state and is accountable for it | Whoever acts: a maker, a repairer, an owner |
-| The owner key | Field 6 | Who the passport belongs to, and the root its owner tier is encrypted under ([`record-model.md`](record-model.md) §7) | The owner, or a custodian acting for them |
+| The controller key (owner key) | Field 6 | Control of the passport under the record rules. Check access to the owner tier separately ([`record-model.md`](record-model.md) §7) | The holder, or a custodian acting for them |
 | The publisher key | Verifying field 14 | Which service admitted the state; admission policy, never truth | The publishing service, which may be the actor's own wallet |
 
 A verifier cannot tell where any of the four lives and must not care: a state made with every key in one operator's treasury and a state made with every key in a person's own wallet are indistinguishable on chain, and both verify under the same rules. That indistinguishability is the flexibility this standard offers a deployment, and everything below is written to keep it.
@@ -29,7 +29,7 @@ What the derivation buys is unlinkable holdings. With counterparty `self` the sh
 
 The locking key is custody-neutral, and the record model says so: whoever can spend the tip can extend the chain, and the standard does not care who that is. One convention is pinned all the same, because without it self-custody cannot interoperate. When the locking key is the owner's, it is the field-6 key itself, and spending the tip is the PushDrop unlock for `[1, 'dpp owner v1']`, key identifier `passport_id`, counterparty `self`, from the owner's wallet. A `TRANSFER` under this convention locks the new state to the new field 6, which the recipient supplies together with their owner key and nothing else; a wallet that receives a passport therefore knows which key spends it, and a wallet that hands one over knows which key to lock it to, however differently the two were built. The convention exists for that handshake, and a treasury that only ever talks to itself needs none, which is why the convention is pinned without being preferred.
 
-Under the convention the spend is the owner's consent. Nobody but the owner's wallet can produce a valid spend of a tip locked to the owner key, so a `TRANSFER` out of their hands is impossible without them, and the network enforces it in the script rather than any reader in a rule. Every other placement of the lock is permitted and verifies identically, and under every other placement the spend proves nothing about the owner; §4 says where control is proven then.
+Under the convention a valid spend demonstrates use of the controller key. The script enforces the signature. Key placement alone cannot establish who administers the wallet, whether a person consented or who holds legal title. The base record permits other lock placements. A selected custody profile can require a particular destination for new writes. Check the actual output script independently of field 6 and any acceptance receipt. Section 4 describes control when another party holds the lock.
 
 ## 4. Control when the lock is held elsewhere
 
@@ -45,7 +45,7 @@ This section is informative. It describes the ways a deployment may distribute t
 
 **Possession.** The owner's wallet holds the owner key and, under §3, the lock; the owner signs as actor when they act; a publisher countersigns, which may be a service or the owner's own wallet. Consent is the spend. An operator that is compromised can forge nothing about the owner. A lost wallet freezes the passport at its tip, permanently: no repair, no transfer and no `RECYCLED` can be recorded, because the single-key script has no second path. The owner's wallet funds its own transactions unless a publisher co-funds them, which is a fee arrangement and a build's choice ([`record-model.md`](record-model.md) §9).
 
-**Split custody.** The owner's wallet holds the owner key and signs as actor; an operator holds the lock and the publisher key. The owner cannot write without the operator, and the operator cannot forge the owner's assertion, because the user signature verifies against the owner's key. Under record version 2 the owner's control is proven on every state (§4); under version 1 nothing proves it. A lost owner wallet loses the owner's authority and owner tier, never the chain: the operator moves control as a control authority, where the verifier's policy names it one (§6). An operator compromise can move control that way too, visibly, which is why a state made by an authority is attested on the anchor rail.
+**Split custody.** The holder controls the actor and controller keys. The operator holds the lock and publisher key. An ordinary version 2 transfer needs the controller proof (§4) and the actual lock signature. Loss of the controller requires an independently authorised recovery path (§6). If the operator is also a named control authority, its compromise can enable an exceptional transfer. Record the authority and attestation separately.
 
 **Operator custody.** An operator holds all four keys, generating and storing owner and actor keys on its users' behalf. Nothing about the owner is verifiable by a stranger beyond what the operator asserts, and an operator compromise forges everything, consent included. The owner tier's encryption protects against third parties, not against the operator. Recovery is account recovery. The user experience is that of any hosted account, and no wallet is required of anyone.
 
@@ -55,14 +55,14 @@ This section is informative. It describes the ways a deployment may distribute t
 | Actor key when the owner acts | Owner's wallet | Owner's wallet | Operator, for the owner |
 | Owner key | Owner's wallet | Owner's wallet | Operator, for the owner |
 | Publisher key | A service, or the owner | Operator | Operator |
-| Consent to a `TRANSFER` | The spend, enforced by the network | The control proof of version 2 (§4); nothing under version 1 | Nothing a stranger can check |
+| Evidence for a `TRANSFER` | Signature spending the controller lock | Version 2 control proof (§4) and operator spend | Operator signatures. Personal consent needs separate evidence |
 | A compromised operator can | Forge nothing about the owner | Move control as a named authority, visibly | Forge everything |
-| A lost owner wallet | Freezes the passport at its tip | Loses authority and owner tier; the chain continues | Is an account recovery |
+| Loss of the holder's wallet or account | Restore the lock key or the tip is frozen | Recover the controller or meet §6 with the operator | Requires access to the operator's surviving keys and records |
 | The owner needs | A BRC-100 wallet with funds, or a co-funding publisher | A BRC-100 wallet | An account |
 
 ## 6. Recovery
 
-Two facts follow from the design and are stated so that no deployment discovers them late. A lost locking key freezes the chain at its tip forever, because the output script is one key with one path. A lost owner key, when the lock is held elsewhere, loses the owner's authority and their owner tier, and the chain continues.
+An unrecoverable sole locking key freezes the chain at its tip. Even a named control authority needs a signature spending that output. If the lock remains spendable but the controller key is lost, continuation depends on the applicable authority and profile rules. Establish these conditions before provider loss. The optional [holder handover procedure](holder-handover.md) describes issuance, assisted exit and recovery on the same history.
 
 Recovery of control is therefore a version 2 `TRANSFER` by a control authority ([`record-model-v2.md`](record-model-v2.md) §6), attested on the anchor rail. A verifier names no control authorities unless its policy does; which parties are named, and what evidence they require before acting, is the profile's and the business's to decide, and the standard provides the mechanism without prescribing the policy. A version 1 lineage is recovered by upgrading it first: the upgrade's control proof is evaluated like any other, so a control authority may make it, and the `TRANSFER` that follows moves control. Recovery of a key is the wallet's business: how a BRC-100 wallet backs up and restores its root is decided by the wallet, and nothing in this standard depends on how.
 

@@ -1,15 +1,13 @@
-import { readFileSync } from 'node:fs'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import Ajv2020 from 'ajv/dist/2020.js'
-import addFormats from 'ajv-formats'
-import { Beef, MerklePath, PrivateKey, Transaction, Utils } from '@bsv/sdk'
+import { Beef, PrivateKey, Transaction, Utils } from '@bsv/sdk'
 import { chainFromBeef, evidencePackageSigner, inspectEvidencePackage } from '@bsv/dpp-protocol'
 import { buildCapabilities } from '../src/capabilities.js'
 import { buildEvidenceExportPart, envelopeFiles, exportCoveragePreimage, exportManifestDigest, inspectEvidenceExportPart, joinEvidenceExport, type EvidenceExportPart, type EvidencePackageEnvelope } from '../src/evidenceExport.js'
 import { HistoryPaginator } from '../src/history.js'
 import { MAX_EXPORT_PART_BYTES, MAX_EXPORT_STATES, SNAPSHOT_TTL_MS } from '../src/limits.js'
 import { startOverlayService, type RunningService } from '../src/index.js'
-import { bodyOf, eventTx, fixtureChain, genesisTx, lookupPassport, newNode, SERVER_ID, submitBeef, type TestNode } from './helpers.js'
+import { bodyOf, fixtureChain, lookupPassport, newNode, SERVER_ID, submitBeef, type TestNode } from './helpers.js'
+import { admit, EXPORT_KEY, fetchPart, HOST, IDENTITY, LONG_PASSPORT, longHistory, NOW, validatePart, walk } from './shutdown/boundary-fixture.js'
 
 /**
  * GET /evidence-export (the complete export, a reference feature of this
@@ -21,46 +19,15 @@ import { bodyOf, eventTx, fixtureChain, genesisTx, lookupPassport, newNode, SERV
  * does not carry.
  */
 
-const root = new URL('../../../', import.meta.url)
-const packageSchema = JSON.parse(readFileSync(new URL('contracts/evidence-package.schema.json', root), 'utf8'))
-const exportSchema = JSON.parse(readFileSync(new URL('../schemas/evidence-export.schema.json', import.meta.url), 'utf8'))
-const ajv = new Ajv2020({ strict: true, allowUnionTypes: true, allErrors: true })
-addFormats(ajv)
-ajv.addSchema(packageSchema)
-const validatePart = ajv.compile(exportSchema)
-
-const HOST = '127.0.0.1'
-const EXPORT_KEY = PrivateKey.fromHex('77'.repeat(32))
-const IDENTITY = EXPORT_KEY.toPublicKey().toString()
-const NOW = new Date('2026-09-06T12:00:00Z')
 const LONG = 505
-const LONG_PASSPORT = 'https://dpp.bsvb.net/01/09521000000018/21/LONG-EXPORT-1'
-const LONG_UID = 'LONG-EXPORT-UID'
 const F = fixtureChain()
 // Each passport's parts are signed by the identity key's child for that passport (spec/portable-evidence.md section 2).
 const EXPORTER = evidencePackageSigner(IDENTITY, F.passportId)
 const LONG_EXPORTER = evidencePackageSigner(IDENTITY, LONG_PASSPORT)
 
-/** A connected lineage of LONG states, each proven before the next spends it so every BEEF stays compact. */
-let long: { txs: Transaction[]; beefs: number[][] }
-
+let long: Awaited<ReturnType<typeof longHistory>>
 beforeAll(async () => {
-  const txs: Transaction[] = []
-  const beefs: number[][] = []
-  const stamp = (i: number): string => new Date(Date.UTC(2026, 6, 26, 9, 0, i)).toISOString().replace(/\.000Z$/, 'Z')
-  const payloadPublic = JSON.stringify({ name: 'Long lineage', dataCarrier: LONG_UID })
-  let { tx } = await genesisTx({ passportId: LONG_PASSPORT, payloadPublic, timestamp: stamp(0) })
-  tx.merklePath = MerklePath.fromCoinbaseTxidAndHeight(tx.id('hex'), 800_200)
-  txs.push(tx)
-  beefs.push(tx.toBEEF())
-  for (let i = 1; i < LONG; i++) {
-    const next = (await eventTx(tx, { passportId: LONG_PASSPORT, payloadPublic, op: i % 2 === 0 ? 'REPAIRED' : 'SOLD', timestamp: stamp(i) })).tx
-    next.merklePath = MerklePath.fromCoinbaseTxidAndHeight(next.id('hex'), 800_200 + i)
-    txs.push(next)
-    beefs.push(next.toBEEF())
-    tx = next
-  }
-  long = { txs, beefs }
+  long = await longHistory(LONG)
 }, 120_000)
 
 let running: RunningService[] = []
@@ -80,34 +47,6 @@ async function serve(node: TestNode, extra: Record<string, unknown> = {}): Promi
   })
   running.push(service)
   return `http://${HOST}:${service.port}`
-}
-
-/** Admit a lineage straight into the engine, the way a backfill or a restore does. */
-async function admit(node: TestNode, beefs: number[][]): Promise<void> {
-  for (const beef of beefs) {
-    const steak = await node.engine.submit({ beef, topics: ['tm_dpp'] })
-    expect(steak.tm_dpp.outputsToAdmit).toHaveLength(1)
-  }
-}
-
-async function fetchPart(base: string, passportId: string, cursor?: string | null, headers: Record<string, string> = {}): Promise<{ status: number; body: Record<string, any> }> {
-  const query = `passportId=${encodeURIComponent(passportId)}${cursor == null ? '' : `&cursor=${encodeURIComponent(cursor)}`}`
-  const response = await fetch(`${base}/evidence-export?${query}`, { headers })
-  return { status: response.status, body: await bodyOf(response) }
-}
-
-/** Walk every part of one export over HTTP, asserting each validates. */
-async function walk(base: string, passportId: string, headers: Record<string, string> = {}): Promise<EvidenceExportPart[]> {
-  const parts: EvidenceExportPart[] = []
-  let cursor: string | null | undefined
-  for (;;) {
-    const { status, body } = await fetchPart(base, passportId, cursor, headers)
-    expect(status).toBe(200)
-    expect(validatePart(body), JSON.stringify(validatePart.errors)).toBe(true)
-    parts.push(body as EvidenceExportPart)
-    cursor = body.nextCursor
-    if (cursor == null) return parts
-  }
 }
 
 /** Build parts in process with narrowed bounds, the way the route does it with the defaults. */

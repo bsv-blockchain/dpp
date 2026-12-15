@@ -105,6 +105,8 @@ cp deploy/operator.env.example deploy/operator-b.env
 docker compose -f deploy/compose.second-operator.yml --env-file deploy/operator-b.env up -d
 ```
 
+The second-operator preset includes historical v3 anchors by default. Set `ANCHOR_SERVICE_KEYS` to the approved anchoring keys on both nodes, including any historical publishers needed for recovery. Check the current topic's admission policy before adding a key. Use `SYNC_LEGACY=0` only for a deliberately partial peer. The standalone index retains its opt-in default. Compare the exact image digests and [check all three topics](../packages/dpp-overlay/README.md#comparing-index-holdings) before relying on the copy. The comparison command requires a build containing it.
+
 Built from source, the second operator takes `-f deploy/compose.second-operator.build.yml` and `--env-file deploy/build.env` as well, exactly as the first does.
 
 What the pair proves, and what it does not, is `packages/dpp-overlay/README.md`, Running two operators locally: the mechanism (initial synchronisation, restart and catch-up, admission during synchronisation, independent verification of the same bytes), never independence. Two containers on one machine under one administration are one operator twice; `federated-operators@1` is claimed only by two organisations with separate administrations, credentials, databases and infrastructure. Where the two nodes' policies differ, their answers differ and each capability document says so; a state one refuses and the other admits stays visible as a disagreement, and adding a third node settles nothing, because acceptance by an index is not finality and never was.

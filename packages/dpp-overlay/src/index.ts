@@ -98,7 +98,8 @@ import {
   type ChainTracker,
   type STEAK,
 } from '@bsv/sdk'
-import { Engine, type LookupService } from '@bsv/overlay'
+import type { Engine, LookupService } from '@bsv/overlay'
+import { PeerEngine } from './peerEngine.js'
 import { DppTopicManager, DPP_TOPIC, type AdmissionRefusals } from './tmDpp.js'
 import { DppLookupService, DPP_SERVICE } from './lsDpp.js'
 import { InMemoryDppStorage, MongoDppStorage, type DppRecordStore } from './storage.js'
@@ -906,6 +907,7 @@ async function handle(
         networkOracleConfigured: options.knownOnChain != null,
         at: options.now(),
         syncPeers: components?.sync?.peers,
+        syncLegacy: components?.sync?.legacy,
         syncIntervalMs: components?.sync?.intervalMs,
         syncDiscovery: components?.sync?.discovery?.enabled === true,
         advertising: components?.advertising === true,
@@ -1742,7 +1744,7 @@ async function buildEngineFromEnvironment(
     [ATTESTATION_SERVICE]: new AttestationLookupService(attestations),
     [UORA_SERVICE]: new UoraAnchorLookupService(anchors),
   }
-  const engine = new Engine(
+  const engine = new PeerEngine(
     {
       // The engine's storage is handed to tm_dpp so a state whose BEEF omits
       // its admitted predecessor (a proven state announced alone, or one a
@@ -1828,10 +1830,6 @@ export async function runFromEnvironment(): Promise<void> {
     throw error
   })
 
-  console.log(`dpp overlay listening on http://localhost:${service.port}`)
-  console.log(`topics ${TOPIC}, ${ATTESTATION_TOPIC}; services ${SERVICE}, ${ATTESTATION_SERVICE}; legacy ${UORA_TOPIC}, ${UORA_SERVICE}`)
-  console.log(`network ${network}`)
-
   // The first round after the socket is listening, so a peer that is also a
   // peer of ours can answer us; later rounds on the interval. Nothing awaits
   // a round: a peer that is down is a log line, not a stalled node.
@@ -1864,6 +1862,7 @@ export async function runFromEnvironment(): Promise<void> {
           networkOracleConfigured: knownOnChain != null,
           at: new Date(),
           syncPeers: sync.peers,
+          syncLegacy: sync.legacy,
           syncIntervalMs: sync.intervalMs,
           syncDiscovery: true,
         }),
@@ -1928,6 +1927,10 @@ export async function runFromEnvironment(): Promise<void> {
         .finally(() => process.exit(0))
     })
   }
+  // An operator may stop the process as soon as this readiness message arrives.
+  console.log(`dpp overlay listening on http://localhost:${service.port}`)
+  console.log(`topics ${TOPIC}, ${ATTESTATION_TOPIC}; services ${SERVICE}, ${ATTESTATION_SERVICE}; legacy ${UORA_TOPIC}, ${UORA_SERVICE}`)
+  console.log(`network ${network}`)
 }
 
 /** Booted only when node runs this file; imported, it is a library. */

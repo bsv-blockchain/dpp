@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 const HELP = (version: string): string => `dpp-index ${version}: run the DPP reference index.
 
 Usage: dpp-index [--env-file <path>]
+       dpp-index compare [--env-file <path>]
        dpp-index tokens issue --publisher <compressed key> --use submit|callback [--label <text>] [--env-file <path>]
        dpp-index tokens revoke --sha256 <digest> [--env-file <path>]
        dpp-index tokens list [--env-file <path>]
@@ -15,6 +16,14 @@ Usage: dpp-index [--env-file <path>]
 
 Configuration uses environment variables. An explicit env file supplies missing
 values; the process environment takes precedence. No file is loaded by default.
+
+For compare, supply PUBLIC_URL, MONGO_URL, MONGO_DB and the corresponding
+REPLICA_URL, REPLICA_MONGO_URL and REPLICA_MONGO_DB. Use read-only logins.
+COMPARE_INTERVAL_MS defaults to 0 for a single comparison. Positive intervals
+of at least 1000 repeat the check and emit one JSON report per round.
+Set COMPARE_STATE_FILE for restart continuity. Use COMPARE_INITIALISE=1
+only for the first single scan. See the operator guide before acknowledging
+a specific retracted unproved passport output with COMPARE_RETRACTION.
 
 Set SERVICE_IDENTITY_KEY to the publisher's public key, MONGO_URL and MONGO_DB
 for persistent storage. Write access is per publisher: "tokens issue" prints a
@@ -56,7 +65,10 @@ try {
     console.log(manifest.version)
   } else {
     if (values['env-file']) loadEnvFile(values['env-file'])
-    if (positionals[0] === 'tokens') {
+    if (positionals[0] === 'compare' && positionals.length === 1) {
+      const { runComparison } = await import('./comparisonCommand.js')
+      if (!await runComparison(process.env)) process.exitCode = 2
+    } else if (positionals[0] === 'tokens') {
       const { runTokensCommand } = await import('./tokensCommand.js')
       await runTokensCommand(positionals.slice(1), values, process.env)
     } else if (positionals[0] === 'connection') {

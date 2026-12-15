@@ -8,9 +8,10 @@
 import { Hash, PrivateKey, Transaction, Utils } from '@bsv/sdk'
 import { bindAcceptanceToState, canonicalJson, findDppOutputs, inspectManagedAcceptance, signManagedAcceptance, type ManagedAcceptanceClaim, type ManagedAcceptanceRecord } from '@bsv/dpp-protocol'
 import type { Parties, Party } from './parties.js'
+import { matchesManagedDestination } from './checked-tip.js'
 import { isInterrupted, type OfferRecord, type PassportRecord, type Store } from './store.js'
 import type { PlatformWallet } from './wallet.js'
-import { WriteRefused, refuseRetiredProfile, type Writer } from './writer.js'
+import { WriteRefused, requireMaintainableProfile, type Writer } from './writer.js'
 
 const instant = (offsetSeconds = 0): string => new Date(Date.now() + offsetSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z')
 const sha256hex = (text: string): string => Utils.toHex(Hash.sha256(Utils.toArray(text, 'utf8')))
@@ -61,6 +62,25 @@ export function offerHolderName(record: PassportRecord, offer?: OfferRecord): st
     if (predecessor >= 0) return record.states[predecessor + 1]?.actor ?? record.holder.party
   }
   return record.holder.party
+}
+
+// A decision belongs to one outpoint. Keep the signed record intact, including an acceptance
+// interrupted before transfer. Only a settled migration can supersede that offer.
+export function offerStatusFor(record: PassportRecord | undefined, offer: OfferRecord): OfferRecord['status'] | 'superseded' {
+  if (!record || record.passportId !== offer.passportId || (offer.status !== 'open' && offer.status !== 'accepted')) return offer.status
+  const previous = record.states.findIndex(state => sameOutpoint(state, offer.expectedPredecessor))
+  const next = previous >= 0 ? record.states[previous + 1] : undefined
+  if (next?.op !== 'UPDATE' || !next.generalMigration || (next.network !== 'accepted' && next.network !== 'dry-run')) return offer.status
+  const { txid, outputIndex } = offer.expectedPredecessor
+  const decision = next.generalMigration
+  return decision.passportId === offer.passportId && decision.source === txid + ':' + outputIndex &&
+    decision.update === next.txid + ':' + next.outputIndex ? 'superseded' : offer.status
+}
+
+function checkOfferEdition(record: PassportRecord | undefined, offer: OfferRecord) {
+  if (offerStatusFor(record, offer) === 'superseded') {
+    throw new WriteRefused('offer-superseded', 'This offer names the state before migration. Ask for a new offer and accept it separately.')
+  }
 }
 
 function requireOfferTip(saved: PassportRecord | undefined, predecessor: Outpoint): asserts saved is PassportRecord {
@@ -118,7 +138,7 @@ export class Custody {
     }
     if (retained) return replay(retained)
     // A hand-on ends in a TRANSFER, which the writer refuses under a retired profile. Refused here, no offer is left open that can never complete.
-    refuseRetiredProfile(record.profile)
+    requireMaintainableProfile(record.profile)
     if (record.status === 'retired') throw new WriteRefused('retired', `${record.passportId} is retired`)
     if (record.holder.party !== holder.name) throw new WriteRefused('not-the-holder', `${holder.name} does not hold ${record.passportId}`)
     const tip = record.states.at(-1)
@@ -156,6 +176,7 @@ export class Custody {
     const saved = await store.getPassport(offer.passportId)
     try {
       requireOfferTip(saved, offer.expectedPredecessor)
+      await this.options.writer.requireSupportedTip(saved)
     } catch (cause) {
       // Another creator may have inserted and transferred this request since the caller's initial lookup.
       if (await store.getOffer(offer.requestId)) return false
@@ -190,10 +211,11 @@ export class Custody {
   }
 
   /** What a recipient sees before deciding: the terms the digest covers, and when the offer closes. */
-  async preview(requestId: string): Promise<{ requestId: string; passportId: string; terms: Record<string, unknown>; expiresAt: string; status: OfferRecord['status'] }> {
+  async preview(requestId: string): Promise<{ requestId: string; passportId: string; terms: Record<string, unknown>; expiresAt: string; status: ReturnType<typeof offerStatusFor> }> {
     const offer = await this.options.store.getOffer(requestId)
     if (offer == null) throw new WriteRefused('offer-unknown', `no offer ${requestId}`)
-    return { requestId, passportId: offer.passportId, terms: offer.terms, expiresAt: offer.expiresAt, status: offer.status }
+    return { requestId, passportId: offer.passportId, terms: offer.terms, expiresAt: offer.expiresAt,
+      status: offerStatusFor(await this.options.store.getPassport(offer.passportId), offer) }
   }
 
   async decline(requestId: string, claimCode?: string, recipientIdentityKey?: string): Promise<OfferRecord> {
@@ -202,6 +224,7 @@ export class Custody {
   }
 
   private async closeOpenOffer(offer: OfferRecord, status: 'withdrawn' | 'declined' | 'expired'): Promise<OfferRecord> {
+    checkOfferEdition(await this.options.store.getPassport(offer.passportId), offer)
     const closed = { ...offer, status }
     if (!await this.options.store.changeOfferStatus(closed, 'open')) throw new WriteRefused('offer-closed', `offer ${offer.requestId} is no longer open`)
     return closed
@@ -258,6 +281,7 @@ export class Custody {
     if (offer.status !== 'open' && offer.status !== 'accepted' && offer.status !== 'transferred') throw new WriteRefused('offer-closed', `offer ${offer.requestId} is ${offer.status}`)
     const passport = await store.getPassport(offer.passportId)
     if (passport == null) throw new WriteRefused('passport-unknown', `no passport ${offer.passportId}`)
+    checkOfferEdition(passport, offer)
     if (offer.status !== 'open') {
       if (offer.record == null) throw new WriteRefused('acceptance-invalid', 'the accepted offer has no signed record')
       await this.checkAcceptance(offer, offer.record, passport, recipient)
@@ -267,10 +291,11 @@ export class Custody {
       await this.closeOpenOffer(offer, 'expired')
       throw new WriteRefused('offer-expired', `offer ${offer.requestId} expired at ${offer.expiresAt}`)
     }
-    refuseRetiredProfile(passport.profile)
+    requireMaintainableProfile(passport.profile)
     const tip = passport.states.at(-1)
     if (tip?.txid !== offer.expectedPredecessor.txid || tip.outputIndex !== offer.expectedPredecessor.outputIndex) throw new WriteRefused('tip-moved', 'the passport moved since the offer was made; ask for a new offer')
 
+    await this.options.writer.requireSupportedTip(passport)
     const claim: ManagedAcceptanceClaim = {
       acceptanceFormat: 'dpp-managed-acceptance@2',
       requestId: offer.requestId,
@@ -318,7 +343,7 @@ export class Custody {
     let entry = passport.states[predecessor + 1]
     if (entry == null) {
       if (offer.status === 'transferred') throw new WriteRefused('acceptance-mismatch', 'the completed offer has no retained transfer')
-      refuseRetiredProfile(passport.profile)
+      requireMaintainableProfile(passport.profile)
       try {
         const outcome = await writer.transfer({ record: passport, holder: this.holderOf(passport), recipient, acceptance: record, eventData: { word: typeof offer.terms.word === 'string' ? offer.terms.word : 'Handed on' } })
         entry = outcome.entry
@@ -330,6 +355,9 @@ export class Custody {
       }
     }
     if (entry.op !== 'TRANSFER') throw new WriteRefused('tip-moved', 'another operation followed the predecessor of this offer')
+    if (!matchesManagedDestination(entry, record.acceptance.destinationKey)) {
+      throw new WriteRefused('acceptance-mismatch', 'the retained transfer does not lock to the accepted destination')
+    }
     const tx = Transaction.fromHex(entry.rawTx)
     const outputs = findDppOutputs(tx)
     const output = outputs[0]

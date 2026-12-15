@@ -179,6 +179,19 @@ describe('synchronisation in the capability document', () => {
   const federation = { chain: [federatedChain().genesis], operators: FEDERATION_OPERATORS, versions: [1], source: 'test' }
   const peers = ['http://127.0.0.1:18081', 'https://operator-a.example']
 
+  it('discloses the legacy setting for a pulling node and omits it for a source without peers', () => {
+    for (const syncLegacy of [false, true]) {
+      const inputs = { syncLegacy, exportAvailable: false, networkOracleConfigured: false, at: AT }
+      const source = buildCapabilities(inputs)
+      expect(source.profiles[0].options?.syncLegacy).toBeUndefined()
+      for (const pull of [{ syncPeers: peers }, { syncDiscovery: true }]) {
+        const replica = buildCapabilities({ ...inputs, ...pull })
+        expectValid(replica)
+        expect(replica.profiles[0].options?.syncLegacy).toBe(syncLegacy)
+      }
+    }
+  })
+
   it('says none without peers, static-peers with them, and reports the interval', () => {
     const off = buildCapabilities({ publisherPolicy: federation, exportAvailable: false, networkOracleConfigured: false, at: AT })
     expect(off.synchronisation).toEqual({ profile: 'single-operator@1', discovery: 'none', gasp: false, peers: [] })

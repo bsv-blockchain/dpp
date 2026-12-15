@@ -68,7 +68,8 @@ services:
       # The first operator's public HTTPS base URL.
       SYNC_PEERS: ${SYNC_PEERS:?set SYNC_PEERS to the first operator's base URL}
       SYNC_INTERVAL_MS: ${SYNC_INTERVAL_MS:-60000}
-      SYNC_LEGACY: ${SYNC_LEGACY:-}
+      # A recovery peer also pulls historical v3 anchors. Admission still requires the named service keys.
+      SYNC_LEGACY: ${SYNC_LEGACY:-1}
     volumes:
       - ./config:/config:ro
 

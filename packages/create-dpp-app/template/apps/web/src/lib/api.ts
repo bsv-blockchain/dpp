@@ -260,7 +260,7 @@ export interface PassportView {
   acceptanceRecords: unknown[]
 }
 
-export type OfferStatus = 'open' | 'accepted' | 'transferred' | 'declined' | 'withdrawn' | 'expired'
+export type OfferStatus = 'superseded' | 'open' | 'accepted' | 'transferred' | 'declined' | 'withdrawn' | 'expired'
 
 export interface OfferPreview {
   requestId: string

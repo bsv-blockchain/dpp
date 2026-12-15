@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OverlayGASPRemote } from '@bsv/overlay/GASP/OverlayGASPRemote.ts'
-import { OverlayGASPStorage } from '@bsv/overlay/GASP/OverlayGASPStorage.ts'
+import { PassportGraphStorage } from '../src/peerEngine.js'
+import type { EvidencePackageEnvelope } from '../src/evidenceExport.js'
 import { Beef, MerklePath, PrivateKey, ProtoWallet, Transaction, UnlockingScript, Utils } from '@bsv/sdk'
 import { buildAttestationAnchor, chainFromBeef, evidencePackageSigner, inspectEvidencePackage, verifyChain, type PublisherPolicy } from '@bsv/dpp-protocol'
 import { loadPublisherPolicy, type PublisherPolicyConfig } from '../src/policyConfig.js'
 import { startPeerSynchronisation } from '../src/sync.js'
 import { startOverlayService, type RunningService } from '../src/index.js'
-import type { DppTopicManager } from '../src/tmDpp.js'
 import { ANYONE, bodyOf, changeFundedEventTx, crossFundedGenesisTx, eventTx, fundingTx, genesisTx, JSON_BODY, newNode, OCTET, PASSPORT_ID, type TestNode, type TestStores } from './helpers.js'
 import { A1, FEDERATION_OPERATORS, federatedChain, K1, K2, pub, STRANGER } from './policy-fixture.js'
 
@@ -270,6 +270,54 @@ describe('two operators under one publisher policy (federated-operators@1, the l
     expect(round.reconciliation?.map((r) => [r.topic, r.missing, r.abandoned.length])).toEqual([['tm_dpp', 0, 0], ['tm_attestation', 0, 0]])
   })
 
+  it('stops at an input-free node and enforces the configured graph limit before asking for inputs', async () => {
+    const node = newNode('')
+    const graph = new PassportGraphStorage('tm_dpp', node.engine, 1)
+    const request = (tx: Transaction) => graph.findNeededInputs({ rawTx: tx.toHex(), outputIndex: 0, graphID: tx.id('hex') + '.0' })
+    const funding = new Transaction(1, [], [{ lockingScript: ANYONE, satoshis: 1 }], 0)
+    expect(await request(funding)).toBeUndefined()
+    const { tx: issue } = await genesisTx({ timestamp: IN_WINDOW }, K1_WALLET)
+    const { tx: next } = await eventTx(issue, { timestamp: IN_WINDOW }, K1_WALLET)
+    await expect(request(next)).rejects.toThrow('graph node limit')
+  })
+
+  it('isolates a failed peer, skips itself and pulls only once for equivalent peer URLs', async () => {
+    const policy = writePolicy([federatedChain().genesis])
+    const A = await startOperator('A', policy)
+    const { tx } = await genesisTx({ timestamp: IN_WINDOW }, K1_WALLET)
+    expect(await announce(A, tx)).toBe('tm_dpp=admitted')
+    const B = await startOperator('B', policy)
+    B.node.engine.hostingURL = B.peer
+    B.node.engine.syncConfiguration = { tm_dpp: [B.peer, 'https://offline.example', A.peer, A.peer + '/'] }
+    await syncOnce(B)
+    const pulls = vi.mocked(OverlayGASPRemote.prototype.getInitialResponse).mock.contexts
+    expect(pulls).toMatchObject([{ endpointURL: 'https://offline.example' }, { endpointURL: A.peer }])
+    expect(historyItems(await historyOf(B))).toEqual([[tx.id('hex'), false, '']])
+  })
+
+  it.each([false, true])('pulls an unproven spend after a separate round already admitted its predecessor (change funding: %s)', async (change) => {
+    const policy = writePolicy([federatedChain().genesis])
+    const A = await startOperator('A', policy)
+    const B = await startOperator('B', policy, { peers: [A.peer] })
+    const { tx: issue } = await genesisTx({ timestamp: IN_WINDOW }, K1_WALLET)
+    expect(await announce(A, issue)).toBe('tm_dpp=admitted')
+    await syncOnce(B)
+    expect(historyItems(await historyOf(B))).toEqual([[issue.id('hex'), false, '']])
+
+    const next = change ? changeFundedEventTx : eventTx
+    const { tx: spend } = await next(issue, { timestamp: IN_WINDOW }, K1_WALLET)
+    expect(await announce(A, spend)).toBe('tm_dpp=admitted')
+    await syncOnce(B)
+    expect(historyItems(await historyOf(B))).toEqual([
+      [issue.id('hex'), true, spend.id('hex')],
+      [spend.id('hex'), false, ''],
+    ])
+    await syncOnce(B)
+    expect(await B.node.records.highestSequence()).toBe(2)
+    expect(normalise(await lookup(B, 'ls_dpp', { passportId: PASSPORT_ID })))
+      .toEqual(normalise(await lookup(A, 'ls_dpp', { passportId: PASSPORT_ID })))
+  })
+
   it('a lineage funded from its own change synchronises, which is how a wallet-backed writer funds every state', async () => {
     const policy = writePolicy([federatedChain().genesis])
     const A = await startOperator('A', policy)
@@ -310,12 +358,12 @@ describe('two operators under one publisher policy (federated-operators@1, the l
 
     const response = await fetch(`${source.base}/evidence-package?${new URLSearchParams({ passportId: PASSPORT_ID })}`)
     expect(response.status).toBe(200)
-    const { manifest, files } = await response.json()
-    const contents = new Map(Object.entries(files as Record<string, string>).map(([path, value]) => [path, Utils.toArray(value, 'base64')]))
+    const { manifest, files } = await response.json() as EvidencePackageEnvelope
+    const contents = new Map(Object.entries(files).map(([path, value]) => [path, Utils.toArray(value, 'base64')]))
     expect(inspectEvidencePackage(manifest, contents, {
       expectedPassportId: PASSPORT_ID, expectedSigner: evidencePackageSigner(pub(exporter), PASSPORT_ID),
     }).failures).toEqual([])
-    expect(manifest.completeness.snapshots[0].completeForSnapshot).toBe(true)
+    expect(manifest.completeness.snapshots[0]?.completeForSnapshot).toBe(true)
     const merged = new Beef()
     for (const [path, bytes] of contents) if (path.startsWith('proofs/')) merged.mergeBeef(bytes)
     for (const state of chainFromBeef(merged, PASSPORT_ID)) {
@@ -375,43 +423,7 @@ describe('two operators under one publisher policy (federated-operators@1, the l
       return { A, genesis, funder }
     }
 
-    it('is left behind while the overlay does not say which output the graph reached (the known limit)', async () => {
-      // `@bsv/overlay` up to 2.6.2 asks the topic for needed inputs without
-      // the reached output, so the topic answers for the funding state's
-      // passport output and asks for its predecessor, which A does not
-      // hold: A answers 404 and B drops the graph. When the overlay passes
-      // the index, this expectation fails and the case below is the
-      // behaviour.
-      const policy = writePolicy([federatedChain().genesis])
-      const { A } = await crossFunded(policy)
-      const B = await startOperator('B', policy, { peers: [A.peer] })
-      await syncOnce(B)
-      expect(await lookup(B, 'ls_dpp', { passportId: OTHER_ID })).toEqual([])
-    })
-
-    it('arrives whole once the overlay passes the reached output, and nothing of the other lineage is asked for', async () => {
-      // The overlay's own step, with the one change proposed upstream: the
-      // reached output index goes to the topic as a third argument.
-      const asked: string[] = []
-      vi.spyOn(OverlayGASPStorage.prototype, 'findNeededInputs').mockImplementation(async function (this: OverlayGASPStorage, node) {
-        const strip = async (response: { requestedInputs: Record<string, { metadata: boolean }> }) =>
-          await (this as unknown as { stripAlreadyKnownInputs: (r: typeof response) => Promise<typeof response | undefined> }).stripAlreadyKnownInputs(response)
-        const tx = Transaction.fromHex(node.rawTx)
-        const requestedInputs: Record<string, { metadata: boolean }> = {}
-        if (node.proof === undefined) {
-          for (const input of tx.inputs) requestedInputs[`${input.sourceTXID ?? ''}.${input.sourceOutputIndex}`] = { metadata: false }
-          return await strip({ requestedInputs })
-        }
-        tx.merklePath = MerklePath.fromHex(node.proof)
-        const manager = this.engine.managers[this.topic]
-        const admitted = await manager.identifyAdmissibleOutputs(tx.toBEEF(), [], undefined, 'historical-tx', { dryRun: true })
-        if (admitted.outputsToAdmit.includes(node.outputIndex)) return undefined
-        for (const input of await (manager as DppTopicManager).identifyNeededInputs(tx.toBEEF(), undefined, node.outputIndex)) {
-          asked.push(`${input.txid}.${input.outputIndex}`)
-          requestedInputs[`${input.txid}.${input.outputIndex}`] = { metadata: false }
-        }
-        return await strip({ requestedInputs })
-      })
+    it('fetches the proven funding output without fetching the other passport history', async () => {
       const policy = writePolicy([federatedChain().genesis])
       const { A, funder } = await crossFunded(policy)
       const B = await startOperator('B', policy, { peers: [A.peer] })
@@ -419,13 +431,14 @@ describe('two operators under one publisher policy (federated-operators@1, the l
       const statesA = normalise(await lookup(A, 'ls_dpp', { passportId: OTHER_ID }))
       expect(statesA).toHaveLength(1)
       expect(normalise(await lookup(B, 'ls_dpp', { passportId: OTHER_ID }))).toEqual(statesA)
-      expect(asked).toEqual([])
+      const requested = vi.mocked(OverlayGASPRemote.prototype.requestNode).mock.calls.map(([, id, index]) => [id, index])
+      expect(requested).toEqual([[statesA[0].txid, 0], [funder.id('hex'), 1]])
       // The funding state is in the genesis's proof of funds, not in B's index.
       expect(await B.node.storage.findOutputsForTransaction(funder.id('hex'))).toEqual([])
     })
   })
 
-  it('a late-starting B catches up, and states admitted during a partition arrive once they are proven', async () => {
+  it.each([false, true])('a late-starting B catches up after a partition (proof ready before the round: %s)', async (ready) => {
     const policy = writePolicy([federatedChain().genesis])
     const { A, states } = await operatorAWithHistory(policy)
     const [, , e2] = states
@@ -435,21 +448,21 @@ describe('two operators under one publisher policy (federated-operators@1, the l
     await syncOnce(B)
     expect(normalise(await lookup(B, 'ls_dpp', { passportId: PASSPORT_ID }))).toEqual(normalise(await lookup(A, 'ls_dpp', { passportId: PASSPORT_ID })))
 
-    // A partition: A admits an unproven e3 while B is not synchronising. The
-    // SDK cannot finalise an unproven state on top of a lineage the peer
-    // already holds (its graph builder needs the parent in the temporary
-    // graph and its input stripping keeps a known parent out), so B stays
-    // where it was, and says nothing false about it.
+    // A continues writing while B is disconnected.
     const { tx: e3 } = await eventTx(e2, { timestamp: IN_WINDOW, op: 'SOLD', eventData: '{"channel":"web"}' }, K1_WALLET)
     expect(await announce(A, e3)).toBe('tm_dpp=admitted')
+    if (ready) await pushProof(A, e3, 800_301)
     await syncOnce(B)
-    expect(await lookup(B, 'ls_dpp', { passportId: PASSPORT_ID })).toHaveLength(3)
-
-    // Once A holds e3's proof (the writer or the gateway pushed it), the next
-    // round carries e3 with its proof and B admits it against the
-    // predecessor it holds.
-    await pushProof(A, e3, 800_301)
-    await syncOnce(B)
+    if (!ready) {
+      const received = await lookup(B, 'ls_dpp', { passportId: PASSPORT_ID })
+      expect(received).toHaveLength(4)
+      const tip = received.map((o) => Transaction.fromBEEF(o.beef)).find((tx) => tx.id('hex') === e3.id('hex'))
+      expect(tip).toBeDefined()
+      expect(tip!.merklePath).toBeUndefined()
+      // A later proof is delivered separately to each index.
+      await pushProof(A, e3, 800_301)
+      await pushProof(B, e3, 800_301)
+    }
     const statesB = normalise(await lookup(B, 'ls_dpp', { passportId: PASSPORT_ID }))
     expect(statesB).toHaveLength(4)
     expect(statesB).toEqual(normalise(await lookup(A, 'ls_dpp', { passportId: PASSPORT_ID })))

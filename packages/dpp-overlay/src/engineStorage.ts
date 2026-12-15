@@ -46,7 +46,7 @@ export interface RetractableStorage extends Storage {
 }
 
 /** One stored engine output. BEEF lives in the transactions map, keyed by txid. */
-interface StoredOutput {
+export interface StoredOutput {
   txid: string
   outputIndex: number
   /** base64, because a Mongo round trip of a number[] is neither small nor typed. */

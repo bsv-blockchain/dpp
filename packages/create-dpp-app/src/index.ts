@@ -123,6 +123,9 @@ if (install) {
 }
 
 console.log(`
+This app uses managed custody. The operator holds the brand and recipient spending keys.
+Claim codes and evidence exports cannot restore those keys. See "Custody" in README.md.
+
 Done. Next:
 
   cd ${positional[0] ?? 'my-dpp'}${install ? '' : '\n  npm install'}

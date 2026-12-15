@@ -64,6 +64,8 @@ test('writes .env with fresh secrets and the default testnet index, and never a 
     assert.match(readFileSync(join(target, '.env.example'), 'utf8'), /change-me-to-32-random-bytes-hex/)
     for (const secret of secrets) assert.ok(!out.includes(secret), 'secrets are not printed')
     assert.doesNotMatch(out, /cp \.env\.example/)
+    assert.match(out, /This app uses managed custody\. The operator holds the brand and recipient spending keys\./)
+    assert.match(out, /Claim codes and evidence exports cannot restore those keys\./)
     assert.match(out, /npm run go-live/)
   } finally {
     rmSync(scratch, { recursive: true, force: true })

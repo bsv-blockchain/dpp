@@ -17,7 +17,7 @@ The transfer walkthrough uses the November runtime packages published on 27 Nove
 | Follow the managed transfer | Custodian's BRC-100 wallet, holder's request, recipient acceptance and retained acceptance record |
 | Check acceptance authority | Reader's own `acceptanceCustodians` list and the retained record |
 | Run the optional offline exercise | Node.js 22 or later; checkout prepared with `npm ci` and `npm run build` |
-| Leave managed custody | Recipient's BRC-100 wallet and the deployment/publisher arrangements below |
+| Plan an exit | The current spending key, recipient's own wallet and the [provider arrangements below](#leave-managed-custody). Confirm the application offers this path before relying on it. |
 
 Record version 2 checks control on every state after the first. Both custody versions require a transfer acceptance commitment. The November reader verifies older records using their own signature rule; its writer produces only version 2 acceptance records. Custody and passport record versions are separate. Both implementing parties accepted the version 2 signed shape in writing on 10 December 2026 ([wire acceptances](../contribute/wire-acceptances.md)).
 
@@ -29,7 +29,7 @@ Each state involves four keys with separate roles ([custody specification](https
 |---|---|---|
 | Lock | State output script | Controls the next state. Only spending the tip, the newest state, extends the passport. |
 | Actor | Actor identity key and signature | Names who makes and answers for this state: brand, repairer or owner |
-| Controller | Field 6, `controller_key`; version 1 uses `owner_identity_key`, the owner key | Says whom the passport belongs to now. Later states must prove control; the same wallet encrypts the owner tier. |
+| Controller | Field 6, `controller_key`, called `owner_identity_key` in version 1 | Identifies the current controller key. Later version 2 states prove control under the selected rules. |
 | Publisher | Countersignature | Names the admitting service; says nothing about truth |
 
 | Controller-key mechanism | Value or behaviour |
@@ -37,7 +37,7 @@ Each state involves four keys with separate roles ([custody specification](https
 | Usual derivation, one step from the controlling wallet | `ownerKeyFor(passportId, wallet)` in `@bsv/dpp-protocol` |
 | Protocol | `[1, 'dpp owner v1']` |
 | Key identifier | Passport identifier; one wallet gets a different, unlinkable controller key per passport |
-| Actor differs from controller | State proves control using the wallet's `revealOwnerLinkage`: a public 32-byte control linkage from actor identity key to controller key ([keys](../packages/how-the-writer-works.md#keys)) |
+| Actor differs from the previous controller after issuance | Unless the actor is a named authority, prove control with a public 32-byte linkage from the actor identity key to the previous controller key ([keys](../packages/how-the-writer-works.md#keys)) |
 
 Readers cannot and need not locate the keys: the same rules verify personal wallets and operator systems. The standard must let a person's wallet fill every role. Nothing may require more than a BRC-100 wallet can do with one derivation from its root key, without exporting a private key.
 
@@ -48,16 +48,27 @@ The custody specification describes three arrangements; record version 2 adds `m
 | | Possession | Split custody | Operator custody | `managed-custody@2` |
 |---|---|---|---|---|
 | Lock holder | Owner's wallet, using controller key | Operator | Operator | Controller key; custodian spends for managed identity, recipient spends if they supplied their own key |
-| Controller-key holder | Owner's wallet | Owner's wallet | Operator for owner | Custodian for holder |
+| Controller-key holder | Owner's wallet | Owner's wallet | Operator for owner | Custodian for a managed identity. An independent wallet holds its own destination after a successful exit. |
 | Recipient needs | BRC-100 wallet, with funds or a paying publisher | BRC-100 wallet | Account | No wallet, identifier or funds |
 | Outsider can check transfer | Network-enforced owner spend | Owner linkage proof where profile requires | Operator's word only | Custodian signed and retained recipient acceptance; transfer commits to it |
-| Lost owner wallet | Passport freezes at tip permanently | Owner authority and owner tier lost; operator moves ownership as named authority | Account recovery | Custodian holds keys; named control authority moves control if managed identity root is lost |
+| Lost sole signing key with no backup | Passport freezes at its tip | If only the controller is lost, recovery requires both a permitted authority and the lock holder | Losing the operator's sole lock key freezes the tip | Losing the sole lock key freezes the tip, even for a named authority |
 
-A compromised operator can forge nothing about the owner under possession, move ownership visibly under split custody, and forge everything under operator custody ([section 5](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#5-three-arrangements)). Managed acceptance is the custodian's evidence: the recipient holds no key and signs nothing.
+An operator cannot spend an independently held lock. With split custody, an operator holding the lock still needs controller evidence or an authorised recovery route. With managed custody it may hold every relevant key ([section 5](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#5-three-arrangements)). Managed acceptance records only the custodian's statement. It supplies no recipient signature.
 
 Version 1 passports still verify, but version 1 proves no control: a version 1 transfer that spends the tip is valid whoever signs it. One `UPDATE` continues them as version 2, retaining the controller key without acceptance ([migration](../migration.md#start-writing-version-2)).
 
-**Brand keys:** your platform chooses whether a brand or platform holds its identity key. The reference application holds each brand identity, so brands cannot yet update or move it. The standard does not require this; another application can allow brand-held keys ([open decisions](../start/status.md#open-decisions)).
+### What the starter gives each party
+
+The generated application uses managed custody. The operator derives the brand identity, funds and countersigns writes through the platform wallet and keeps the keys for each managed holder. The reference application's ordinary account transfer also uses a managed destination.
+
+| Accepted offer in the starter | Who can ask the service to act afterwards | Who can sign the next spend |
+|---|---|---|
+| Claim code | Anyone retaining the code while that recipient holds the passport, including the sender if they kept a copy | The operator using the recipient key derived for that offer |
+| Named recipient through the API | The authenticated member matching the offer | The operator using the managed member's key |
+
+Neither route hands a private key to the recipient. The signed transfer can lock to exactly the key in field 6 while the service still controls it. Ask who can restore that key if the service disappears.
+
+**Brand keys.** In a deployment offering possession, the brand's wallet can sign as actor and hold the controller and actual lock. In split custody the brand can keep actor and controller keys while the operator still signs the spend. The starter offers neither option. A change of brand identity or signing arrangement leaves existing outputs locked as before. A brand-held actor key alone gives a downstream holder no spending power. Check account access, legal title and authority to represent the brand separately ([open decisions](../start/status.md#open-decisions)).
 
 ## How a managed transfer works
 
@@ -110,14 +121,19 @@ The acceptance screen should answer:
 
 ### Leave managed custody
 
-1. Derive your controller key with `ownerKeyFor(passportId, wallet)` in your BRC-100 wallet. Give it and your identity key to the custodian.
-2. Have the custodian offer the passport to you as a named recipient, with that destination key, and write `TRANSFER`.
-3. Require the transfer lock to use the same key so your wallet can spend the next state ([custody specification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#3-where-the-lock-sits) section 3). You then prove control from your own root: possession ([managed custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/managed-custody.md#7-what-a-deployment-declares-and-where-a-passport-can-go) section 7).
-4. Arrange the conditions for later writes before relying on the exit:
+This is an integration procedure. The ordinary hosted account handover leaves the service able to sign. Confirm an independent wallet journey is available **while the current lock holder can still spend**. The standard also permits issuing a new passport directly to a wallet-controlled lock.
+
+1. Verify the exact identifier, genesis and current unspent output. Use `findDppOutputs` on the transaction, require one result and check `lockingPublicKey`. Some earlier outputs use a treasury lock different from field 6. The treasury must sign that spend.
+2. Derive the destination with `ownerKeyFor(passportId, wallet)` in a BRC-100 wallet you can restore independently. Provide the public keys privately. Check the terms, expiry, recipient, actor, publisher, previous output and signed receipt against the agreed offer.
+3. Check the candidate and the delivered transaction. Require the actual lock, field 6 and accepted destination to equal your wallet's key. A receipt can pass `bindAcceptanceToState` even when the transaction pays a different key. The source proposal in `spec/holder-handover.md` adds a private wallet challenge for this step. It is experimental and outside the published acceptance format.
+4. Verify the spend and retain its transaction, proofs, signed acceptance, related claims, applicable policies and protected material. Confirm you can decrypt the data and rehearse a later write without calling the old service ([managed custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/managed-custody.md#7-what-a-deployment-declares-and-where-a-passport-can-go) section 7).
 
 | Condition | Required arrangement |
 |---|---|
-| Admitted publisher countersignature | Run an index naming your wallet key, or find a service that countersigns. Contracts define no countersigning-request route. |
+| Admitted publisher countersignature | Arrange a publisher trusted by the intended readers and index. Verify its role, signed policy and activation window. Running an index does not change other readers' policies. Contracts define no countersigning-request route. |
+| Funding | Agree who supplies fee inputs and receives change for the exit and again for the first independent write. If a sponsor pays, both parties should verify the same inputs, outputs, fee ceiling and change before signing. The payer gains no permission to control the passport. |
+| Recovery | Restore the wallet separately from the evidence archive. Retain access to its storage, permissions, derivation settings and source transactions. Keep private keys out of evidence packages. |
+| Profile support | Confirm the replacement writer and index accept the applicable profile and operation. A retired passport has no successor. |
 
 ## Rehearse recovery
 
@@ -134,8 +150,8 @@ A restored account may lack keys; restored keys may lack evidence. Evidence arch
 
 | Loss | Consequence |
 |---|---|
-| Lock key | Passport freezes at its tip: the output script has one key and one path |
-| Controller key with lock held elsewhere | Party loses authority and owner tier; a named authority can move control with one more state ([custody specification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#6-recovery) section 6) |
+| Sole lock key and all recovery copies | The passport freezes at its tip. A replacement publisher or an authority cannot supply the missing signature. |
+| Controller key with lock held elsewhere | A named authority may restore control if policy permits and the separate lock holder can still sign. Protected data needs its own recovery path ([custody specification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#6-recovery) section 6). |
 
 ## Not settled yet
 

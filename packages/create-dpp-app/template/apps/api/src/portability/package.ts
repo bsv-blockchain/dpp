@@ -142,7 +142,9 @@ export interface ApplicationExportDescriptor {
   selection: 'all-passports' | 'listed-passports'
   application: { network: string; identifiers: { host: string; prefix: string }; publisherKey: string }
   passports: ExportedPassport[]
-  /** The profiles the passports declare: those carried in the bundle, and those a manifest of the profiles package defines, which are named and not carried. */
+  /** The union of all declared editions across the states in scope. Bound definitions travel in the bundle.
+   * Named manifest editions require the corresponding definitions from the profiles package at the destination.
+   * An unsettled migration can require both editions while the active journal profile remains unchanged. */
   profiles: { root?: string; carried: string[]; named: string[] }
   /** The EPCIS exchange: the snapshot's folder, its identity and the scopes it covers, or why there is none. An authorised export also says how each source was configured, without its credential. */
   epcis: {

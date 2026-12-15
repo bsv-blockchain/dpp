@@ -23,8 +23,10 @@ import {
   type ManagedAcceptanceRecord,
 } from '@bsv/dpp-protocol'
 import { PROFILE_RETIRED, RETIRED_PROFILE_REPLACEMENTS, describeRetiredProfile, isRetiredProfile, type BindingProfile, type BindingValidationDetail, type PayloadValidation } from '@bsv/dpp-profiles'
+import { matchesManagedDestination, matchesRequestedOutput, retainedUpdateMatches, supportsSignedTip } from './checked-tip.js'
 import type { BoundProfiles, ViewCheck } from './bound-profiles.js'
 import { identifierProblems, isDemonstrationPolicy, type IdentifierPolicy } from './identifiers.js'
+import { declaresOldGeneral, matchesMigration, migrationSource, point, type GeneralMigration, type MigrationPolicy } from './general-migration.js'
 import type { IndexClient } from './index-client.js'
 import type { Party } from './parties.js'
 import { DEMONSTRATION_NOTICE, isProfileId, sectorIssueSuccessor, validatePayload, type ManifestProfileId } from './profiles.js'
@@ -56,7 +58,13 @@ export function refuseRetiredProfile(profile: string): void {
   if (isRetiredProfile(profile)) throw new WriteRefused(PROFILE_RETIRED, `${describeRetiredProfile(profile)} Nothing was signed.`, { replacedBy: RETIRED_PROFILE_REPLACEMENTS[profile] })
 }
 
+export function requireMaintainableProfile(profile: string): void {
+  refuseRetiredProfile(profile)
+  if (profile === 'general@1') throw new WriteRefused('profile-migration-required', 'Approve an explicit UPDATE to general@2 before further operations.')
+}
+
 export function requireIssuableProfile(profile: string): void {
+  if (profile === 'general@1') throw new WriteRefused('profile-superseded', 'Use general@2 for new issuance.', { replacedBy: 'general@2' })
   if (isRetiredProfile(profile)) {
     const historical = RETIRED_PROFILE_REPLACEMENTS[profile]
     const replacedBy = sectorIssueSuccessor(historical) ?? historical
@@ -69,6 +77,7 @@ export function requireIssuableProfile(profile: string): void {
 type SealedTier = { hash: string; ciphertext: number[]; senderIdentityKey?: string }
 
 export interface WriterOptions {
+  approveGeneralMigration?: MigrationPolicy
   store: Store
   wallet: PlatformWallet
   index: IndexClient
@@ -108,6 +117,13 @@ export class Writer {
     this.log = options.log ?? (() => {})
   }
 
+  async requireSupportedTip(record: PassportRecord): Promise<void> {
+    requireMaintainableProfile(record.profile)
+    if (!await supportsSignedTip(record, this.options.bound, this.options.wallet.identityKey)) {
+      throw new WriteRefused('profile-declaration-invalid', 'The signed tip, journal edition or trusted profile binding is missing, unsupported or inconsistent.')
+    }
+  }
+
   private async spendableTip(tip: Tip, record: PassportRecord, actor: Party) {
     const output = findDppOutputs(tip.tx).find(ref => ref.outputIndex === tip.outputIndex)
     if (output?.state.ownerIdentityKey !== record.holder.controllerKey) {
@@ -123,11 +139,15 @@ export class Writer {
   }
 
   /** The tip from the journal's BEEF, which carries its ancestry and, once proven, its merkle path. */
-  private tipOf(record: PassportRecord): Tip | undefined {
+  private tipOf(record: PassportRecord, migrating: boolean): Tip | undefined {
     const last = record.states.at(-1)
     if (last == null) return undefined
-    const beef = Utils.toArray(last.beef, 'base64') as number[]
-    return { tx: Transaction.fromAtomicBEEF(beef), txid: last.txid, outputIndex: last.outputIndex, beef }
+    try {
+      const beef = Utils.toArray(last.beef, 'base64') as number[]
+      return { tx: Transaction.fromAtomicBEEF(beef), txid: last.txid, outputIndex: last.outputIndex, beef }
+    } catch {
+      throw new WriteRefused(migrating ? 'migration-source-invalid' : 'profile-declaration-invalid', 'The retained predecessor BEEF cannot be read.')
+    }
   }
 
   /** The owner tier of a manifest profile: checked against the profile's restricted schema, then sealed. */
@@ -188,6 +208,7 @@ export class Writer {
    */
   private async writeState(args: {
     record: PassportRecord
+    migrationSource?: string
     op: StateEntry['op']
     actor: Party
     controller: Party
@@ -211,11 +232,38 @@ export class Writer {
     if (op !== 'ISSUE' && latest?.states.at(-1)?.txid !== args.record.states.at(-1)?.txid) throw new WriteRefused('tip-moved', 'the requested predecessor is no longer the journal tip')
     // Every operation, RETIRE included: each would sign a state whose payload declares the retired profile.
     refuseRetiredProfile(profile)
-    const tip = this.tipOf(record)
+    const migrating = args.migrationSource !== undefined
+    const tip = this.tipOf(record, migrating)
     if (op === 'ISSUE' && tip != null) throw new WriteRefused('already-issued', `${passportId} already has ${record.states.length} state(s); a second genesis is never written`)
     if (op !== 'ISSUE' && tip == null) throw new WriteRefused('not-issued', `${passportId} has no genesis to follow`)
     if (record.status === 'retired') throw new WriteRefused('retired', `${passportId} ended with a RETIRE; nothing may follow it`)
+    const previousController = tip == null ? undefined : record.holder.controllerKey
+    if (tip != null && previousController != null && (await actor.controllerKey(passportId)) !== previousController) {
+      // The holder itself under another key is a deployment that does not hold the secret its keys are derived from, such as one restored without it.
+      throw new WriteRefused(
+        'not-the-controller',
+        actor.name === record.holder.party
+          ? `${passportId} is controlled by ${record.holder.party} under the key ${previousController}, and the key this deployment derives for ${actor.name} is another one: it does not hold the secret the passport was written under (BRAND_ROOT_SECRET for a brand, MANAGED_IDENTITY_SECRET for a recipient). Nothing was signed.`
+          : `${actor.name} does not control ${passportId}; its controller key is held by ${record.holder.party}`
+      )
+    }
     const tipEntry = record.states.at(-1)
+    const previous = tip && findDppOutputs(tip.tx).find(output => output.outputIndex === tip.outputIndex)?.state
+    if (migrating) {
+      if (actor.name !== record.holder.party) throw new WriteRefused('not-the-controller', 'Only the current holder can migrate this passport.')
+      if (op !== 'UPDATE' || profile !== 'general@2' || record.profile !== 'general@1' || !tip || !tipEntry ||
+          !previous || !declaresOldGeneral(previous.payloadPublic) || previous.payloadPublic !== tipEntry.payloadPublic ||
+          args.migrationSource !== point(tip)) {
+        throw new WriteRefused('migration-source-invalid', 'The selected general@1 source differs from the signed predecessor.')
+      }
+      if (!this.options.approveGeneralMigration) throw new WriteRefused('migration-unapproved', 'No migration policy is configured.')
+    } else {
+      requireMaintainableProfile(record.profile)
+      if (record.profile !== profile || (previous && declaresOldGeneral(previous.payloadPublic))) {
+        throw new WriteRefused('migration-source-invalid', 'The requested edition does not match the signed predecessor.')
+      }
+      if (tip) await this.requireSupportedTip(record)
+    }
     let payloadPublic: string
     let sealed: SealedTier | undefined
     const bound = this.options.bound.get(profile)
@@ -255,7 +303,6 @@ export class Writer {
 
     if (op === 'TRANSFER' && sealed != null) sealed = await this.transferTier(passportId, sealed, actor, controller)
 
-    const previousController = tip == null ? undefined : record.holder.controllerKey
     const controllerKey = await controller.controllerKey(passportId)
     const data: DppStateDataV2 = {
       version: '2',
@@ -265,7 +312,7 @@ export class Writer {
       ownerIdentityKey: controllerKey,
       actorIdentityKey: actor.identityKey,
       actorKeyId: actor.name,
-      eventData: args.eventData == null ? '' : JSON.stringify(args.eventData),
+      eventData: migrating ? JSON.stringify({ source: { txid: tip!.txid, outputIndex: tip!.outputIndex } }) : args.eventData == null ? '' : JSON.stringify(args.eventData),
       payloadPublic,
       payloadOwnerHash: sealed?.hash ?? '',
       previousTxid: tip == null ? '' : tip.txid,
@@ -275,18 +322,35 @@ export class Writer {
       controlLinkage: tip == null ? '' : await actor.controlLinkage(passportId),
       authorisationCommitment: args.acceptance == null ? '' : acceptanceCommitment(args.acceptance),
     }
-    if (tip != null && previousController != null && (await actor.controllerKey(passportId)) !== previousController) {
-      // The holder itself under another key is a deployment that does not hold the secret its keys are derived from, such as one restored without it.
-      throw new WriteRefused(
-        'not-the-controller',
-        actor.name === record.holder.party
-          ? `${passportId} is controlled by ${record.holder.party} under the key ${previousController}, and the key this deployment derives for ${actor.name} is another one: it does not hold the secret the passport was written under (BRAND_ROOT_SECRET for a brand, MANAGED_IDENTITY_SECRET for a recipient). Nothing was signed.`
-          : `${actor.name} does not control ${passportId}; its controller key is held by ${record.holder.party}`
-      )
-    }
     const spend = tip && await this.spendableTip(tip, record, actor)
+    let migration: GeneralMigration | undefined
+    const requireApproval = async (request: GeneralMigration) => {
+      if (await this.options.approveGeneralMigration?.(Object.freeze({ ...request })) !== true) {
+        throw new WriteRefused('migration-unapproved', 'A separate migration decision is required for this exact source and update.')
+      }
+    }
+    if (migrating) {
+      const source = await migrationSource(record, payloadPublic, wallet.identityKey)
+      if (!source) throw new WriteRefused('migration-source-invalid', 'The historical general payload or signed history is unavailable or invalid.')
+      if (source === 'identity-changed') throw new WriteRefused('migration-identity-changed', 'Preserve the original notice, carrier, object identity and serial.')
+      const held = await index.lineage(passportId).catch(() => undefined)
+      if (held?.at(-1)?.id('hex') !== tip!.txid) throw new WriteRefused('tip-moved', 'The index cannot confirm the selected predecessor.')
+      if (sealed) {
+        try {
+          await actor.wallet.decrypt({ protocolID: OWNER_DATA_PROTOCOL, keyID: passportId, ciphertext: sealed.ciphertext, counterparty: sealed.senderIdentityKey ?? 'self' })
+        } catch {
+          throw new WriteRefused('owner-tier-unavailable', 'The controller cannot open the retained protected evidence.')
+        }
+      }
+      migration = {
+        ...source, network: wallet.network, passportId, controllerKey, actorIdentityKey: actor.identityKey,
+        publisherIdentityKey: wallet.identityKey, ownerHash: data.payloadOwnerHash,
+      }
+      await requireApproval(migration)
+    }
     const state = (await completeState(data, actor.wallet, wallet.publisher)) as DppStateV2
     const lockingScript = buildLockingScript(state, controllerKey)
+    const requestedScript = lockingScript.toHex()
 
     // Section 3: built unsent, complete and signed, spending nothing until it is sent.
     let built
@@ -331,6 +395,9 @@ export class Writer {
 
     try {
       // Verify against the selected predecessor before reserving an unsent draft.
+      if (!matchesRequestedOutput(built.tx, requestedScript) || !matchesManagedDestination(entry, controllerKey)) {
+        throw new WriteRefused('own-check-refused', 'The wallet returned a different passport output or inconsistent transaction evidence.')
+      }
       const lineage = record.states.map((s) => Transaction.fromHex(s.rawTx))
       const checked = await verifyChain([...lineage, built.tx], { chainTracker: 'scripts only', serverIdentityKey: wallet.identityKey, managedAcceptance: true })
       if (!checked.valid) throw new WriteRefused('own-check-refused', `the writer's own check refuses the unsent ${op}: ${checked.error ?? 'no reason given'}`)
@@ -345,11 +412,20 @@ export class Writer {
         }
       }
 
+      if (migration) {
+        entry.generalMigration = { ...migration, update: point(entry) }
+        if (!matchesMigration({ ...record, states: [...record.states, entry] }, entry) ||
+            Transaction.fromAtomicBEEF(built.beef).id('hex') !== entry.txid) {
+          throw new WriteRefused('migration-source-invalid', 'The signed draft differs from the requested migration.')
+        }
+        await requireApproval(entry.generalMigration)
+      }
+
       // Section 3: a state after the genesis spends the tip the index returns for the passport.
       if (tip != null) {
         const held = await index.lineage(passportId).catch(() => undefined)
         const heldTip = held?.at(-1)?.id('hex')
-        if (held != null && heldTip !== tip.txid) {
+        if ((held != null || migrating) && heldTip !== tip.txid) {
           throw new WriteRefused('tip-moved', `the index's tip for ${passportId} is ${heldTip == null ? 'nothing' : short(heldTip)}, not ${short(tip.txid)}`)
         }
       }
@@ -362,6 +438,7 @@ export class Writer {
         if (current?.states.at(-1)?.txid !== tip?.txid || current?.status === 'retired') throw new WriteRefused('tip-moved', 'the journal tip changed while the candidate was prepared')
         const latest = current ?? { ...record, states: [], acceptanceRecords: [] }
         latest.states.push(entry)
+        if (migration && !matchesMigration(latest, entry)) throw new WriteRefused('migration-source-invalid', 'The migration predecessor changed before reservation.')
         return latest
       })
     } catch (cause) {
@@ -402,15 +479,40 @@ export class Writer {
     return { entry: written, state, record: updated }
   }
 
+  private checkMigrationDraft(record: PassportRecord, draft: StateEntry): boolean {
+    if (draft.op === 'UPDATE' && !retainedUpdateMatches(record, draft)) {
+      throw new WriteRefused(draft.generalMigration ? 'migration-source-invalid' : 'update-draft-invalid', 'The retained UPDATE differs from the signed actor, holder or transaction.')
+    }
+    if (!draft.generalMigration) {
+      if (record.profile !== 'general@1' || draft.op !== 'UPDATE') return false
+      const output = findDppOutputs(Transaction.fromHex(draft.rawTx)).find(item => item.outputIndex === draft.outputIndex)
+      if (output?.state.payloadPublic === draft.payloadPublic && declaresOldGeneral(draft.payloadPublic)) return false
+    }
+    if (draft.generalMigration?.network !== this.options.wallet.network ||
+        draft.generalMigration.publisherIdentityKey !== this.options.wallet.identityKey || !matchesMigration(record, draft)) {
+      throw new WriteRefused('migration-source-invalid', 'The retained migration no longer matches its approval.')
+    }
+    return true
+  }
+
   private async finishDraft(id: string, entry: StateEntry, holder: PassportRecord['holder'], acceptance?: ManagedAcceptanceRecord): Promise<PassportRecord> {
     const accepted = this.options.wallet.kind === 'test' ? 'dry-run' : 'accepted'
     if (entry.network !== 'pending' && entry.network !== 'unanswered') throw new WriteRefused('not-interrupted', 'this draft cannot be marked sent')
     if (holder.controllerKey !== entry.controllerKey) throw new WriteRefused('not-the-controller', 'the retained holder differs from the signed controller')
+    if (entry.op === 'UPDATE') {
+      const latest = await this.options.store.getPassport(id)
+      const draft = journalTip(latest, entry.txid)
+      this.checkMigrationDraft(latest!, draft)
+      if (holder.party !== latest!.holder.party || holder.controllerKey !== latest!.holder.controllerKey) {
+        throw new WriteRefused('not-the-controller', 'The UPDATE would change the current holder.')
+      }
+    }
     // Repeating this accounting after interruption is idempotent by transaction ID.
     await this.options.store.recordSpend({ txid: entry.txid, satoshis: Math.ceil(entry.rawTx.length / 20) + 1, at: entry.timestamp })
     const record = await this.options.store.changePassport(id, (current) => {
       const draft = journalTip(current, entry.txid)
       if (draft.network !== 'pending' && draft.network !== 'unanswered') throw new WriteRefused('not-interrupted', 'this draft cannot be marked sent')
+      if (this.checkMigrationDraft(current!, draft)) current!.profile = 'general@2'
       draft.network = accepted
       current!.holder = holder
       if (draft.op === 'RETIRE') current!.status = 'retired'
@@ -473,6 +575,10 @@ export class Writer {
         ? `the network refused ${short(txid)}`
         : 'the operator confirmed that the interrupted transaction was abandoned'
       return this.removeDraft(cancelling!, txid, reason)
+    }
+    this.checkMigrationDraft(latest, entry)
+    if (!matchesManagedDestination(entry, entry.controllerKey)) {
+      throw new WriteRefused('own-check-refused', 'The retained draft does not lock to its managed controller.')
     }
     let acceptance = entry.acceptance
     if (entry.op === 'TRANSFER') {
@@ -583,6 +689,12 @@ export class Writer {
     // A manifest profile's genesis always carries a payload and an owner tier; a bound profile's carries the product document.
     const data = args.product != null ? { product: args.product } : { payload: args.payload ?? {}, ownerFields: args.ownerFields ?? {} }
     return await this.writeState({ record, op: 'ISSUE', actor: args.brand, controller: args.brand, profile: args.profile, ...data })
+  }
+
+  /** A distinct request under operator policy, preserving the complete historical owner tier. */
+  async migrateGeneral(args: { record: PassportRecord; actor: Party; source: string; payload: Record<string, unknown> }): Promise<WriteOutcome> {
+    if (!args.source || !args.payload) throw new WriteRefused('migration-source-invalid', 'Supply the exact source outpoint and the complete new payload.')
+    return this.writeState({ record: args.record, op: 'UPDATE', actor: args.actor, controller: args.actor, profile: 'general@2', migrationSource: args.source, payload: args.payload })
   }
 
   /** A later state that changes the data, by the party that controls the passport. */

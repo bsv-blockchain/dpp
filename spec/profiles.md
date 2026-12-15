@@ -70,6 +70,8 @@ These rules bind writers, readers and profile registries. An index does not judg
 
 The sector profiles first published as manifests are retired from 14 November 2026. Each is replaced by a profile held by a binding (§7), which is another data model under its own identifier and not a later version of the retired one. Nothing converts a payload from one to the other, and no reader applies a retired profile's rules.
 
+The [continuity proposal](profile-continuity.md) describes an optional recovery rehearsal, the operations available on each edition and how to check a separately issued replacement from the original identifier. Its experimental links confer no spending authority and leave the rules above unchanged.
+
 | Retired manifest | Binding named at retirement | Binding for new sector issuance |
 |---|---|---|
 | `battery@2`, `battery@3`, `battery@4` | `eu-battery@1` | `eu-battery@2` |

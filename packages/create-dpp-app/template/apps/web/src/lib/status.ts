@@ -61,6 +61,7 @@ const LOOKS: Record<StatusFamily, Record<string, StatusLook>> = {
     transferred: look('positive', 'check', 'Transferred'),
     declined: look('neutral', 'minus', 'Declined'),
     withdrawn: look('neutral', 'minus', 'Withdrawn'),
+    superseded: look('neutral', 'minus', 'Superseded'),
     expired: look('neutral', 'minus', 'Expired'),
   },
   'yes-no': {

@@ -168,6 +168,8 @@ export interface CapabilityInput {
   sourceRevision?: string
   /** The peers this node synchronises from: SYNC_PEERS, and with discovery the hosts the last round found; none and no discovery means synchronisation is off. */
   syncPeers?: string[]
+  /** Historical v3 anchors are explicitly included in peer sync. */
+  syncLegacy?: boolean
   /** SYNC_DISCOVERY=ship: peers are also found from SHIP adverts (discovery.ts). */
   syncDiscovery?: boolean
   /** ADVERTISE=1: the index advertises its topics and lookup services through SHIP and SLAP (advertise.ts). */
@@ -298,6 +300,7 @@ export function buildCapabilities(input: CapabilityInput): CapabilityDocument {
           discovery,
           gasp: synchronising,
           ...(policy == null ? {} : { operators: [...newestPolicy(policy).scope.operators] }),
+          ...(synchronising && input.syncLegacy !== undefined ? { syncLegacy: input.syncLegacy } : {}),
           registration: input.registration ?? 'off',
           ...(synchronising ? { peers, syncIntervalMs: input.syncIntervalMs ?? DEFAULT_SYNC_INTERVAL_MS } : {}),
         },

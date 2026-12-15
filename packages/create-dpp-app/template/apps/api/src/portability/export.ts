@@ -50,7 +50,7 @@ import {
   EPCIS_LIFECYCLE_MEDIA_TYPE,
   EPCIS_LIFECYCLE_REPRESENTATION,
 } from '@bsv/dpp-credentials/epcis-lifecycle'
-import { describeProfileBundleOmission, exportProfileBundle, isRetiredProfile } from '@bsv/dpp-profiles'
+import { describeProfileBundleOmission, exportProfileBundle, isRetiredProfile, parseStrictJson } from '@bsv/dpp-profiles'
 import { EPCIS_GS1_ARTEFACTS } from '@bsv/dpp-credentials'
 import { exportEpcisPublicEvidence, exportEpcisRecovery, type EpcisExchangeStorage, type EpcisSourceCredential, type ExportedEpcisRecovery } from '@bsv/dpp-credentials/epcis-exchange'
 import type { Config } from '../config.js'
@@ -140,13 +140,35 @@ export function summariseReading(reading: PassportReading, chainTracker: Platfor
   }
 }
 
-/** The binding digest a state's public payload declares, when it is a product document under a binding. */
-export function declaredBindingDigest(payloadPublic: string): string | undefined {
-  try {
-    const parsed = JSON.parse(payloadPublic) as { profile_binding_sha256?: unknown }
-    return typeof parsed?.profile_binding_sha256 === 'string' && /^[0-9a-f]{64}$/.test(parsed.profile_binding_sha256) ? parsed.profile_binding_sha256 : undefined
-  } catch {
-    return undefined
+/** Only the declaration on the individual state can name the edition of its payload. */
+export function declaredEdition(text: string): { profile: string; bindingDigest?: string } | undefined {
+  const parsed = parseStrictJson(text)
+  if (!parsed.ok || parsed.value == null || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) return
+  const { profile, profile_version: version, profile_binding_sha256: digest } = parsed.value as Record<string, unknown>
+  if (typeof profile !== 'string' || !/^[a-z][a-z0-9.-]*$/.test(profile) ||
+      typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1) return
+  if (digest !== undefined && (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest))) return
+  return { profile: profile + '@' + version, ...(digest === undefined ? {} : { bindingDigest: digest }) }
+}
+
+/** Authorised copies include interrupted drafts. Public copies cover settled declarations and any draft already in the index evidence. */
+function collectEditions(record: PassportRecord, evidence: IndexEvidence, authorised: boolean, editions: Set<string>, absent: string[]): void {
+  for (const entry of record.states) {
+    if (!authorised && isInterrupted(entry) && !evidence.files.some(file =>
+      file.category === 'transactions' && file.represents === entry.txid + ':' + entry.outputIndex)) continue
+    let tx: Transaction
+    try {
+      tx = Transaction.fromHex(entry.rawTx)
+    } catch {
+      throw new PortabilityRefused('record-invalid', 'A journal transaction cannot be decoded.', { txid: entry.txid })
+    }
+    const state = findDppOutputs(tx).find(output => output.outputIndex === entry.outputIndex)?.state
+    if (tx.id('hex') !== entry.txid || state?.passportId !== record.passportId || state.payloadPublic !== entry.payloadPublic) {
+      throw new PortabilityRefused('records-inconsistent', 'The signed profile source differs from its journal.', { txid: entry.txid })
+    }
+    const declared = declaredEdition(state.payloadPublic)
+    if (declared) editions.add(declared.profile)
+    else absent.push('profile:' + entry.txid + ' (no unambiguous edition declaration)')
   }
 }
 
@@ -454,6 +476,7 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
   const journalCopies: PassportRecord[] = []
   const pendingCommitments: string[] = []
   const brandIds = new Set<string>()
+  const editions = new Set<string>()
   let offers = 0
   let claims = 0
   // A claim that binds several passports is carried once, however many of them the export holds.
@@ -463,6 +486,7 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
     const evidence = await indexEvidenceFor(input, record.passportId, folder, exporterKey, exportedAt)
     for (const file of evidence.files) add(file.path, file.category, file.mediaType, file.bytes, { ...(file.represents == null ? {} : { represents: file.represents }), ...(file.representation == null ? {} : { representation: file.representation }) })
     snapshots.push(...evidence.snapshots)
+    collectEditions(record, evidence, authorised, editions, absent)
     // Each nested manifest states what the index holds. The writer may hold a record the index lacks.
     const passportOffers = await store.listOffers({ passportId: record.passportId })
     let journal = record
@@ -538,7 +562,7 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
       brandIds.add(record.brandId)
     }
     const tip = record.states[record.states.length - 1]!
-    const bindingDigest = declaredBindingDigest(tip.payloadPublic)
+    const bindingDigest = declaredEdition(tip.payloadPublic)?.bindingDigest
     passports.push({
       passportId: record.passportId,
       folder,
@@ -570,7 +594,7 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
 
   /* ---- the profiles those records declare ---- */
 
-  const declared = [...new Set(journals.map((record) => record.profile))].sort()
+  const declared = [...editions].sort()
   const carried = declared.filter((profile) => profiles.get(profile) != null)
   const named = declared.filter((profile) => profiles.get(profile) == null)
   for (const profile of named) {

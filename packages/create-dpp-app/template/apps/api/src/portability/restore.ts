@@ -57,7 +57,7 @@ import type { EpcisSourceConfig } from '../epcis/sources.js'
 import type { Platform } from '../platform.js'
 import { isProfileId } from '../profiles.js'
 import { isEpcisLifecycleRecord, isInterrupted, type BrandRecord, type ClaimRecord, type OfferRecord, type PassportRecord, type StateEntry } from '../store.js'
-import { declaredBindingDigest, summariseReading } from './export.js'
+import { declaredEdition, summariseReading } from './export.js'
 import {
   APPLICATION_EXPORT_DESCRIPTOR,
   APPLICATION_EXPORT_FORMAT,
@@ -193,6 +193,7 @@ export async function verifyApplicationPackage(pkg: { manifestText?: string; fil
   const journals: PassportRecord[] = []
   const readings = new Map<string, ExportedReading>()
   const declaredDigests = new Map<string, string>()
+  const named = new Set<string>()
   // Only a successful send completes a journal transfer. Index admission can precede it.
   const transfersByCommitment = new Map<string, DppStateV2>()
   const transfersByTxid = new Map<string, DppStateV2>()
@@ -212,6 +213,7 @@ export async function verifyApplicationPackage(pkg: { manifestText?: string; fil
     }
     // Every state is the transaction it says it is, about this passport, and its BEEF carries that transaction.
     const lineage: Transaction[] = []
+    let currentEdition: string | undefined
     for (const state of record.states) {
       let tx: Transaction
       let carried: Transaction
@@ -262,13 +264,22 @@ export async function verifyApplicationPackage(pkg: { manifestText?: string; fil
         }
       }
       lineage.push(tx)
-      const digest = declaredBindingDigest(state.payloadPublic)
-      if (digest != null) {
-        const before = declaredDigests.get(record.profile)
-        if (before != null && before !== digest) refuse('records-inconsistent', `The states of the carried passports declare ${record.profile} under two binding digests, ${before} and ${digest}. A profile version has one binding.`, { profile: record.profile })
-        declaredDigests.set(record.profile, digest)
+      const declaration = declaredEdition(state.payloadPublic)
+      if (declaration == null) return refuse('profile-not-available', 'The signed state does not identify one edition.', { passportId, txid: state.txid })
+      const { profile, bindingDigest } = declaration
+      if (!isInterrupted(state) || currentEdition == null) currentEdition = profile
+      if (state === record.states.at(-1) && passport.bindingDigest !== bindingDigest) {
+        refuse('records-inconsistent', 'The descriptor differs from the binding on the newest state.', { passportId, profile })
+      }
+      if (bindingDigest == null) named.add(profile)
+      else {
+        const before = declaredDigests.get(profile)
+        if (before != null && before !== bindingDigest) refuse('records-inconsistent', 'One profile edition declares two binding digests.', { profile })
+        declaredDigests.set(profile, bindingDigest)
       }
     }
+    // The record keeps its settled edition while a proposed UPDATE awaits a network outcome.
+    if (record.profile !== currentEdition) refuse('records-inconsistent', 'The journal profile differs from its settled state.', { passportId })
     // The writer's own check, on the lineage as carried: every link, every signature and the publisher's countersignature. No inclusion is checked here.
     const chain = await verifyChain(lineage, { chainTracker: 'scripts only', serverIdentityKey: trust.exporterKey, managedAcceptance: true })
     if (!chain.valid) refuse('journal-invalid', `The lineage the journal of ${passportId} carries does not verify: ${chain.error ?? 'no reason given'}.`, { passportId })
@@ -390,12 +401,25 @@ export async function verifyApplicationPackage(pkg: { manifestText?: string; fil
   /* ---- the profiles, under this deployment's trust ---- */
 
   const profiles: VerifiedApplicationPackage['profiles'] = []
-  const carried = Array.isArray(descriptor.profiles.carried) ? descriptor.profiles.carried : []
-  for (const record of journals) {
-    const declares = declaredDigests.has(record.profile)
-    if (declares && !carried.includes(record.profile)) refuse('package-incomplete', `The package is incomplete: ${record.passportId} declares ${record.profile} under a binding, and the package does not carry that profile.`, { profile: record.profile })
-    if (!declares && !carried.includes(record.profile) && !isProfileId(record.profile) && !isRetiredProfile(record.profile)) refuse('profile-not-available', `${record.passportId} is under ${record.profile}, which the package does not carry and this deployment's profiles package does not define.`, { profile: record.profile })
+  const carried = descriptor.profiles.carried
+  // Compare each signed inventory independently. An omitted or substituted historical dependency cannot be inferred from the tip.
+  function requireInventory(actual: unknown, expected: Set<string>, label: string): void {
+    if (!Array.isArray(actual) || actual.some(value => typeof value !== 'string') ||
+        new Set(actual).size !== actual.length || actual.some(value => !expected.has(value))) {
+      return refuse('records-inconsistent', 'The ' + label + ' lists an unexpected or repeated profile.')
+    }
+    const missing = [...expected].filter(profile => !actual.includes(profile))
+    if (missing.length) refuse('package-incomplete', 'The ' + label + ' omits a declared profile.', { profiles: missing })
   }
+  for (const profile of named) {
+    if (declaredDigests.has(profile)) refuse('records-inconsistent', 'One edition appears both with and without a binding.', { profile })
+    if (!isProfileId(profile) && !isRetiredProfile(profile)) refuse('profile-not-available', 'The installed profiles package does not define ' + profile + '.', { profile })
+  }
+  requireInventory(descriptor.profiles.named, named, 'descriptor of named editions')
+  requireInventory(carried, new Set(declaredDigests.keys()), 'descriptor of carried editions')
+  const expected = new Set([...named, ...declaredDigests.keys()])
+  if (custodyV3) expected.add(MANAGED_CUSTODY_EXPORT_PROFILE)
+  requireInventory(manifest.profiles ?? [], expected, 'application manifest')
   if (carried.length > 0) {
     const root = descriptor.profiles.root ?? 'profiles'
     const opened = await openProfileBundle(profileBundleFiles(files), { root })
