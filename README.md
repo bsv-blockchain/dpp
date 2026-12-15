@@ -98,9 +98,9 @@ For a new index, use the [operator preset](deploy/README.md) to run the `dpp-ind
 
 Select these packages directly when integrating their APIs into your own code. An application using an existing index over HTTP needs no hosting runtime.
 
-**Published on npm.** The earlier December set `dpp-release-2026-12-2` has been available since 12 December 2026. It includes protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.15` and credentials `0.2.0-beta.7`.
+**Published on npm.** The [13 December release](docs/reference/publication-history/beta-15-publication.md) `dpp-release-2026-12-3` includes protocol and profiles `0.3.0-beta.12`, overlay `0.4.0-beta.16` and credentials `0.2.0-beta.8`. It supports optional [BSVA `did:bsv` issuers](docs/packages/dpp-credentials.md#resolve-a-lifecycle-issuer).
 
-**Source candidate.** [Test `dpp-release-2026-12-3` from local archives](docs/packages/README.md#test-unreleased-source) with protocol and profiles `0.3.0-beta.12`, overlay `0.4.0-beta.16` and credentials `0.2.0-beta.8`. The credentials package adds an optional [BSVA `did:bsv` client](docs/packages/dpp-credentials.md#resolve-a-lifecycle-issuer). The protocol package now requires evidence that the issuer authorised the key before a `did:bsv` claim can pass the authority check. The wire format is unchanged.
+**Source candidate.** [Test `dpp-release-2026-12-4` from local archives](docs/packages/README.md#test-unreleased-source) with protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17` and credentials `0.2.0-beta.9`. This set adds checks for retained passport evidence and comparison of replica histories and current outputs. Incomplete histories cannot establish the latest state.
 
 | Package | npm | Purpose |
 |---|---|---|

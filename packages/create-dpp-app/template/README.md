@@ -2,7 +2,7 @@
 
 Scaffolded by `@bsv/create-dpp-app`. Brands issue product passports as records on the BSV blockchain, hand them on along the supply chain, and anyone verifies a passport from its label. The records follow the open DPP standard; this application is one way of building what the standard requires, and every opinion it takes is yours to change.
 
-The application uses `@bsv/dpp-protocol` directly and pins the `dpp-release-2026-12-3` runtime set. Keep the declared versions together. The source check installs matching local archives.
+The application uses `@bsv/dpp-protocol` directly and pins the `dpp-release-2026-12-4` runtime set. Keep the declared versions together. The source check installs matching local archives.
 
 ## A starter, yours to change
 

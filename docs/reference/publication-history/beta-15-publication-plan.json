@@ -1,0 +1,46 @@
+{
+  "releaseSet": "dpp-release-2026-12-3",
+  "releaseSetSha256": "8265b966b7354b8576dc83bef9a64c7b14ba8f59b42dab6246d2d54db05c2c51",
+  "sourceRevision": "58df0b2f462f1a063a6a69de271809e81ff610e8",
+  "sourceState": "committed",
+  "selection": "conformance/selections/dpp-release-2026-12-3.json",
+  "selectionSha256": "12b0ad32111f62ccce41550fb4691a54385ade6a1d0f7824a2179b820edd9b1a",
+  "registry": "https://registry.npmjs.org/",
+  "access": "public",
+  "tag": "latest",
+  "provenance": true,
+  "candidates": [
+    {
+      "name": "@bsv/dpp-protocol",
+      "version": "0.3.0-beta.12",
+      "filename": "bsv-dpp-protocol-0.3.0-beta.12.tgz",
+      "sha256": "d24165709519d60dee6a0d883f67820c6afc5cb9ff960464fe4a6d9369dd1983",
+      "integrity": "sha512-pJRFFmdwqKSwLmA6zvVY2yDRSkQzy18zzqkz/Ywqu5bcp0TRtf9s6u9voWktmDa2OBcd9XoepfSR/rCO7Ys2nA==",
+      "size": 156164
+    },
+    {
+      "name": "@bsv/dpp-profiles",
+      "version": "0.3.0-beta.12",
+      "filename": "bsv-dpp-profiles-0.3.0-beta.12.tgz",
+      "sha256": "24eec1713ccf9bb3862d94404213036b6695257104d83f10ebfcead8a6be7ef0",
+      "integrity": "sha512-bZTJGH2shqDKMBcppsAIt4i1g4MGZ7TdMjygombp6lL8dT+RoiB6pjcBtDdbzZ9vel7dq0utL8Nuz++/fY7ljA==",
+      "size": 697301
+    },
+    {
+      "name": "@bsv/dpp-overlay",
+      "version": "0.4.0-beta.16",
+      "filename": "bsv-dpp-overlay-0.4.0-beta.16.tgz",
+      "sha256": "b4f1584e3b22693bcf47f689e03e769f4f8cad1cc7595c499e7476f49f41b251",
+      "integrity": "sha512-63j2Ug3oWH2GIfMUeLZvwhrKT+u2G/ORS0KlkmiU56R8Moyy4NvyjD9JUJl7gk7aCAxilOPluWTS56fMNJbGSw==",
+      "size": 218966
+    },
+    {
+      "name": "@bsv/dpp-credentials",
+      "version": "0.2.0-beta.8",
+      "filename": "bsv-dpp-credentials-0.2.0-beta.8.tgz",
+      "sha256": "b52b5e40d54cd9d19d7342669ce5d6aa7e8a0d532730d8b9e89c656db9bb3bfb",
+      "integrity": "sha512-hmuZP/ZxqqfIzRelQ+c3U0YoaZ+6vFxVfNKVthzraCercmHLH3/OGz9+kP6J6cUqtHo2RZGKVg8JOCdYXEkxjA==",
+      "size": 288811
+    }
+  ]
+}

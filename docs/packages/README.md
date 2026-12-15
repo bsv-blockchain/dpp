@@ -25,33 +25,33 @@ The published release uses **`@bsv/dpp-protocol`**, the new name for the library
 | Run a new index | [Run the index with Docker Compose](../operate/README.md) | No npm installation. The `dpp-index` image runs `@bsv/dpp-overlay`. The index starter is [retired](create-dpp-index.md) |
 | Connect your app to an existing index | [Choose index access](../start/choose-components-and-services.md#decide-which-services-to-run-or-use) | No index package is needed just for HTTP access; obtain the URL and scoped access settings |
 | Add DPP helpers to your own code | [Choose reference libraries](../start/choose-components-and-services.md#pick-only-the-packages-your-task-uses) | Select only the libraries your code uses, following the version instructions below |
-| Resolve a `did:bsv` lifecycle issuer | [Check an assertion key](dpp-credentials.md#resolve-a-lifecycle-issuer) | Install protocol and credentials from the [source candidate](#test-unreleased-source) |
+| Resolve a `did:bsv` lifecycle issuer | [Check an assertion key](dpp-credentials.md#resolve-a-lifecycle-issuer) | Install protocol and credentials from the [published set](#install-from-npm) |
 | Embed an index or build a custom host | [Index runtime (advanced)](dpp-overlay.md) | Install the runtime directly as an alternative to the Compose preset |
 
-The application starter is published at `0.1.0-beta.5`, which pins the earlier December set with overlay beta.14. The unpublished source starter `0.1.0-beta.7` pins the `dpp-release-2026-12-3` candidate. Its guide covers npm creation and source checks. Generated projects already declare dependencies and pins: follow their README. Continue below for direct library selection or source development.
+The application starter is published at `0.1.0-beta.5`, which pins the earlier December set with overlay beta.14. The unpublished source starter `0.1.0-beta.8` pins the `dpp-release-2026-12-4` candidate. Its guide covers npm creation and source checks. Generated projects already declare dependencies and pins: follow their README. Continue below for direct library selection or source development.
 
 ## Install from npm
 
-The four runtime packages in the earlier December set `dpp-release-2026-12-2` are available on npm. Exact published versions remain available if tags move. [Beta.14 publication receipt](../reference/publication-history/beta-14-publication.md)
+The four runtime packages in the 13 December set `dpp-release-2026-12-3` are available on npm. Exact published versions remain available if tags move. [Beta.15 publication receipt](../reference/publication-history/beta-15-publication.md)
 
 | Library | Published npm version | Select for |
 |---|---|---|
-| Protocol | `@bsv/dpp-protocol@0.3.0-beta.11` | Passport records, verification and native lifecycle claims |
-| Profiles | `@bsv/dpp-profiles@0.3.0-beta.11` | Manifests, payload schemas and supported projection/discovery helpers |
-| Credentials | `@bsv/dpp-credentials@0.2.0-beta.7` | W3C credential verification, EPCIS source import and the EPCIS lifecycle claim; this release no longer contains the parked VSC profile. Unnecessary for native lifecycle-claim signing |
-| Index runtime | `@bsv/dpp-overlay@0.4.0-beta.15` | Embed an index or build a custom host. Apps using an existing index over HTTP can skip this package |
+| Protocol | `@bsv/dpp-protocol@0.3.0-beta.12` | Passport records, verification and native lifecycle claims |
+| Profiles | `@bsv/dpp-profiles@0.3.0-beta.12` | Manifests, payload schemas and supported projection/discovery helpers |
+| Credentials | `@bsv/dpp-credentials@0.2.0-beta.8` | W3C credential verification, EPCIS source import and the EPCIS lifecycle claim; this release no longer contains the parked VSC profile. Unnecessary for native lifecycle-claim signing |
+| Index runtime | `@bsv/dpp-overlay@0.4.0-beta.16` | Embed an index or build a custom host. Apps using an existing index over HTTP can skip this package |
 | SDK | `@bsv/sdk@4.1.2` | Declare directly when importing wallet or transaction APIs |
 
 Install only what your code uses. Start with protocol:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.11
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.12
 ```
 
 For a published installation using the protocol helpers, profiles and the SDK:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.11 @bsv/dpp-profiles@0.3.0-beta.11 @bsv/sdk@4.1.2
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.12 @bsv/dpp-profiles@0.3.0-beta.12 @bsv/sdk@4.1.2
 ```
 
 Releases publish to `latest` until version 1.0; exact versions and the lockfile define the tested installation. An [independent implementation](../implement/README.md) needs none of these packages.
@@ -60,7 +60,7 @@ A trial consumer builds a second index, registry and application from these docs
 
 ## Test unreleased source
 
-The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The `dpp-release-2026-12-3` candidate adds an optional [`did:bsv` client](dpp-credentials.md#resolve-a-lifecycle-issuer) for the BSV Association resolver. Use the archive digests in `release/candidates.json` to identify a source build.
+The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/gasp@1.3.11`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The `dpp-release-2026-12-4` candidate retains the optional [`did:bsv` client](dpp-credentials.md#resolve-a-lifecycle-issuer) for the BSV Association resolver. Use the archive digests in `release/candidates.json` to identify a source build.
 
 1. From the checkout root, build, pack and check:
 
@@ -75,10 +75,10 @@ The commands publish nothing. Expect archives in `release/candidates/`, source r
 2. In your application directory, install the selected archives together so npm resolves dependencies from the selected archives. Replace `/absolute/path/to/dpp` with the checkout path:
 
 ```sh
-npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.12.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.12.tgz @bsv/sdk@4.1.2
+npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.13.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.13.tgz @bsv/sdk@4.1.2
 ```
 
-3. To resolve a `did:bsv` lifecycle issuer, include `bsv-dpp-credentials-0.2.0-beta.8.tgz` from the same directory. To embed an index, include `bsv-dpp-overlay-0.4.0-beta.16.tgz` from the same directory. HTTP-only clients need no index package. Retain the selected archives and resulting lockfile.
+3. To resolve a `did:bsv` lifecycle issuer, include `bsv-dpp-credentials-0.2.0-beta.9.tgz` from the same directory. To embed an index, include `bsv-dpp-overlay-0.4.0-beta.17.tgz` from the same directory. HTTP-only clients need no index package. Retain the selected archives and resulting lockfile.
 
 Archive names follow the versions in the checkout's package manifests. Use the exact npm versions above for published installations.
 

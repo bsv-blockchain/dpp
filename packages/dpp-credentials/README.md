@@ -15,10 +15,10 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.8`, selected by `dpp-release-2026-12-3`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. Install this exact version from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.9`, selected by `dpp-release-2026-12-4`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. Install this exact version from npm:
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.8
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.9
 ```
 
 To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).

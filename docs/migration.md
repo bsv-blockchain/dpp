@@ -18,9 +18,13 @@ Record the running configuration and obtain these inputs before changing it:
 | The record versions you hold | The operations the reader prints for each passport: version 2 uses `ISSUE`, `UPDATE`, `TRANSFER` and `RETIRE` |
 | The profiles your records declare | The `profile` and `profile_version` in each state's public payload |
 
-## Test the `did:bsv` candidate
+## Test evidence recovery and replica comparison
 
-The source candidate `dpp-release-2026-12-3` is unpublished. [Build and install local archives](packages/README.md#test-unreleased-source) for protocol and profiles `0.3.0-beta.12`, credentials `0.2.0-beta.8` and overlay `0.4.0-beta.16`. Existing `did:key` claims need no migration.
+The source candidate `dpp-release-2026-12-4` is unpublished. [Build and install local archives](packages/README.md#test-unreleased-source) for protocol and profiles `0.3.0-beta.13`, credentials `0.2.0-beta.9` and overlay `0.4.0-beta.17`. Keep the original signed bytes and checkpoints. Compare full histories and current outputs on all three topics. Treat missing history, issuer authority and current status as separate findings. Reconcile uncertain transaction outcomes before any retry.
+
+## Check `did:bsv` issuer authority
+
+The [13 December npm release](reference/publication-history/beta-15-publication.md) already supports `did:bsv`. Existing `did:key` claims need no migration.
 
 To use [`did:bsv`](learn/dids.md) for a native or EPCIS lifecycle claim, set `issuer` to `did:bsv:` followed by the mainnet issuance transaction ID in 64 lowercase hexadecimal digits. Set `issuerKeyDid` to the `did:key` of the BRC-42 parent of the signing key.
 
@@ -28,17 +32,17 @@ Signature verification makes no network request. In your authority check, verify
 
 ## Move to the December set
 
-If you already use the 11 December set, update the embedded overlay to `0.4.0-beta.15` or replace the operator image pins together. The other three runtime versions stay the same. A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. A storage operation may still finish after a timeout. Check the stored proof on the same index before retrying.
+The 12 December overlay update introduced the following checks, retained in the 13 December release. A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. A storage operation may still finish after a timeout. Check the stored proof on the same index before retrying.
 
-`dpp-release-2026-12-2` has been on npm since 12 December 2026. It carries the November set onto current dependencies. No stored record, wire format, contract or profile changes, and record versions stay 1 and 2 on PushDrop.
+`dpp-release-2026-12-3` has been on npm since 13 December 2026. It carries the November set onto current dependencies. No stored record, wire format, contract or profile changes, and record versions stay 1 and 2 on PushDrop.
 
-1. **Move the packages and the SDK together.** Install `@bsv/dpp-protocol@0.3.0-beta.11`, `@bsv/dpp-profiles@0.3.0-beta.11`, `@bsv/dpp-credentials@0.2.0-beta.7` and, when you embed the index, `@bsv/dpp-overlay@0.4.0-beta.15`, with `@bsv/sdk@4.1.2` declared at exactly that version. A second SDK copy has incompatible types. Code that calls the SDK directly moves from 2.8.10 to 4.1.2 under the SDK's own release notes.
+1. **Move the packages and the SDK together.** Install `@bsv/dpp-protocol@0.3.0-beta.12`, `@bsv/dpp-profiles@0.3.0-beta.12`, `@bsv/dpp-credentials@0.2.0-beta.8` and, when you embed the index, `@bsv/dpp-overlay@0.4.0-beta.16`, with `@bsv/sdk@4.1.2` declared at exactly that version. A second SDK copy has incompatible types. Code that calls the SDK directly moves from 2.8.10 to 4.1.2 under the SDK's own release notes.
 2. **Move the index's engine.** `@bsv/dpp-overlay` now depends on `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and, optionally, `@bsv/wallet-toolbox-client@2.18.0`. Declare the same `@bsv/overlay` version where you import its `Engine`.
 3. **Name peers by HTTPS.** Every `SYNC_PEERS` entry must be an HTTPS URL without credentials, query or fragment, and the index refuses to boot on any other. A discovered peer is held to the same rule.
 4. **Give proof ingestion a chain tracker.** A pushed proof is checked against block headers. An index configured for scripts only answers 503 to it.
 5. **Use Node 22.19 or later with `@bsv/dpp-credentials`,** which `undici@8.13.1` needs.
-6. **Pull the index image by its new name.** The preset's index image is `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: it holds only the November index image, receives no later image and is to be removed. Take `deploy/compose.yml` and the image block of `deploy/operator.env.example` from the [12 December deployment files](https://github.com/bsv-blockchain/dpp/tree/ffd9f723728d89659d5f4598ba9fcdfbd37ae991/deploy) together. The `overlay` service, `OVERLAY_IMAGE_DIGEST` and the Compose project name are unchanged, so the `mongo-data` volume is kept.
-7. **Check the starter pins.** The published `@bsv/create-dpp-app@0.1.0-beta.5` selects the earlier overlay beta.14. To adopt this set in an existing project, update the API dependency and lockfile, record the new release set and rerun the application tests. The unpublished source starter `0.1.0-beta.7` selects the newer candidate with overlay beta.16.
+6. **Pull the index image by its new name.** The preset's index image is `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: it holds only the November index image, receives no later image and is to be removed. For the earlier images with overlay beta.15 and profiles beta.11, take `deploy/compose.yml` and the image block of `deploy/operator.env.example` from the [12 December deployment files](https://github.com/bsv-blockchain/dpp/tree/ffd9f723728d89659d5f4598ba9fcdfbd37ae991/deploy) together. The `overlay` service, `OVERLAY_IMAGE_DIGEST` and the Compose project name are unchanged, so the `mongo-data` volume is kept.
+7. **Check the starter pins.** The published `@bsv/create-dpp-app@0.1.0-beta.5` selects the earlier overlay beta.14. To adopt this set in an existing project, update the API dependencies and lockfile, record the new release set and rerun the application tests. The unpublished source starter `0.1.0-beta.8` selects the newer candidate with overlay beta.17.
 
 ## Move to the November release
 

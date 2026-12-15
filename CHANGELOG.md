@@ -2,13 +2,23 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](docs/migration.md) gives the steps for each change that needs one.
 
-## BSVA did:bsv candidate, 13 December 2026
+## Evidence recovery candidate, 15 December 2026
+
+The unpublished `dpp-release-2026-12-4` candidate keeps the previous issuer checks. Install the four local archives together and retain their digests.
+
+- Protocol and profiles 0.3.0-beta.13 and credentials 0.2.0-beta.9 carry the evidence and profile checks for this set. An incomplete history cannot establish the latest state.
+- Overlay 0.4.0-beta.17 adds recovery and comparison across the passport, attestation and UORA topics. Preserve previous checkpoints and reconcile them with the approved service keys and legacy policy before switching.
+- The source starter 0.1.0-beta.8 selects these exact archives. Its publication remains separate.
+
+## BSVA did:bsv support, 13 December 2026
+
+All four runtime packages were [published on npm](docs/reference/publication-history/beta-15-publication.md).
 
 The [optional issuer rules](spec/did-bsv.md) in `dpp-release-2026-12-3` select the BSV Association's did:bsv 1.0 release candidate. Existing identifiers can use the new resolver without reissuance. Check [current and historical results](docs/learn/dids.md) before relying on a key.
 
 - `@bsv/dpp-credentials` 0.2.0-beta.8 adds opt-in mainnet resolution and checks whether a current document authorises a signing root for assertions. External credentials continue to use did:web.
 - `@bsv/dpp-protocol` 0.3.0-beta.12 validates the issuance identifier shared with EPCIS claims. A listed did:bsv issuer now needs a key binding through `authority.verify`. Without one, required authority remains unknown. Offline did:key handling is unchanged.
-- `@bsv/dpp-profiles` 0.3.0-beta.12 and `@bsv/dpp-overlay` 0.4.0-beta.16 update their exact package pins. The source starter pins this set separately. Claim bytes, wire formats and profile definitions stay the same.
+- `@bsv/dpp-profiles` 0.3.0-beta.12 and `@bsv/dpp-overlay` 0.4.0-beta.16 update their exact package pins. The source starter at that revision pinned this set separately. Claim bytes, wire formats and profile definitions stay the same.
 
 ## December maintenance release, 12 December 2026
 
