@@ -18,10 +18,10 @@ rather than rewritten.
 
 ## Install and consume
 
-This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.12`, selected by `dpp-release-2026-12-3`. See [release history](../../docs/reference/release-history.md). Install these exact versions:
+This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.13`, selected by `dpp-release-2026-12-4`. See [release history](../../docs/reference/release-history.md). Install these exact versions:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.12 @bsv/sdk@4.1.2
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.13 @bsv/sdk@4.1.2
 ```
 
 The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).

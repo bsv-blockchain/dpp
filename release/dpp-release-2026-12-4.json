@@ -1,10 +1,10 @@
 {
-  "releaseSet": "dpp-release-2026-12-3",
+  "releaseSet": "dpp-release-2026-12-4",
   "status": "candidate",
   "distTag": "latest",
-  "description": "Adds optional BSVA did:bsv resolution and current assertion key checks for lifecycle issuers. A native authority policy must check the signing root even for a listed did:bsv issuer. Claim encodings, record versions, profiles and baseline claims remain unchanged. The starter and operator images have separate publication workflows.",
+  "description": "Adds recovery and comparison of retained passport and registry evidence, managed receipt checks and explicit limits for incomplete histories. Retains the existing issuer resolution rules. The starter and operator images have separate publication workflows.",
   "baseline": "native-baseline@2",
-  "selection": "conformance/selections/dpp-release-2026-12-3.json",
+  "selection": "conformance/selections/dpp-release-2026-12-4.json",
   "runtime": {
     "node": ">=22",
     "dependencies": [
@@ -15,7 +15,12 @@
       {
         "name": "@bsv/overlay",
         "version": "2.8.2",
-        "note": "resolves @bsv/gasp 1.3.11 in this repository's lockfile and in the index image; a consumer's own install resolves its range, ^1.3.11, and may get a later version; consumed by @bsv/dpp-overlay only"
+        "note": "Used by the index. The index also declares its own exact GASP dependency."
+      },
+      {
+        "name": "@bsv/gasp",
+        "version": "1.3.11",
+        "note": "Used directly by the index for peer synchronisation."
       },
       {
         "name": "mongodb",
@@ -32,7 +37,7 @@
   "packages": [
     {
       "name": "@bsv/dpp-protocol",
-      "version": "0.3.0-beta.12",
+      "version": "0.3.0-beta.13",
       "directory": "packages/dpp-protocol",
       "role": "the passport record models, signatures, custody rules, chain and evidence verification, native lifecycle claims with did:bsv issuer validation, attestation anchors, publisher policies and portable evidence",
       "entryPoints": [
@@ -69,7 +74,7 @@
     },
     {
       "name": "@bsv/dpp-overlay",
-      "version": "0.4.0-beta.16",
+      "version": "0.4.0-beta.17",
       "directory": "packages/dpp-overlay",
       "role": "the topic managers, lookup services, storage adapters, capabilities, history, evidence export, retraction and synchronisation of the index; a supported server entry point and dpp-index executable also run the HTTP node",
       "entryPoints": [
@@ -115,7 +120,7 @@
     },
     {
       "name": "@bsv/dpp-profiles",
-      "version": "0.3.0-beta.12",
+      "version": "0.3.0-beta.13",
       "directory": "packages/dpp-profiles",
       "role": "the industry, exchange and operator profiles as frozen manifests with generated schemas and consumer documents, the lifecycle mapping for both record versions, and the GS1 identifier helpers; the GS1 discovery helpers, the interoperability manifests, the shared evidence shapes, the declarative applicability evaluator and the deterministic passport projection; structural profile change reports; the retired sector profiles as frozen files, read for inspection and never written or validated under; profile bindings for externally defined profiles, with the profile registry, the binding payload validator and the product-to-passport identity rules; profile bundles that carry those bindings and their files in an evidence package, restored through the destination's own trusted digests; the binding update check, which reports what a candidate set of files would change and proposes the next binding version without registering it; a validator service that runs the JSON-LD and SHACL engines in another process under the dpp-validator/1 contract (./validator-service), the client an application configures in the engines' place (./validator-client), and the dpp-validator executable that starts the service",
       "entryPoints": [
@@ -235,7 +240,7 @@
     },
     {
       "name": "@bsv/dpp-credentials",
-      "version": "0.2.0-beta.8",
+      "version": "0.2.0-beta.9",
       "directory": "packages/dpp-credentials",
       "role": "external W3C Verifiable Credential 2.0 verification under ecdsa-rdfc-2019 over P-256 from did:web issuers, with authenticated Bitstring Status List status and bounded did:web resolution (./exchange), and the EPCIS source helpers, which pin the EPCIS 2.0.1 artefacts by digest and read the schema from a folder the deployment provisions from GS1 (./epcis-source), and durable EPCIS source exchange over storage the application supplies, with its two storage adapters, the shared adapter suite, a bounded pull of the standard events query over a transport the application supplies, and the authorised recovery export and restore that move an exchange to another store (./epcis-exchange), and the EPCIS lifecycle claim dpp-epcis-lifecycle@1, one EPCIS 2.0.1 event signed in an envelope that binds it to its passports, with its RFC 8785 bytes, its anchors and the credential verifier a verification report is given (./epcis-lifecycle), the one entry point that imports @bsv/dpp-protocol and @bsv/sdk; the root re-exports the EPCIS source helpers, strict parsing, did:web resolution and opt-in did:bsv resolution with current assertion key checks, exports the GS1 provisioning functions and loads no proof suite, and the dpp-gs1-artefacts executable fetches and verifies the GS1 files. The parked VSC draft compatibility profile, its two proof suites and the EPCIS-to-SEAL mappings are no longer in the package, which keeps the owned context and schema artefacts their parked manifests pin",
       "entryPoints": [

@@ -2688,7 +2688,7 @@
       ],
       "evidenceRefs": [
         "release/archive/selections/dpp-release-2026-09-3.json",
-        "conformance/selections/dpp-release-2026-12-3.json"
+        "conformance/selections/dpp-release-2026-12-4.json"
       ],
       "status": "tested",
       "reviewedAt": "2026-11-22",
@@ -4271,7 +4271,7 @@
         "deploy/compose.yml",
         "deploy/compose.build.yml",
         "deploy/operator.env.example",
-        "release/dpp-release-2026-12-3.json (images)",
+        "release/dpp-release-2026-12-4.json (images)",
         "scripts/lib/images.mjs",
         "scripts/release-images.mjs",
         "packages/dpp-overlay/src/index.ts (engineFromEnvironment)"

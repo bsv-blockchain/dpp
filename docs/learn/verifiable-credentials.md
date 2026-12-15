@@ -66,7 +66,7 @@ node examples/verify-external-credential.mjs
 
 ## Connect an issuer or verifier
 
-1. Install [@bsv/dpp-credentials](../packages/dpp-credentials.md) at its exact version: `npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.7`.
+1. Install [@bsv/dpp-credentials](../packages/dpp-credentials.md) at its exact version: `npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.8`.
 2. **Verify an external credential:** pass the retained bytes to `verifyExternalCredential` from `@bsv/dpp-credentials/exchange`. [External credential verification](../interoperability/external-credentials.md) supplies the complete call, policy and vector mapping.
 3. **Include it in a passport report:** pass exact bytes as `externalCredentials` evidence to `verifyPassportEvidence`. Supply a policy `credentialVerifier` made with `externalCredentialVerifierFor` from `@bsv/dpp-credentials/exchange`.
 
@@ -88,7 +88,7 @@ The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/b60
 
 ## Parked: the VSC SEAL
 
-The Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0`, is an optional compatibility profile that no release requires and the programme does not currently develop. Its code left `@bsv/dpp-credentials` in 0.2.0-beta.6 and stays in the repository history ([parked profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)), the source candidate, `dpp-release-2026-12-3`, does not claim it, nor did the earlier `dpp-release-2026-11`, and the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) defines it.
+The Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0`, is an optional compatibility profile that no release requires and the programme does not currently develop. Its code left `@bsv/dpp-credentials` in 0.2.0-beta.6 and stays in the repository history ([parked profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)), the source candidate, `dpp-release-2026-12-4`, does not claim it, nor did the earlier `dpp-release-2026-11`, and the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) defines it.
 
 | Representation | What you could do | Entry point | Ledger |
 |---|---|---|---|

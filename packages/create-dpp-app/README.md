@@ -45,7 +45,7 @@ Every opinion is a file you can change. The standard itself prefers none of them
 
 ## Versions
 
-Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This starter, `0.1.0-beta.7`, uses `dpp-release-2026-12-3` with protocol and profiles `0.3.0-beta.12`, overlay `0.4.0-beta.16`, credentials `0.2.0-beta.8`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
+Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This starter, `0.1.0-beta.8`, uses `dpp-release-2026-12-4` with protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
 
 ## Development
 

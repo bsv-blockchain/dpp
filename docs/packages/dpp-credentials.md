@@ -1,8 +1,8 @@
 # @bsv/dpp-credentials
 
-Application developers verifying W3C Verifiable Credentials that partners issue in the supported external profile, reading GS1 EPCIS supply-chain event documents, or signing an EPCIS event as a lifecycle claim, can use `@bsv/dpp-credentials`. The source candidate also includes a [`did:bsv` resolver](#resolve-a-lifecycle-issuer) for issuers that rotate keys. Native claims with `did:key` need only the protocol package.
+Application developers verifying W3C Verifiable Credentials that partners issue in the supported external profile, reading GS1 EPCIS supply-chain event documents, or signing an EPCIS event as a lifecycle claim, can use `@bsv/dpp-credentials`. The published package includes a [`did:bsv` resolver](#resolve-a-lifecycle-issuer) for issuers that rotate keys. Native claims with `did:key` need only the protocol package.
 
-**Experimental prerelease:** `@bsv/dpp-credentials` 0.2.0-beta.8 is the [source candidate](README.md#test-unreleased-source) for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
+**Experimental prerelease:** `@bsv/dpp-credentials` 0.2.0-beta.9 is the [source candidate](README.md#test-unreleased-source) for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
 
 ## Preconditions
 
@@ -22,7 +22,7 @@ It also reads GS1 EPCIS 2.0.1 event documents under `epcis-json@1`: exact receiv
 | You want to | Need this package? |
 |---|---|
 | Read, verify or write passports, or sign native claims | No: use [@bsv/dpp-protocol](dpp-protocol.md) |
-| Resolve a `did:bsv` lifecycle issuer and check a current assertion key | Use the [source candidate](#resolve-a-lifecycle-issuer) |
+| Resolve a `did:bsv` lifecycle issuer and check a current assertion key | Use the [resolver](#resolve-a-lifecycle-issuer) from beta.8 or later |
 | Verify a W3C credential in the external passport format, or feed one into a passport's verification report | Yes, `@bsv/dpp-credentials/exchange` |
 | Read and validate an EPCIS 2.0.1 event document | Yes, `@bsv/dpp-credentials/epcis-source` |
 | Retain EPCIS documents, tell a repeat from a change, and export them unchanged | Yes, `@bsv/dpp-credentials/epcis-exchange` |
@@ -38,15 +38,15 @@ Wallet funding, passport movement and index lookups stay with [@bsv/dpp-protocol
 For the published package from the earlier December maintenance set, run the following command with Node 22.19 or later.
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.7
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.8
 ```
 
 | Release fact | Value |
 |---|---|
-| Published package | `@bsv/dpp-credentials@0.2.0-beta.7` |
-| Release set | `dpp-release-2026-12-2`, published on 12 December 2026 ([release page](../reference/release-sets.md)). |
-| Other packages in the published set | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.15` |
-| Source candidate | [Install local archives](README.md#test-unreleased-source) for credentials `0.2.0-beta.8` with protocol `0.3.0-beta.12` in `dpp-release-2026-12-3`. |
+| Published package | `@bsv/dpp-credentials@0.2.0-beta.8` |
+| Release set | `dpp-release-2026-12-3`, published on 13 December 2026 ([release page](../reference/release-sets.md)). |
+| Other packages in the published set | Protocol and profiles `0.3.0-beta.12`, overlay `0.4.0-beta.16` |
+| Source candidate | [Install local archives](README.md#test-unreleased-source) for credentials `0.2.0-beta.9` with protocol `0.3.0-beta.13` in `dpp-release-2026-12-4`. |
 | Runtime | Node only, ECMAScript modules; artefact files are plain data ([support table](support-table.md)). |
 
 A bare `npm install @bsv/dpp-credentials` selects `latest`, the newest beta. Pin the exact version so upgrades are your choice, and keep the lockfile.
@@ -59,7 +59,7 @@ A bare `npm install @bsv/dpp-credentials` selects `latest`, the newest beta. Pin
 | `@bsv/dpp-credentials/epcis-source` | `parseEpcisSource` reads an EPCIS document's exact bytes under disclosed limits; `validateEpcisDocument` checks it against the pinned EPCIS 2.0.1 schema, read from the provisioned folder; `epcisEventBodyDigest` and `classifyEventArrival` tell a repeat from a change | The call below, and [EPCIS source exchange](../interoperability/epcis.md) |
 | `@bsv/dpp-credentials/epcis-exchange` | `importEpcisSource` retains a file's exact bytes and an import record in storage you supply; `exportEpcisSource` returns the original; `resolveEpcisConflict` records a decision; `findEpcisAssociations` and `rebuildEpcisAssociations` read and rebuild the index; `recoverEpcisExchange` finishes or discards interrupted work; `createMemoryEpcisStorage`, `openFileEpcisStorage` and `epcisStorageAdapterSuite` are the two adapters and the suite every adapter must pass; `pullEpcisEvents` makes one bounded run against a source's standard events query, and `getEpcisPull` and `listEpcisPullPages` read its state; `exportEpcisRecovery` takes a store out as a recovery snapshot, `verifyEpcisRecovery` and `restoreEpcisRecovery` check one and put it into another store, `exportEpcisPublicEvidence` gives what a public package may carry, and `remapEpcisSourceEndpoint` declares that a source is reached at another address | [Import a file](../interoperability/epcis.md#import-a-file) and [run the example](../interoperability/epcis.md#run-the-example) |
 | `@bsv/dpp-credentials/epcis-lifecycle` | `buildEpcisLifecycleClaim` makes the claim `dpp-epcis-lifecycle@1` from one EPCIS 2.0.1 event and its bindings; `signEpcisLifecycleClaim` requires a passing event and product check and supported authority before the wallet signs its RFC 8785 bytes; `parseEpcisLifecycleClaim` reads exact bytes strictly; `verifyEpcisLifecycleClaim` reports each finding on its own; `buildEpcisLifecycleAnchors` builds one anchor per bound passport; `epcisLifecycleCredentialVerifierFor` adapts it as the `credentialVerifier` of a verification report; `jcsString`, `jcsBytes`, `parseStrictJcsJson` and `parseCanonicalJcs` are the RFC 8785 functions it uses. The only entry point that imports `@bsv/dpp-protocol` and `@bsv/sdk` | [The EPCIS lifecycle claim](add-a-claim.md#the-epcis-lifecycle-claim) |
-| `@bsv/dpp-credentials` | The candidate adds [`did:bsv` resolution](#resolve-a-lifecycle-issuer). Both versions re-export every `/epcis-source` function, `createDidWebResolver`, `parseStrictJsonBytes` and `verifyTemporal`, with the shared credential and check types, and export `provisionGs1Artefacts`, `verifyGs1Artefacts`, `readGs1Artefact` and `gs1ArtefactsDir` ([GS1 files](#gs1-files)). Neither loads a proof suite | `npm run test -w @bsv/dpp-credentials -- test/strict-json.test.ts test/temporal.test.ts` in a checkout |
+| `@bsv/dpp-credentials` | Both versions support [`did:bsv` resolution](#resolve-a-lifecycle-issuer). Both versions re-export every `/epcis-source` function, `createDidWebResolver`, `parseStrictJsonBytes` and `verifyTemporal`, with the shared credential and check types, and export `provisionGs1Artefacts`, `verifyGs1Artefacts`, `readGs1Artefact` and `gs1ArtefactsDir` ([GS1 files](#gs1-files)). Neither loads a proof suite | `npm run test -w @bsv/dpp-credentials -- test/strict-json.test.ts test/temporal.test.ts` in a checkout |
 | `@bsv/dpp-credentials/artifacts/*` | The retained schemas, contexts and notices, as files, including the owned context and schemas the parked VSC manifests pin. No GS1 file is among them. | |
 | `dpp-gs1-artefacts` (executable) | `fetch`, `verify` and `path` for the GS1 files | [GS1 files](#gs1-files) |
 
@@ -67,7 +67,7 @@ For qualified issuance, supply the event schema validator, product comparison ev
 
 ## Resolve a lifecycle issuer
 
-The [source candidate](README.md#test-unreleased-source) adds `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. The published `0.2.0-beta.7` lacks both functions. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
+The published `0.2.0-beta.8` and [source candidate](README.md#test-unreleased-source) both export `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
 
 ## GS1 files
 
@@ -224,7 +224,7 @@ The profile and the EPCIS-to-SEAL mappings `epcis-vsc@1` and `epcis-vsc@2` are p
 | Verify credentials other parties issue | Use `@bsv/dpp-credentials/exchange`, which is not parked. |
 | Import EPCIS events | Use `@bsv/dpp-credentials/epcis-exchange`, which records each event's mapping outcome as `not-attempted`; `@bsv/dpp-credentials/epcis-source` holds the parsing and validation it runs on. |
 
-The current set's selection, `conformance/selections/dpp-release-2026-12-3.json`, withholds `epcis-source-import-1`, the claim on the source helpers, as every selection has from 12 November 2026, because it claims no optional profile, and the claims of the profile and both mappings moved to the ledger archive the same day, with `epcis-source-exchange-1`, whose rows included the `epcis-vsc@1` mapping; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset and `epcis-vsc@1`. A credential's own claim that its issuer is trusted is never enough; the [package guide](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/packages/dpp-credentials/README.md) of an earlier commit shows the SEAL calls with each policy.
+The current set's selection, `conformance/selections/dpp-release-2026-12-4.json`, withholds `epcis-source-import-1`, the claim on the source helpers, as every selection has from 12 November 2026, because it claims no optional profile, and the claims of the profile and both mappings moved to the ledger archive the same day, with `epcis-source-exchange-1`, whose rows included the `epcis-vsc@1` mapping; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset and `epcis-vsc@1`. A credential's own claim that its issuer is trusted is never enough; the [package guide](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/packages/dpp-credentials/README.md) of an earlier commit shows the SEAL calls with each policy.
 
 ### Removed names
 
@@ -240,7 +240,7 @@ These names left the root `@bsv/dpp-credentials` in 0.2.0-beta.6. The three mark
 
 | Limit | Meaning |
 |---|---|
-| Parked VSC subset | Not in this package from 0.2.0-beta.6, and not claimed by the current set, `dpp-release-2026-12-3`, or by the earlier December and November sets. Earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset on the tests of that time. Whole-draft conformance was never claimed, because the upstream context and test suite were unavailable for comparison ([earlier release selection](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selections/dpp-release-2026-10.json)). Passing tests is not product qualification. |
+| Parked VSC subset | Not in this package from 0.2.0-beta.6, and not claimed by the current set, `dpp-release-2026-12-4`, or by the earlier December and November sets. Earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset on the tests of that time. Whole-draft conformance was never claimed, because the upstream context and test suite were unavailable for comparison ([earlier release selection](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selections/dpp-release-2026-10.json)). Passing tests is not product qualification. |
 | Ring 0 identity | A passing proof identifies the signing key, not the claimed issuer. Only the platform account vouches for the key holder ([identity and authority](../learn/identity-and-authority.md)). |
 
 [Known limitations](../operate/limitations.md) lists the reference services' other open gaps.
