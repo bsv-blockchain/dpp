@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../../../..",
+    "allowJs": true,
+    "noEmit": false,
+    "noEmitOnError": true,
+    "sourceMap": false,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["../interop/run.mjs", "../interop/editions.mjs", "../interop/services.mjs"]
+}

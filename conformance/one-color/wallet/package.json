@@ -1,0 +1,17 @@
+{
+  "name": "dpp-independent-holder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@bsv/color-permission-module": "0.3.0",
+    "@bsv/sdk": "4.3.0",
+    "@bsv/templates": "2.4.0",
+    "@bsv/wallet-toolbox-client": "2.19.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}
