@@ -1,0 +1,8 @@
+{
+  "agreementMs": 60000,
+  "outageMs": 600000,
+  "recoveryMs": 300000,
+  "observationMs": 1800000,
+  "pullMs": 10000,
+  "clockErrorMs": 1000
+}
