@@ -12,7 +12,7 @@ import { ErrorNotice, Loading, Mono, Section } from '@/components/bits'
 import { ViewBadge, ViewPanel } from '@/components/bound/pieces'
 import { DocSection } from '@/components/doc'
 import { ProductView } from '@/components/bound/structured-value'
-import { api, type AuthorisedReading, type PayloadCheck, type ProductReading, type Verification, type ViewCheck } from '@/lib/api'
+import { api, type AuthorisedReading, type ProductReading, type Verification } from '@/lib/api'
 import { describeProduct } from '@/lib/bound/display'
 import { labelsOf } from '@/lib/bound/form-model'
 import { sectorFormFor } from '@/lib/bound/forms'
@@ -31,35 +31,35 @@ const labelsFor = (profile: string): Map<string, string> => {
 }
 
 /** The check of the newest state's public payload, among the checks of every state. */
-const newestCheck = (verification: Verification | undefined): PayloadCheck | undefined => {
+function PublicViewPanel({ verification }: { verification?: Verification }) {
   const tip = verification?.lineage.at(-1)?.txid
-  return verification?.payloadChecks?.find((check) => check.txid === tip) ?? verification?.payloadChecks?.at(-1)
-}
-
-function PublicViewPanel({ check, states }: { check: ViewCheck | undefined; states?: PayloadCheck[] }) {
+  const states = verification?.payloadChecks ?? []
+  const check = states.find(state => state.txid === tip)?.publicView
+  const earlier = states.filter(state => state.txid !== tip)
+  const previous = earlier.length === 0 ? null : (
+    <ul className="space-y-1 text-xs text-muted-foreground">
+      {earlier.map(state => (
+        <li key={state.txid} className="flex flex-wrap items-center gap-2">
+          Earlier version <Mono>{shortTxid(state.txid)}</Mono> <ViewBadge status={state.publicView.status} />
+        </li>
+      ))}
+    </ul>
+  )
   if (check == null) {
     return (
-      <div className="space-y-2 rounded-lg border p-4">
+      <div className="space-y-2 py-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Public view</h3>
           <ViewBadge status="not-checked" />
         </div>
-        <p className="text-sm text-muted-foreground">The public payload was not checked: no report was read for this passport. A check that did not run is not a pass.</p>
+        <p className="text-sm text-muted-foreground">No report was available for this version. You can still read the public details.</p>
+        {previous}
       </div>
     )
   }
-  const earlier = (states ?? []).slice(0, -1)
   return (
-    <ViewPanel title="Public view: the public payload of the newest state" check={check}>
-      {earlier.length === 0 ? null : (
-        <ul className="space-y-1 text-xs text-muted-foreground">
-          {earlier.map((state) => (
-            <li key={state.txid} className="flex items-center gap-2">
-              Earlier state <Mono>{shortTxid(state.txid)}</Mono> <ViewBadge status={state.publicView.status} />
-            </li>
-          ))}
-        </ul>
-      )}
+    <ViewPanel title="Public view of the latest version" check={check}>
+      {previous}
     </ViewPanel>
   )
 }
@@ -72,25 +72,29 @@ export function PublicReading({ product, verification, as = 'h2', sheet = false 
   return (
     <>
       <Frame
-        title="Product"
+        title="Public details"
         as={as}
-        description={
-          <>
-            The public part of the product document, as written on chain under <Mono className="text-xs">{product.profile}</Mono>.{' '}
-            {product.access == null ? 'This reader holds no public list for the profile, so it cannot say which other properties exist.' : 'Any other property of the document is restricted: it is not on chain and is not shown here.'}
-          </>
-        }
+        description="Only the public part of the product document is shown here."
       >
-        <ProductView properties={properties} />
+        <details>
+          <summary>All public fields</summary>
+          <ProductView properties={properties.filter(p => !['@context','@type','type','id','@id'].includes(p.key))} />
+        </details>
+        <details>
+          <summary>Technical details</summary>
+          <p className="text-sm">Profile <Mono>{product.profile}</Mono></p>
+          <p className="text-sm">Binding digest <Mono>{product.bindingDigest}</Mono></p>
+          <ProductView properties={properties.filter(p => ['@context','@type','type','id','@id'].includes(p.key))} />
+        </details>
       </Frame>
       <Frame title="Product data checks" as={as}>
-        <PublicViewPanel check={newestCheck(verification)?.publicView} states={verification?.payloadChecks} />
-        <div className="space-y-2 rounded-lg border p-4">
+        <PublicViewPanel verification={verification} />
+        <div className="space-y-2 py-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Authorised view: the public payload with the restricted part</h3>
+            <h3 className="text-sm font-semibold">Authorised view of public and restricted details</h3>
             <ViewBadge status="not-checked" />
           </div>
-          <p className="text-sm text-muted-foreground">Not checked here. This page reads the public payload alone, so nothing on it is a statement about restricted data, or about whether a restricted part exists. The holder sees this check on the passport's own page.</p>
+          <p className="text-sm text-muted-foreground">This page checks public details only. It can’t tell you whether restricted details exist. The holder can request a separate check.</p>
         </div>
       </Frame>
     </>
@@ -121,15 +125,15 @@ export function HolderReading({ passportId, payload, needsClaimCode }: { passpor
     <>
       <Section title="Product">
         <p className="text-sm text-muted-foreground">
-          The product document under <Mono>{payload.profile}</Mono>. A public property is on chain for anyone. A restricted property is sealed off chain{authorised.data?.restrictedProduct == null ? ' and is shown once it is opened below' : ' and was opened for you'}.
+          The product document under <Mono>{payload.profile}</Mono>. Anyone can read the public details. Restricted information is encrypted{authorised.data?.restrictedProduct == null ? ' and is shown once it is opened below' : ' and was opened for you'}.
         </p>
         <ProductView properties={properties} />
       </Section>
       <Section title="Product data checks">
-        {verification.loading ? <Loading what="Reading the public view" /> : verification.error != null ? <ErrorNotice error={verification.error} title="The public view could not be read" /> : <PublicViewPanel check={newestCheck(verification.data)?.publicView} states={verification.data?.payloadChecks} />}
+        {verification.loading ? <Loading what="Reading the public view" /> : verification.error != null ? <ErrorNotice error={verification.error} title="The public view could not be read" /> : <PublicViewPanel verification={verification.data} />}
         {needsClaimCode ? (
           <form onSubmit={open} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input value={claimCode} onChange={(e) => setClaimCode(e.target.value)} placeholder="Claim code" aria-label="Claim code" required autoComplete="off" spellCheck={false} className="sm:w-64" />
+            <Input type="password" value={claimCode} onChange={(e) => setClaimCode(e.target.value)} placeholder="Claim code" aria-label="Claim code" required autoComplete="off" spellCheck={false} className="sm:w-64" />
             <Button type="submit" variant="outline">
               Open the restricted part
             </Button>
@@ -143,14 +147,14 @@ export function HolderReading({ passportId, payload, needsClaimCode }: { passpor
           <ErrorNotice error={authorised.error ?? new Error('no answer')} title="The authorised view could not be read" />
         ) : (
           <>
-            <div className="space-y-2 rounded-lg border p-4">
+            <div className="space-y-2 py-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">Owner-tier check: the stored restricted part against the record</h3>
+                <h3 className="text-sm font-semibold">Owner-tier check against the stored record</h3>
                 <ViewBadge status={authorised.data.ownerTier.status} />
               </div>
               <p className="text-sm text-muted-foreground">{authorised.data.ownerTier.detail}</p>
             </div>
-            <ViewPanel title="Authorised view: the public payload with the restricted part" check={authorised.data.authorisedView} />
+            <ViewPanel title="Authorised view of public and restricted details" check={authorised.data.authorisedView} />
           </>
         )}
       </Section>

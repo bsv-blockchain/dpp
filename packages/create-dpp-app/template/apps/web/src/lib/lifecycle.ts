@@ -280,7 +280,9 @@ export interface LifecycleEventForm {
   sensorElementList: string
 }
 
-export function emptyEventForm(identifier = '', now = new Date(), eventID = `urn:uuid:${globalThis.crypto.randomUUID()}`): LifecycleEventForm {
+// The service signs at whole-second precision. A default with milliseconds
+// can look like a future event when the member signs in that same second.
+export function emptyEventForm(identifier = '', now = new Date(Math.floor(Date.now() / 1000) * 1000), eventID = `urn:uuid:${globalThis.crypto.randomUUID()}`): LifecycleEventForm {
   return {
     type: 'ObjectEvent', eventID, eventTime: now.toISOString(), eventTimeZoneOffset: '+00:00', action: 'OBSERVE', bizStep: '', disposition: '',
     epcList: identifier, childEPCs: '', inputEPCList: '', outputEPCList: '', parentID: '',

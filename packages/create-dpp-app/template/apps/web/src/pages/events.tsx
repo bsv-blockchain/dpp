@@ -134,7 +134,7 @@ function EventsPage() {
 
       <TabsContent value="import" className="max-w-form space-y-6">
         {status.data?.artefacts.state === 'unavailable' ? (
-          <Notice tone="negative" title="Imports and pulls are refused until the GS1 files are provided">
+          <Notice tone="negative" title="Imports are paused because the GS1 validation files are missing">
             <p>
               Documents are checked against the EPCIS files GS1 publishes, and this server does not have them in <Mono>{status.data.artefacts.dir}</Mono>. {status.data.artefacts.remedy}
             </p>
@@ -253,7 +253,7 @@ function Upload({ inMemory, onDone, onFind }: { inMemory: boolean; onDone: () =>
   }
 
   return (
-    <Section title="Upload a document" description="One EPCIS 2.0 file, in JSON or JSON-LD. It is kept exactly as the bytes it is.">
+    <Section title="Upload a document" description="Choose one EPCIS 2.0 file in JSON or JSON-LD. Import keeps a copy exactly as supplied. It won’t sign events or change a passport.">
       <form onSubmit={send} className="space-y-4 rounded-card border bg-card p-4 shadow-elevation-2 sm:p-6">
         {/* The file input drawn as a drop target. The native input covers it, so a click, a drop and the keyboard all reach it. */}
         <div className="relative flex min-h-[6.5rem] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input bg-well px-4 py-4 text-center text-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:border-foreground">

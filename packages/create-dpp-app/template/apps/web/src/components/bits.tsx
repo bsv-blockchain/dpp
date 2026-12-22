@@ -2,7 +2,7 @@
 // states, a copy button, badges for check and journal answers, dates,
 // section headings, a definition list and a value drawn as the structure it
 // has.
-import { useState, type ComponentType, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useState, type ComponentType, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Archive, Check, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleMinus, CircleX, Clock, Copy, FileText, FlaskConical, Info, Send, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
@@ -96,7 +96,7 @@ export function ErrorNotice({ error, title = 'Something went wrong', action }: {
     <Notice tone="negative" role="alert" title={title} action={action}>
       <p>
         {message}
-        {code == null ? null : <span className="ml-2 font-mono text-xs whitespace-nowrap text-muted-foreground">{code}</span>}
+        {code == null ? null : <span className="ml-2 font-mono text-xs text-muted-foreground">{code}</span>}
       </p>
     </Notice>
   )
@@ -136,9 +136,9 @@ export function CopyButton({ text, label = 'Copy', className }: { text: string; 
     }
   }
   return (
-    <Button type="button" variant="ghost" size="icon-sm" onClick={copy} aria-label={label} title={label} className={cn('shrink-0 text-muted-foreground hover:text-foreground', className)}>
+    <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon-sm" onClick={copy} aria-label={label} className={cn('shrink-0 text-muted-foreground hover:text-foreground', className)}>
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-    </Button>
+    </Button></TooltipTrigger><TooltipContent>{copied ? 'Copied' : label}</TooltipContent></Tooltip>
   )
 }
 
@@ -266,7 +266,7 @@ export function PageTitle({ title, description, action, eyebrow, tags, display =
         {tags == null ? null : <div className="flex flex-wrap items-center gap-2">{tags}</div>}
         {description == null ? null : <div className="type-lead">{description}</div>}
       </div>
-      {action == null ? null : <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>[data-slot=button]:not([data-size^=icon])]:flex-1 sm:[&>[data-slot=button]:not([data-size^=icon])]:flex-none">{action}</div>}
+      {action == null ? null : <div className="page-actions flex max-w-full flex-wrap items-center gap-2">{action}</div>}
     </div>
   )
 }
@@ -435,7 +435,14 @@ export function Field({ label, htmlFor, help, hint, required, tags, error, child
         </div>
         {tags == null ? null : <span className="inline-flex h-6 shrink-0 items-center gap-2.5 text-xs leading-4 text-muted-foreground">{tags}</span>}
       </div>
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">
+        {htmlFor && isValidElement<{ id?: string; 'aria-required'?: boolean; 'aria-describedby'?: string; 'aria-invalid'?: boolean }>(children) && children.props.id === htmlFor
+          ? cloneElement(children, {
+              'aria-required': required || undefined,
+              ...describedBy(htmlFor, { error: error != null, help: help != null || hint != null }),
+            })
+          : children}
+      </div>
       {/* The control names these by id, so a screen reader reads them with it. The hint is read too, though it is only shown when asked for. */}
       {error == null && help == null && hint == null ? null : (
         <div className={cn('min-w-0 space-y-1', error == null && help == null ? 'sr-only' : undefined)}>
@@ -463,7 +470,7 @@ export function FieldHint({ about, children }: { about?: ReactNode; children: Re
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
-        <button type="button" data-inline="" onClick={() => setOpen(true)} aria-label={typeof about === 'string' ? `About ${about}` : 'About this field'} className="relative grid size-6 shrink-0 cursor-help place-content-center rounded-full text-muted-foreground/80 hover:bg-muted hover:text-foreground touch:after:absolute touch:after:-inset-2.5">
+        <button type="button" data-inline="" onClick={(event) => { event.preventDefault(); setOpen(true) }} aria-label={typeof about === 'string' ? `About ${about}` : 'About this field'} className="grid size-8 shrink-0 cursor-help place-content-center rounded-full text-muted-foreground hover:bg-accent hover:text-primary touch:size-11">
           <Info className="size-3.5" aria-hidden />
         </button>
       </TooltipTrigger>

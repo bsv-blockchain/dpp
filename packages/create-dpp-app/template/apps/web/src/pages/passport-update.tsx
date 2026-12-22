@@ -34,6 +34,7 @@ function PassportUpdatePage() {
   const passport = useLoad(() => api.passport(passportId), [passportId])
   const crumbs = usePassportCrumbs(passportId, passport.data, 'Update')
   const navigate = useNavigate()
+  const { health } = useHealth()
   const back = passportPathOf(passportId)
   const backButton = (
     <Button asChild variant="outline" size="sm">
@@ -83,32 +84,20 @@ function PassportUpdatePage() {
     </Button>
   )
   // What an update is, said before the form, and what pressing the button does, said beside it.
-  const lead = (
-    <Notice title="An update adds, it does not replace">
-      <p>Earlier versions stay in the history. Change only what is different now.</p>
-    </Notice>
-  )
+  const lead = <p className="text-sm">You’re editing the existing record. Earlier versions stay in its history.</p>
   const whatHappens = (
-    <div className="space-y-2.5 rounded-lg bg-well px-3.5 py-3">
-      <p className="type-label">When you write the update</p>
-      <ol className="grid grid-cols-1 gap-2 text-[0.8125rem] leading-5 sm:grid-cols-3">
-        {['The form is checked.', 'A new entry is added.', 'The public page shows it.'].map((line, at) => (
-          <li key={line} className="flex items-start gap-2">
-            <span className="grid size-5 shrink-0 place-content-center rounded-full bg-card text-[0.6875rem] font-semibold tabular-nums shadow-elevation-1">{at + 1}</span>
-            {line}
-          </li>
-        ))}
-      </ol>
-      <p className="type-meta text-muted-foreground">An update cannot withdraw a fact an earlier entry made public.</p>
-    </div>
+    <Notice tone="caution" title="Check what this version keeps">
+      <p>{bound == null ? 'Re-enter any restricted details you want to keep. This form can’t show their previous values. Fields left blank will be blank in the new version.' : 'You’re saving the whole document. Any omitted details, including restricted values you couldn’t open, will be missing from the new version.'}</p>
+      <p>{health?.livePublishing === false ? 'This update stays in the app.' : 'Publishing makes the new public details permanent.'} An update cannot withdraw earlier public information.</p>
+    </Notice>
   )
 
   return bound == null ? (
-    <Page width="form" crumbs={crumbs} title={TITLE} description="A new state carrying the payload you submit. The current public payload is filled in.">
+    <Page width="form" crumbs={crumbs} title={TITLE} description="Edit the current public details and review the new version before saving.">
       <ManifestUpdate passport={view} needsClaimCode={needsClaimCode} onDone={done} cancel={cancel} whatHappens={whatHappens} lead={lead} />
     </Page>
   ) : (
-    <Page width="form" crumbs={crumbs} title={TITLE} description="A new state carrying the complete product document you submit. Its public part is written on chain and its restricted part is sealed again.">
+    <Page width="form" crumbs={crumbs} title={TITLE} description="Check the current document and edit the facts that have changed.">
       <BoundUpdate passport={view} publicProduct={bound.product} needsClaimCode={needsClaimCode} onDone={done} cancel={cancel} whatHappens={whatHappens} lead={lead} />
     </Page>
   )
@@ -141,9 +130,11 @@ function ManifestUpdate({ passport, needsClaimCode, onDone, cancel, whatHappens,
         <ErrorNotice error={profile.error ?? new Error('no answer')} title={`${passport.profile} could not be loaded`} />
       ) : (
         <PassportForm
+          onDirty={() => setError(undefined)}
           profile={profile.data}
+          identifier={passport.passportId}
           initial={{ payload: isRecord(passport.payload) ? passport.payload : {} }}
-          submitLabel="Write the update"
+          submitLabel="Save update"
           busy={busy}
           error={error}
           onSubmit={submit}
@@ -153,8 +144,8 @@ function ManifestUpdate({ passport, needsClaimCode, onDone, cancel, whatHappens,
             <>
               {lead}
               {/* Not a caution in the caution colour, which is kept for two notices; it is still said before the fields it is about. */}
-              <Notice title="Owner-tier fields start empty">
-                <p>The API never returns the encrypted owner tier, so those fields are blank here. What you submit becomes the new owner tier; leave them blank and it is written blank.</p>
+              <Notice title="Re-enter any restricted details you want to keep">
+                <p>This form can’t show previous restricted values. Anything left blank will be blank in the new version.</p>
               </Notice>
             </>
           }
@@ -192,6 +183,8 @@ function BoundUpdate({ passport, publicProduct, needsClaimCode, onDone, cancel, 
   const { health } = useHealth()
   const profile = useLoad(() => api.profile(passport.profile), [passport.profile])
   const [claimCode, setClaimCode] = useState('')
+  const [consentVersion, setConsentVersion] = useState(0)
+  const [revision, setRevision] = useState(0)
   const [opened, setOpened] = useState<{ reading?: AuthorisedReading; error?: unknown }>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
@@ -202,10 +195,17 @@ function BoundUpdate({ passport, publicProduct, needsClaimCode, onDone, cancel, 
 
   async function open(event: FormEvent) {
     event.preventDefault()
+    if (busy || !claimCode.trim()) return
+    if (opened && !window.confirm('Opening the full document replaces your current edits. Continue?')) return
     try {
-      setOpened({ reading: await api.authorisedView(passport.passportId, claimCode) })
+      setBusy(true)
+      const reading = await api.authorisedView(passport.passportId, claimCode)
+      setRevision(value => value + 1)
+      setOpened({ reading })
     } catch (cause) {
       setOpened({ error: cause })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -227,9 +227,13 @@ function BoundUpdate({ passport, publicProduct, needsClaimCode, onDone, cancel, 
     <>
       {needsClaimCode && opened?.reading == null ? (
         <form onSubmit={open} className="max-w-md space-y-3">
-          <ClaimCodeField value={claimCode} onChange={setClaimCode} />
+          <ClaimCodeField value={claimCode} onChange={value => {
+            setClaimCode(value)
+            setConsentVersion(version => version + 1)
+            setError(undefined)
+          }} disabled={busy} />
           {opened?.error == null ? null : <ErrorNotice error={opened.error} title="The restricted part was not opened" />}
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="outline" disabled={busy || !claimCode.trim()}>
             Open the document
           </Button>
         </form>
@@ -249,12 +253,14 @@ function BoundUpdate({ passport, publicProduct, needsClaimCode, onDone, cancel, 
             </Notice>
           ) : null}
           <BoundPassportForm
-            key={whole == null ? 'public' : 'whole'}
+            onDirty={() => setError(undefined)}
+            key={revision}
             profile={profile.data as BoundProfile}
             policy={{ host: health?.identifiers.host ?? window.location.host, prefix: health?.identifiers.prefix ?? '952' }}
             passportId={passport.passportId}
+            consentKey={consentVersion}
             initialProduct={whole ?? publicProduct}
-            submitLabel="Write the update"
+            submitLabel="Save update"
             busy={busy}
             error={error}
             onSubmit={submit}

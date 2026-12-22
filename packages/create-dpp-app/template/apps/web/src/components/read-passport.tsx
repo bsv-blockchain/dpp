@@ -1,95 +1,83 @@
-// Read one passport the way the public page and the verify page do: the
-// reader's report from the index, this platform's journal when it has the
-// passport, and the claims. A journal 404 is not a failure: the passport may
-// be another platform's, and the report still stands on its own.
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { ErrorNotice, Loading, Mono } from '@/components/bits'
+import { Loading } from '@/components/bits'
 import { useDocumentTitle } from '@/components/page'
 import { PassportReading, readingTitleOf } from '@/components/reading'
-import { api, isNotFound, type PassportView, type Verification } from '@/lib/api'
-import type { PassportClaimsReading } from '@/lib/lifecycle'
+import { api, isNotFound } from '@/lib/api'
+import { useAccount } from '@/lib/session'
 import { useLoad } from '@/lib/use-load'
-
-interface Read {
-  verification?: Verification
-  verifyError?: unknown
-  journal?: PassportView
-  claims?: PassportClaimsReading
-}
-
-const unlessNotFound =
-  <T,>(fallback: T) =>
-  (cause: unknown): T => {
-    if (isNotFound(cause)) return fallback
-    throw cause
-  }
-
-async function read(passportId: string): Promise<Read> {
-  const [verification, journal, claims] = await Promise.all([
-    api.verify(passportId).then(
-      (value): { ok: true; value: Verification } => ({ ok: true, value }),
-      (error: unknown): { ok: false; error: unknown } => ({ ok: false, error })
-    ),
-    api.passport(passportId).catch(unlessNotFound<PassportView | undefined>(undefined)),
-    api.passportClaims(passportId).catch(unlessNotFound<PassportClaimsReading | undefined>(undefined)),
-  ])
-  return {
-    verification: verification.ok ? verification.value : undefined,
-    verifyError: verification.ok ? undefined : verification.error,
-    journal,
-    claims,
-  }
-}
 
 interface ReadPassportProps {
   passportId: string
   manageLink?: boolean
   publicLink?: boolean
-  /** `h1` when the reading is the whole page, and then it names the browser tab too. `h2` under a page's own heading. */
   heading?: 'h1' | 'h2'
-  /** Where a reader goes when nothing was found. */
   wayBack?: ReactNode
 }
 
-export function ReadPassport({ passportId, manageLink, publicLink, heading: Heading = 'h2', wayBack }: ReadPassportProps) {
-  const result = useLoad(() => read(passportId), [passportId])
-  const found = result.data != null && (result.data.verification != null || result.data.journal != null)
-  useDocumentTitle(Heading !== 'h1' ? false : found && result.data != null ? readingTitleOf(passportId, result.data) : 'Passport')
+// Remount all three independent reads together on navigation, even before
+// effects run. A retry keeps the other two results on screen.
+export function ReadPassport(props: ReadPassportProps) {
+  return <Reading key={props.passportId} {...props} />
+}
 
-  if (result.loading) return <Loading what="Reading the passport" />
-  // A reading that failed still gives the page its heading.
-  const headingClass = Heading === 'h1' ? 'type-title' : 'text-xl leading-7 font-semibold tracking-tight'
-  if (result.error != null || result.data == null) {
-    return (
-      <div className="space-y-4">
-        <Heading className={headingClass}>The passport could not be read</Heading>
-        <ErrorNotice
-          error={result.error ?? new Error('nothing was read')}
-          title="Reading it failed"
-          action={
-            <>
-              <Button variant="outline" size="sm" onClick={result.reload}>
-                Try again
-              </Button>
-              {wayBack}
-            </>
-          }
-        />
-      </div>
-    )
+function Reading({ passportId, manageLink, publicLink, heading = 'h2', wayBack }: ReadPassportProps) {
+  const account = useAccount()
+  const matching = <T extends { passportId: string }>(result: T) => {
+    if (result.passportId !== passportId) throw new Error('The service returned a different identifier.')
+    return result
   }
-  const { verification, verifyError, journal, claims } = result.data
-  if (verification == null && journal == null) {
-    return (
-      <div className="space-y-4">
-        <Heading className={headingClass}>No passport was found</Heading>
-        <p className="text-muted-foreground">
-          Nothing is recorded for <Mono className="text-[0.8125rem]">{passportId}</Mono>. Check the identifier against the one printed on the product: it ends with the item's serial.
-        </p>
-        <ErrorNotice error={verifyError} title="What the reader said" action={wayBack} />
-      </div>
-    )
-  }
-  return <PassportReading passportId={passportId} verification={verification} verifyError={verifyError} journal={journal} claims={claims} manageLink={manageLink} publicLink={publicLink} heading={Heading} />
+  const verification = useLoad(() => api.verify(passportId).then(matching), [passportId])
+  const journal = useLoad(() => api.passport(passportId).then(matching), [passportId])
+  const claims = useLoad(() => api.passportClaims(passportId).then(matching), [passportId])
+  const brandId = journal.data?.brandId
+  const eligible = Boolean(manageLink && account.signedIn && brandId)
+  const membership = useLoad(async () => eligible && (await api.brands()).some((brand) => brand.id === brandId), [eligible, brandId, account.email])
+  const read = { verification: verification.data, journal: journal.data }
+  useDocumentTitle(heading === 'h1' ? readingTitleOf(passportId, read) : false)
+
+  if (!journal.data && !verification.data && journal.loading && verification.loading) return <Loading what="Reading the passport" />
+  const incomplete = claims.data && (claims.data.discovery.index !== 'asked' || claims.data.discovery.relatedClaims === 'incomplete')
+  const sources = [
+    {
+      name: 'checks',
+      result: verification,
+      problem: 'Checks unavailable. Check the address against the item label or try again. This does not tell us whether the passport exists.',
+    },
+    {
+      name: 'journal',
+      result: journal,
+      problem: isNotFound(journal.error) ? 'This service has no local journal entry for that identifier.' : 'The local history couldn’t be read.',
+    },
+    { name: 'claims', result: claims, problem: incomplete ? 'Some signed claims may be missing.' : 'The list of signed claims is unavailable.', incomplete },
+  ]
+  const notices = (
+    <div role="status" className="space-y-2 text-sm empty:hidden">
+      {sources.map(({ name, result, problem, incomplete }) =>
+        result.loading ? (
+          <p key={name}>Reading {name}…</p>
+        ) : result.error || incomplete ? (
+          <div key={name} className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-caution-border bg-caution-surface px-3 py-1">
+            <p className="min-w-[min(100%,14rem)] flex-1">{problem}</p>
+            <Button variant="outline" size="sm" onClick={result.reload}>
+              Retry {name}
+            </Button>
+          </div>
+        ) : null
+      )}
+      {!journal.data && !verification.data && wayBack}
+    </div>
+  )
+  return (
+    <PassportReading
+      {...read}
+      passportId={passportId}
+      heading={heading}
+      claims={claims.data}
+      notices={notices}
+      verifyError={verification.error}
+      manageLink={eligible && !membership.loading && !membership.error && membership.data}
+      publicLink={publicLink}
+    />
+  )
 }

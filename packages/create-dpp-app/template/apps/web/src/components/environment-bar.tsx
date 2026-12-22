@@ -66,11 +66,11 @@ export function EnvironmentBar() {
   return (
     // An ink strip across the top of every page: the statement is the first thing on the screen and is hard to miss.
     <aside aria-label="Environment" className="bg-environment text-environment-foreground">
-      <div className="shell flex min-h-9 items-center justify-between gap-3 type-meta">
-        <p className="flex min-w-0 items-center gap-2 py-1.5">
+      <div className="shell flex min-h-9 flex-wrap items-center justify-between gap-x-3 type-meta">
+        <p className="flex min-w-0 flex-[1_1_12rem] items-center gap-2 py-1.5">
           <FlaskConical className="size-3.5 shrink-0" aria-hidden />
           <span>
-            <span className="font-semibold">Drafts only.</span> Nothing here is on the chain.
+            <span className="font-semibold">Draft mode.</span> This app won’t write changes to the blockchain.
           </span>
         </p>
         <Popover>
@@ -80,7 +80,7 @@ export function EnvironmentBar() {
               <ChevronDown aria-hidden />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="max-h-[calc(100dvh-3.5rem)] w-[26rem] space-y-0 overflow-x-hidden overflow-y-auto p-0">
+          <PopoverContent align="end" className="max-h-[calc(100dvh-3.5rem)] w-[min(26rem,calc(100vw-2rem))] space-y-0 overflow-x-hidden overflow-y-auto p-0">
             {/* What this is, first and largest. */}
             <div className="flex items-start gap-3 px-4 pt-4 pb-3.5">
               <span className="grid size-9 shrink-0 place-content-center rounded-lg bg-environment text-environment-foreground">
@@ -88,12 +88,12 @@ export function EnvironmentBar() {
               </span>
               <div className="min-w-0">
                 <h2 className="type-heading">You are working in drafts</h2>
-                <p className="text-sm text-muted-foreground">Nothing you do here is written to the chain.</p>
+                <p className="text-sm text-muted-foreground">Your changes stay in this app.</p>
               </div>
             </div>
 
             {/* What that means, as two short lists side by side. */}
-            <div className="grid grid-cols-2 gap-px border-y bg-border">
+            <div className="grid grid-cols-1 gap-px border-y sm:grid-cols-2 bg-border">
               <div className="space-y-1.5 bg-card px-4 py-3">
                 <p className="text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-positive uppercase">Works now</p>
                 <ul className="space-y-1 text-[0.8125rem] leading-5">

@@ -33,7 +33,7 @@ export function StructuredValue({ shown, depth = 0 }: { shown: Shown; depth?: nu
     case 'langText':
       return (
         <span className="whitespace-pre-wrap break-words">
-          {shown.text} <Mono className="text-muted-foreground">{shown.language}</Mono>
+          {shown.text} <Mono className="language-code">{shown.language}</Mono>
         </span>
       )
     case 'typed':
@@ -59,7 +59,7 @@ export function StructuredValue({ shown, depth = 0 }: { shown: Shown; depth?: nu
       return (
         <ol className="space-y-2">
           {shown.items.map((item, i) => (
-            <li key={i} className={item.kind === 'object' ? 'rounded-md border p-2' : undefined}>
+            <li key={i} className={item.kind === 'object' ? 'border-l-2 pl-3' : undefined}>
               <StructuredValue shown={item} depth={depth} />
             </li>
           ))}
@@ -97,7 +97,7 @@ export function StructuredValue({ shown, depth = 0 }: { shown: Shown; depth?: nu
 export function ProductView({ properties }: { properties: ShownProperty[] }) {
   if (properties.length === 0) return <p className="text-sm text-muted-foreground">No product data was read.</p>
   return (
-    <ul className="divide-y rounded-lg border text-sm">
+    <ul className="divide-y text-sm">
       {properties.map((property) => (
         <li key={`${property.tier}:${property.key}`} className="grid grid-cols-1 gap-x-4 gap-y-1 p-3 sm:grid-cols-[minmax(13rem,1fr)_2.5fr]">
           <div className="space-y-1">
@@ -106,7 +106,7 @@ export function ProductView({ properties }: { properties: ShownProperty[] }) {
               <TierBadge tier={property.tier} />
               {property.disclosed ? <ToneBadge tone="fail">Not listed as public</ToneBadge> : null}
             </div>
-            <Mono className="text-muted-foreground">{property.key}</Mono>
+            <details className="type-meta text-muted-foreground"><summary>Field code<span className="sr-only"> for {property.label}</span></summary><Mono>{property.key}</Mono></details>
           </div>
           <div className="min-w-0">
             <StructuredValue shown={property.value} />

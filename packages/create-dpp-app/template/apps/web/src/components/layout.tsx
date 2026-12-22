@@ -4,9 +4,9 @@
 // Events and Verify, with the platform operator's pages, Operations and
 // Wallet, set apart in a menu beside the account. On a narrow screen the
 // member's navigation is a sheet behind a menu button.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { Activity, ArrowUpRight, ChevronDown, BriefcaseBusiness, CircleUser, LogOut, Menu, Wallet } from 'lucide-react'
+import { CalendarDays, ScanLine, Building2, Activity, ArrowUpRight, ChevronDown, BriefcaseBusiness, CircleUser, LogOut, Menu, Wallet } from 'lucide-react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -31,9 +31,9 @@ interface NavItem {
 }
 
 const WORKSPACE: NavItem[] = [
-  { to: '/brands', label: 'Brands', under: ['/brands', '/passports'] },
-  { to: '/events', label: 'Events', under: ['/events'] },
-  { to: '/verify', label: 'Verify', under: ['/verify'] },
+  { to: '/brands', icon: Building2, label: 'Brands', under: ['/brands', '/passports'] },
+  { to: '/events', icon: CalendarDays, label: 'Events', under: ['/events'] },
+  { to: '/verify', icon: ScanLine, label: 'Verify', under: ['/verify'] },
 ]
 
 const PLATFORM: NavItem[] = [
@@ -99,14 +99,14 @@ export function RequireAccount({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
-const headerLink = 'relative inline-flex items-center gap-2 self-stretch rounded-sm px-2 sm:px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
-// The current item is in ink, with the accent as a bar on the header's bottom edge. Blue is for what can be acted on, not for where the reader is.
+const headerLink = 'relative inline-flex shrink-0 items-center gap-2 self-stretch rounded-sm px-2 whitespace-nowrap lg:px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
 const headerLinkCurrent = 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
 
 function HeaderLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const current = isCurrent(item, pathname)
   return (
     <Link to={item.to} aria-current={current ? 'page' : undefined} className={cn(headerLink, current && headerLinkCurrent)}>
+      {item.icon && <item.icon className="size-4" aria-hidden />}
       {item.label}
     </Link>
   )
@@ -152,8 +152,8 @@ function AccountMenu({ account, onSignOut }: { account: Account; onSignOut: () =
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="text-sm text-muted-foreground">
-          <CircleUser aria-hidden />
-          <span className="max-w-40 truncate">{accountName(account)}</span>
+          <span className="user-monogram" aria-hidden>{accountName(account).slice(0, 1).toUpperCase()}</span>
+          <span className="max-w-40 truncate max-lg:sr-only">{accountName(account)}</span>
           <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -164,7 +164,7 @@ function AccountMenu({ account, onSignOut }: { account: Account; onSignOut: () =
             {standIn ? <span className="shrink-0 rounded-sm border border-dashed border-input px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-muted-foreground">Stand-in user</span> : null}
           </div>
           {standIn ? (
-            <div className="type-meta font-normal text-pretty text-muted-foreground">Sign-in is off, so everyone who opens this app is this user. It is a name, not a role.</div>
+            <div className="type-meta font-normal text-pretty text-muted-foreground">Sign-in is off. Everyone who opens this app shares this account.</div>
           ) : account.email == null || account.email === accountName(account) ? null : (
             <div className="truncate type-meta font-normal text-muted-foreground">{account.email}</div>
           )}
@@ -248,11 +248,11 @@ function MobileNav({ account, pathname, onSignOut }: { account: Account; pathnam
         </nav>
         <div className="mt-auto space-y-2 border-t p-3">
           <p className="flex items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
-            <CircleUser className="size-4 shrink-0" aria-hidden />
+            <span className="user-monogram shrink-0" aria-hidden>{accountName(account).slice(0, 1).toUpperCase()}</span>
             <span className="truncate">{accountName(account)}</span>
             {account.signOut == null ? <span className="shrink-0 rounded-sm border border-dashed border-input px-1.5 py-px text-[0.6875rem] leading-4 font-medium">Stand-in user</span> : null}
           </p>
-          {account.signOut == null ? <p className="px-3 type-meta text-pretty text-muted-foreground">Sign-in is off, so everyone who opens this app is this user. It is a name, not a role.</p> : null}
+          {account.signOut == null ? <p className="px-3 type-meta text-pretty text-muted-foreground">Sign-in is off. Everyone who opens this app shares this account.</p> : null}
           {account.signOut == null ? null : (
             <Button variant="outline" className="w-full" onClick={onSignOut}>
               <LogOut aria-hidden />
@@ -280,19 +280,19 @@ function Header() {
   }
 
   return (
-    <header className="relative z-[2] border-b bg-card">
-      <div className="shell flex h-14 items-stretch gap-3 md:h-[3.75rem] md:gap-8">
+    <header className="site-header relative z-[2] border-b bg-card">
+      <div className="shell flex min-h-14 items-stretch gap-3 md:min-h-17 md:gap-4 lg:gap-8">
         <Link to="/" className="flex min-w-0 items-center self-center rounded-md touch:min-h-11" aria-label={`${SITE_NAME}, home`}>
           <Wordmark />
         </Link>
         {workspace ? (
           <>
-            <nav aria-label="Main" className="hidden items-stretch gap-1 md:flex">
+            <nav aria-label="Main" className="hidden shrink-0 items-stretch gap-1 md:flex">
               {WORKSPACE.map((item) => (
                 <HeaderLink key={item.to} item={item} pathname={pathname} />
               ))}
             </nav>
-            <div className="-mr-2.5 ml-auto hidden items-center gap-1 md:flex">
+            <div className="-mr-2.5 ml-auto hidden shrink-0 items-center gap-1 md:flex">
               <PlatformMenu pathname={pathname} />
               <AccountMenu account={account} onSignOut={signOut} />
             </div>
@@ -342,7 +342,23 @@ function useRouteArrival(): void {
   }, [pathname])
 }
 
+class RouteBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="shell space-y-4 py-10" role="alert">
+        <h1 className="type-title">This page couldn’t load</h1>
+        <p>Check your connection and reload. If you just saved, check the record before trying again.</p>
+        <Button onClick={() => window.location.reload()}>Reload page</Button>
+      </div>
+    )
+  }
+}
+
 export function Layout() {
+  const { pathname } = useLocation()
   useRouteArrival()
   return (
     <TooltipProvider>
@@ -355,7 +371,11 @@ export function Layout() {
         <Header />
         {/* Each page draws its own band and its own content inside the shell: see components/page.tsx. */}
         <main id="main" tabIndex={-1} className="flex flex-1 flex-col">
-          <Outlet />
+          <RouteBoundary key={pathname}>
+            <Suspense fallback={<div className="shell py-8" role="status">Loading page…</div>}>
+              <Outlet />
+            </Suspense>
+          </RouteBoundary>
         </main>
         <footer className="border-t">
           <div className="shell flex flex-col gap-x-6 gap-y-1 py-5 type-meta text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

@@ -46,9 +46,13 @@ export function identifierPathOf(passportId: string): string | undefined {
 export const PAGE_PREFIX = '/passport'
 
 /** The passport's public page in this app, `/passport/01/<gtin>/21/<serial>`. A link inside the app goes straight to it; what is printed or copied stays the identifier. */
-export function publicPathOf(passportId: string): string | undefined {
+export function publicPathOf(passportId: string, host?: string): string | undefined {
   const path = identifierPathOf(passportId)
-  return path == null ? undefined : `${PAGE_PREFIX}${path}`
+  if (!path || !/^\/01\/\d+\/21\/[^/]+$/.test(path)) return undefined
+  // The server can format an already resolved path without supplying the host.
+  // In the app, wait for the configured issuer and require the exact address.
+  if ((host != null || typeof window !== 'undefined') && (!host || passportId !== `https://${host}${path}`)) return undefined
+  return `${PAGE_PREFIX}${path}`
 }
 
 /** The GTIN and serial an identifier names, when it is a GS1 Digital Link of the form this app serves. */

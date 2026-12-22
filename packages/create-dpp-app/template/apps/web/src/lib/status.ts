@@ -33,7 +33,7 @@ const LOOKS: Record<StatusFamily, Record<string, StatusLook>> = {
     'not-checked': look('open', 'dashed', 'Not checked'),
   },
   passport: {
-    active: look('positive', 'check', 'Active'),
+    active: look('neutral', 'clock', 'Active'),
     retired: look('neutral', 'archive', 'Retired'),
     'awaiting-send': look('open', 'send', 'Awaiting send'),
     'not-issued': look('open', 'dashed', 'Not issued'),

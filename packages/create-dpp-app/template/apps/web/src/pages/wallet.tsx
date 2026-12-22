@@ -62,7 +62,7 @@ function WalletPage() {
   }
 
   return (
-    <Page title="Wallet" description="The platform wallet publishes passport states and pays the fees. The current holder’s managed key controls each new passport output.">
+    <Page title="Wallet" description="The operator’s wallet pays for publishing. The operator also holds the keys that let the current holder request changes.">
       {wallet.loading ? (
         <Loading what="Loading the wallet" />
       ) : wallet.error != null || wallet.data == null ? (
@@ -90,7 +90,7 @@ function WalletPage() {
               'Live publishing',
               <span key="l" className="flex flex-col gap-1">
                 <YesNo value={wallet.data.livePublishing} />
-                {wallet.data.livePublishing ? null : <span className="text-xs text-muted-foreground">LIVE_PUBLISHING is false: states are built, checked and admitted as drafts, then aborted before the send.</span>}
+                {wallet.data.livePublishing ? null : <span className="text-xs text-muted-foreground">Publishing is off. The service checks drafts locally and stops before sending them to the blockchain.</span>}
               </span>,
             ],
           ]}
@@ -102,7 +102,7 @@ function WalletPage() {
         <Card>
           <CardHeader>
             <CardTitle>Fund the wallet</CardTitle>
-            <CardDescription>A fresh address to pay. The platform derives the key for the prefix and suffix shown; keep both to take the payment in.</CardDescription>
+            <CardDescription>Create a payment address on the network shown above. Keep both the prefix and suffix with the address to identify your payment.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button onClick={newAddress} disabled={fundingBusy} variant="outline">
@@ -128,14 +128,14 @@ function WalletPage() {
         <Card>
           <CardHeader>
             <CardTitle>Take in a payment</CardTitle>
-            <CardDescription>The txid of a payment to the last funding address above.</CardDescription>
+            <CardDescription>Use the transaction ID from the payment to the latest funding address.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={takeIn} className="space-y-4">
-              <Field label="Txid" htmlFor="txid" required help={funding == null ? 'Make a funding address first; the payment must go to it.' : `For the address ${funding.address}.`}>
-                <Input id="txid" value={txid} onChange={(e) => setTxid(e.target.value)} required pattern="[0-9a-fA-F]{64}" title="A transaction ID is 64 characters, the digits 0 to 9 and the letters a to f." spellCheck={false} autoComplete="off" disabled={funding == null} />
+              <Field label="Transaction ID (txid)" htmlFor="txid" required help={funding == null ? 'Create a funding address first. The payment must go to it.' : `Enter 64 characters using 0 to 9 and a to f for the payment to ${funding.address}.`}>
+                <Input id="txid" aria-describedby="txid-help" value={txid} onChange={(e) => setTxid(e.target.value)} required pattern="[0-9a-fA-F]{64}" title="A transaction ID is 64 characters, the digits 0 to 9 and the letters a to f." spellCheck={false} autoComplete="off" disabled={funding == null} />
               </Field>
-              {takeError == null ? null : <ErrorNotice error={takeError} title="Not taken in" />}
+              {takeError == null ? null : <ErrorNotice error={takeError} title="The payment couldn’t be added. Check its transaction ID and network." />}
               {taken == null ? null : (
                 <p className="text-sm" role="status">
                   Took in {taken.toLocaleString('en-AU')} satoshis.

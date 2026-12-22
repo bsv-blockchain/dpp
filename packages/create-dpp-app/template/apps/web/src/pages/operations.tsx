@@ -75,7 +75,7 @@ function OperationsPage() {
   return (
     <Page
       title="Operations"
-      description="After a passport is written, the platform still has three things to do for each entry: announce it to the index so readers can find it, fetch the proof once the transaction is in a block, and give that proof to the index. A worker does this on its own. This page shows what is still owed, and Run now does one pass straight away."
+      description="An automatic worker sends entries to the index, the service readers search. It also collects and sends proof that each transaction is in a block. Run now tries pending work once."
       actions={
         <Button onClick={run} disabled={running}>
           <Play aria-hidden />
@@ -115,7 +115,7 @@ function OperationsPage() {
       ) : (
         <>
           {ops.data.profiles == null || (ops.data.profiles.engine.available && ops.data.profiles.refused.length === 0) ? null : (
-            <Section title="Profiles" description="Problems with the profiles passports are written under.">
+            <Section title="Profiles" description="Check whether this service can validate each product type.">
               {ops.data.profiles.engine.available ? null : <ErrorNotice error={new Error(ops.data.profiles.engine.problem ?? 'The validation engine cannot be used: its libraries did not load, or the validator service did not answer.')} title="The validation engine is not available" />}
               {ops.data.profiles.refused.length === 0 ? null : (
                 <ul className="divide-y rounded-card border bg-card text-sm shadow-elevation-1">
@@ -133,7 +133,7 @@ function OperationsPage() {
               )}
             </Section>
           )}
-          <Section title="Still owed">
+          <Section title="Pending work">
             {ops.data.duties.length === 0 ? (
               <EmptyState icon={CircleCheck} title="All caught up">
                 Nothing is owed. Every entry has been announced, and every proof that exists has been fetched and given to the index.

@@ -15,21 +15,21 @@
 //
 // A profile with no sector form here, such as a profile of your own, is
 // written as a JSON document, with the same labelling and the same warning.
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { FileUp, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { saveError, type ReviewField } from '@/components/review'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Field as Labelled, Mono, Notice, describedBy } from '@/components/bits'
 import { FieldView, idOf, type FieldContext } from '@/components/bound/field-view'
-import { FindingLines, PublicDataWarning, TierBadge, ViewPanel, findingText } from '@/components/bound/pieces'
+import { FindingLines, TierBadge, ViewPanel, findingText } from '@/components/bound/pieces'
 import { ErrorSummary, FieldGrid, FormFrame, FormSection, FormStatus, OptionalFields, useFocusOnRefusal, type FormError, type SectionInfo } from '@/components/form-frame'
 import { ApiError, api, type BoundProfile, type Finding, type ViewCheck } from '@/lib/api'
 import { humaniseName } from '@/lib/bound/display'
 import { buildDocument, codeClasses, emptyState, escapePointer, fieldPointerFor, isObject, labelsOf, parseDocument, splitPreview, stripComments, tierOf, type Field, type FormState, type Json, type SectorForm, type Value } from '@/lib/bound/form-model'
 import { sectorFormFor } from '@/lib/bound/forms'
-import { identityFromDocument, mintIdentity, type IdentifierPolicy } from '@/lib/bound/identity'
+import { identifierErrors, identityFromDocument, mintIdentity, type IdentifierPolicy } from '@/lib/bound/identity'
 import { useLoad } from '@/lib/use-load'
 
 export interface BoundSubmission {
@@ -45,6 +45,8 @@ interface Props {
   passportId?: string
   /** For an update: the document as it stands, to start from. */
   initialProduct?: Json
+  onDirty?: () => void
+  consentKey?: number
   submitLabel: string
   busy?: boolean
   error?: unknown
@@ -69,8 +71,6 @@ const OTHERS = '/~others'
 const IDENTIFIER_SECTION = 'section-identifier'
 const OTHERS_SECTION = 'section-others'
 const DOCUMENT_SECTION = 'section-document'
-const REVIEW_SECTION = 'section-review'
-const CONFIRM = 'confirm-public'
 const OTHERS_INPUT = 'others-json'
 const DOCUMENT_INPUT = 'document-json'
 const sectionIdOf = (at: number): string => `section-${at + 1}`
@@ -101,7 +101,7 @@ function topFieldOf(form: SectorForm, pointer: string): { field: Field; section:
   return undefined
 }
 
-export function BoundPassportForm({ profile, policy, passportId, initialProduct, submitLabel, busy, error, onSubmit, after, cancel, lead, whatHappens }: Props) {
+export function BoundPassportForm({ profile, policy, passportId, initialProduct, onDirty, consentKey, submitLabel, busy, error, onSubmit, after, cancel, lead, whatHappens }: Props) {
   const form = sectorFormFor(profile.id)
   const fixed = passportId == null ? undefined : identityFromDocument(policy, passportId)
   const [itemReference, setItemReference] = useState(fixed != null && 'itemReference' in fixed ? fixed.itemReference : '')
@@ -109,9 +109,13 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
   const [state, setState] = useState<FormState>(() => (form != null && initialProduct != null ? parseDocument(form, initialProduct).state : emptyState()))
   // Other properties, and for a profile with no sector form the whole document, are edited as JSON text.
   const [othersText, setOthersText] = useState(() => (form != null && initialProduct != null ? jsonText(parseDocument(form, initialProduct).state.others) : ''))
-  const [othersOpen, setOthersOpen] = useState(false)
   const [documentText, setDocumentText] = useState(() => (form == null && initialProduct != null ? JSON.stringify(initialProduct, null, 2) : ''))
-  const [confirmed, setConfirmed] = useState(false)
+  const [readingFile, setReadingFile] = useState(false)
+  const hasDraft = passportId != null || Boolean(itemReference || serial || documentText || othersText || Object.keys(state.values).length)
+  function changed() {
+    onDirty?.()
+    setAttempt(undefined)
+  }
   const [loadNote, setLoadNote] = useState<string>()
   const [attempt, setAttempt] = useState<Attempt>()
   // The sections whose optional fields are unfolded: at the start, the ones that already hold a value.
@@ -144,7 +148,7 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
   const labels = useMemo(() => (form == null ? new Map<string, string>() : labelsOf(form)), [form])
 
   // The validation of the last refused attempt, with each finding at the field it concerns.
-  const refusal = error instanceof ApiError ? error.details : undefined
+  const refusal = attempt && error instanceof ApiError ? error.details : undefined
   const validation = (refusal?.publicView ?? refusal?.validation) as ViewCheck | undefined
   const { placed, unplaced } = useMemo(() => {
     const placed = new Map<string, Finding[]>()
@@ -156,22 +160,27 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     }
     return { placed, unplaced }
   }, [validation, form, attempt])
-  const problems = useMemo(() => {
-    const map = new Map<string, string[]>()
-    for (const problem of built?.problems ?? []) map.set(problem.pointer, [...(map.get(problem.pointer) ?? []), problem.message])
-    return map
-  }, [built])
+  // An imported value the controls cannot represent is kept in Other properties.
+  const filledField = (field: Field) => hasValue(state.values[field.key]) ||
+    Boolean(others.ok && others.value && Object.hasOwn(others.value, field.key) && others.value[field.key] != null)
+  const missing = (form?.sections ?? []).flatMap(section => section.fields
+    .filter(field => field.required && !filledField(field))
+    .map(field => ({ pointer: '/' + escapePointer(field.key), message: 'Enter a value for this required field.' })))
+  const problems = new Map<string, string[]>()
+  for (const problem of built?.problems ?? []) problems.set(problem.pointer, [...(problems.get(problem.pointer) ?? []), problem.message])
+  if (attempted) for (const problem of missing) problems.set(problem.pointer, [problem.message])
 
   const engineDown = !profile.engine.available
   const jsonProblem = form == null ? (written.ok ? (written.value == null ? 'Enter the product document.' : undefined) : written.problem) : others.ok ? undefined : others.problem
   const blocked = !identity.ok || built == null || built.problems.length > 0 || jsonProblem != null || engineDown
-  const context: FieldContext = { codes: codes.data ?? {}, findings: placed, problems, disabled: busy }
+  const context: FieldContext = { codes: codes.data ?? {}, findings: placed, problems, disabled: busy || readingFile }
 
   function load(product: Json, source: string) {
     const clean = stripComments(product)
     const removed = JSON.stringify(product).includes('"_comment') ? ' Its note members, which the profile does not define, were removed.' : ''
-    setConfirmed(false)
-    setAttempt(undefined)
+    if (hasDraft && !window.confirm('Replace this document and your edits? Check all public and restricted values again before saving.')) return
+    changed()
+    setAttempted(false)
     if (passportId == null) {
       const named = identityFromDocument(policy, [clean.id, clean['@id']].find((value): value is string => typeof value === 'string'))
       if ('problem' in named) {
@@ -188,10 +197,10 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     }
     const parsed = parseDocument(form, clean)
     setState(parsed.state)
-    setOpen(filledSections(form, parsed.state))
+    setOpen(new Set())
     setOthersText(jsonText(parsed.state.others))
     setLoadNote(
-      `${source} was loaded.${removed} ${parsed.kept.length === 0 ? 'Every property is in a field of the form.' : `${parsed.kept.length} ${parsed.kept.length === 1 ? 'property is' : 'properties are'} kept as JSON under Other properties, because the form has no field that holds ${parsed.kept.length === 1 ? 'it' : 'them'} exactly: ${parsed.kept.join(', ')}.`}`
+      `${source} was loaded.${removed} ${parsed.kept.length === 0 ? 'Review the values before saving.' : `${parsed.kept.length} ${parsed.kept.length === 1 ? 'property is' : 'properties are'} kept as JSON under Other properties, because the form has no field that holds ${parsed.kept.length === 1 ? 'it' : 'them'} exactly: ${parsed.kept.join(', ')}.`}`
     )
   }
 
@@ -199,12 +208,15 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     const file = event.target.files?.[0]
     event.target.value = ''
     if (file == null) return
+    setReadingFile(true)
     try {
       const parsed: unknown = JSON.parse(await file.text())
       if (!isObject(parsed)) throw new Error('it is not one JSON object')
       load(parsed, file.name)
     } catch (cause) {
-      setLoadNote(`${file.name} was not loaded: ${cause instanceof Error ? cause.message : String(cause)}.`)
+      setLoadNote(`Couldn’t load ${file.name}. Choose a JSON file containing one product document. ${cause instanceof Error ? cause.message : ''}`)
+    } finally {
+      setReadingFile(false)
     }
   }
 
@@ -214,18 +226,12 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     const top = form == null ? undefined : topFieldOf(form, pointer)
     return top == null ? OTHERS_SECTION : sectionIdOf(top.section)
   }
-  const identityErrors: FormError[] =
-    itemReference.trim() === '' || serial.trim() === ''
-      ? [...(itemReference.trim() === '' ? [{ id: 'itemReference', label: 'Item reference', section: IDENTIFIER_SECTION, message: 'Enter the item reference.' }] : []), ...(serial.trim() === '' ? [{ id: 'serial', label: 'Serial', section: IDENTIFIER_SECTION, message: 'Enter the serial.' }] : [])]
-      : identity.ok
-        ? []
-        : [{ id: 'itemReference', label: 'Identifier', section: IDENTIFIER_SECTION, message: identity.problem }]
+  const identityErrors = identifierErrors(policy.prefix, itemReference.trim(), serial.trim())
   const errors: FormError[] = [
     ...(engineDown ? [{ message: 'The validation engine is not available, and a document that was not validated is never written.' }] : []),
     ...identityErrors,
-    ...(built?.problems ?? []).map((problem) => (problem.pointer === OTHERS ? { id: OTHERS_INPUT, label: 'Other properties', section: OTHERS_SECTION, message: problem.message } : { id: idOf(problem.pointer), label: labelAt(problem.pointer), section: sectionAt(problem.pointer), message: problem.message })),
+    ...[...missing, ...(built?.problems ?? [])].map((problem) => (problem.pointer === OTHERS ? { id: OTHERS_INPUT, label: 'Other properties', section: OTHERS_SECTION, message: problem.message } : { id: idOf(problem.pointer), label: labelAt(problem.pointer), section: sectionAt(problem.pointer), message: problem.message })),
     ...(jsonProblem == null ? [] : form == null ? [{ id: DOCUMENT_INPUT, label: 'Product document', section: DOCUMENT_SECTION, message: jsonProblem }] : [{ id: OTHERS_INPUT, label: 'Other properties', section: OTHERS_SECTION, message: jsonProblem }]),
-    ...(confirmed || preview == null ? [] : [{ id: CONFIRM, label: 'Before you write it', section: REVIEW_SECTION, message: 'Confirm that you have read the public list.' }]),
   ]
   // What the validator found in the last refused attempt, at the fields it could be placed at.
   const found: FormError[] = [...placed.entries()].flatMap(([pointer, findings]) =>
@@ -241,22 +247,24 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     if (hidden.length > 0) setOpen((current) => new Set([...current, ...hidden]))
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy) return
-    if (errors.length > 0 || blocked || built == null || !identity.ok || !confirmed) {
-      setAttempted(true)
-      unfold(errors)
-      setRefusals((n) => n + 1)
-      return
-    }
+  function validate() {
+    if (readingFile || busy) return false
+    if (!errors.length && !blocked) return true
+    setAttempted(true)
+    unfold(errors)
+    setRefusals(n => n + 1)
+    return false
+  }
+
+  function submit() {
+    if (busy || !validate() || !built || !identity.ok) return
     setAttempt({ state: { ...state, others: others.ok ? (others.value ?? {}) : {} }, rows: built.rows })
     onSubmit({ itemReference: itemReference.trim(), serial: serial.trim(), product: built.product })
   }
 
   const setValue = (key: string, value: Value): void => {
     setState((current) => ({ ...current, values: { ...current.values, [key]: value } }))
-    setConfirmed(false)
+    changed()
   }
   const digits = Math.max(0, 12 - policy.prefix.length)
   const referenceError = errorAt('itemReference')
@@ -264,23 +272,33 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
   const apiError = error == null ? undefined : error instanceof Error ? error : new Error(String(error))
 
   const sections: SectionInfo[] = [
-    { id: IDENTIFIER_SECTION, title: 'Identifier', required: { done: (itemReference.trim() === '' ? 0 : 1) + (serial.trim() === '' ? 0 : 1), total: 2 }, errors: errorsIn(IDENTIFIER_SECTION) },
+    { id: IDENTIFIER_SECTION, title: 'Identifier', required: { done: 2 - identityErrors.length, total: 2 }, errors: errorsIn(IDENTIFIER_SECTION) },
     ...(form == null
       ? [{ id: DOCUMENT_SECTION, title: 'Product document', required: { done: written.ok && written.value != null ? 1 : 0, total: 1 }, errors: errorsIn(DOCUMENT_SECTION) }]
       : [
           ...form.sections.map((section, at) => {
             const required = section.fields.filter((field) => field.required)
-            return { id: sectionIdOf(at), title: section.title, required: { done: required.filter((field) => hasValue(state.values[field.key])).length, total: required.length }, errors: errorsIn(sectionIdOf(at)) }
+            return { id: sectionIdOf(at), title: section.title, summary: `${section.fields.filter(filledField).length} of ${section.fields.length} filled`, required: { done: required.filter(field => filledField(field) && !built?.problems.some(problem => topFieldOf(form, problem.pointer)?.field === field)).length, total: required.length }, errors: errorsIn(sectionIdOf(at)) }
           }),
           { id: OTHERS_SECTION, title: 'Other properties', errors: errorsIn(OTHERS_SECTION) },
         ]),
-    { id: REVIEW_SECTION, title: 'Before you write it', required: { done: confirmed ? 1 : 0, total: 1 }, errors: errorsIn(REVIEW_SECTION) },
   ]
 
+  const fields = (['public', 'restricted'] as const).flatMap(tier =>
+    (preview?.[tier] ?? []).map((key): ReviewField => {
+      const pointer = '/' + escapePointer(key)
+      const section = form == null ? DOCUMENT_SECTION
+        : others.ok && others.value && Object.hasOwn(others.value, key) ? OTHERS_SECTION
+        : topFieldOf(form, pointer) ? sectionAt(pointer) : IDENTIFIER_SECTION
+      return { key, label: labels.get(key) ?? humaniseName(key), value: built?.product[key], tier, section }
+    })
+  )
   return (
     <FormFrame
       sections={sections}
-      onSubmit={submit}
+      validate={validate}
+      cancel={cancel}
+      review={{ consentKey, identifier: identity.ok ? identity.passportId : undefined, fields, sections, labels, split: profile.access != null, submitLabel, busy, submit, children: <>{after}{whatHappens}</> }}
       status={<FormStatus errors={shown.length} sections={sections} />}
       intro={
         <>
@@ -290,27 +308,23 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
               <p>The validation engine is not available, and a document that was not validated is never written. {profile.engine.problem}</p>
             </Notice>
           ) : null}
-          {profile.demonstration ? (
-            <Notice title="Demonstration prefix">
-              <p>This platform issues under the GS1 demonstration prefix, so the API writes a notice first in every payload, saying the record describes no real product.</p>
-            </Notice>
-          ) : null}
-          <div className="space-y-2">
+          {profile.demonstration && <p className="editor-notice">Demonstration · This record describes no real product.</p>}
+          <div className="load-tools">
             <div className="flex flex-wrap items-center gap-2">
-              {profile.examples.map((example) => (
-                <Button key={example.title} type="button" variant="outline" size="sm" className="h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => load(example.product, `The example "${example.title}"`)} disabled={busy}>
+              {passportId == null && profile.examples.map((example) => (
+                <Button key={example.title} type="button" variant="outline" size="sm" className="h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => load(example.product, 'Invented example')} disabled={busy || readingFile}>
                   <Sparkles aria-hidden />
-                  Load example: {example.title}
+                  Load example{profile.examples.length > 1 ? ' · ' + example.title : ''}
                 </Button>
               ))}
-              <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()} disabled={busy}>
+              <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()} disabled={busy || readingFile}>
                 <FileUp aria-hidden />
-                Load a document from a file
+                Load JSON file
               </Button>
               <input ref={fileInput} type="file" accept=".json,.jsonld,application/json,application/ld+json" className="hidden" onChange={loadFile} tabIndex={-1} aria-hidden />
             </div>
             <p className="text-[0.8125rem] leading-5 text-muted-foreground" aria-live="polite">
-              {loadNote ?? 'The form starts empty. An example fills it with invented data, to show what goes where.'}
+              {readingFile ? 'Reading file…' : loadNote ?? (passportId ? 'A file replaces the current document.' : 'Use invented examples or load your product document.')}
             </p>
             {codes.error == null ? null : <p className="text-sm text-muted-foreground">The profile's code lists could not be loaded ({codes.error.message}). A coded value can still be typed, exactly as the profile's vocabulary spells it.</p>}
           </div>
@@ -320,10 +334,13 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
         shown.length === 0 && apiError == null ? null : (
           <ErrorSummary
             ref={summaryRef}
-            title={attempted && errors.length > 0 ? `${errors.length} ${errors.length === 1 ? 'thing needs' : 'things need'} fixing before this can be written` : 'The API refused it'}
+            title={attempted && errors.length > 0 ? `Fix ${errors.length} ${errors.length === 1 ? 'issue' : 'issues'} before review` : saveError(apiError)}
             errors={shown}
             onGo={(failure) => unfold([failure])}
           >
+            {validation && <ViewPanel title={validation.view === 'public' ? 'Public details' : 'Whole document'} check={validation}>
+              {unplaced.length > 0 && <p>Some findings apply to the document as a whole.</p>}
+            </ViewPanel>}
             {apiError == null ? null : (
               <p className="[overflow-wrap:anywhere]">
                 {attempted && errors.length > 0 ? 'The API refused the last attempt: ' : null}
@@ -334,29 +351,18 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
           </ErrorSummary>
         )
       }
-      actions={
-        <>
-          <Button type="submit" disabled={busy || engineDown}>
-            {busy ? 'Working' : submitLabel}
-          </Button>
-          {cancel}
-          <span className="text-xs text-muted-foreground">
-            <span className="text-destructive">*</span> the profile's rules require it
-          </span>
-        </>
-      }
     >
       <FormSection
         id={IDENTIFIER_SECTION}
         title="Identifier"
-        description="The passport's web address is made of your GS1 prefix, this product number and this serial. They are entered once, here, and the document's own identifier, GTIN and serial are written from them, so the two cannot disagree. All of them are public."
+        description="The Global Trade Item Number (GTIN) identifies the product type. The serial identifies one item. Both are public."
       >
         <div className="field-grid grid-cols-1 sm:grid-cols-2">
-          <Labelled label="Item reference" htmlFor="itemReference" required tags={<TierBadge tier="public" />} error={referenceError} help={`The digits after the GS1 prefix ${policy.prefix}: ${digits} digits.`}>
-            <Input id="itemReference" value={itemReference} onChange={(e) => setItemReference(e.target.value)} aria-required inputMode="numeric" placeholder={'0'.repeat(digits)} disabled={busy || passportId != null} {...describedBy('itemReference', { error: referenceError != null, help: true })} />
+          <Labelled label="Item reference" htmlFor="itemReference" required tags={<TierBadge tier="public" />} error={referenceError} help={`Enter ${digits} digits after prefix ${policy.prefix}. Keep leading zeroes.`}>
+            <Input id="itemReference" value={itemReference} onChange={(e) => (setItemReference(e.target.value), changed())} aria-required inputMode="numeric" placeholder={'0'.repeat(digits)} disabled={busy || readingFile || passportId != null} {...describedBy('itemReference', { error: referenceError != null, help: true })} />
           </Labelled>
-          <Labelled label="Serial" htmlFor="serial" required tags={<TierBadge tier="public" />} error={serialError} help="The item's serial, 1 to 20 characters.">
-            <Input id="serial" value={serial} onChange={(e) => setSerial(e.target.value)} aria-required maxLength={20} disabled={busy || passportId != null} spellCheck={false} {...describedBy('serial', { error: serialError != null, help: true })} />
+          <Labelled label="Serial" htmlFor="serial" required tags={<TierBadge tier="public" />} error={serialError} help="Use 1 to 20 characters from the item label, such as AB-0042.">
+            <Input id="serial" value={serial} onChange={(e) => (setSerial(e.target.value), changed())} aria-required maxLength={20} disabled={busy || readingFile || passportId != null} spellCheck={false} {...describedBy('serial', { error: serialError != null, help: true })} />
           </Labelled>
         </div>
         {identity.ok ? (
@@ -384,7 +390,7 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
 
       {form == null ? (
         <FormSection id={DOCUMENT_SECTION} title="Product document">
-          <JsonDocument profile={profile} identity={identity.ok ? identity.passportId : undefined} text={documentText} onChange={(text) => (setDocumentText(text), setConfirmed(false))} problem={documentText === '' ? errorAt(DOCUMENT_INPUT) : jsonProblem} disabled={busy} />
+          <JsonDocument profile={profile} identity={identity.ok ? identity.passportId : undefined} text={documentText} onChange={(text) => (setDocumentText(text), changed())} problem={documentText === '' ? errorAt(DOCUMENT_INPUT) : jsonProblem} disabled={busy || readingFile} />
         </FormSection>
       ) : (
         <>
@@ -400,10 +406,9 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
                 return copy
               })
             const filled = optional.filter((field) => hasValue(state.values[field.key])).length
-            // Nothing in the section has to be filled: the whole section folds to its heading, so the few that need something stand out.
             if (main.length === 0) {
               return (
-                <FormSection key={section.title} id={sectionIdOf(at)} title={section.title} description={section.description} fold={{ open: open.has(at), onOpenChange: toggle, summary: `${optional.length} optional ${optional.length === 1 ? 'field' : 'fields'} · ${filled === 0 ? 'none filled' : `${filled} filled`}` }}>
+                <FormSection key={section.title} id={sectionIdOf(at)} title={section.title} description={section.description}>
                   <FieldGrid>{optional.map(view)}</FieldGrid>
                 </FormSection>
               )
@@ -421,43 +426,13 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
             id={OTHERS_SECTION}
             title="Other properties"
             description="Properties of the profile this form has no field for, as one JSON object. They are written exactly as they are here. A property the binding does not list as public is restricted."
-            fold={{ open: othersOpen || othersText.trim() !== '', onOpenChange: setOthersOpen, summary: othersText.trim() === '' ? 'JSON · empty' : 'JSON · filled' }}
           >
-            <Textarea id={OTHERS_INPUT} value={othersText} onChange={(e) => (setOthersText(e.target.value), setConfirmed(false))} className="min-h-24 font-mono text-xs" spellCheck={false} placeholder="{ }" aria-label="Other properties, as JSON" disabled={busy} />
-            <FindingLines findings={placed.get(OTHERS)} problems={[...(others.ok ? [] : [others.problem]), ...(problems.get(OTHERS) ?? [])]} />
+            <Textarea id={OTHERS_INPUT} aria-invalid={!others.ok} aria-describedby={!others.ok ? 'others-error' : undefined} value={othersText} onChange={(e) => (setOthersText(e.target.value), changed())} className="min-h-24 font-mono text-xs" spellCheck={false} placeholder="{ }" aria-label="Other properties, as JSON" disabled={busy || readingFile} />
+            <div id="others-error"><FindingLines findings={placed.get(OTHERS)} problems={[...(others.ok ? [] : [others.problem]), ...(problems.get(OTHERS) ?? [])]} /></div>
           </FormSection>
         </>
       )}
 
-      <FormSection id={REVIEW_SECTION} title="Before you write it">
-        <PublicDataWarning split={profile.access != null} />
-        {preview == null ? (
-          <p className="text-sm text-muted-foreground">Enter the identifier{form == null ? ' and the document' : ''} to see what will be public.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <TierList tier="public" title="On chain for good" names={preview.public} labels={labels} empty="Nothing." />
-            <TierList tier="restricted" title="Sealed off chain for the holder" names={preview.restricted} labels={labels} empty={profile.access == null ? 'This profile has no restricted part.' : 'Nothing.'} />
-          </div>
-        )}
-        <div className="space-y-1.5">
-          <label className="flex items-start gap-2.5 text-sm touch:min-h-11 touch:items-center">
-            <Checkbox id={CONFIRM} className="mt-0.5 touch:mt-0" checked={confirmed} onCheckedChange={(next) => setConfirmed(next === true)} disabled={busy || preview == null} {...describedBy(CONFIRM, { error: errorAt(CONFIRM) != null })} />
-            <span>I have read the public list. Nothing in it, and nothing its values repeat or link to, has to stay private.</span>
-          </label>
-          {errorAt(CONFIRM) == null ? null : (
-            <p id={`${CONFIRM}-error`} className="pl-7 text-[0.8125rem] leading-5 font-medium text-destructive">
-              {errorAt(CONFIRM)}
-            </p>
-          )}
-        </div>
-        {after}
-        {whatHappens}
-        {validation == null ? null : (
-          <ViewPanel title={validation.view === 'public' ? 'The public part on its own' : 'The whole document'} check={validation}>
-            {unplaced.length === 0 || form == null ? null : <p className="text-xs text-muted-foreground">Findings that name a field are shown at that field. The ones listed here could not be placed.</p>}
-          </ViewPanel>
-        )}
-      </FormSection>
     </FormFrame>
   )
 }
@@ -473,34 +448,6 @@ function parseObject(text: string): { ok: true; value?: Json } | { ok: false; pr
   } catch (cause) {
     return { ok: false, problem: `This is not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}` }
   }
-}
-
-function TierList({ tier, title, names, labels, empty }: { tier: 'public' | 'restricted'; title: string; names: string[]; labels: Map<string, string>; empty: string }) {
-  return (
-    <div className={tier === 'public' ? 'overflow-hidden rounded-card border bg-card shadow-elevation-1' : 'overflow-hidden rounded-card border bg-muted'}>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-3">
-        <TierBadge tier={tier} tag />
-        <span className="text-sm font-semibold">{title}</span>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {names.length} {names.length === 1 ? 'property' : 'properties'}
-        </span>
-      </div>
-      <div className="px-4 py-3">
-        {names.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{empty}</p>
-        ) : (
-          <ul className="space-y-1 text-sm">
-            {names.map((name) => (
-              <li key={name} className="flex flex-wrap items-baseline gap-x-2">
-                <span>{name === '@context' ? 'Contexts' : name === 'id' || name === '@id' ? 'Identifier' : name === 'type' || name === '@type' ? 'Type' : (labels.get(name) ?? humaniseName(name))}</span>
-                <Mono className="text-xs text-muted-foreground">{name}</Mono>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  )
 }
 
 /** The whole product document as JSON, for a profile this application has no form for. */
@@ -533,7 +480,7 @@ function JsonDocument({ profile, identity, text, onChange, problem, disabled }: 
           ))}
         </p>
       )}
-      <Button type="button" variant="outline" size="sm" onClick={insertIdentity} disabled={disabled || identity == null}>
+      <Button type="button" variant="outline" size="sm" onClick={insertIdentity} disabled={disabled || identity == null || !parseObject(text).ok}>
         Put the passport identifier into the document
       </Button>
     </div>

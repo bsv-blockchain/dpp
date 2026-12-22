@@ -38,8 +38,9 @@ function TooltipContent({
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}
+        collisionPadding={12}
         className={cn(
-          "z-50 w-fit max-w-xs rounded-md bg-environment px-3 py-1.5 text-xs text-balance text-environment-foreground",
+          "z-50 w-fit max-w-xs rounded-lg bg-environment px-3.5 py-2.5 text-sm shadow-elevation-3 text-environment-foreground",
           className
         )}
         {...props}

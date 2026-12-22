@@ -11,9 +11,9 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn('flex min-w-0 items-center gap-2.5', className)}>
+    <span className={cn('flex min-w-0 items-center gap-3', className)}>
       <BrandMark />
-      <span className="truncate font-[family-name:var(--font-heading)] text-[0.9375rem] font-semibold tracking-[-0.01em]">{SITE_NAME}</span>
+      <span className="truncate font-[family-name:var(--font-heading)] text-base font-semibold tracking-[-0.025em]">{SITE_NAME}</span>
     </span>
   )
 }

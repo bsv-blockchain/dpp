@@ -3,8 +3,8 @@
 // anything public.
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from 'cn'
-import { Globe, Lock } from 'lucide-react'
-import { CheckBadge, Mono, Notice, Tag } from '@/components/bits'
+import { Globe, Lock, TriangleAlert } from 'lucide-react'
+import { CheckBadge, Mono, Tag } from '@/components/bits'
 import type { Finding, ViewCheck, ViewStatus } from '@/lib/api'
 import type { Tier } from '@/lib/bound/form-model'
 
@@ -16,7 +16,7 @@ import type { Tier } from '@/lib/bound/form-model'
 export function TierBadge({ tier, tag = false }: { tier: Tier; tag?: boolean }) {
   const Mark = tier === 'public' ? Globe : Lock
   const word = tier === 'public' ? 'Public' : 'Restricted'
-  const title = tier === 'public' ? 'Written on chain. Anyone can read it, for good.' : 'Encrypted and kept off chain for the holder.'
+  const title = tier === 'public' ? 'Anyone can read it. Permanent when published.' : 'Encrypted and kept off chain for the holder.'
   if (tag) {
     return (
       <Tag variant={tier === 'public' ? 'plain' : 'quiet'} icon={Mark} title={title} className="shrink-0">
@@ -89,7 +89,7 @@ export function FindingLines({ findings, problems }: { findings?: Finding[]; pro
 /** One view's outcome with its steps and findings. The title says which view it is, so a public result is never read as a statement about restricted data. */
 export function ViewPanel({ title, check, children }: { title: ReactNode; check: ViewCheck; children?: ReactNode }) {
   return (
-    <div className="space-y-3 rounded-card border bg-card p-4 shadow-elevation-1">
+    <div className="space-y-3 border-y py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="type-label">{title}</h3>
         <span className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export function ViewPanel({ title, check, children }: { title: ReactNode; check:
         <ul className="divide-y rounded-md border text-sm">
           {check.steps.map((step, i) => (
             <li key={`${step.step}${i}`} className="space-y-1 p-2">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <span>{STEP_LABELS[step.step] ?? step.step}</span>
                 <ViewBadge status={step.status} />
               </div>
@@ -148,12 +148,16 @@ export function ViewPanel({ title, check, children }: { title: ReactNode; check:
 
 export function PublicDataWarning({ split }: { split: boolean }) {
   return (
-    <Notice tone="caution" title="Public data is permanent and world-readable">
-      <p>
-        {split ? 'Every property marked Public is written to a public blockchain.' : 'This profile makes no split: the whole document is written to a public blockchain.'} Anyone can read it, for good, and it cannot be withdrawn or redacted.
-      </p>
-      {split ? <p>The split is by property, not by value. A restricted value that you repeat inside a public property, such as a name in a description or a link to a private file, is published with that property.</p> : null}
-    </Notice>
+    <div className="public-warning">
+      <TriangleAlert aria-hidden />
+      <div>
+        <p className="font-semibold">Published details are permanent</p>
+        <p>
+          {split ? 'Publishing puts every public field' : 'Publishing puts the whole document'} on a public blockchain. Anyone can read it. You can’t remove or hide it later.
+        </p>
+        {split && <p>Check for private names and links to private files, even inside other values.</p>}
+      </div>
+    </div>
   )
 }
 

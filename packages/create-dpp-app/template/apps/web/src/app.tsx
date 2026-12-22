@@ -1,24 +1,26 @@
 // The routes. A label's QR code carries the identifier, whose own path,
 // /01/<gtin>/21/<serial>, the API answers as a resolver: it redirects a
 // browser to the public passport page under /passport, at the same path.
+import { lazy } from 'react'
 import { Link, Route, Routes } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Layout } from '@/components/layout'
 import { Page } from '@/components/page'
-import { Accept } from '@/pages/accept'
-import { Brand } from '@/pages/brand'
-import { Brands } from '@/pages/brands'
-import { Events } from '@/pages/events'
-import { Home } from '@/pages/home'
-import { NewPassport } from '@/pages/new-passport'
-import { Operations } from '@/pages/operations'
-import { Passport } from '@/pages/passport'
-import { PassportClaim } from '@/pages/passport-claim'
-import { PassportUpdate } from '@/pages/passport-update'
 import { PublicPassport, PublicProduct } from '@/pages/public-passport'
-import { SignIn } from '@/pages/sign-in'
-import { Verify } from '@/pages/verify'
-import { Wallet } from '@/pages/wallet'
+
+const Accept = lazy(() => import('@/pages/accept').then(module => ({ default: module.Accept })))
+const Brand = lazy(() => import('@/pages/brand').then(module => ({ default: module.Brand })))
+const Brands = lazy(() => import('@/pages/brands').then(module => ({ default: module.Brands })))
+const Events = lazy(() => import('@/pages/events').then(module => ({ default: module.Events })))
+const Home = lazy(() => import('@/pages/home').then(module => ({ default: module.Home })))
+const NewPassport = lazy(() => import('@/pages/new-passport').then(module => ({ default: module.NewPassport })))
+const Operations = lazy(() => import('@/pages/operations').then(module => ({ default: module.Operations })))
+const Passport = lazy(() => import('@/pages/passport').then(module => ({ default: module.Passport })))
+const PassportClaim = lazy(() => import('@/pages/passport-claim').then(module => ({ default: module.PassportClaim })))
+const PassportUpdate = lazy(() => import('@/pages/passport-update').then(module => ({ default: module.PassportUpdate })))
+const SignIn = lazy(() => import('@/pages/sign-in').then(module => ({ default: module.SignIn })))
+const Verify = lazy(() => import('@/pages/verify').then(module => ({ default: module.Verify })))
+const Wallet = lazy(() => import('@/pages/wallet').then(module => ({ default: module.Wallet })))
 
 function NotFound() {
   return (

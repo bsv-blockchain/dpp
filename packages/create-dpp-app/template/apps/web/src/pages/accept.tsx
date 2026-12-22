@@ -9,11 +9,13 @@ import { Copyable, DefinitionList, ErrorNotice, Field, Loading, Notice, Section,
 import { DevNote, ReadMore } from '@/components/guide'
 import { Page } from '@/components/page'
 import { api, type AcceptResult, type OfferView } from '@/lib/api'
+import { verifyPathOf } from '@/components/verify-form'
 import { humanise, offerIdFromPath, publicPathOf, shortTxid } from '@/lib/format'
 import { productNameOf, serialTitleOf } from '@/lib/reading'
+import { useHealth } from '@/lib/session'
 import { useLoad } from '@/lib/use-load'
 
-const TITLE = 'A passport is offered to you'
+const TITLE = 'Review a transfer offer'
 
 export function Accept() {
   const requestId = offerIdFromPath(useLocation().pathname)
@@ -31,7 +33,7 @@ export function Accept() {
 /** The passport an offer is for, so a recipient can look before deciding. The name is read from this platform's journal when it has the passport; the link works either way. */
 function OfferedPassport({ passportId }: { passportId: string }) {
   const journal = useLoad(() => api.passport(passportId).catch(() => undefined), [passportId])
-  const publicPath = publicPathOf(passportId)
+  const publicPath = publicPathOf(passportId, useHealth().health?.identifiers.host)
   return (
     <Section title="The passport" description="Read it before you decide. Looking at it accepts nothing.">
       <div className="space-y-3 rounded-card border bg-card p-4 shadow-elevation-1 sm:p-5">
@@ -39,21 +41,20 @@ function OfferedPassport({ passportId }: { passportId: string }) {
           {journal.loading ? <Loading shape="line" what="Reading the passport" /> : <p className="type-heading [overflow-wrap:anywhere]">{productNameOf(journal.data?.payload) ?? serialTitleOf(passportId)}</p>}
           <Copyable text={passportId} label="Copy the identifier" sunk />
         </div>
-        {publicPath == null ? null : (
-          <Button asChild variant="outline" size="sm">
-            <Link to={publicPath} target="_blank" rel="noopener">
-              Read the passport
-              <ExternalLink aria-hidden />
-              <span className="sr-only">(opens in a new tab)</span>
-            </Link>
-          </Button>
-        )}
+        <Button asChild variant="outline" size="sm">
+          <Link to={publicPath ?? verifyPathOf(passportId)} target="_blank" rel="noopener">
+            Read the passport
+            <ExternalLink aria-hidden />
+            <span className="sr-only">(opens in a new tab)</span>
+          </Link>
+        </Button>
       </div>
     </Section>
   )
 }
 
 function AcceptOffer({ requestId }: { requestId: string }) {
+  const { health } = useHealth()
   const offer = useLoad(() => api.offer(requestId), [requestId])
   const [claimCode, setClaimCode] = useState('')
   const [busy, setBusy] = useState<'accept' | 'decline'>()
@@ -85,7 +86,7 @@ function AcceptOffer({ requestId }: { requestId: string }) {
     )
   }
   const preview = offer.data
-  const publicPath = publicPathOf(preview.passportId)
+  const publicPath = publicPathOf(preview.passportId, health?.identifiers.host)
   const open = preview.status === 'open' && accepted == null && declined == null
   const { word, note, ...otherTerms } = preview.terms
 
@@ -109,7 +110,7 @@ function AcceptOffer({ requestId }: { requestId: string }) {
   }
 
   return (
-    <Page width="reading" title={TITLE} description="Someone who holds a product's passport wants to hand it on to you. You can accept it or decline it with the claim code they gave you.">
+    <Page width="reading" title={TITLE} description="Check the item and the offer before you decide. Accepting gives you control of the passport through this service. It does not prove ownership of the item.">
       <OfferedPassport passportId={preview.passportId} />
 
       <Section title="The offer">
@@ -165,7 +166,7 @@ function AcceptOffer({ requestId }: { requestId: string }) {
         <Card>
           <CardHeader>
             <CardTitle>Your claim code</CardTitle>
-            <CardDescription>Enter the code from the sender. Accepting transfers the passport under managed custody. Declining closes the offer.</CardDescription>
+            <CardDescription>Accept to have the operator manage the passport for you. Decline to close this offer and leave the current holder in control.</CardDescription>
             <p className="pt-1 text-sm">The operator holds the spending key and signs for you. If the service disappears, the code cannot recover the key or let you continue in another wallet.</p>
             <p className="text-sm">Anyone with the code can act for you after acceptance, including the sender if they kept a copy.</p>
           </CardHeader>
@@ -174,11 +175,11 @@ function AcceptOffer({ requestId }: { requestId: string }) {
               label="Claim code"
               htmlFor="claimCode"
               required
-              help="A claim code is a secret that was made with this offer. The holder passes it to you apart from the link, and whoever has it can accept or decline, so keep it to yourself. This page cannot show it or recover it: if you do not have it, ask the person who sent you the link."
+              help="Ask the sender to share the code privately, separately from the link. Keep it safe. Anyone with it can accept or decline. This service cannot recover it."
             >
-              <Input id="claimCode" value={claimCode} onChange={(e) => setClaimCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+              <Input id="claimCode" type="password" aria-describedby="claimCode-help" required value={claimCode} onChange={(e) => setClaimCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
             </Field>
-            {error == null ? null : <ErrorNotice error={error} title="Refused" />}
+            {error == null ? null : <ErrorNotice error={error} title="We couldn’t confirm your decision. Check the code and the offer status before trying again." />}
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => act('accept')} disabled={busy != null || claimCode.trim() === ''}>
                 {busy === 'accept' ? 'Working' : 'Accept'}

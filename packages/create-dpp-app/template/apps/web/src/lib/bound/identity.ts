@@ -19,10 +19,22 @@ export function gs1CheckDigit(digits: string): string {
 export type MintedIdentity = { ok: true; passportId: string; gtin: string; serial: string } | { ok: false; problem: string }
 
 /** The identifier, GTIN and serial for an item reference and a serial, or what is wrong with them. */
+export function identifierErrors(prefix: string, itemReference: string, serial: string) {
+  const digits = 12 - prefix.length
+  const errors = []
+  const section = 'section-identifier'
+  if (!/^\d+$/.test(itemReference) || itemReference.length !== digits) {
+    errors.push({ id: 'itemReference', section, label: 'Item reference', message: `For prefix ${prefix}, enter ${digits} digits. Keep any leading zeroes.` })
+  }
+  if (!/^[A-Za-z0-9!"%&'()*+,\-./:;<=>?_]{1,20}$/.test(serial)) {
+    errors.push({ id: 'serial', section, label: 'Serial', message: 'Enter 1 to 20 letters, digits or allowed punctuation, such as AB-0042. Leave out spaces.' })
+  }
+  return errors
+}
+
 export function mintIdentity(policy: IdentifierPolicy, itemReference: string, serial: string): MintedIdentity {
-  const digits = 12 - policy.prefix.length
-  if (!/^\d+$/.test(itemReference) || itemReference.length !== digits) return { ok: false, problem: `The item reference is ${digits} digits: the ones after the GS1 prefix ${policy.prefix}.` }
-  if (!/^[A-Za-z0-9!"%&'()*+,\-./:;<=>?_]{1,20}$/.test(serial)) return { ok: false, problem: 'A serial is 1 to 20 characters: letters, digits and the punctuation GS1 allows.' }
+  const [error] = identifierErrors(policy.prefix, itemReference, serial)
+  if (error) return { ok: false, problem: error.message }
   const body = `0${policy.prefix}${itemReference}`
   const gtin = body + gs1CheckDigit(body)
   return { ok: true, passportId: `https://${policy.host}/01/${gtin}/21/${encodeURIComponent(serial)}`, gtin, serial }
