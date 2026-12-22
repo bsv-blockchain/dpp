@@ -153,6 +153,8 @@ export type OverlayEngine = Pick<
 > & {
   /** The Engine's topic managers, read for the refusal reason a manager recorded (`AdmissionRefusals`); a stand-in engine may omit them. */
   managers?: Engine['managers']
+  /** An authoritative record for this exact topic and transaction, including spends without successors. */
+  hasRecordedSubmission?(topic: string, txid: string): Promise<boolean>
 }
 
 /**
@@ -600,17 +602,17 @@ function checkedQuery(query: unknown, service?: string): Record<string, unknown>
 type AdmissionOutcome = 'admitted' | 'duplicate' | 'none'
 
 /**
- * What one topic's STEAK entry actually says. The discriminator is pinned
- * `@bsv/overlay` 2.0.3 behaviour: a duplicate skips the mutation phase, so its
- * entry never gains `coinsRemoved`, while a refused non-duplicate passes
- * through it and gets `coinsRemoved` set (to `[]` when nothing was removed).
- * A topic whose validation threw inside the engine also reads as `duplicate`
- * here; the engine logs its own error line for that path.
+ * In @bsv/overlay 2.8 a duplicate and a failed validation both skip mutation
+ * and omit `coinsRemoved`. Where available, check the topic's own record.
+ * Retention alone cannot tell us whether the manager accepted a spend.
  */
-function admissionOutcome(instructions: STEAK[string]): AdmissionOutcome {
+async function admissionOutcome(engine: OverlayEngine, topic: string, txid: string, instructions: STEAK[string]): Promise<AdmissionOutcome> {
   const removed = instructions.coinsRemoved
   if (instructions.outputsToAdmit.length > 0 || (removed?.length ?? 0) > 0) return 'admitted'
+  const recorded = await engine.hasRecordedSubmission?.(topic, txid)
+  if (recorded === false) return 'none'
   if (removed === undefined) return 'duplicate'
+  if (recorded && instructions.coinsToRetain.length > 0) return 'admitted'
   return 'none'
 }
 
@@ -631,7 +633,7 @@ function refusalReasons(engine: OverlayEngine, topics: string[], txid: string): 
   return reasons
 }
 
-/** Only wanted when a warning fires, so junk bytes on a happy path cost nothing. */
+/** Correlate a topic's submission record and any refusal with this BEEF. */
 function txidOf(beef: number[]): string {
   try {
     return Transaction.fromBEEF(beef).id('hex')
@@ -666,7 +668,8 @@ async function reconsiderRefusedEarlier(
   outcomes: ReadonlyArray<readonly [string, AdmissionOutcome]>
 ): Promise<string[]> {
   const storage = options.components?.engineStorage
-  if (storage == null || storage.deleteAppliedTransaction == null) return []
+  // A journal-confirmed duplicate may intentionally have no output.
+  if (engine.hasRecordedSubmission || storage == null || storage.deleteAppliedTransaction == null) return []
   const duplicates = outcomes.filter(([, outcome]) => outcome === 'duplicate').map(([topic]) => topic)
   if (duplicates.length === 0) return []
   let txid: string
@@ -972,21 +975,21 @@ async function handle(
       }
       const steak = await engine.submit({ beef, topics, offChainValues })
       const txid = txidOf(beef)
-      const outcomesForSubmission = () => topics.filter((topic) => steak[topic] != null).map((topic) => {
-        const outcome = admissionOutcome(steak[topic])
+      const outcomesForSubmission = () => Promise.all(topics.filter((topic) => steak[topic] != null).map(async (topic) => {
+        const outcome = await admissionOutcome(engine, topic, txid, steak[topic])
         // A rejected topic and a duplicate can both have an empty STEAK.
         const refused = outcome === 'duplicate' && refusalReasons(engine, [topic], txid).length > 0
         return [topic, refused ? 'none' : outcome] as const
-      })
-      let outcomes = outcomesForSubmission()
+      }))
+      let outcomes = await outcomesForSubmission()
       const refusedEarlier = await reconsiderRefusedEarlier(engine, options, beef, offChainValues, steak, outcomes)
-      if (refusedEarlier.length > 0) outcomes = outcomesForSubmission()
+      if (refusedEarlier.length > 0) outcomes = await outcomesForSubmission()
       const refused = outcomes.filter(([, outcome]) => outcome === 'none').map(([topic]) => topic)
-      const reasons = refused.length === 0 ? [] : refusalReasons(engine, refused, txidOf(beef))
+      const reasons = refused.length === 0 ? [] : refusalReasons(engine, refused, txid)
       if (refused.length > 0) {
         const again = refused.filter((topic) => refusedEarlier.includes(topic))
         console.warn(
-          `POST /submit admitted nothing on ${refused.join(', ')} for ${txidOf(beef)}: ` +
+          `POST /submit admitted nothing on ${refused.join(', ')} for ${txid}: ` +
             (reasons.length === 0 ? '' : `${reasons.map(([topic, code]) => `${topic} says ${code}`).join(', ')}; `) +
             'not a duplicate, so the submission was refused (wrong identity key, a ' +
             'predecessor this instance never admitted, or a rule of the custody profile ' +

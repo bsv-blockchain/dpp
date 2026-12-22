@@ -1,0 +1,194 @@
+openapi: 3.1.0
+info:
+  title: DPP overlay extension for the 1Color local trial
+  version: 1.0.0-preview.1
+  description: >-
+    A separate test origin serves one role. This profile extends the DPP
+    overlay transport and uses its own admission rules and capabilities.
+    The pinned core and the released record versions remain unchanged.
+  license:
+    name: Apache License 2.0
+    identifier: Apache-2.0
+x-dpp-base: '../overlay.yaml'
+x-dpp-extensions:
+  one-color:
+    version: '1'
+    status: local-preview
+    summary: >-
+      A separately configured test endpoint declares dpp-1color-overlay@1 at
+      GET /capabilities. Opt in by origin, role and coverage. The core DPP
+      endpoint retains its existing admission rules and capability document.
+      Both preview roles use authenticated BRC-22 submission and separate
+      proof ingestion. Public BRC-24 reads carry no credentials. Deployment,
+      per-asset admission, current spendability, DPP history, network status
+      and inclusion are independent observations.
+    capabilities:
+      $ref: './overlay.schema.json'
+    passport:
+      admission: >-
+        tm_dpp validates each signed branch against its enrolled origin,
+        publisher and edition. Keep spent records and the terminal receipt.
+        A link identifies a dependency. Check decisions and closure across
+        every related history separately. Optional tm_attestation admits
+        only enrolled subjects and configured anchor services.
+      lookup:
+        $ref: './overlay.schema.json#/$defs/passportLookup'
+      export: >-
+        For one passportId, traverse GET /history over one snapshot and
+        bind the ordered outpoints to BEEFs from POST /lookup. Verify each
+        transaction and replay its history. Restart on a changed inventory.
+        This public export excludes private decisions and documents.
+      result:
+        $ref: './overlay.schema.json#/$defs/passportExport'
+      sync: >-
+        Pull public tm_dpp and, when configured, tm_attestation by GASP
+        within matching coverage. Reconcile each export and anchor lookup
+        for missing records and later proofs before advancing the checkpoint.
+    colour:
+      admission: >-
+        tm_color discovers configured deployments. Seed each tm_color_<assetId>
+        and ls_color_<assetId> only from a verified deployment. Query exactly
+        the supplied outpoints for historical admission or current spendability.
+        The asset ID must agree across the service, topic and query.
+      lookup:
+        $ref: './overlay.schema.json#/$defs/colourLookup'
+      sync: >-
+        Replay and revalidate the ordered per-asset BEEFs including consumption
+        without a successor. A shorter history cannot undo a local spend.
+paths:
+  /capabilities:
+    get:
+      x-dpp-extension: one-color
+      summary: Discover the role, coverage fingerprint, profiles, selectors and currently available services
+      responses:
+        '200':
+          description: Check the role and scope against independent configuration before synchronising.
+          content:
+            application/json:
+              schema:
+                $ref: './overlay.schema.json'
+  /submit:
+    post:
+      x-dpp-extension: one-color
+      summary: Submit a signed BEEF to configured topics on this origin
+      security:
+        - bearer: []
+      parameters:
+        - name: X-Topics
+          in: header
+          required: true
+          description: A JSON array of topic names
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: BRC-22 STEAK. Verify the resulting state by lookup, including after a duplicate or lost reply.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+                  required: [outputsToAdmit, coinsToRetain]
+                  properties:
+                    outputsToAdmit:
+                      type: array
+                      items: { type: integer, minimum: 0 }
+                    coinsToRetain:
+                      type: array
+                      items: { type: integer, minimum: 0 }
+        '401':
+          description: The writer token is missing or invalid.
+  /lookup:
+    post:
+      x-dpp-extension: one-color
+      summary: Read public outputs from the independently selected service
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: './overlay.schema.json#/$defs/passportLookup'
+                - $ref: './overlay.schema.json#/$defs/colourLookup'
+                - $ref: '../overlay.yaml#/components/schemas/anchorLookup'
+      responses:
+        '200':
+          $ref: '../overlay.yaml#/paths/~1lookup/post/responses/200'
+        '400':
+          description: Invalid query
+        '404':
+          description: The colour service has yet to be seeded or is outside coverage.
+  /history:
+    get:
+      x-dpp-extension: one-color
+      summary: Read an enrolled passport through the reference snapshot paginator
+      description: >-
+        The preview uses the existing history route. Repeat the same selector
+        and limit with each opaque cursor. An empty snapshot is permitted.
+      parameters:
+        - { name: passportId, in: query, required: true, schema: { type: string, minLength: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { name: cursor, in: query, schema: { type: string, minLength: 1 } }
+      responses:
+        '200':
+          description: A page of public record identifiers and metadata
+          content:
+            application/json:
+              schema:
+                $ref: '../paginated-history.schema.json'
+        '400':
+          description: Invalid selector, page size or cursor
+        '410':
+          description: Expired snapshot. Start a fresh traversal.
+  /one-color/history:
+    get:
+      x-dpp-extension: one-color
+      summary: Read the bounded public colour log for exactly one configured asset
+      parameters:
+        - name: assetId
+          in: query
+          required: true
+          schema:
+            $ref: './overlay.schema.json#/$defs/assetId'
+      responses:
+        '200':
+          description: Deployment first, then admitted transactions in observation order. Empty before deployment.
+          content:
+            application/json:
+              schema:
+                $ref: './overlay.schema.json#/$defs/colourHistory'
+        '400':
+          description: Invalid selector or asset outside the configured coverage
+  /arc-ingest:
+    $ref: '../overlay.yaml#/paths/~1arc-ingest'
+  /requestSyncResponse:
+    $ref: '../overlay.yaml#/paths/~1requestSyncResponse'
+  /requestForeignGASPNode:
+    $ref: '../overlay.yaml#/paths/~1requestForeignGASPNode'
+  /getDocumentationForTopicManager:
+    $ref: '../overlay.yaml#/paths/~1getDocumentationForTopicManager'
+  /getDocumentationForLookupServiceProvider:
+    $ref: '../overlay.yaml#/paths/~1getDocumentationForLookupServiceProvider'
+  /listTopicManagers:
+    get:
+      summary: Inspect currently available topics
+      responses:
+        '200':
+          description: Topic metadata keyed by name
+  /listLookupServiceProviders:
+    get:
+      summary: Inspect currently available lookup services
+      responses:
+        '200':
+          description: Lookup service metadata keyed by name
+components:
+  securitySchemes:
+    bearer:
+      $ref: '../overlay.yaml#/components/securitySchemes/bearer'
+    callbackToken:
+      $ref: '../overlay.yaml#/components/securitySchemes/callbackToken'
