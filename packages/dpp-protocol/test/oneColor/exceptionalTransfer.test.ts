@@ -119,7 +119,7 @@ describe('exceptional transfer of a held General passport', () => {
     }
   })
 
-  it('rejects normal transfer, missing or substituted approvals and a false account of the holds', async () => {
+  it('rejects normal transfer and missing, substituted or replayed recovery approvals', async () => {
     const f = await exceptionalFlow()
     const record = await f.approve()
     const { body, actorSignature } = record
@@ -136,10 +136,20 @@ describe('exceptional transfer of a held General passport', () => {
     const retry = { ...body, requestId: 'retry' }
     await refuseRecord(f, await counterSign({ ...record, body: retry, actorSignature: await sign(receiver, actorProof(retry)) }),
       'bad-recovery-signature')
+  })
+
+  it('rejects a false account of the holds on a recovery transfer', async () => {
+    const f = await exceptionalFlow()
+    const { body } = await f.approve()
     const [a, b] = f.request.holds
     for (const holds of [[], [a], [b], [a, a], [b, a], [a, b, point(f)]]) {
       await refuseRecord(f, await signed({ ...body, event: recoveryEvent(holds) }), 'wrong-recovery-holds')
     }
+  })
+
+  it('rejects changes to the approved recovery terms, product or predecessor', async () => {
+    const f = await exceptionalFlow()
+    const { body } = await f.approve()
     for (const [change, reason] of [
       [{ status: 'active' }, 'wrong-status'], [{ feeLimitSatoshis: 16 }, 'wrong-recovery-fee'],
       [{ controller: identity(receiver) }, 'wrong-controller'], [{ destinationScript: f.next.script }, 'wrong-destination'],
