@@ -403,3 +403,9 @@ Things this starter leaves to you, each a known path:
 ## Versions
 
 The DPP packages are pinned to one release set, named in `package.json` under `dpp`. Move them together, and read the standard's changelog first: they are prereleases.
+
+## Optional 1Color sample passports
+
+The API includes a read-only trial at `/api/one-color`. It starts disabled. To try it, use the DPP repository's `examples/one-color/ecosystem` instructions to build and verify the public samples. Keep them outside the web root. On a local demonstration API with `NETWORK=test`, `BSV_NETWORK=testnet`, `GS1_PREFIX=952` and `LIVE_PUBLISHING=false`, set `DPP_1COLOR_PREVIEW=1` and `DPP_1COLOR_SNAPSHOT` to the absolute path of the verified `transfer.json` or `retired.json`. Restart the development API. The sample page can resolve a historical passport or record identifier and the fictional lot `/01/09529876000101/10/LOT-26A`.
+
+The samples use synthetic proofs and test wallets. The preview only accepts the two reviewed files and is disabled in production. It has no write operation, wallet connection or private recipient access. Normal issuance, scanning and exports keep using the installed DPP packages. Remove both preview variables and restart to disable it. Retain the original signed records and the files needed to verify them offline.

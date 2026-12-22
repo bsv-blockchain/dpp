@@ -26,6 +26,7 @@
     "release:registry": "node scripts/consumer-check.mjs --registry",
     "release:publish": "node scripts/publish-candidates.mjs",
     "release:bundle": "node scripts/implementer-bundle.mjs",
+    "ecosystem:1color": "node examples/one-color/ecosystem/run.mjs",
     "interop:1color": "node conformance/one-color/run.mjs",
     "capacity:1color": "node examples/one-color/volume/run.mjs",
     "providers:1color": "node examples/one-color/providers/assemble.mjs",
