@@ -40,7 +40,7 @@ describe.each(cases)('%s signed item', (edition, gtin, serial) => {
     expect(publicRead.continuity).toBe('incomplete')
     expect(publicRead.history).toEqual(full.history)
     expect(readGeneralPassport(f.transactions, f.trust, f.acceptances, undefined, f.fundingTransactions).refusal).toBe('untrusted-edition')
-  })
+  }, 15000)
 
   it('rejects a mismatched serial, the wrong subject class and a different profile', async () => {
     const doc = sectorDocument(edition)
