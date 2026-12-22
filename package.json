@@ -26,6 +26,8 @@
     "release:registry": "node scripts/consumer-check.mjs --registry",
     "release:publish": "node scripts/publish-candidates.mjs",
     "release:bundle": "node scripts/implementer-bundle.mjs",
+    "interop:1color": "node conformance/one-color/run.mjs",
+    "handover:1color": "npm run pack:1color -w @bsv/dpp-protocol && node examples/one-color/assemble.mjs",
     "starter:check": "node packages/create-dpp-app/scripts/scaffold-check.mjs"
   },
   "devDependencies": {

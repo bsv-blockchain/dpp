@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bsv:dpp:1color:exercise:historical:1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reportVersion": { "const": "historical-exercise@1" },
+    "version": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "matched": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "inclusion": { "const": "pending" }
+  },
+  "required": ["reportVersion", "version", "matched", "skipped", "inclusion"]
+}

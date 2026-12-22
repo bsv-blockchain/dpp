@@ -1,0 +1,123 @@
+--- a/packages/dpp-overlay/test/oneColor/network.js
++++ b/packages/dpp-overlay/test/oneColor/network.js
+@@ -13,4 +13,5 @@
+ // Transactions come from the live signing exercise over the HTTP interface.
+ const { pins } = JSON.parse(readFileSync(new URL('../../../dpp-protocol/test/oneColor/allocation/sequence.json', import.meta.url), 'utf8'));
++const assets = pins.map(p => p.assetId);
+ export class LocalNetwork {
+     sent = new Map();
+@@ -25,15 +26,14 @@
+     }
+ }
+-export async function millNetwork(journal) {
++export async function millNetwork() {
+     const headers = new TestHeaders();
+     const network = new LocalNetwork();
+     const reader = await openAllocationProfile(authority, allocationFiles());
+     const listeners = [];
+-    async function site(alternative) {
++    async function site() {
+         const own = await openAllocationProfile(authority, allocationFiles());
+-        const enrolled = pins.map(pin => pin.passportId === alternative?.passportId ? alternative : pin);
+-        const entries = enrolled.map(trust => ({ trust, profile: own.profile }));
++        const entries = pins.map(trust => ({ trust, profile: own.profile }));
+         const dpp = passportHost(entries, headers);
+-        const colour = colourHost(enrolled.map(pin => pin.assetId), headers);
++        const colour = colourHost(assets, headers);
+         const p = await dpp.listen();
+         listeners.push(p);
+@@ -70,5 +70,5 @@
+             },
+             publish,
+-        }, journal);
++        });
+         function observe(key, pair = routes) {
+             const { writer, now } = mill;
+--- a/packages/dpp-protocol/experimental/oneColor/allocation.js
++++ b/packages/dpp-protocol/experimental/oneColor/allocation.js
+@@ -2,5 +2,4 @@
+ import { actorProof, check, PROTOCOL, readBody, verifies } from './record.js';
+ import { checkAllocationAction } from '../../oneColor/allocation.js';
+-import { checkLotReady } from './walletReview.js';
+ /** The wallet supplies the evidence and clock. The application cannot assert
+  * that an active lot has cleared its dependencies. Check again before the
+@@ -10,10 +9,5 @@
+     check((await wallet.getNetwork({})).network === 'testnet', 'wrong-network');
+     check((await wallet.getPublicKey({ identityKey: true })).publicKey === body.actor, 'wrong-wallet');
+-    const view = current();
+-    checkLotReady(view.evidence, body.passportId);
+-    // Funding the reserved layout may still be necessary. A second actor
+-    // approval for the same issue is never part of that recovery.
+-    check(body.op !== 'ISSUE' || !view.evidence.pendingIssues?.includes(body.passportId), 'reconciliation-required');
+-    checkAllocationAction(profile, view, { body, trust, history, now: now() });
++    checkAllocationAction(profile, current(), { body, trust, history, now: now() });
+     const proof = actorProof(body);
+     const { signature } = await wallet.createSignature({ ...proof, protocolID: PROTOCOL, counterparty: 'anyone' });
+--- a/packages/dpp-protocol/test/oneColor/rice.js
++++ b/packages/dpp-protocol/test/oneColor/rice.js
+@@ -54,22 +54,11 @@
+     };
+ }
+-export async function riceTrial(services, journal, restored) {
+-    const reader = await openAllocationProfile(restored ? restored.approval : authority, allocationFiles());
++export async function riceTrial(services) {
++    const reader = await openAllocationProfile(authority, allocationFiles());
+     check(reader.edition.status === 'verified', reader.edition.reason ?? 'missing-edition');
+     const { profile } = reader;
++    const box = sandbox(undefined, profile);
+     const pins = new Map();
+     const keys = new Map();
+-    // A replacement only knows the independently retained expectations.
+-    // Reconnect the scripted wallets to those roles before accepting work.
+-    if (restored) {
+-        for (const pin of structuredClone(restored.pins)) {
+-            const name = pin.passportId.split('/').at(-1);
+-            const actor = keyFor(name);
+-            check(id(name) === pin.passportId && identity(actor) === pin.issuer && !pins.has(pin.passportId), 'wrong-mill-pin');
+-            pins.set(pin.passportId, pin);
+-            keys.set(pin.issuer, actor);
+-        }
+-    }
+-    const box = sandbox(undefined, profile);
+     const signatures = new Map();
+     const fundingCalls = new Map();
+@@ -79,5 +68,4 @@
+         let result = pins.get(id(name));
+         if (!result) {
+-            check(!restored, 'missing-mill-pin');
+             const actor = keyFor(name);
+             const owner = identity(actor);
+@@ -94,20 +82,10 @@
+         return result;
+     }
+-    function open(journal) {
+-        return new Writer(box.file, restored ? restored.owner : 'mill', profile, restored ? restored.policy : { required: 2, maxAgeMs: 60000 }, now, undefined, undefined, view, journal);
+-    }
+-    let writer;
+-    try {
+-        writer = open(journal);
+-    }
+-    catch (error) {
+-        box.dispose();
+-        throw error;
+-    }
+-    let closed = false;
+-    function close() { if (!closed)
+-        writer.close(); closed = true; }
+-    function reopen(journal) { close(); writer = open(journal); closed = false; }
+-    function dispose() { close(); box.dispose(); }
++    function open() {
++        return new Writer(box.file, 'mill', profile, { required: 2, maxAgeMs: 60000 }, now, undefined, undefined, view);
++    }
++    let writer = open();
++    function reopen() { writer.close(); writer = open(); }
++    function dispose() { writer.close(); box.dispose(); }
+     // Rebuild the accepted set from durable signed bytes and per-route answers.
+     // No second signature follows an unresolved network observation.
+@@ -288,4 +266,4 @@
+     }
+     return { reader, get writer() { return writer; }, view, history, pin, tip, plan, authorise, build, action, prepare, deliver, recognise,
+-        observe, issue, transformation, signatures, fundingCalls, file: box.file, close, reopen, dispose, tick, endorse, send, now };
+-}
++        observe, issue, transformation, signatures, fundingCalls, reopen, dispose, tick, endorse, send, now };
++}

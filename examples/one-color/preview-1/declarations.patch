@@ -1,0 +1,235 @@
+--- a/packages/dpp-overlay/experimental/oneColor/client.d.ts
++++ b/packages/dpp-overlay/experimental/oneColor/client.d.ts
+@@ -23,5 +23,5 @@
+     colourHistory(assetId: string, headers: ChainTracker): Promise<Map<string, Transaction>>;
+     page(passportId: string, limit: number, cursor?: string): Promise<HistoryPage>;
+-    exportPassport({ trust, profile }: Enrolment, headers: ChainTracker, limit?: number, checkSpends?: (transactions: Iterable<Transaction>) => void): Promise<{
++    exportPassport({ trust, profile }: Enrolment, headers: ChainTracker, limit?: number): Promise<{
+         version: string;
+         snapshot: string;
+--- a/packages/dpp-overlay/experimental/oneColor/colour.d.ts
++++ b/packages/dpp-overlay/experimental/oneColor/colour.d.ts
+@@ -15,5 +15,4 @@
+     history(asset: string): number[][];
+     has(asset: string, txid: string): boolean;
+-    hasRecordedSubmission(topic: string, txid: string): Promise<boolean>;
+     private checkCapacity;
+     submit(packet: Parameters<Engine['submit']>[0]): Promise<import("@bsv/overlay").STEAK>;
+--- a/packages/dpp-overlay/experimental/oneColor/delivery.d.ts
++++ b/packages/dpp-overlay/experimental/oneColor/delivery.d.ts
+@@ -1,5 +1,5 @@
+-import { Transaction, type ChainTracker, type MerklePath } from '@bsv/sdk';
++import { type ChainTracker, type MerklePath } from '@bsv/sdk';
+ import type { Key, Writer } from '../../../dpp-protocol/experimental/oneColor/writer.js';
+-import type { Answer, Route } from '../../../dpp-protocol/experimental/oneColor/publication.js';
++import type { Route } from '../../../dpp-protocol/experimental/oneColor/publication.js';
+ import { type Provider } from './client.js';
+ import type { Enrolment } from './directory.js';
+@@ -22,8 +22,4 @@
+     headers: ChainTracker;
+ };
+-export declare function networkState(network: Network, txid: string): Promise<Answer>;
+-/** Check the actual input, then let the journal verify the signatures and
+- * retain a competing spend even if the other index is still offline. */
+-export declare function recordSpends(writer: Writer, key: Key, transactions: Iterable<Transaction>): boolean;
+ /** One durable step. On a lost answer, reconcile by the original ticket
+  * before any retry. The wallet and its signing callbacks are never invoked. */
+--- a/packages/dpp-overlay/src/index.d.ts
++++ b/packages/dpp-overlay/src/index.d.ts
+@@ -107,6 +107,4 @@
+     /** The Engine's topic managers, read for the refusal reason a manager recorded (`AdmissionRefusals`); a stand-in engine may omit them. */
+     managers?: Engine['managers'];
+-    /** An authoritative record for this exact topic and transaction, including spends without successors. */
+-    hasRecordedSubmission?(topic: string, txid: string): Promise<boolean>;
+ };
+ /**
+@@ -135,5 +133,5 @@
+      * `staticPeers` keeps the named ones.
+      */
+-    sync?: Pick<SyncSettings, 'peers' | 'intervalMs' | 'rescan'> & {
++    sync?: Pick<SyncSettings, 'peers' | 'intervalMs'> & {
+         legacy?: boolean;
+         staticPeers?: string[];
+--- a/packages/dpp-overlay/src/sync.d.ts
++++ b/packages/dpp-overlay/src/sync.d.ts
+@@ -10,6 +10,4 @@
+     /** Whether the historical UORA topic synchronises too. */
+     legacy: boolean;
+-    /** Revisit current outputs behind the saved checkpoints of named peers at startup. */
+-    rescan?: boolean;
+ }
+ /** A peer URL without its trailing slashes, scanned rather than matched so a long run of slashes costs linear time. */
+@@ -38,6 +36,4 @@
+     /** The topics synchronised from the peers, as the Engine's configuration names them. */
+     topics: string[];
+-    /** Start each configured topic of each named peer at score zero on its first pull. */
+-    rescan?: boolean;
+     /** How many rounds an offered output is asked for again before it is left behind. */
+     maxAttempts?: number;
+--- a/packages/dpp-protocol/experimental/oneColor/publication.d.ts
++++ b/packages/dpp-protocol/experimental/oneColor/publication.d.ts
+@@ -25,5 +25,4 @@
+ };
+ export declare function observe(previous: Observation | undefined, routes: Routes, outpoint: string, time: string, policy: Policy): Observation;
+-export declare function fresh(at: string, now: string, policy: Policy): boolean;
+ export declare function current(observation: Observation | undefined, time: string, policy: Policy): boolean;
+ export type Target = 'network' | 'discovery' | 'passport' | 'colour';
+@@ -32,5 +31,4 @@
+     txid: string;
+     sequence: number;
+-    origin?: string;
+ };
+ type Network = 'queued' | 'seen' | 'competing' | 'rejected';
+@@ -49,5 +47,4 @@
+     }[];
+     competitors: string[];
+-    reconciling?: boolean;
+ };
+ export declare function destination(target: Target, signed: Signed): string;
+@@ -66,5 +63,5 @@
+ /** Record the hand-off before the caller can see the outbound packet.
+  * An interrupted send must be reconciled by querying this exact ticket. */
+-export declare function beginDelivery(publication: Publication, signed: Signed, issue: boolean, target: Target, time: string, origin?: string): Ticket;
++export declare function beginDelivery(publication: Publication, signed: Signed, issue: boolean, target: Target, time: string): Ticket;
+ /** The network answer comes from a status lookup, never a submit HTTP code.
+  * A missing result permits a retry of the same bytes only. A stale response
+--- a/packages/dpp-protocol/experimental/oneColor/walletReview.d.ts
++++ b/packages/dpp-protocol/experimental/oneColor/walletReview.d.ts
+@@ -8,9 +8,4 @@
+ import type { DelegationReview } from '../../oneColor/delegation.js';
+ import { checkAllocationAction, type AllocationView } from '../../oneColor/allocation.js';
+-export type LocalLotEvidence = AllocationView['evidence'] & {
+-    suspended?: string[];
+-    pendingIssues?: string[];
+-};
+-export declare function checkLotReady(evidence: LocalLotEvidence, passportId: string): void;
+ /** From the wallet's own records and authenticated counterparties. The
+  * application supplies neither the trust anchors nor the approval callback. */
+--- a/packages/dpp-protocol/experimental/oneColor/writer.d.ts
++++ b/packages/dpp-protocol/experimental/oneColor/writer.d.ts
+@@ -1,3 +1,2 @@
+-import { DatabaseSync } from 'node:sqlite';
+ import { type ChainTracker } from '@bsv/sdk';
+ import { type Custody } from '@bsv/color-permission-module';
+@@ -7,5 +6,4 @@
+ import { type Acceptance, type Body } from './record.js';
+ import { type Expectations, type Profile } from './reader.js';
+-import { type LocalLotEvidence } from './walletReview.js';
+ import { type Source } from './transaction.js';
+ import { type Answer, type Observation, type Policy, type Publication, type Routes, type Signed, type Target, type Ticket } from './publication.js';
+@@ -21,10 +19,4 @@
+     requestId: string;
+ };
+-export interface AllocationJournal {
+-    open(db: DatabaseSync, owner: string, recover: () => void): string | void;
+-    current(db: DatabaseSync): void;
+-    change<T>(db: DatabaseSync, fn: () => T, pins: () => AllocationView['pins'], source?: 'recheck'): T;
+-    replicate?(): Promise<() => void>;
+-}
+ type Entry = {
+     draft: Draft;
+@@ -33,5 +25,4 @@
+     source: Source;
+     phase: 'reserved' | 'cancelled' | 'signing' | 'signed';
+-    interrupted?: boolean;
+     signed?: Signed;
+     publication: Publication;
+@@ -41,28 +32,15 @@
+     private readonly recoveryAuthority?;
+     private readonly allocations?;
+-    private readonly journal?;
+     private readonly db;
+-    private readonly generation?;
+     private readonly owner;
+     private readonly profile;
+     private readonly policy;
+     private readonly now;
+-    constructor(file: string, owner: string, profile: Profile, policy: Policy, now: () => string, delegation?: DelegationSource | undefined, recoveryAuthority?: (() => string | undefined) | undefined, allocations?: (() => AllocationView) | undefined, journal?: AllocationJournal | undefined);
++    constructor(file: string, owner: string, profile: Profile, policy: Policy, now: () => string, delegation?: DelegationSource | undefined, recoveryAuthority?: (() => string | undefined) | undefined, allocations?: (() => AllocationView) | undefined);
+     close(): void;
+-    replicateMill(): Promise<void>;
+-    millJournal(settings: {
+-        owner: string;
+-        policy: Policy;
+-        approval: {
+-            profile: string;
+-            bindingDigest: string;
+-        };
+-        pins: AllocationView['pins'];
+-    }): AllocationJournal;
+-    private recheckRestored;
+     private allocationAttempts;
+     /** Local evidence for one mill. Keep the independent pins outside the journal.
+      * A signed attempt only enters the observed branch after both admissions. */
+-    lotEvidence(): LocalLotEvidence;
++    lotEvidence(): AllocationView['evidence'];
+     retainAllocation(document: Approval | Receipt): boolean;
+     /** An outstanding call, including a lost answer, always takes precedence
+@@ -113,5 +91,4 @@
+     cancel(key: Key): void;
+     private observation;
+-    private recordObservation;
+     observe(key: Key, point: string, routes: Routes): Observation;
+     private ready;
+@@ -119,5 +96,5 @@
+     recover(key: Key, atomicBeef: string): string;
+     private prepared;
+-    begin(key: Key, target: Target, origin?: string): {
++    begin(key: Key, target: Target): {
+         ticket: Ticket;
+         route: string;
+@@ -141,54 +118,5 @@
+         atomicBeef: string;
+     };
+-    beginNetwork(key: Key): Promise<{
+-        ticket: Ticket;
+-        route: string;
+-        lookup: {
+-            service: string;
+-            query: {
+-                type: string;
+-                version: number;
+-                assetId: string;
+-                topic: string;
+-                outpoints: string[];
+-            };
+-        };
+-        raw?: undefined;
+-        atomicBeef?: undefined;
+-    } | {
+-        lookup?: undefined;
+-        ticket: Ticket;
+-        route: string;
+-        raw: string;
+-        atomicBeef: string;
+-    }>;
+-    private ticket;
+     answer(key: Key, ticket: Ticket, answer: Answer): void;
+-    beginReconciliation(key: Key): {
+-        txid: string;
+-        revision: number;
+-        generation: string | undefined;
+-        at: string;
+-        successors: string[];
+-        pending: {
+-            raw: string;
+-            colour: boolean;
+-            passport: boolean;
+-        } | undefined;
+-        recheckNetwork: boolean | undefined;
+-    };
+-    finishReconciliation(key: Key, read: {
+-        txid: string;
+-        revision: number;
+-        generation?: string;
+-        at: string;
+-    }, headers: ChainTracker, result: {
+-        delivery?: {
+-            ticket: Ticket;
+-            answer: 'admitted' | 'missing';
+-        };
+-        current?: string;
+-        networkSeen?: boolean;
+-    }): Promise<boolean>;
+     competingSpend(key: Key, hex: string): void;
+     proof(key: Key, path: string, headers: ChainTracker, competitor?: string): Promise<boolean>;

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bsv:dpp:1color:exercise:replacement:1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reportVersion": { "const": "replacement-exercise@1" },
+        "status": { "const": "verified" },
+        "reason": { "const": null },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "passportId": {
+              "type": "string",
+              "format": "uri"
+            },
+            "genesis": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}:[0-9]+$"
+            },
+            "recordId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}:[0-9]+$"
+            }
+          },
+          "required": ["passportId", "genesis", "recordId"]
+        },
+        "successor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "passportId": {
+              "type": "string",
+              "format": "uri"
+            },
+            "genesis": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}:[0-9]+$"
+            },
+            "recordId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}:[0-9]+$"
+            }
+          },
+          "required": ["passportId", "genesis", "recordId"]
+        },
+        "closure": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}:[0-9]+$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": ["reportVersion", "status", "reason", "source", "successor", "closure", "digest"]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reportVersion": { "const": "replacement-exercise@1" },
+        "status": { "const": "incomplete" },
+        "reason": {
+          "enum": ["missing-closure", "missing-approval"]
+        }
+      },
+      "required": ["reportVersion", "status", "reason"]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reportVersion": { "const": "replacement-exercise@1" },
+        "status": { "const": "refused" },
+        "reason": { "const": "competing-replacement" },
+        "alternative": { "const": "unexpected-spend" },
+        "successorContinuity": { "const": "incomplete" }
+      },
+      "required": ["reportVersion", "status", "reason", "alternative", "successorContinuity"]
+    }
+  ]
+}

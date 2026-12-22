@@ -1,0 +1,193 @@
+--- a/packages/dpp-overlay/src/index.js
++++ b/packages/dpp-overlay/src/index.js
+@@ -437,19 +437,17 @@
+ }
+ /**
+- * In @bsv/overlay 2.8 a duplicate and a failed validation both skip mutation
+- * and omit `coinsRemoved`. Where available, check the topic's own record.
+- * Retention alone cannot tell us whether the manager accepted a spend.
+- */
+-async function admissionOutcome(engine, topic, txid, instructions) {
++ * What one topic's STEAK entry actually says. The discriminator is pinned
++ * `@bsv/overlay` 2.0.3 behaviour: a duplicate skips the mutation phase, so its
++ * entry never gains `coinsRemoved`, while a refused non-duplicate passes
++ * through it and gets `coinsRemoved` set (to `[]` when nothing was removed).
++ * A topic whose validation threw inside the engine also reads as `duplicate`
++ * here; the engine logs its own error line for that path.
++ */
++function admissionOutcome(instructions) {
+     const removed = instructions.coinsRemoved;
+     if (instructions.outputsToAdmit.length > 0 || (removed?.length ?? 0) > 0)
+         return 'admitted';
+-    const recorded = await engine.hasRecordedSubmission?.(topic, txid);
+-    if (recorded === false)
+-        return 'none';
+     if (removed === undefined)
+         return 'duplicate';
+-    if (recorded && instructions.coinsToRetain.length > 0)
+-        return 'admitted';
+     return 'none';
+ }
+@@ -471,5 +469,5 @@
+     return reasons;
+ }
+-/** Correlate a topic's submission record and any refusal with this BEEF. */
++/** Only wanted when a warning fires, so junk bytes on a happy path cost nothing. */
+ function txidOf(beef) {
+     try {
+@@ -499,6 +497,5 @@
+ async function reconsiderRefusedEarlier(engine, options, beef, offChainValues, steak, outcomes) {
+     const storage = options.components?.engineStorage;
+-    // A journal-confirmed duplicate may intentionally have no output.
+-    if (engine.hasRecordedSubmission || storage == null || storage.deleteAppliedTransaction == null)
++    if (storage == null || storage.deleteAppliedTransaction == null)
+         return [];
+     const duplicates = outcomes.filter(([, outcome]) => outcome === 'duplicate').map(([topic]) => topic);
+@@ -772,19 +769,19 @@
+             const steak = await engine.submit({ beef, topics, offChainValues });
+             const txid = txidOf(beef);
+-            const outcomesForSubmission = () => Promise.all(topics.filter((topic) => steak[topic] != null).map(async (topic) => {
+-                const outcome = await admissionOutcome(engine, topic, txid, steak[topic]);
++            const outcomesForSubmission = () => topics.filter((topic) => steak[topic] != null).map((topic) => {
++                const outcome = admissionOutcome(steak[topic]);
+                 // A rejected topic and a duplicate can both have an empty STEAK.
+                 const refused = outcome === 'duplicate' && refusalReasons(engine, [topic], txid).length > 0;
+                 return [topic, refused ? 'none' : outcome];
+-            }));
+-            let outcomes = await outcomesForSubmission();
++            });
++            let outcomes = outcomesForSubmission();
+             const refusedEarlier = await reconsiderRefusedEarlier(engine, options, beef, offChainValues, steak, outcomes);
+             if (refusedEarlier.length > 0)
+-                outcomes = await outcomesForSubmission();
++                outcomes = outcomesForSubmission();
+             const refused = outcomes.filter(([, outcome]) => outcome === 'none').map(([topic]) => topic);
+-            const reasons = refused.length === 0 ? [] : refusalReasons(engine, refused, txid);
++            const reasons = refused.length === 0 ? [] : refusalReasons(engine, refused, txidOf(beef));
+             if (refused.length > 0) {
+                 const again = refused.filter((topic) => refusedEarlier.includes(topic));
+-                console.warn(`POST /submit admitted nothing on ${refused.join(', ')} for ${txid}: ` +
++                console.warn(`POST /submit admitted nothing on ${refused.join(', ')} for ${txidOf(beef)}: ` +
+                     (reasons.length === 0 ? '' : `${reasons.map(([topic, code]) => `${topic} says ${code}`).join(', ')}; `) +
+                     'not a duplicate, so the submission was refused (wrong identity key, a ' +
+@@ -1519,5 +1516,5 @@
+         custodyExportProfile: versionTwo.custodyExportProfile,
+         ...(versionTwo.controlAuthorities == null ? {} : { controlAuthorities: versionTwo.controlAuthorities }),
+-        sync: { peers: [...sync.peers], staticPeers: [...sync.peers], intervalMs: sync.intervalMs, legacy: sync.legacy, rescan: sync.rescan, ...(discovery.enabled ? { discovery } : {}) },
++        sync: { peers: [...sync.peers], staticPeers: [...sync.peers], intervalMs: sync.intervalMs, legacy: sync.legacy, ...(discovery.enabled ? { discovery } : {}) },
+         ...(publisherTokens == null ? {} : { publisherTokens }),
+         ...(registration == null ? {} : { registration }),
+@@ -1620,5 +1617,4 @@
+                 storage: components.engineStorage,
+                 topics: synchronisedTopics,
+-                rescan: sync.rescan,
+             },
+             ...(discovery == null
+--- a/packages/dpp-overlay/src/sync.js
++++ b/packages/dpp-overlay/src/sync.js
+@@ -63,14 +63,9 @@
+     }
+     const legacy = (process.env.SYNC_LEGACY ?? '').trim() === '1';
+-    const rescan = (process.env.SYNC_RESCAN ?? '').trim();
+-    if (rescan !== '' && rescan !== '0' && rescan !== '1')
+-        throw new Error('SYNC_RESCAN must be 0 or 1');
+-    if (rescan === '1' && peers.length === 0)
+-        throw new Error('SYNC_RESCAN requires a source in SYNC_PEERS');
+     const discovering = (process.env.SYNC_DISCOVERY ?? '').trim() !== '';
+     if (peers.length === 0 && !discovering && (rawInterval !== '' || legacy)) {
+         console.warn('SYNC_INTERVAL_MS or SYNC_LEGACY is set but neither SYNC_PEERS nor SYNC_DISCOVERY is: nothing synchronises');
+     }
+-    return { peers, intervalMs, legacy, rescan: rescan === '1' };
++    return { peers, intervalMs, legacy };
+ }
+ /**
+@@ -180,10 +175,4 @@
+         return seen;
+     };
+-    // A checkpoint can outlive the in-memory retry list. A requested rescan
+-    // reuses the ordinary pull, including its graph, proof and policy checks.
+-    // Only named peers qualify, even when discovery adds peers to the plan.
+-    const pendingRescans = new Set(reconcile?.rescan
+-        ? options.peers.flatMap(peer => reconcile.topics.map(topic => `${peer}|${topic}`))
+-        : []);
+     const checkpoints = async (plan) => {
+         const before = new Map();
+@@ -194,15 +183,5 @@
+                 if (!peersFor(plan, topic).includes(peer))
+                     continue;
+-                const key = `${peer}|${topic}`;
+-                let since = await reconcile.storage.getLastInteraction(peer, topic);
+-                if (pendingRescans.has(key)) {
+-                    if (since > 0) {
+-                        await reconcile.storage.updateLastInteraction(peer, topic, 0);
+-                        log(`peer synchronisation: rescanning ${topic} from ${peer}, previous checkpoint ${since}`);
+-                        since = 0;
+-                    }
+-                    pendingRescans.delete(key);
+-                }
+-                before.set(key, since);
++                before.set(`${peer}|${topic}`, await reconcile.storage.getLastInteraction(peer, topic));
+             }
+         }
+--- a/packages/dpp-overlay/experimental/oneColor/colour.js
++++ b/packages/dpp-overlay/experimental/oneColor/colour.js
+@@ -125,16 +125,4 @@
+     };
+ }
+-// The base store remembers submissions with admitted outputs. The asset
+-// journal also records consumption without a successor. Let the engine
+-// recognise an exact replay before it looks for an already spent input.
+-class ColourStorage extends InMemoryOverlayStorage {
+-    journal = new Map();
+-    async doesAppliedTransactionExist(tx) {
+-        if (tx.topic.startsWith(discovery + '_') &&
+-            this.journal.get(tx.topic.slice(discovery.length + 1))?.has(tx.txid))
+-            return true;
+-        return super.doesAppliedTransactionExist(tx);
+-    }
+-}
+ /** One storage backend, logical pairs seeded only from authenticated deploys.
+  * The ordered log includes spends with no token output, absent from a UTXO
+@@ -143,9 +131,9 @@
+     headers;
+     allowed;
+-    journal;
++    journal = new Map();
+     backend;
+     tail = Promise.resolve();
+     constructor(assets, headers) {
+-        const backend = new ColourStorage();
++        const backend = new InMemoryOverlayStorage();
+         const allowed = new Set(assets);
+         check(assets.length > 0 && assets.length <= 64 && allowed.size === assets.length, 'invalid-assets');
+@@ -155,5 +143,4 @@
+         this.headers = headers;
+         this.backend = backend;
+-        this.journal = backend.journal;
+         this.allowed = allowed;
+     }
+@@ -163,7 +150,4 @@
+     }
+     has(asset, txid) { return this.journal.get(asset)?.has(txid) === true; }
+-    hasRecordedSubmission(topic, txid) {
+-        return this.backend.doesAppliedTransactionExist({ topic, txid });
+-    }
+     checkCapacity(log, id, bytes) {
+         check(log.has(id) || log.size < MAX_LOOKUP_RESULTS, 'asset-log-full');
+--- a/packages/dpp-overlay/experimental/oneColor/client.js
++++ b/packages/dpp-overlay/experimental/oneColor/client.js
+@@ -95,5 +95,5 @@
+     // The snapshot supplies an ordered inventory only. Bind it to actual
+     // signed BEEFs and replay against local rules before exporting the bytes.
+-    async exportPassport({ trust, profile }, headers, limit = 64, checkSpends) {
++    async exportPassport({ trust, profile }, headers, limit = 64) {
+         const { passportId } = trust;
+         const rows = [];
+@@ -122,7 +122,4 @@
+         const answer = await this.lookup({ passportId });
+         const records = await verifiedOutputs(answer, headers);
+-        // A valid spend can conflict with the expected deployment. Let the
+-        // writer stop on those bytes before applying the passport's pins.
+-        checkSpends?.(records.values());
+         check(records.size === rows.length, 'history-changed');
+         const transactions = rows.map(item => {
