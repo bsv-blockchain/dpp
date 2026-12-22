@@ -65,6 +65,7 @@ export interface Health {
   publisherKey: string
   wallet: 'toolbox' | 'test'
   livePublishing: boolean
+  oneColorPreview?: true
   /** False when the validation engine cannot be used: its libraries did not load, or the validator service did not answer. A profile held by a binding then cannot be written, and its readings say "not checked". */
   validationEngine: boolean
   /** Where the engine runs: in the API's own process, or in the validator service its settings name. */
