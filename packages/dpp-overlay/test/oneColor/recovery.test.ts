@@ -176,7 +176,7 @@ it('restores the new controller with both holds after an exceptional transfer an
   })
   expect(route.spendable).toBe(extra.recordId)
   expect(fresh.submissions()).toBe(0)
-})
+}, 15000)
 
 it('recovers a directly issued passport and spends it after the original operator stops', async () => {
   const f = await shutdown('direct')

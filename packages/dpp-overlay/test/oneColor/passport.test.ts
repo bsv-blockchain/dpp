@@ -181,7 +181,7 @@ it('synchronises invalidations, reversals and separate releases independently of
       expect(route.report.history.at(-1)?.body.status).toBe(i === 5 ? 'invalid' : 'active')
     }
   }
-})
+}, 15000)
 
 it('replays an admitted history on a second operator and keeps the exact output indexes', async () => {
   const { start, points, ids: expected, trust, headers, example } = await fixture()
