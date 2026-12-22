@@ -16,6 +16,16 @@ fields 9 and 10). The 14-field layout and the
 chain invariants are untouched from v0, which is why the suite here was ported
 rather than rewritten.
 
+## Local General 1Color reader preview
+
+From a source checkout with Node 22 and the workspace dependencies installed, run
+`npm run check:1color -w @bsv/dpp-protocol`. It builds a private tarball, installs it
+in a temporary project and checks the General example and both historical readers.
+Use `npm run pack:1color -w @bsv/dpp-protocol` to build just the tarball.
+The preview ships its own README, schemas and runnable examples. The
+`@bsv/dpp-protocol/one-color` subpath is available only in that local preview.
+Production issuance policy and the current release set remain unchanged.
+
 ## Install and consume
 
 This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.13`, selected by `dpp-release-2026-12-4`. See [release history](../../docs/reference/release-history.md). Install these exact versions:

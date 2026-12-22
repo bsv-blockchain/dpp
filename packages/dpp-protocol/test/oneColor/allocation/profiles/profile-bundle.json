@@ -1,0 +1,22 @@
+{
+  "format": "dpp-profile-bundle",
+  "version": "1",
+  "profiles": [
+    {
+      "profile": "example-rice-lot@2",
+      "bindingDigest": "633b515c521a60b1d8930e9ba2513c12b8b2ec6533a04dead720030d127c1b78",
+      "notices": []
+    }
+  ],
+  "licences": [
+    {
+      "licence": "Apache-2.0"
+    }
+  ],
+  "omitted": [],
+  "limits": {
+    "profiles": "bindings-only",
+    "trust": "destination-trusted-digests",
+    "ownerCommitment": "not-established"
+  }
+}
