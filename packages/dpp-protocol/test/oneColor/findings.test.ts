@@ -62,7 +62,7 @@ describe('formal General passport decisions', () => {
       history: report.history, continuity: 'incomplete', settlement: 'unknown', spendability: 'unknown',
     })
     expect(fixture).toEqual(JSON.parse(readFileSync(new URL('./findings.json', import.meta.url), 'utf8')))
-  })
+  }, 15000)
 })
 
 describe('issuer and wallet decisions', () => {

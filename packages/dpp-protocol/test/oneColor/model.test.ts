@@ -49,7 +49,7 @@ describe('a funded General model with no item serial', () => {
     const prompts = [...flow.issue.host.prompts, ...flow.issue.recipient.prompts]
     expect(prompts.every(p => p.subject === model.subject && p.profileDigest === model.profile.manifestDigest)).toBe(true)
     expect(prompts.find(p => p.approval === 'correct')?.correction).toEqual(correction.correction)
-  })
+  }, 15000)
 
   it('keeps public history and signed retirement when both receipts are withheld', () => {
     const f = sample

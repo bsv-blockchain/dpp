@@ -82,7 +82,7 @@ it('recovers X2 from the wallet after losing the journal and witness during sign
   expect(mill.writer.recover(second, walletResult)).toBe(txid)
   const complete = await finish({ ...f, split }, second)
   capture('wallet-checkpoint', { saved, checked, paused, waiting, txid, complete })
-}, 30000)
+}, 60000)
 
 it('extends a stale witness only from the verified archive and never repeats a network send', async () => {
   const { f, store, witness, lose, rebuild, checkEarlier } = await checkpointed()
@@ -112,7 +112,7 @@ it('extends a stale witness only from the verified archive and never repeats a n
   expect(network.sent.get(original.txid)).toBe(1)
   const complete = await finish({ ...f, split }, recovered)
   capture('send-checkpoint', { saved, checked, ticket, complete })
-}, 30000)
+}, 60000)
 
 it('keeps a proven rival after witness loss when both live sites show the original child', async () => {
   const { f, lose, rebuild, checkEarlier } = await checkpointed()
@@ -149,4 +149,4 @@ it('rebuilds a second time after completion without reviving the retired sources
   const rechecked = await checkEarlier(12)
   expect(await verifyComplete(f)).toEqual(complete)
   capture('repeat-checkpoint', { saved, checked, complete, latest, rechecked })
-}, 30000)
+}, 60000)

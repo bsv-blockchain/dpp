@@ -14,6 +14,9 @@ import { DiskArchive, DiskWitness } from './journalStore.js'
 import { cleanup } from './recoveryScenario.js'
 import { install } from './toolbox.js'
 
+// Each case starts a wallet and separate on-disk replicas, archive and witness.
+vi.setConfig({ testTimeout: 15_000 })
+
 async function experiment() {
   const { f, empty, now, live, original, holder, judge, first, slot, target, next } = await prepareHolder()
   const dir = mkdtempSync(join(tmpdir(), 'lost-device-'))

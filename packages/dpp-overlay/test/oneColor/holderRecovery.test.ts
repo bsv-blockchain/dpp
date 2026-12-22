@@ -21,6 +21,9 @@ import { DiskArchive, DiskWitness } from './journalStore.js'
 import { cleanup, propose } from './recoveryScenario.js'
 import { referee } from './referee.js'
 
+// Each case enrols a holder and opens independent on-disk recovery services.
+vi.setConfig({ testTimeout: 15_000 })
+
 type Services = {
   archive: DiskArchive, witness: DiskWitness, replicas: DiskReplica[], referee: Referee
   policyUrls: Map<string, string>
@@ -193,7 +196,7 @@ it('rebuilds the same identity, service settings and output, then signs an autho
   expect(route.report.history.at(-1)?.holds).toEqual([held.recordId])
   expect(wallet.host.prompts.map(p => p.approval)).toEqual(['restore', 'hold'])
   expect(wallet.submissions()).toBe(0)
-}, 15000)
+})
 
 it('restores a pending dispute before either provider has the new copy and records the repair independently', async () => {
   const t = await experiment()

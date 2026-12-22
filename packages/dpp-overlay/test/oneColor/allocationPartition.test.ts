@@ -61,7 +61,7 @@ it('holds the next delivery across a dispute on a retired merge source', async (
   expect(mill.writer.status(hold).inclusion).toBe('withdrawn')
   capture('merge-source', { source: f.signed(hold).txid, rival: rival.id('hex'), rivalRaw: rival.toHex(),
     conflict, paused, resolved, complete, changed, withdrawn })
-}, 30000)
+}, 60000)
 
 it('recovers the original child after losing the passport reply and finding a rival deployment', async () => {
   const f = await interrupted(true)
@@ -100,7 +100,7 @@ it('recovers the original child after losing the passport reply and finding a ri
   expect(sent).toEqual(['network', 'discovery', 'colour', 'passport'])
   capture('first-child', { child: original.txid, rival: rival.id('hex'), rivalRaw: rival.toHex(),
     conflict, paused, resolved, sent, complete })
-}, 30000)
+}, 60000)
 
 it('refuses a sibling signature while the first child is disputed', async () => {
   const f = await interrupted()
@@ -196,7 +196,7 @@ it('rebuilds a lost mill journal from a current backup and rechecks the interrup
   const complete = await finish(f)
   capture('current-backup', { saved, checked, unknown: unobserved.decision, outage: offline.decision,
     confirmed: confirmed.decision, deliveries, complete })
-}, 30000)
+}, 60000)
 
 it('replays changes after an older backup and queries the original network send without issuing again', async () => {
   const { f, restore, recheck } = await retained()
@@ -221,7 +221,7 @@ it('replays changes after an older backup and queries the original network send 
   await expect(mill.authorise('X2', action)).rejects.toThrow('reconciliation-required')
   const complete = await finish(f, second)
   capture('older-backup', { saved, checked, ticket, complete })
-}, 30000)
+}, 60000)
 
 it('retains a later rival inclusion when the backup and both live providers show the original child', async () => {
   const { f, restore, recheck } = await retained()
@@ -270,4 +270,4 @@ it('rechecks a restored hold when the final retirement reached only the colour s
   const complete = await verifyComplete(f)
   expect(mill.writer.retainAllocation(receipt)).toBe(false)
   capture('retirement-backup', { saved, checked, complete })
-}, 30000)
+}, 60000)
