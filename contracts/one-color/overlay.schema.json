@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bsv-blockchain.github.io/dpp/contracts/one-color/overlay.schema.json",
+  "title": "1Color local overlay capability document, version 1",
+  "description": "Use only on configured preview origins. Coverage identifies the enrolled public scope. It grants no authority.",
+  "$ref": "#/$defs/capabilities",
+  "$defs": {
+    "version": { "const": "dpp-1color-overlay@1" },
+    "assetId": { "type": "string", "pattern": "^[0-9a-f]{64}_(0|[1-9][0-9]{0,9})$" },
+    "text": { "type": "string", "minLength": 1 },
+    "names": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "beefs": {
+      "type": "array", "maxItems": 500,
+      "items": {
+        "type": "array", "minItems": 1,
+        "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "network", "role", "coverage", "profiles", "topics", "services", "selectors", "history", "sync"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "network": { "const": "test" },
+        "role": { "enum": ["passport", "colour"] },
+        "coverage": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "profiles": { "$ref": "#/$defs/names" },
+        "topics": { "$ref": "#/$defs/names" },
+        "services": { "$ref": "#/$defs/names" },
+        "selectors": { "$ref": "#/$defs/names" },
+        "history": { "enum": ["snapshot", "asset-log"] },
+        "sync": { "enum": ["gasp-and-repair", "replay"] }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "role": { "const": "passport" },
+            "profiles": { "type": "array", "minItems": 1, "maxItems": 64 },
+            "topics": { "enum": [["tm_dpp"], ["tm_attestation", "tm_dpp"]] },
+            "services": { "enum": [["ls_dpp"], ["ls_attestation", "ls_dpp"]] },
+            "selectors": { "const": ["passportId", "assetId", "genesis", "recordId", "subject", "relatedPassportId", "gs1Key", "uid"] },
+            "history": { "const": "snapshot" },
+            "sync": { "const": "gasp-and-repair" }
+          }
+        },
+        {
+          "properties": {
+            "role": { "const": "colour" },
+            "profiles": { "const": [] },
+            "topics": {
+              "type": "array", "maxItems": 65, "contains": { "const": "tm_color" },
+              "items": { "type": "string", "pattern": "^tm_color(_[a-f0-9]{64}_(0|[1-9][0-9]{0,9}))?$" }
+            },
+            "services": {
+              "type": "array", "maxItems": 64,
+              "items": { "type": "string", "pattern": "^ls_color_[a-f0-9]{64}_(0|[1-9][0-9]{0,9})$" }
+            },
+            "selectors": { "const": ["color-admission", "color-spendability"] },
+            "history": { "const": "asset-log" },
+            "sync": { "const": "replay" }
+          }
+        }
+      ]
+    },
+    "passportLookup": {
+      "type": "object", "additionalProperties": false, "required": ["service", "query"],
+      "properties": {
+        "service": { "const": "ls_dpp" },
+        "query": {
+          "type": "object", "additionalProperties": false, "minProperties": 1, "maxProperties": 1,
+          "properties": {
+            "passportId": { "$ref": "#/$defs/text" },
+            "assetId": { "type": "string", "pattern": "^[a-f0-9]{64}_0$" },
+            "genesis": { "type": "string", "pattern": "^[a-f0-9]{64}:0$" },
+            "recordId": { "type": "string", "pattern": "^[a-f0-9]{64}:(0|[1-9][0-9]{0,9})$" },
+            "subject": { "$ref": "#/$defs/text" },
+            "relatedPassportId": { "$ref": "#/$defs/text" },
+            "gs1Key": { "$ref": "#/$defs/text" },
+            "uid": { "$ref": "#/$defs/text" }
+          }
+        }
+      }
+    },
+    "colourLookup": {
+      "type": "object", "additionalProperties": false, "required": ["service", "query"],
+      "properties": {
+        "service": { "type": "string", "pattern": "^ls_color_[a-f0-9]{64}_(0|[1-9][0-9]{0,9})$" },
+        "query": {
+          "type": "object", "additionalProperties": false, "required": ["type", "version", "topic", "assetId", "outpoints"],
+          "properties": {
+            "type": { "enum": ["color-admission", "color-spendability"] },
+            "version": { "const": 1 },
+            "topic": { "type": "string", "pattern": "^tm_color_[a-f0-9]{64}_(0|[1-9][0-9]{0,9})$" },
+            "assetId": { "$ref": "#/$defs/assetId" },
+            "outpoints": {
+              "type": "array", "maxItems": 500,
+              "items": { "type": "string", "pattern": "^[a-f0-9]{64}[.](0|[1-9][0-9]{0,9})$" }
+            }
+          }
+        }
+      }
+    },
+    "colourHistory": {
+      "type": "object", "additionalProperties": false, "required": ["version", "assetId", "transactions"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "assetId": { "$ref": "#/$defs/assetId" },
+        "transactions": { "$ref": "#/$defs/beefs" }
+      }
+    },
+    "passportExport": {
+      "type": "object", "additionalProperties": false, "required": ["version", "snapshot", "passportId", "history", "indexes", "beefs"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "snapshot": { "$ref": "#/$defs/text" },
+        "passportId": { "$ref": "#/$defs/text" },
+        "history": { "type": "array", "maxItems": 500, "items": { "type": "string", "pattern": "^([a-f0-9]{2})+$" } },
+        "indexes": { "type": "array", "maxItems": 500, "items": { "type": "integer", "minimum": 0, "maximum": 4294967295 } },
+        "beefs": { "$ref": "#/$defs/beefs" }
+      }
+    }
+  }
+}

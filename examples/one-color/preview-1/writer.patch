@@ -1,0 +1,558 @@
+--- a/packages/dpp-overlay/experimental/oneColor/delivery.js
++++ b/packages/dpp-overlay/experimental/oneColor/delivery.js
+@@ -3,10 +3,9 @@
+ import { check } from '../../../dpp-protocol/oneColor/record.js';
+ import { readHistory } from '../../../dpp-protocol/oneColor/reader.js';
+-import { inputPoint } from '../../../dpp-protocol/oneColor/transaction.js';
+ import { DPP_TOPIC } from '../../src/tmDpp.js';
+ import { Offline } from './client.js';
+ import { discovery, dot, serviceFor } from './wire.js';
+ import { verifiedOutputs } from './verify.js';
+-export async function networkState(network, txid) {
++async function networkState(network, txid) {
+     const answer = await network.status(txid);
+     check(answer.txid === txid && Array.isArray(answer.competingTxs), 'invalid-network-status');
+@@ -59,22 +58,4 @@
+     return await admitted(colour, signed, headers) ? 'admitted' : 'missing';
+ }
+-/** Check the actual input, then let the journal verify the signatures and
+- * retain a competing spend even if the other index is still offline. */
+-export function recordSpends(writer, key, transactions) {
+-    const { source, signed, publication } = writer.restore(key);
+-    check(signed, 'unsigned');
+-    let competing = false;
+-    for (const tx of transactions) {
+-        if (tx.id('hex') === signed.txid || !tx.inputs.some(input => inputPoint(input) === source.outpoint))
+-            continue;
+-        // A single-route lookup can expose a split before the paired read.
+-        // Stop even if this journal cannot verify the rival's fee inputs.
+-        if (!competing && !publication.reconciling)
+-            writer.beginReconciliation(key);
+-        writer.competingSpend(key, tx.toHex());
+-        competing = true;
+-    }
+-    return competing;
+-}
+ /** One durable step. On a lost answer, reconcile by the original ticket
+  * before any retry. The wallet and its signing callbacks are never invoked. */
+@@ -94,7 +75,5 @@
+     const prior = last(target);
+     const send = !prior || prior.answer === 'missing' || retryDiscovery;
+-    const origin = target === 'network' ? undefined :
+-        (target === 'passport' ? services.passport : services.colour).origin;
+-    const ticket = send ? (target === 'network' ? await writer.beginNetwork(key) : writer.begin(key, target, origin)).ticket : prior;
++    const ticket = send ? writer.begin(key, target).ticket : prior;
+     let answer;
+     try {
+@@ -117,18 +96,4 @@
+         }
+         answer = await confirm(target, services, signed, state.op === 'RETIRE');
+-        if (answer === 'missing' && target !== 'network') {
+-            if (state.op !== 'ISSUE') {
+-                const records = target === 'passport'
+-                    ? await verifiedOutputs(await services.passport.lookup({ passportId: key.passportId }), services.headers)
+-                    : await services.colour.colourHistory(signed.assetId, services.headers);
+-                if (recordSpends(writer, key, records.values()) ||
+-                    [...records.values()].some(tx => tx.id('hex') === signed.txid))
+-                    answer = 'unavailable';
+-            }
+-            // An empty read from a replica cannot establish whether the original
+-            // submission arrived. Older journals may have no origin at all.
+-            if (ticket.origin !== origin)
+-                answer = 'unavailable';
+-        }
+     }
+     catch (error) {
+--- a/packages/dpp-protocol/experimental/oneColor/publication.js
++++ b/packages/dpp-protocol/experimental/oneColor/publication.js
+@@ -11,5 +11,5 @@
+     return { time, routes, disputed: inconsistent || !!unresolved };
+ }
+-export function fresh(at, now, policy) {
++function fresh(at, now, policy) {
+     const age = Date.parse(now) - Date.parse(at);
+     return utc(at) && utc(now) && age >= 0 && age <= policy.maxAgeMs;
+@@ -54,6 +54,5 @@
+     const disputed = competitors.length > 0 || network === 'competing' || network === 'rejected';
+     // Both branches appearing included means the header evidence needs review.
+-    const blocked = publication.reconciling === true || included.size > 0 ||
+-        (inclusion !== 'verified' && (disputed || inclusion === 'withdrawn'));
++    const blocked = included.size > 0 || (inclusion !== 'verified' && (disputed || inclusion === 'withdrawn'));
+     const visible = !blocked && (network === 'seen' || inclusion === 'verified');
+     const admitted = visible && (!issue || discovery === 'admitted') && colour === 'admitted' && passport === 'admitted';
+@@ -65,5 +64,5 @@
+ /** Record the hand-off before the caller can see the outbound packet.
+  * An interrupted send must be reconciled by querying this exact ticket. */
+-export function beginDelivery(publication, signed, issue, target, time, origin) {
++export function beginDelivery(publication, signed, issue, target, time) {
+     const result = outcome(publication, issue);
+     check(!result.blocked, 'reconciliation-required');
+@@ -78,12 +77,5 @@
+         lookup?.answer === 'missing' && lookup.sequence > last.sequence;
+     check(!last || last.answer === 'missing' || rediscover, 'already-requested');
+-    // Store the original service origin before sending. Never journal a URL
+-    // containing credentials, a path, a fragment or a query string.
+-    if (origin !== undefined) {
+-        check(target !== 'network' && /^https?:\/\//.test(origin) && new URL(origin).origin === origin, 'invalid-origin');
+-    }
+-    if (last?.origin)
+-        check(origin === last.origin, 'different-provider');
+-    const ticket = { txid: signed.txid, target, sequence: publication.log.length + 1, ...(origin && { origin }) };
++    const ticket = { txid: signed.txid, target, sequence: publication.log.length + 1 };
+     publication.log.push({ ...ticket, time, answer: 'requested' });
+     return ticket;
+@@ -104,4 +96,4 @@
+     const warning = network && (answer === 'competing' || answer === 'rejected');
+     check(warning || !['seen', 'competing', 'rejected', 'admitted'].includes(previous.answer), 'settled-observation');
+-    publication.log.push({ ...previous, time, answer });
++    publication.log.push({ target, sequence, txid, time, answer });
+ }
+--- a/packages/dpp-protocol/experimental/oneColor/walletReview.js
++++ b/packages/dpp-protocol/experimental/oneColor/walletReview.js
+@@ -7,7 +7,4 @@
+ import { parseTransaction } from './transaction.js';
+ import { checkAllocationAction, reviewAllocation } from '../../oneColor/allocation.js';
+-export function checkLotReady(evidence, passportId) {
+-    check(!evidence.suspended?.includes(passportId), 'reconciliation-required');
+-}
+ export function unsignedLayout(tx) {
+     return new Transaction(tx.version, tx.inputs.map(i => ({
+@@ -112,5 +109,4 @@
+         const view = evidence.allocations;
+         check(view, 'allocation-evidence-required');
+-        checkLotReady(view.evidence, body.passportId);
+         if (receiving) {
+             const report = reviewAllocation(host.profile, view);
+--- a/packages/dpp-protocol/experimental/oneColor/writer.js
++++ b/packages/dpp-protocol/experimental/oneColor/writer.js
+@@ -9,7 +9,7 @@
+ import { check, Refusal, utc } from './record.js';
+ import { inspectProposal, readHistory } from './reader.js';
+-import { checkLotReady, unsignedLayout } from './walletReview.js';
++import { unsignedLayout } from './walletReview.js';
+ import { attachedSources, parseTransaction, resolveSources, verifySpend } from './transaction.js';
+-import { beginDelivery, current, destination, fresh, observe, outcome, recordAnswer, } from './publication.js';
++import { beginDelivery, current, destination, observe, outcome, recordAnswer, } from './publication.js';
+ // A reservation is not current authority. The trusted writer supplies live
+ // status independently at reservation, signature and network submission.
+@@ -62,35 +62,17 @@
+ }
+ const decode = (row) => JSON.parse(row.data);
+-const participants = ({ plan }) => [...plan.sources, ...plan.outputs].map(p => p.passportId);
+-// Follow both directions through intermediate lots. A source dispute can
+-// affect a later split, and a disputed child can prevent source closure.
+-function linkedLots(approvals, start) {
+-    const linked = new Set(start);
+-    const groups = approvals.map(participants);
+-    for (const id of linked) {
+-        for (const group of groups) {
+-            if (group.includes(id))
+-                for (const participant of group)
+-                    linked.add(participant);
+-        }
+-    }
+-    return linked;
+-}
+ export class Writer {
+     delegation;
+     recoveryAuthority;
+     allocations;
+-    journal;
+     db;
+-    generation;
+     owner;
+     profile;
+     policy;
+     now;
+-    constructor(file, owner, profile, policy, now, delegation, recoveryAuthority, allocations, journal) {
++    constructor(file, owner, profile, policy, now, delegation, recoveryAuthority, allocations) {
+         this.delegation = delegation;
+         this.recoveryAuthority = recoveryAuthority;
+         this.allocations = allocations;
+-        this.journal = journal;
+         check(owner.length > 0 && [1, 2].includes(policy.required) &&
+             Number.isSafeInteger(policy.maxAgeMs) && policy.maxAgeMs > 0, 'bad-writer-policy');
+@@ -101,6 +83,4 @@
+         this.db = new DatabaseSync(file);
+         try {
+-            check(!journal || (profile.allocation && allocations), 'allocation-evidence-required');
+-            check(journal || !this.db.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'mill_checkpoint'").get(), 'mill-journal-required');
+             this.db.exec(`
+         PRAGMA busy_timeout = 5000;
+@@ -125,7 +105,4 @@
+             this.db.prepare('INSERT OR IGNORE INTO config VALUES (1, ?)').run(config);
+             check(this.db.prepare('SELECT policy FROM config WHERE id = 1').get()?.policy === config, 'policy-changed');
+-            const generation = journal?.open(this.db, owner, () => this.recheckRestored());
+-            if (generation)
+-                this.generation = generation;
+         }
+         catch (error) {
+@@ -135,63 +112,12 @@
+     }
+     close() { this.db.close(); }
+-    // Explicitly retain ordinary edits, including observations and takeovers.
+-    // A release also waits for its own attempt or ticket below.
+-    async replicateMill() {
+-        check(this.journal?.replicate, 'mill-replica-required');
+-        const verify = await this.journal.replicate();
+-        verify();
+-    }
+-    // Export only from this writer's journal, with the independently supplied
+-    // settings that are actually in use, including pins for future children.
+-    millJournal(settings) {
+-        check(this.journal && this.allocations, 'mill-journal-required');
+-        this.journal.current(this.db);
+-        check(settings.owner === this.owner && settings.approval.profile === this.profile.edition &&
+-            settings.approval.bindingDigest === this.profile.manifestDigest && isDeepStrictEqual(settings.policy, this.policy) &&
+-            isDeepStrictEqual(settings.pins, this.allocations().pins), 'wrong-mill-settings');
+-        return this.journal;
+-    }
+-    // A backup can establish what we sent, never today's spendability.
+-    // Preserve uncertain signatures and tickets. Require the original
+-    // provider histories again, including spent ancestors and retirements.
+-    recheckRestored() {
+-        const update = this.db.prepare('UPDATE attempts SET data = ?, revision = revision + 1 WHERE seq = ?');
+-        for (const row of this.db.prepare('SELECT seq, data FROM attempts WHERE cancelled = 0').all()) {
+-            const entry = decode(row);
+-            const state = outcome(entry.publication, entry.op === 'ISSUE');
+-            if (entry.phase !== 'signing') {
+-                if (!entry.signed || !(state.network === 'seen' || state.inclusion === 'verified' || state.disputed))
+-                    continue;
+-                entry.publication.reconciling = true;
+-            }
+-            entry.interrupted = true;
+-            // A second takeover of an already suspended attempt changes only
+-            // the writer generation. Keep the original change and its revision.
+-            const data = JSON.stringify(entry);
+-            if (data !== row.data)
+-                update.run(data, row.seq);
+-        }
+-    }
+     allocationAttempts() {
+         const rows = this.db.prepare('SELECT passport, request, data FROM attempts WHERE cancelled = 0 ORDER BY seq')
+             .all();
+-        const attempts = rows.map(row => {
++        return rows.map(row => {
+             const entry = decode(row);
+             const key = { passportId: row.passport, requestId: row.request };
+-            const { admitted, blocked, visible } = outcome(entry.publication, entry.op === 'ISSUE');
+-            return { entry, key, admitted, blocked, visible };
++            return { entry, key, ...outcome(entry.publication, entry.op === 'ISSUE') };
+         });
+-        // A current observation may contradict an admitted branch before a
+-        // paired history check has identified the spender. Only test the tip.
+-        const spent = new Set(attempts.filter(a => a.admitted).map(a => a.entry.source.outpoint));
+-        for (const attempt of attempts) {
+-            const { signed, op } = attempt.entry;
+-            if (signed && attempt.admitted && op !== 'RETIRE' && !spent.has(signed.recordId) &&
+-                this.observation(signed.recordId)?.disputed) {
+-                attempt.blocked = true;
+-                attempt.admitted = false;
+-            }
+-        }
+-        return attempts;
+     }
+     /** Local evidence for one mill. Keep the independent pins outside the journal.
+@@ -199,17 +125,8 @@
+     lotEvidence() {
+         check(this.profile.allocation, 'unsupported-allocation');
+-        this.journal?.current(this.db);
+         const branches = new Map();
+         const stopped = new Set();
+-        const unresolved = [];
+-        const pendingIssues = [];
+-        for (const { entry: e, admitted, blocked, visible, key } of this.allocationAttempts()) {
++        for (const { entry: e, admitted, blocked, key } of this.allocationAttempts()) {
+             const id = key.passportId;
+-            const last = e.publication.log.at(-1);
+-            const uncertain = last && ['requested', 'unavailable', 'queued'].includes(last.answer);
+-            if (!admitted && e.op === 'ISSUE')
+-                pendingIssues.push(id);
+-            if (blocked || e.interrupted || (uncertain && (last.target !== 'network' || !visible)))
+-                unresolved.push(id);
+             if (stopped.has(id))
+                 continue;
+@@ -237,10 +154,5 @@
+                 receipts.push(record);
+         }
+-        const evidence = { approvals, receipts, branches: [...branches.values()] };
+-        if (pendingIssues.length)
+-            evidence.pendingIssues = pendingIssues;
+-        if (unresolved.length)
+-            evidence.suspended = [...linkedLots(approvals, unresolved)];
+-        return evidence;
++        return { approvals, receipts, branches: [...branches.values()] };
+     }
+     retainAllocation(document) {
+@@ -265,5 +177,15 @@
+             const approval = approvals.find(a => commitment(a) === digest);
+             check(approval, 'missing-approval');
+-            const affected = linkedLots(approvals, participants(approval));
++            // Include outstanding calls on earlier processes that supplied this
++            // batch. A dispute can make replay stop before reaching this plan.
++            const parties = ({ plan }) => [...plan.sources, ...plan.outputs].map(p => p.passportId);
++            const affected = new Set(parties(approval));
++            for (const id of affected) {
++                for (const a of approvals) {
++                    if (a.plan.outputs.some(o => o.passportId === id))
++                        for (const peer of parties(a))
++                            affected.add(peer);
++                }
++            }
+             const pending = this.allocationAttempts().filter(a => affected.has(a.key.passportId) && !a.admitted).map(a => a.key);
+             if (pending.length)
+@@ -287,5 +209,4 @@
+     // references before the wallet returned anything.
+     requests() {
+-        this.journal?.current(this.db);
+         return this.db.prepare(`
+       SELECT passport AS passportId, request AS requestId FROM attempts
+@@ -295,8 +216,8 @@
+     // Transactions cover local checks and durable state changes only. No
+     // database lock spans a prompt, signing call, provider query or submission.
+-    atomic(fn, source) {
++    atomic(fn) {
+         this.db.exec('BEGIN IMMEDIATE');
+         try {
+-            const result = this.journal ? this.journal.change(this.db, fn, () => this.allocations().pins, source) : fn();
++            const result = fn();
+             this.db.exec('COMMIT');
+             return result;
+@@ -316,5 +237,5 @@
+         return row;
+     }
+-    edit(key, change, source) {
++    edit(key, change) {
+         return this.atomic(() => {
+             const row = this.read(key);
+@@ -324,5 +245,5 @@
+                 .run(JSON.stringify(entry), Number(entry.phase === 'cancelled'), row.seq);
+             return result;
+-        }, source);
++        });
+     }
+     ancestors(passport, before) {
+@@ -335,10 +256,9 @@
+             outcome(e.publication, e.op === 'ISSUE').admitted);
+     }
+-    inspectCurrent(draft, at, beforeTicket) {
++    inspectCurrent(draft, at) {
+         const step = inspect(draft, this.profile, this.delegation, at);
+         if (this.profile.allocation) {
+             check(this.allocations, 'allocation-evidence-required');
+-            checkLotReady(beforeTicket?.evidence ?? this.lotEvidence(), step.body.passportId);
+-            checkAllocationAction(this.profile, beforeTicket ?? this.allocations(), { ...draft, body: step.body, now: at });
++            checkAllocationAction(this.profile, this.allocations(), { ...draft, body: step.body, now: at });
+         }
+         if (step.body.recoveryAuthority) {
+@@ -395,9 +315,4 @@
+         return row && JSON.parse(String(row.data));
+     }
+-    recordObservation(point, routes, time) {
+-        const value = observe(this.observation(point), routes, point, time, this.policy);
+-        this.db.prepare('INSERT INTO observations(point, data) VALUES (?, ?)').run(point, JSON.stringify(value));
+-        return value;
+-    }
+     // The signer and sender may need to recheck the source independently.
+     // Keep observations by outpoint, even across a cancelled draft.
+@@ -408,9 +323,11 @@
+             const successor = entry.op !== 'RETIRE' && point === entry.signed?.recordId;
+             check(entry.phase !== 'cancelled' && (source || successor), 'wrong-observation');
+-            return this.recordObservation(point, routes, this.now());
++            const value = observe(this.observation(point), routes, point, this.now(), this.policy);
++            this.db.prepare('INSERT INTO observations(point, data) VALUES (?, ?)').run(point, JSON.stringify(value));
++            return value;
+         });
+     }
+-    ready(entry, time, beforeTicket) {
+-        const { body, acceptance } = this.inspectCurrent(entry.draft, time, beforeTicket);
++    ready(entry, time) {
++        const { body, acceptance } = this.inspectCurrent(entry.draft, time);
+         check(utc(time) && body.timestamp <= time && time < body.expiresAt, 'outside-window');
+         if (acceptance === 'verified') {
+@@ -423,40 +340,15 @@
+     }
+     async sign(key, release) {
+-        key = { ...key };
+-        const { unsigned, revision } = this.edit(key, (entry, row) => {
++        const unsigned = this.edit(key, (entry, row) => {
+             check(entry.owner === this.owner && entry.phase === 'reserved', 'signing-unavailable');
+             check(!entry.publication.competitors.length && this.clear(key.passportId, row.seq), 'reconciliation-required');
+             this.ready(entry, this.now());
+             entry.phase = 'signing';
+-            return { unsigned: entry.draft.unsigned, revision: row.revision + 1 };
++            return entry.draft.unsigned;
+         });
+-        if (this.journal?.replicate) {
+-            const pins = structuredClone(this.allocations().pins);
+-            try {
+-                const verify = await this.journal.replicate();
+-                verify();
+-                check(isDeepStrictEqual(pins, this.allocations().pins), 'wrong-mill-settings');
+-                const row = this.read(key);
+-                check(row.revision === revision, 'signing-unavailable');
+-                this.ready(decode(row), this.now());
+-            }
+-            catch (error) {
+-                // Only this live call knows that the wallet was never invoked.
+-                // A replacement must keep an interrupted attempt suspended.
+-                this.edit(key, (entry, row) => {
+-                    check(row.revision === revision && entry.phase === 'signing' && !entry.interrupted, 'signing-unavailable');
+-                    check(isDeepStrictEqual(pins, this.allocations().pins), 'wrong-mill-settings');
+-                    entry.phase = 'reserved';
+-                });
+-                throw error;
+-            }
+-        }
+         // Any exception or process exit here leaves an uncertain wallet outcome.
+         // Neither an elapsed timeout nor an empty lookup can release this input.
+         const result = await release(unsigned);
+-        const txid = this.recover(key, result);
+-        if (this.journal?.replicate)
+-            await this.replicateMill();
+-        return txid;
++        return this.recover(key, result);
+     }
+     recover(key, atomicBeef) {
+@@ -468,5 +360,4 @@
+             check(entry.phase === 'signing', 'not-signing');
+             entry.signed = verifyResult(entry, atomicBeef, this.profile, this.delegation);
+-            delete entry.interrupted;
+             entry.publication.competitors = entry.publication.competitors.filter(hex => hex !== entry.signed.raw);
+             entry.phase = 'signed';
+@@ -493,28 +384,5 @@
+         }
+     }
+-    begin(key, target, origin) {
+-        check(target !== 'network' || !this.journal?.replicate, 'mill-replica-required');
+-        return this.ticket(key, target, origin);
+-    }
+-    async beginNetwork(key) {
+-        key = { ...key };
+-        // The ticket itself suspends this lot. Replay the approved view at the
+-        // new time only if the exact recorded ticket and independent pins survived.
+-        const before = this.journal?.replicate && structuredClone(this.allocations());
+-        const delivery = this.ticket(key, 'network');
+-        if (before && this.journal?.replicate) {
+-            const verify = await this.journal.replicate();
+-            verify();
+-            check(isDeepStrictEqual(before.pins, this.allocations().pins), 'wrong-mill-settings');
+-            const entry = decode(this.read(key));
+-            const last = entry.publication.log.at(-1);
+-            check(last?.answer === 'requested' && last.target === 'network' && last.txid === delivery.ticket.txid &&
+-                last.sequence === delivery.ticket.sequence, 'delivery-unavailable');
+-            this.ready(entry, this.now(), before);
+-            this.prepared(entry);
+-        }
+-        return delivery;
+-    }
+-    ticket(key, target, origin) {
++    begin(key, target) {
+         return this.edit(key, (entry, row) => {
+             check(entry.owner === this.owner && entry.signed, 'delivery-unavailable');
+@@ -522,12 +390,9 @@
+             const { signed, publication } = entry;
+             const time = this.now();
+-            const ticket = beginDelivery(publication, signed, entry.op === 'ISSUE', target, time, origin);
++            const ticket = beginDelivery(publication, signed, entry.op === 'ISSUE', target, time);
+             if (target === 'network') {
+                 this.ready(entry, time);
+                 this.prepared(entry);
+             }
+-            else if (this.profile.allocation) {
+-                checkLotReady(this.lotEvidence(), key.passportId);
+-            }
+             const route = destination(target, signed);
+             // Deployment bootstrapping queries admission. Never try to mint again.
+@@ -545,74 +410,4 @@
+         this.edit(key, entry => recordAnswer(entry.publication, ticket, answer, this.now()));
+     }
+-    // A two-provider check can span an outage or a process exit. Persist the
+-    // stop first. Only the matching revision and writer generation may lift it.
+-    beginReconciliation(key) {
+-        return this.edit(key, (entry, row) => {
+-            check(entry.signed, 'unsigned');
+-            const state = outcome(entry.publication, entry.op === 'ISSUE');
+-            check(state.network === 'seen' || state.inclusion === 'verified' || state.disputed, 'network-pending');
+-            // The transaction under review may already have been spent by one
+-            // or more admitted actions. Require that exact continuation as well.
+-            const successors = [];
+-            let pending;
+-            const later = this.db.prepare('SELECT data FROM attempts WHERE passport = ? AND seq > ? AND cancelled = 0 ORDER BY seq')
+-                .all(key.passportId, row.seq);
+-            for (const item of later) {
+-                const e = decode(item);
+-                // An independent hold on a later ticket cannot erase its earlier
+-                // admissions. That hold still needs its own reconciliation.
+-                const { colour, passport } = outcome(e.publication, e.op === 'ISSUE');
+-                if (!e.signed)
+-                    break;
+-                if (colour !== 'admitted' || passport !== 'admitted') {
+-                    // One index may already have the next exact spend. This is
+-                    // evidence for the ancestor only. The later ticket stays open.
+-                    if (e.publication.log.some(d => d.target !== 'network')) {
+-                        pending = { raw: e.signed.raw, colour: colour === 'admitted', passport: passport === 'admitted' };
+-                    }
+-                    break;
+-                }
+-                successors.push(e.signed.raw);
+-            }
+-            entry.publication.reconciling = true;
+-            return { txid: entry.signed.txid, revision: row.revision + 1, generation: this.generation, at: this.now(), successors,
+-                pending, recheckNetwork: entry.interrupted };
+-        }, 'recheck');
+-    }
+-    async finishReconciliation(key, read, headers, result) {
+-        check(read.generation === this.generation, 'stale-reconciliation');
+-        // A matching pair may still serve unmined transactions after the
+-        // winning root was withdrawn. Recheck it outside the SQLite lock.
+-        const proof = decode(this.read(key)).publication.proofs.filter(p => !p.competitor).at(-1);
+-        const withdrawn = proof?.valid && !await MerklePath.fromHex(proof.path).verify(read.txid, headers);
+-        return this.edit(key, (entry, row) => {
+-            const { publication } = entry;
+-            const time = this.now();
+-            check(publication.reconciling && entry.signed?.txid === read.txid && row.revision === read.revision &&
+-                fresh(read.at, time, this.policy), 'stale-reconciliation');
+-            if (withdrawn)
+-                publication.proofs.push({ time, path: proof.path, valid: false });
+-            const state = outcome({ ...publication, reconciling: false }, entry.op === 'ISSUE');
+-            if ((entry.interrupted && !result.networkSeen) || !state.visible || !this.clear(key.passportId, row.seq))
+-                return false;
+-            // Commit the fresh pair and any ticket answer together. A newer
+-            // contradictory observation must survive an older in-flight check.
+-            if (result.current) {
+-                const point = result.current;
+-                check(entry.op !== 'RETIRE' && entry.signed.recordId === point, 'wrong-observation');
+-                const observed = { at: read.at, passport: point, spendable: point };
+-                const value = this.recordObservation(point, { a: observed, b: observed }, time);
+-                check(!value.disputed, 'stale-reconciliation');
+-            }
+-            if (result.delivery) {
+-                const { ticket, answer } = result.delivery;
+-                check(ticket.target !== 'network', 'wrong-delivery');
+-                recordAnswer(publication, ticket, answer, time);
+-            }
+-            delete publication.reconciling;
+-            delete entry.interrupted;
+-            return true;
+-        }, 'recheck');
+-    }
+     competingSpend(key, hex) {
+         this.edit(key, entry => {
+@@ -665,6 +460,5 @@
+             let currentUnit = !!signed && !successor && ancestorsClear && result.admitted && op !== 'RETIRE' && available;
+             if (currentUnit && this.profile.allocation) {
+-                const report = !this.lotEvidence().suspended?.includes(key.passportId) &&
+-                    this.allocations ? reviewAllocation(this.profile, this.allocations()) : undefined;
++                const report = this.allocations && reviewAllocation(this.profile, this.allocations());
+                 currentUnit = report?.status === 'verified' && report.lots.some(lot => lot.recordId === point && lot.availableGrams);
+             }
+@@ -677,7 +471,4 @@
+     // Privileged local recovery only. Never include custody instructions or
+     // private decisions in a public announcement or status report.
+-    restore(key) {
+-        this.journal?.current(this.db);
+-        return decode(this.read(key));
+-    }
++    restore(key) { return decode(this.read(key)); }
+ }

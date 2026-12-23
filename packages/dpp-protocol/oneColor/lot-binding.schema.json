@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bsv:dpp:1color:lot-binding:1",
+  "title": "External lot edition for the 1Color trial",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bindingVersion", "profile", "publisher", "title", "licence", "granularity", "identity", "recordFormat",
+    "lifecycle", "capabilities", "access", "artefacts"
+  ],
+  "properties": {
+    "bindingVersion": { "const": "dpp-1color-lot@1" },
+    "profile": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}@[1-9][0-9]{0,8}$" },
+    "publisher": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "licence": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "granularity": { "const": "lot" },
+    "identity": {
+      "const": {
+        "scheme": "gs1-digital-link", "comparison": "gs1-key-tuple",
+        "subject": { "pointers": ["/product/id"], "keys": ["01", "10"] },
+        "mustEqual": [
+          { "pointer": "/product/gtin", "part": "gtin" },
+          { "pointer": "/product/lotNumber", "part": "lot" }
+        ]
+      }
+    },
+    "recordFormat": { "const": "dpp-1color@8" },
+    "lifecycle": { "const": "hold-release-transfer-retire@1" },
+    "capabilities": { "const": ["json-schema-2020-12", "gs1-lot@1"] },
+    "access": {
+      "type": "object", "additionalProperties": false, "required": ["tierSplit", "default", "public"],
+      "properties": {
+        "tierSplit": { "const": "top-level-property" }, "default": { "const": "restricted" },
+        "public": {
+          "type": "array", "minItems": 3, "maxItems": 32, "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]{0,63}$" }
+        }
+      }
+    },
+    "artefacts": {
+      "type": "array", "minItems": 3, "maxItems": 10, "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["role", "path", "byteLength", "sha256", "mediaType", "licence"],
+        "properties": {
+          "role": { "enum": ["schema", "background"] },
+          "path": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}(\\.schema)?\\.json$" },
+          "byteLength": { "type": "integer", "minimum": 1, "maximum": 32768 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "mediaType": { "enum": ["application/schema+json", "application/json"] },
+          "licence": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    }
+  }
+}

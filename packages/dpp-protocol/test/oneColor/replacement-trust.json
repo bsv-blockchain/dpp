@@ -1,0 +1,36 @@
+{
+  "source": {
+    "passportId": "https://passports.example/bikes/003",
+    "issuer": "036360e856310ce5d294e8be33fc807077dc56ac80d95d9cd4ddbd21325eff73f7",
+    "publisher": "031d16453b3ab3132acb0a5bc16cc49690d819a585267a15cd5a064e2a0ad40599",
+    "funding": {
+      "outpoint": "bf7300767443ed1c2bae79a16024f36ec870dd4721f326ac02972fb3ee7a359d:0",
+      "satoshis": 500,
+      "lockingScript": "76a9148320611ff032223c1f4bb1fbbd2291fd2b3f43d988ac"
+    },
+    "assetId": "92b4f303054562b576cb5ea105a6f4c5bb903e13e106a9e9392a15ca412fdaea_0",
+    "subject": "item:CITY-01/BIKE-03",
+    "feeLimitSatoshis": 100,
+    "destinations": {
+      "036360e856310ce5d294e8be33fc807077dc56ac80d95d9cd4ddbd21325eff73f7": "76a9148320611ff032223c1f4bb1fbbd2291fd2b3f43d988ac",
+      "028d7500dd4c12685d1f568b4c2b5048e8534b873319f3a8daa612b469132ec7f7": "76a914e13e93c4d1c15865bfa3cd3295a5e45b2a075e8e88ac"
+    }
+  },
+  "successor": {
+    "passportId": "https://passports.example/bikes/004",
+    "issuer": "028d7500dd4c12685d1f568b4c2b5048e8534b873319f3a8daa612b469132ec7f7",
+    "publisher": "031d16453b3ab3132acb0a5bc16cc49690d819a585267a15cd5a064e2a0ad40599",
+    "funding": {
+      "outpoint": "485d4abab22399a997af740ff29acb502f8300c68eae0a952dc605a806161ec5:0",
+      "satoshis": 450,
+      "lockingScript": "76a914e13e93c4d1c15865bfa3cd3295a5e45b2a075e8e88ac"
+    },
+    "assetId": "4c633cee1b3beb64e537d2b7e3a5391cc399177d0c09b82838b69f904906f2ee_0",
+    "subject": "item:CITY-01/BIKE-03",
+    "feeLimitSatoshis": 100,
+    "destinations": {
+      "036360e856310ce5d294e8be33fc807077dc56ac80d95d9cd4ddbd21325eff73f7": "76a9148320611ff032223c1f4bb1fbbd2291fd2b3f43d988ac",
+      "028d7500dd4c12685d1f568b4c2b5048e8534b873319f3a8daa612b469132ec7f7": "76a914e13e93c4d1c15865bfa3cd3295a5e45b2a075e8e88ac"
+    }
+  }
+}

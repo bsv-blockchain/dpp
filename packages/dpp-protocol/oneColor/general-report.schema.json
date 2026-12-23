@@ -1,0 +1,594 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bsv:dpp:1color:general-report:8",
+  "title": "General 1Color branch verification report",
+  "description": "Only accepted public records appear in history. Checks also include the first failed attempt. The report neither selects a chain nor proves a current holder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reportVersion", "history", "checks", "continuity", "settlement", "spendability", "access"],
+  "properties": {
+    "reportVersion": { "enum": ["dpp-1color-general-report@1", "dpp-1color-general-report@2", "dpp-1color-general-report@3", "dpp-1color-general-report@4", "dpp-1color-general-report@5", "dpp-1color-general-report@6", "dpp-1color-general-report@7", "dpp-1color-general-report@8"] },
+    "history": { "type": "array", "items": { "$ref": "#/$defs/state" } },
+    "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+    "continuity": { "enum": ["verified", "incomplete", "broken"] },
+    "settlement": { "const": "unknown" },
+    "spendability": { "const": "unknown" },
+    "access": { "const": "public-only" },
+    "refusal": { "$ref": "#/$defs/reason" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "reportVersion": { "enum": ["dpp-1color-general-report@6", "dpp-1color-general-report@7", "dpp-1color-general-report@8"] } } },
+      "else": { "properties": {
+        "checks": { "type": "array", "items": { "type": "object", "properties": { "delegation": false } } }
+      } }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@1" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "items": { "$ref": "#/$defs/version1" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@2" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/version2" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@3" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/version3" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@4" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/version4" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@5" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/version5" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@6" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/version6" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@7" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/version7" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "reportVersion": { "const": "dpp-1color-general-report@8" } } },
+      "then": {
+        "properties": {
+          "history": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/version8" } },
+          "checks": { "type": "array", "items": {
+            "type": "object",
+            "if": { "required": ["refusal"], "properties": { "refusal": true } },
+            "else": { "required": ["funding"], "properties": { "funding": true } }
+          } }
+        }
+      },
+      "else": { "properties": {
+        "checks": { "type": "array", "items": { "type": "object", "properties": { "funding": false } } }
+      } }
+    },
+    {
+      "if": { "properties": { "continuity": { "const": "verified" } } },
+      "then": {
+        "properties": {
+          "refusal": false,
+          "history": { "type": "array", "minItems": 1 },
+          "checks": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "authority": { "const": "verified" },
+                "token": { "enum": ["unit", "consumed"] },
+                "acceptance": { "enum": ["not-required", "verified"] },
+                "refusal": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "version1": {
+      "$ref": "#/$defs/withoutFindings",
+      "type": "object",
+      "properties": {
+        "correction": false,
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@1" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 1, "params": null } } }
+          }
+        }
+      }
+    },
+    "version2": {
+      "$ref": "#/$defs/withoutFindings",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@2" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 2, "params": null } } }
+          }
+        }
+      }
+    },
+    "withoutFindings": {
+      "type": "object",
+      "properties": {
+        "findings": false,
+        "body": {
+          "type": "object",
+          "properties": {
+            "status": { "enum": ["active", "inactive", "archived"] },
+            "findingGrounds": false
+          }
+        }
+      }
+    },
+    "version3": {
+      "$ref": "#/$defs/withFindings",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@3" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 3, "params": null } } }
+          }
+        }
+      }
+    },
+    "version4": {
+      "$ref": "#/$defs/withFindings",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@4" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 4, "params": null } } }
+          }
+        }
+      }
+    },
+    "version5": {
+      "$ref": "#/$defs/withFindings",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@5" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 5, "params": null } } }
+          }
+        }
+      }
+    },
+    "version6": {
+      "$ref": "#/$defs/withFindings",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@6" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 6, "params": null } } }
+          }
+        }
+      }
+    },
+    "version7": {
+      "$ref": "#/$defs/withFindings",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@7" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 7, "params": null } } }
+          }
+        }
+      }
+    },
+    "version8": {
+      "$ref": "#/$defs/withFindings",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "properties": {
+            "format": { "const": "dpp-1color@8" },
+            "req": { "const": { "https://dpp.example/wallet": { "version": 8, "params": null } } },
+            "outputIndex": { "const": 0 }
+          },
+          "if": { "properties": { "op": { "const": "RETIRE" } } },
+          "then": { "properties": { "carrierSatoshis": { "const": 0 } } },
+          "else": { "properties": { "carrierSatoshis": { "const": 1 } } }
+        }
+      }
+    },
+    "withFindings": {
+      "type": "object",
+      "required": ["findings"],
+      "properties": {
+        "findings": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/point" } },
+        "body": {
+          "type": "object",
+          "properties": {
+            "event": { "type": "object", "properties": { "scope": false } }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "findings": { "type": "array", "minItems": 1 },
+            "body": {
+              "type": "object", "required": ["event", "findingGrounds"],
+              "properties": {
+                "status": { "const": "invalid" }, "op": { "const": "UPDATE" },
+                "event": true, "findingGrounds": true
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "findings": { "type": "array", "maxItems": 0 },
+            "holds": { "type": "array", "minItems": 1 },
+            "body": {
+              "type": "object",
+              "properties": {
+                "status": { "const": "inactive" }, "op": { "enum": ["UPDATE", "TRANSFER"] },
+                "event": { "type": "object", "properties": { "changeReason": { "not": { "const": "invalidation" } } } }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "findings": { "type": "array", "maxItems": 0 },
+            "holds": { "type": "array", "maxItems": 0 },
+            "body": {
+              "type": "object",
+              "properties": {
+                "status": { "enum": ["active", "archived"] },
+                "findingGrounds": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "target": {
+      "type": "array", "minItems": 1, "maxItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["purpose", "recordId"],
+        "properties": { "purpose": { "const": "target" }, "recordId": { "$ref": "#/$defs/point" } }
+      }
+    },
+    "reason": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "point": { "type": "string", "pattern": "^[0-9a-f]{64}:(0|[1-9][0-9]{0,9})$" },
+    "key": { "type": "string", "pattern": "^0[23][0-9a-f]{64}$" },
+    "delegation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["grantDigest", "principal", "delegate", "field", "controlRecord", "validFrom", "validUntil",
+        "revokedAt", "observer", "approvedAt", "spentAt", "statusAsOf", "statusDigest"],
+      "properties": {
+        "grantDigest": { "$ref": "#/$defs/hash" },
+        "principal": { "$ref": "#/$defs/key" },
+        "delegate": { "$ref": "#/$defs/key" },
+        "field": { "const": "/careNote" },
+        "controlRecord": { "$ref": "#/$defs/point" },
+        "validFrom": { "type": "string" },
+        "validUntil": { "type": "string" },
+        "revokedAt": { "type": ["string", "null"] },
+        "observer": { "$ref": "#/$defs/key" },
+        "approvedAt": { "type": "string" },
+        "spentAt": { "type": "string" },
+        "statusAsOf": { "type": "string" },
+        "statusDigest": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["token", "authority", "acceptance"],
+      "properties": {
+        "txid": { "$ref": "#/$defs/hash" },
+        "spent": { "$ref": "#/$defs/point" },
+        "funding": {
+          "type": "object", "additionalProperties": false,
+          "required": ["inputSatoshis", "feeSatoshis", "changeSatoshis", "draftBytes", "signedBytes"],
+          "properties": {
+            "inputSatoshis": { "type": "integer", "minimum": 1 },
+            "feeSatoshis": { "type": "integer", "minimum": 1 },
+            "changeSatoshis": { "type": "integer", "minimum": 0 },
+            "draftBytes": { "type": "integer", "minimum": 1 },
+            "signedBytes": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "delegation": { "$ref": "#/$defs/delegation" },
+        "token": { "enum": ["unit", "consumed", "unverified"] },
+        "authority": { "enum": ["verified", "unverified"] },
+        "acceptance": { "enum": ["undisclosed", "verified", "invalid", "not-required", "unchecked"] },
+        "refusal": { "$ref": "#/$defs/reason" },
+        "missingFields": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordId", "recordDigest", "body", "holds"],
+      "if": {
+        "properties": {
+          "body": {
+            "type": "object", "required": ["event"],
+            "properties": {
+              "event": { "type": "object", "properties": { "changeReason": { "const": "correction" } } }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["correction"],
+        "properties": {
+          "correction": true,
+          "link": false,
+          "body": {
+            "type": "object",
+            "properties": {
+              "op": { "const": "UPDATE" },
+              "event": {
+                "type": "object",
+                "properties": {
+                  "scope": false,
+                  "references": { "$ref": "#/$defs/target" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": { "properties": { "correction": false } },
+      "properties": {
+        "recordId": { "$ref": "#/$defs/point" },
+        "recordDigest": { "$ref": "#/$defs/hash" },
+        "body": { "$ref": "#/$defs/body" },
+        "holds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/point" } },
+        "findings": true,
+        "correction": {
+          "type": "object", "additionalProperties": false,
+          "required": ["field", "before", "after", "target"],
+          "properties": {
+            "field": { "const": "/careNote" },
+            "before": { "type": "string", "minLength": 1, "maxLength": 600 },
+            "after": { "type": "string", "minLength": 1, "maxLength": 600 },
+            "target": { "$ref": "#/$defs/point" }
+          }
+        },
+        "link": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["role", "digest"],
+          "properties": {
+            "role": { "enum": ["reservation", "closure", "successor"] },
+            "digest": { "$ref": "#/$defs/hash" },
+            "source": { "$ref": "#/$defs/endpoint" },
+            "successor": { "$ref": "#/$defs/endpoint" },
+            "target": { "$ref": "#/$defs/point" }
+          }
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passportId", "genesis", "recordId"],
+      "properties": {
+        "passportId": { "type": "string" },
+        "genesis": { "$ref": "#/$defs/point" },
+        "recordId": { "$ref": "#/$defs/point" }
+      }
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format", "network", "passportId", "subject", "profile", "profileDigest", "publicJSON", "protectedDigest",
+        "profileUri", "req", "op", "status", "issuer", "actor", "publisher", "controller", "requestId", "nonce",
+        "timestamp", "expiresAt", "units", "outputIndex", "carrierSatoshis", "destinationScript", "feeLimitSatoshis"
+      ],
+      "properties": {
+        "format": { "type": "string" },
+        "network": { "const": "test" },
+        "passportId": { "type": "string" },
+        "subject": { "type": "string" },
+        "profile": { "const": "general@2" },
+        "profileDigest": { "const": "70bbcaa8d145dd8928dcc61fc5e44343784c97d71783695e2b46cf91531b1c7d" },
+        "publicJSON": { "type": "string", "contentMediaType": "application/json" },
+        "protectedDigest": { "$ref": "#/$defs/hash" },
+        "profileUri": { "const": "https://dpp.example/wallet" },
+        "req": { "type": "object" },
+        "op": { "enum": ["ISSUE", "UPDATE", "TRANSFER", "RETIRE"] },
+        "status": { "enum": ["active", "inactive", "invalid", "archived"] },
+        "issuer": { "$ref": "#/$defs/key" },
+        "actor": { "$ref": "#/$defs/key" },
+        "publisher": { "$ref": "#/$defs/key" },
+        "controller": { "$ref": "#/$defs/key" },
+        "custodian": { "$ref": "#/$defs/key" },
+        "recoveryAuthority": { "$ref": "#/$defs/key" },
+        "grantDigest": { "$ref": "#/$defs/hash" },
+        "requestId": { "type": "string", "pattern": "^[a-z0-9-]{1,64}$" },
+        "nonce": { "$ref": "#/$defs/hash" },
+        "timestamp": { "type": "string" },
+        "expiresAt": { "type": "string" },
+        "units": { "enum": [0, 1] },
+        "outputIndex": { "enum": [0, 1] },
+        "carrierSatoshis": { "type": "integer", "minimum": 0 },
+        "destinationScript": { "type": "string" },
+        "feeLimitSatoshis": { "type": "integer", "minimum": 0 },
+        "assetId": { "type": "string", "pattern": "^[0-9a-f]{64}_0$" },
+        "previous": { "$ref": "#/$defs/point" },
+        "previousDigest": { "$ref": "#/$defs/hash" },
+        "findingGrounds": { "type": "string" },
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["eventFormat", "changeReason"],
+          "properties": {
+            "eventFormat": { "const": "dpp-event@1" },
+            "changeReason": { "type": "string" },
+            "scope": { "enum": ["transfer-and-retirement", "replacement"] },
+            "references": { "type": "array", "items": { "type": "object" } }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["recoveryAuthority"], "properties": { "recoveryAuthority": true } },
+          "then": {
+            "required": ["event"],
+            "properties": {
+              "format": { "enum": ["dpp-1color@7", "dpp-1color@8"] }, "op": { "const": "TRANSFER" }, "status": { "const": "inactive" },
+              "event": { "type": "object", "properties": { "changeReason": { "const": "recovery" } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "op": { "const": "TRANSFER" }, "status": { "const": "inactive" } } },
+          "then": { "required": ["recoveryAuthority"], "properties": { "recoveryAuthority": true } }
+        },
+        {
+          "if": { "properties": { "format": { "const": "dpp-1color@5" }, "op": { "const": "ISSUE" } } },
+          "then": { "required": ["custodian"], "properties": { "custodian": true, "event": false } }
+        },
+        {
+          "if": { "required": ["custodian"], "properties": { "custodian": true } },
+          "then": { "properties": {
+            "format": { "enum": ["dpp-1color@5", "dpp-1color@6", "dpp-1color@7", "dpp-1color@8"] }, "op": { "enum": ["ISSUE", "UPDATE"] }
+          } }
+        },
+        {
+          "if": { "required": ["grantDigest"], "properties": { "grantDigest": true } },
+          "then": {
+            "required": ["event"],
+            "properties": {
+              "format": { "enum": ["dpp-1color@6", "dpp-1color@7", "dpp-1color@8"] }, "op": { "const": "UPDATE" },
+              "event": { "type": "object", "properties": { "changeReason": { "const": "correction" } } }
+            }
+          }
+        }
+      ],
+      "oneOf": [
+        {
+          "required": ["event", "recoveryAuthority"],
+          "properties": {
+            "recoveryAuthority": true, "findingGrounds": false, "custodian": false,
+            "event": {
+              "type": "object", "required": ["references"],
+              "properties": {
+                "changeReason": { "const": "recovery" }, "scope": false,
+                "references": {
+                  "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/target/items" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "required": ["event"],
+          "properties": {
+            "format": { "enum": ["dpp-1color@5", "dpp-1color@6", "dpp-1color@7", "dpp-1color@8"] }, "op": { "const": "TRANSFER" },
+            "findingGrounds": false, "custodian": false,
+            "event": {
+              "type": "object",
+              "properties": { "changeReason": { "const": "profile:managed-exit" }, "references": false, "scope": false }
+            }
+          }
+        },
+        {
+          "properties": {
+            "findingGrounds": false,
+            "event": {
+              "type": "object",
+              "properties": {
+                "changeReason": { "enum": ["hold", "correction", "profile:voluntary-closure", "succession"] }
+              }
+            }
+          }
+        },
+        {
+          "required": ["event"],
+          "properties": {
+            "findingGrounds": false,
+            "event": {
+              "type": "object", "required": ["references"],
+              "properties": {
+                "changeReason": { "const": "release" }, "scope": false,
+                "references": { "$ref": "#/$defs/target" }
+              }
+            }
+          }
+        },
+        {
+          "required": ["event", "findingGrounds"],
+          "properties": {
+            "findingGrounds": { "enum": ["duplicate-issuance", "subject-mismatch"] },
+            "event": {
+              "type": "object",
+              "properties": { "changeReason": { "const": "invalidation" }, "references": false }
+            }
+          }
+        },
+        {
+          "required": ["event", "findingGrounds"],
+          "properties": {
+            "findingGrounds": { "enum": ["duplicate-ruled-out", "subject-confirmed"] },
+            "event": {
+              "type": "object", "required": ["references"],
+              "properties": {
+                "changeReason": { "const": "invalidation-reversal" },
+                "references": { "$ref": "#/$defs/target" }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

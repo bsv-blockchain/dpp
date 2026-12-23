@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bsv:dpp:1color:inspection-report:1",
+  "title": "Independent inspection against one signed General state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reportVersion", "outcome", "checks"],
+  "properties": {
+    "reportVersion": { "const": "dpp-1color-inspection@1" },
+    "outcome": { "$ref": "#/$defs/finding" },
+    "recordId": { "type": "string", "pattern": "^[a-f0-9]{64}:[0-9]+$" },
+    "claimDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "issuedAt": { "type": "string", "format": "date-time" },
+    "disposition": { "enum": ["conformant", "non_conformant"] },
+    "checks": {
+      "type": "object", "maxProperties": 10,
+      "required": ["state", "source", "event", "schema", "subject", "signature", "authority", "anchor", "commitment", "inclusion"],
+      "properties": {
+        "state": { "$ref": "#/$defs/finding" },
+        "source": { "$ref": "#/$defs/finding" },
+        "event": { "$ref": "#/$defs/finding" },
+        "schema": { "$ref": "#/$defs/finding" },
+        "subject": { "$ref": "#/$defs/finding" },
+        "signature": { "$ref": "#/$defs/finding" },
+        "authority": { "$ref": "#/$defs/finding" },
+        "anchor": { "$ref": "#/$defs/finding" },
+        "commitment": { "$ref": "#/$defs/finding" },
+        "inclusion": { "$ref": "#/$defs/finding" }
+      }
+    }
+  },
+  "if": { "properties": { "outcome": { "const": "verified" } } },
+  "then": {
+    "required": ["recordId", "claimDigest", "issuedAt", "disposition"],
+    "properties": {
+      "recordId": true, "claimDigest": true, "issuedAt": true, "disposition": true,
+      "checks": { "type": "object", "additionalProperties": { "const": "verified" } }
+    }
+  },
+  "else": { "properties": { "disposition": false } },
+  "$defs": { "finding": { "enum": ["verified", "unknown", "failed"] } }
+}

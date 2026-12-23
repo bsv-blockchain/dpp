@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://profiles.example/rice-handover/1/product.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "gtin",
+    "serialNumber",
+    "netMassKg",
+    "supplierLot"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "gtin": {
+      "type": "string",
+      "pattern": "^[0-9]{14}$"
+    },
+    "serialNumber": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "netMassKg": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "supplierLot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    }
+  }
+}

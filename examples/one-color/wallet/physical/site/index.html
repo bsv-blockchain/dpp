@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://localhost:2121; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Wallet check · 1Color DPP</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/sdk/bundle.js"></script>
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header><strong><span aria-hidden="true"></span>1Color DPP</strong><small id="mode">Testnet only</small></header>
+  <main>
+    <p class="context">Device check <span aria-hidden="true">/</span> <code id="trial">Unconfigured</code></p>
+    <h1>Check your wallet</h1>
+    <p>Use a disposable testnet wallet. This check reads the network, public identity and software version. It cannot confirm passport support.</p>
+    <form id="form">
+      <fieldset disabled>
+        <legend>Choose this device</legend>
+        <label><input type="radio" name="device" value="desktop" required> Desktop</label>
+        <label><input type="radio" name="device" value="mobile" required> Phone</label>
+      </fieldset>
+      <p id="route">Open this page on the device you are testing.</p>
+      <section aria-live="polite" aria-atomic="true">
+        <h2 id="status">Waiting for setup</h2>
+        <p id="message">Check the trial code with the operator before continuing.</p>
+        <p id="colour"></p>
+      </section>
+      <div class="actions">
+        <button id="start" disabled>Check connection</button>
+        <button id="again" type="button" hidden>Recheck wallet</button>
+        <button id="cancel" type="button" class="secondary" hidden>Cancel</button>
+        <button id="save" type="button" hidden>Save check</button>
+        <button id="restart" type="button" class="secondary" hidden>Start over</button>
+      </div>
+      <details hidden><summary>Copy the result if downloads are unavailable</summary><pre></pre></details>
+    </form>
+    <footer>No signature, spend, basket or document access is requested. The identity stays in memory during the check. Only the trial code, test mode, selected connection and check results appear in the local file.</footer>
+  </main>
+</body>
+</html>

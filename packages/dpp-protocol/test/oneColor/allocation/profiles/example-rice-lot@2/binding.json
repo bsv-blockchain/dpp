@@ -1,0 +1,84 @@
+{
+  "bindingVersion": "dpp-1color-lot@1",
+  "profile": "example-rice-lot@2",
+  "publisher": "https://editions.example",
+  "title": "Fictional rice lot with exclusive allocation",
+  "licence": "Apache-2.0",
+  "granularity": "lot",
+  "identity": {
+    "scheme": "gs1-digital-link",
+    "comparison": "gs1-key-tuple",
+    "subject": {
+      "pointers": [
+        "/product/id"
+      ],
+      "keys": [
+        "01",
+        "10"
+      ]
+    },
+    "mustEqual": [
+      {
+        "pointer": "/product/gtin",
+        "part": "gtin"
+      },
+      {
+        "pointer": "/product/lotNumber",
+        "part": "lot"
+      }
+    ]
+  },
+  "recordFormat": "dpp-1color@8",
+  "lifecycle": "exclusive-allocation@1",
+  "capabilities": [
+    "json-schema-2020-12",
+    "gs1-lot@1",
+    "dpp-allocation@1"
+  ],
+  "access": {
+    "tierSplit": "top-level-property",
+    "default": "restricted",
+    "public": [
+      "id",
+      "gtin",
+      "lotNumber",
+      "commodity",
+      "netMassGrams"
+    ]
+  },
+  "artefacts": [
+    {
+      "role": "schema",
+      "path": "product.schema.json",
+      "byteLength": 714,
+      "sha256": "aff2bef65eaff50e2d8d9b04b7b132955af37bc10025734911cb08fd2240e61f",
+      "mediaType": "application/schema+json",
+      "licence": "Apache-2.0"
+    },
+    {
+      "role": "schema",
+      "path": "mass.schema.json",
+      "byteLength": 167,
+      "sha256": "d31ef5b124046045cd7717d9d370ca6611dff059175fe26b0736a3b44a311325",
+      "mediaType": "application/schema+json",
+      "licence": "Apache-2.0"
+    },
+    {
+      "role": "background",
+      "path": "vectors.json",
+      "byteLength": 1094,
+      "sha256": "5a4fc61b9d920a820274a3f7624460784c78954bc9e8fc55dc6a5d99d94afbef",
+      "mediaType": "application/json",
+      "licence": "Apache-2.0"
+    }
+  ],
+  "allocation": {
+    "field": "/netMassGrams",
+    "unit": "GRM",
+    "basis": "net",
+    "toleranceGrams": 0,
+    "consumed": "retire",
+    "remainder": "retain-and-release",
+    "outputs": "all-tracked"
+  }
+}

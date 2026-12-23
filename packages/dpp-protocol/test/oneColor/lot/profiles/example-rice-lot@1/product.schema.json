@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "gtin",
+    "lotNumber",
+    "commodity",
+    "netMassGrams"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "gtin": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 14
+    },
+    "lotNumber": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "commodity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "enum": [
+        "rice"
+      ]
+    },
+    "netMassGrams": {
+      "$ref": "urn:example:net-mass-grams:1"
+    }
+  }
+}

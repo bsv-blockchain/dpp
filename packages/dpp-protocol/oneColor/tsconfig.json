@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "outDir": "dist",
+    "types": ["node"],
+    "declarationMap": false,
+    "sourceMap": false
+  },
+  "include": ["../src/index.ts", "index.ts", "lot.ts", "portable.ts", "succession.ts", "successionSchemas.ts"]
+}

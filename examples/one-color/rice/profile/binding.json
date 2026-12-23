@@ -1,0 +1,99 @@
+{
+  "bindingVersion": "1",
+  "id": "example-rice-handover",
+  "version": 1,
+  "profile": "example-rice-handover@1",
+  "title": "Fictional serialised rice pack",
+  "scope": "One serialised pack with a restricted supplier lot. Exercise data only.",
+  "publisher": {
+    "name": "Example publisher",
+    "registration": "local"
+  },
+  "source": {
+    "name": "Fictional handover exercise",
+    "licence": "Apache-2.0",
+    "notices": []
+  },
+  "granularity": "item",
+  "payload": {
+    "root": "/product",
+    "mediaType": "application/json",
+    "documents": "one-self-contained"
+  },
+  "artefacts": [
+    {
+      "role": "schema",
+      "path": "product.schema.json",
+      "mediaType": "application/schema+json",
+      "byteLength": 760,
+      "sha256": "2111a2171980ed02a8d9dc69f7ba701b486758821d75ca69d2f019fd78e6eb7f",
+      "licence": "Apache-2.0"
+    }
+  ],
+  "validation": {
+    "steps": [
+      "json-schema",
+      "passport-identity"
+    ],
+    "engine": {
+      "requires": [
+        "json-schema-2020-12"
+      ]
+    },
+    "blockingSeverities": [
+      "Violation"
+    ]
+  },
+  "identity": {
+    "scheme": "gs1-digital-link",
+    "comparison": "gs1-key-tuple",
+    "subject": {
+      "pointers": [
+        "/product/id"
+      ],
+      "keys": [
+        "01",
+        "21"
+      ]
+    },
+    "mustEqual": [
+      {
+        "pointer": "/product/gtin",
+        "part": "gtin"
+      },
+      {
+        "pointer": "/product/serialNumber",
+        "part": "serial"
+      }
+    ],
+    "mustNotContradict": [],
+    "related": []
+  },
+  "vectors": {
+    "positive": [
+      "vectors/item.json"
+    ],
+    "negative": [
+      "vectors/zero-mass.json",
+      "vectors/other-pack.json",
+      "vectors/lot-as-item.json",
+      "vectors/missing-lot.json"
+    ]
+  },
+  "baseline": "native-baseline@2",
+  "roles": [
+    "passport-writer",
+    "passport-reader"
+  ],
+  "access": {
+    "policy": "example-pack-disclosure@1",
+    "tierSplit": "top-level-property",
+    "default": "restricted",
+    "public": [
+      "id",
+      "gtin",
+      "serialNumber",
+      "netMassKg"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "../../../packages/dpp-overlay/tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "noEmitOnError": true
+  },
+  "include": ["../../../packages/dpp-overlay/src/retention.ts"]
+}

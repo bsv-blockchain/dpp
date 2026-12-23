@@ -10,6 +10,7 @@ import { EPCIS_LIFECYCLE_MEDIA_TYPE, EPCIS_LIFECYCLE_ROLES, parseEpcisLifecycleC
 import { PROFILE_RETIRED, ProfileRetiredError, RETIRED_PROFILE_REPLACEMENTS, describeRetiredProfile, isRetiredProfile, readPublicPayloadSchema, readRestrictedPayloadSchema } from '@bsv/dpp-profiles'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
+import { prefix as trialPrefix, preview } from './one-color/route.js'
 import { sessionFrom, type Auth, type Session } from './auth.js'
 import type { IssueClaimInput } from './claims.js'
 import type { EpcisExchange } from './epcis/exchange.js'
@@ -123,6 +124,12 @@ export function createServer(options: ServerOptions): express.Express {
   }
   const app = express()
   app.disable('x-powered-by')
+
+  // The trial has no access to the wallet, journal, accounts or live routes.
+  app.use(trialPrefix, async (req, res) => {
+    const result = await preview(req.method, req.originalUrl, demo && config.network === 'test')
+    res.status(result.status).set(result.headers).end(req.method === 'HEAD' ? undefined : result.body)
+  })
 
   // Better Auth owns /api/auth; it must see the raw body, so it is mounted before the JSON parser.
   if (auth != null) app.all('/api/auth/{*splat}', toNodeHandler(auth))

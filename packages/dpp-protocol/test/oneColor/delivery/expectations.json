@@ -1,0 +1,87 @@
+{
+  "policy": {
+    "passport": {
+      "funding": {
+        "outpoint": "9b97eeb44a4f08e10043aa1eeff981a5a043826eaf36e3ebf0ad30527f2f43d6:0",
+        "satoshis": 1000,
+        "lockingScript": "76a9148320611ff032223c1f4bb1fbbd2291fd2b3f43d988ac"
+      },
+      "assetId": "cbffd4170f1697b7d9797453a0cbc3905212d653408416f1f503f5dea5601e89_0",
+      "passportId": "https://passports.example/bikes/012",
+      "subject": "item:CITY-01/BIKE-12",
+      "issuer": "036360e856310ce5d294e8be33fc807077dc56ac80d95d9cd4ddbd21325eff73f7",
+      "publisher": "031d16453b3ab3132acb0a5bc16cc49690d819a585267a15cd5a064e2a0ad40599",
+      "feeLimitSatoshis": 100,
+      "destinations": {
+        "028d7500dd4c12685d1f568b4c2b5048e8534b873319f3a8daa612b469132ec7f7": "76a914db55975f6b1f99ce3070bd6a8642e57e0ba6d84788ac",
+        "036360e856310ce5d294e8be33fc807077dc56ac80d95d9cd4ddbd21325eff73f7": "76a91423369040a048c5ede3da701202c7f8a672d05e5b88ac"
+      },
+      "initialHolder": {
+        "controller": "028d7500dd4c12685d1f568b4c2b5048e8534b873319f3a8daa612b469132ec7f7",
+        "destinationScript": "76a914e5fc02e510bf82e84f3b8635c3b3db735e40a5d188ac"
+      },
+      "feeTerms": {
+        "wallet-0": {
+          "miningFee": {
+            "satoshis": 1,
+            "bytes": 1000
+          },
+          "changeScript": "76a91434ea4845d4fd041558925ac3f376243648254af888ac"
+        },
+        "wallet-1": {
+          "miningFee": {
+            "satoshis": 1,
+            "bytes": 1000
+          },
+          "changeScript": "76a9142c0f33cc55d62d70791c6089fff9f70fbde42d8a88ac"
+        },
+        "wallet-2": {
+          "miningFee": {
+            "satoshis": 1,
+            "bytes": 1000
+          },
+          "changeScript": "76a91489636c4fefaa400717943c4c83a93ced2fbb130e88ac"
+        },
+        "wallet-3": {
+          "miningFee": {
+            "satoshis": 1,
+            "bytes": 1000
+          },
+          "changeScript": "76a914bf5733406aff0a68e034297788f3e2b0518ae2df88ac"
+        },
+        "wallet-4": {
+          "miningFee": {
+            "satoshis": 1,
+            "bytes": 1000
+          },
+          "changeScript": "76a9149b4b518ff5ee4642f9a78e78c5cdd8979ccfc22f88ac"
+        }
+      }
+    },
+    "inspection": {
+      "recordId": "f2fafea4284bd785144da2b2df9b308fe724176a5213871e9a6d5d7701ca8d6c:0",
+      "eventId": "https://inspections.example/events/012",
+      "observer": {
+        "identityKey": "03c9de7ad60e975cf1b81d01098f7032fcb63fbbd8b4fa7a7498dcda8391c456eb",
+        "validFrom": "2026-12-19T10:00:00.000Z",
+        "validUntil": "2026-12-19T11:00:00.000Z"
+      },
+      "anchorPoint": "d97179efd5feb8216c2d4ffefbf53cedb8741f612eeda0fb930122d5d4a0298f:0",
+      "anchoredBy": "03d7a3bb4a3ad1828d14379360d5dec64ef46e0d19ab5a33af7f3d63d3f3c33fbe"
+    },
+    "transfer": "390a7e0fe3b51c94744ed5305cd47420fa37af18fb4db65535db973f659e4d46:0",
+    "exporter": "031d16453b3ab3132acb0a5bc16cc49690d819a585267a15cd5a064e2a0ad40599",
+    "grantor": "03fae76e7b9b5beb9b4c8fd704bac94e61d2cd5ffd23cfa77fdc2912a1f041c293",
+    "cutoff": "2026-12-19T12:20:00.000Z",
+    "photoVersion": 1,
+    "manifestDigest": "bb10c779b980072b6ef96f2ee6b38999c15b98f37c5d56bbb8ae87092bd17746"
+  },
+  "verifiedAt": "2026-12-19T12:30:00.000Z",
+  "roots": {
+    "900000": "6d19924ceea97836da783fd33f44ceccd9adb3161bdfd3e86d6aae1d4bae25a1",
+    "900001": "fe94a7bf4e4f259d54e83721d71a82851e21c14488d22a7fda0fdde0fa7725cc",
+    "900010": "972a7b333888518ffd52eccb2c37de0be61358ac470503e6b52567a6e142d946",
+    "900020": "81b003f464b068d7f7c9f29b6887f79f556c3137876cc053ae859de375eb81a0",
+    "900030": "bedc55d329df74ec641f97199a659804d46bb41033f747da38262e08bc18bd18"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bsv:dpp:1color:exercise:codec:1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reportVersion": { "const": "codec-exercise@1" },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "role": {
+                "enum": ["deploy", "value"]
+              },
+              "units": { "const": 1 },
+              "assetId": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}_[0-9]+$"
+              }
+            },
+            "required": ["index", "role", "units", "assetId"]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "role": { "const": "receipt" },
+              "units": { "const": 0 }
+            },
+            "required": ["index", "role", "units"]
+          }
+        ]
+      }
+    },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "branch": { "type": "string", "minLength": 1 },
+          "role": { "enum": ["value", "authority", "absent"] },
+          "units": { "enum": [0, 1, 2] },
+          "payload": { "enum": ["map", "none", "opaque"] }
+        },
+        "required": ["branch", "role", "units", "payload"]
+      }
+    }
+  },
+  "required": ["reportVersion", "outputs", "alternatives"]
+}

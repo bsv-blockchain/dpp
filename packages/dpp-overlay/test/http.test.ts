@@ -209,6 +209,15 @@ describe('the wire contract', () => {
     expect(seen.submits[0].offChainValues).toBeUndefined()
   })
 
+  it('does not infer recorded consumption from retained indices alone', async () => {
+    const retained = { outputsToAdmit: [], coinsToRetain: [0], coinsRemoved: [] }
+    const { engine } = stubEngine({ submit: async () => ({ tm_dpp: retained }) })
+    const base = await serve(engine)
+    const response = await fetch(`${base}/submit`, { method: 'POST', headers: OCTET, body: new Uint8Array([9]) })
+    expect(response.headers.get('x-admission')).toBe('tm_dpp=none')
+    expect(await bodyOf(response)).toEqual({ tm_dpp: retained })
+  })
+
   it('defaults to tm_dpp when no topics header is sent', async () => {
     const { engine, seen } = stubEngine()
     const base = await serve(engine)

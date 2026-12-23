@@ -1,0 +1,101 @@
+:root {
+  color-scheme: light;
+  --ink: #17293b;
+  --muted: #546678;
+  --line: #d9e0e7;
+  --accent: #006852;
+  color: var(--ink);
+  background: #f5f7f8;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, dl, dd, figure { margin: 0 }
+.wrap { width: min(1050px, 92%); margin: auto }
+header { background: var(--ink); color: white }
+.bar, .brand, nav, .actions, .chips { display: flex; align-items: center; gap: 13px }
+.bar { min-height: 68px }
+.brand { font-weight: 740; letter-spacing: -.04em; font-size: 1.25rem; margin-right: auto }
+svg { width: 31px; height: 31px; fill: #a4efcc }
+svg path { stroke: var(--ink); stroke-width: 2 }
+svg circle { fill: var(--ink) }
+#surface { font-size: .86rem; color: #dae6ed }
+.label, .state { display: inline-block; border-radius: 6px; background: #30465b; padding: 5px 10px; font-size: .78rem; font-weight: 670 }
+.menu { padding: 18px 0; flex-wrap: wrap }
+.menu label { font-size: .95rem; font-weight: 650 }
+button, select, .link {
+  font: inherit; font-size: .92rem; font-weight: 620; border-radius: 9px; padding: 10px 15px;
+  min-height: 44px; background: var(--accent); color: white; border: 1px solid transparent;
+  cursor: pointer; text-align: center; text-decoration: none;
+}
+select, button.quiet { background: white; color: var(--ink); border-color: #c6d0dc }
+select { max-width: 100%; text-align: left }
+button:hover, .link:hover { filter: brightness(.93) }
+:focus-visible { outline: 3px solid #347ddc; outline-offset: 2px }
+button:disabled, select:disabled { opacity: .6; cursor: wait }
+#sync { margin-left: auto }
+#message:not(:empty) { background: #e7f1f6; color: #264767; padding: 11px 16px; border-radius: 10px; margin-bottom: 18px }
+#message.error, .warning { background: #fff0e2; color: #823f1e; border-radius: 8px; padding: 12px }
+.hero, .panel { background: white; border: 1px solid var(--line); border-radius: 18px; overflow: hidden }
+.hero { display: grid; grid-template-columns: .9fr 1.1fr }
+.visual { min-width: 0; display: grid; place-items: center; background: #e7e7ee; position: relative }
+.visual button { border: 0; padding: 0; line-height: 0; width: 100%; height: 100%; background: none }
+.visual img { width: 100%; height: 100%; max-height: 440px; object-fit: contain }
+.visual .missing { background: #e7e7ee; padding: 70px 28px; text-align: center }
+.visual .number { position: absolute; top: 20px; left: 20px; color: var(--ink); font: 600 .83rem ui-monospace, monospace; pointer-events: none }
+.summary { padding: clamp(22px, 3vw, 38px); min-width: 0 }
+.state { background: #d3f4df; color: #005d45; text-transform: capitalize }
+.state.inactive, .state.invalid { background: #ffedcf; color: #854718 }
+.state.archived { background: #e6ebf2; color: #36536c }
+.eyebrow { text-transform: uppercase; font-size: .76rem; font-weight: 720; letter-spacing: .09em; color: var(--muted) }
+h1 { font-size: clamp(1.7rem, 3.3vw, 2.3rem); line-height: 1.13; letter-spacing: -.04em; margin: 14px 0 8px }
+h2 { font-size: 1.17rem; letter-spacing: -.02em; line-height: 1.4 }
+p { color: var(--muted); font-size: .93rem }
+p, h1, h2, dd, summary, .eyebrow, span { overflow-wrap: anywhere }
+dl { margin: 14px 0 }
+.row { display: grid; grid-template-columns: minmax(116px, 33%) minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: .92rem }
+dt { color: var(--muted) }
+dd { font-weight: 540 }
+.actions { flex-wrap: wrap; margin-top: 18px; gap: 10px }
+.actions > button:first-child { flex: auto }
+.danger { background: #a23426 }
+nav { margin: 23px 0 14px; border-bottom: 1px solid var(--line); gap: 20px }
+nav button { background: none; color: var(--muted); border: 0; border-radius: 0; padding: 12px 6px; border-bottom: 3px solid transparent }
+nav button[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
+.panel { padding: 24px 30px }
+details, .attachment { padding: 14px 0; border-bottom: 1px solid var(--line) }
+summary { color: #194062; cursor: pointer; font-weight: 620; font-size: .96rem }
+details p { margin-top: 8px }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f1f4f8; border-radius: 8px; padding: 14px; font: .84rem/1.6 ui-monospace, monospace }
+.attachment { display: flex; justify-content: space-between; gap: 18px; align-items: center }
+.attachment button { flex-shrink: 0 }
+.panel p, footer { font-size: .88rem }
+.panel h2 + p { margin-top: 7px }
+.panel details:last-child { border-bottom: 0 }
+footer { padding: 24px 0 40px; color: var(--muted); text-align: center }
+dialog { max-width: calc(100% - 28px); width: 580px; color: var(--ink); max-height: 90dvh; border: 0; border-radius: 17px; padding: 26px }
+dialog::backdrop { background: rgb(16 32 49 / 58%) }
+dialog h2 { font-size: 1.45rem; margin: 9px 0 12px }
+dialog img { max-width: 100%; display: block; margin: 14px auto }
+dialog label { display: flex; gap: 12px; align-items: center; padding: 8px 0; cursor: pointer }
+input { width: 19px; height: 19px; accent-color: var(--accent) }
+dialog .actions { position: sticky; bottom: -26px; background: white; padding: 16px 0 22px; margin-bottom: -20px }
+@media (max-width: 710px) {
+  .wrap { width: calc(100% - 32px) }
+  .brand { gap: 8px; font-size: 1.08rem }
+  .bar { min-height: 56px; gap: 8px }
+  .menu { padding: 14px 0 }
+  .menu label { width: 100%; position: absolute; clip-path: inset(50%) }
+  select { min-width: 0; flex: 1 }
+  #surface { font-size: .75rem }
+  .label { font-size: .72rem; padding: 4px 6px }
+  .hero { grid-template-columns: minmax(0, 1fr) }
+  .visual img { object-fit: cover; aspect-ratio: 1.37; max-height: 360px }
+  .visual .number { top: 9px; left: 13px; font-size: .75rem }
+  .summary, .panel, dialog { padding: 18px }
+  .row { grid-template-columns: 1fr 1.45fr; gap: 8px; padding: 9px 0; font-size: .88rem }
+  .summary .row { grid-template-columns: 1fr 1.4fr }
+  nav { margin-top: 12px; gap: 5px; justify-content: space-between }
+  .actions { gap: 7px }
+  button, .link, select { padding: 9px 11px; font-size: .88rem }
+  dialog .actions { bottom: -18px; padding: 14px 0 18px; margin-bottom: -15px }
+}

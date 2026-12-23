@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bsv:dpp:1color:exercise:replay:1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reportVersion": { "const": "dpp-1color-replay@1" },
+    "network": { "const": "simulated" },
+    "headers": { "const": "synthetic" },
+    "settlement": { "const": "unknown" },
+    "spendability": { "const": "unknown" },
+    "interruptions": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "after": {
+                "enum": ["first-closure", "colour"]
+              },
+              "step": { "const": "reconcile" },
+              "pending": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "passportId": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": ["passportId", "requestId"]
+                }
+              }
+            },
+            "required": ["after", "step", "pending"]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "after": { "const": "lost-reply" },
+              "step": { "const": "issue" },
+              "passports": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "required": ["after", "step", "passports"]
+          }
+        ]
+      }
+    },
+    "recovered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "passportId": {
+            "type": "string",
+            "format": "uri"
+          },
+          "assetId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}_[0-9]+$"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "heights": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                { "type": "null" }
+              ]
+            }
+          },
+          "admitted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}:[0-9]+$"
+            }
+          },
+          "spendable": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}:[0-9]+$"
+            }
+          }
+        },
+        "required": ["passportId", "assetId", "records", "heights", "admitted", "spendable"]
+      }
+    },
+    "withheldWhileIncomplete": { "const": true },
+    "withheldWhenStale": { "const": true },
+    "disputedWhileLagging": { "const": true },
+    "appliedProofs": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "repeatedProofs": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "released": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sent": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "passportSubmissionsForX1": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "afterRedelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "passport": { "const": 1 }, "colour": { "const": 1 } },
+      "required": ["passport", "colour"]
+    },
+    "afterWithdrawal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inclusion": { "const": "withdrawn" },
+        "currentUnit": { "const": false },
+        "blocked": { "const": true }
+      },
+      "required": ["inclusion", "currentUnit", "blocked"]
+    },
+    "unavailableRoute": { "const": "offline" },
+    "restoredUnit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}:[0-9]+$"
+    },
+    "allocation": { "$ref": "urn:bsv:dpp:1color:allocation-report:1" }
+  },
+  "required": ["reportVersion", "network", "headers", "settlement", "spendability", "interruptions", "recovered", "withheldWhileIncomplete", "withheldWhenStale", "disputedWhileLagging", "appliedProofs", "repeatedProofs", "afterRedelivery", "afterWithdrawal", "released", "sent", "passportSubmissionsForX1", "unavailableRoute", "restoredUnit", "allocation"]
+}

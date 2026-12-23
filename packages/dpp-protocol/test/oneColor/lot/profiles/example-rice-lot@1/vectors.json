@@ -1,0 +1,42 @@
+{
+  "subject": "lot:01:09529876000101|10:LOT-26A",
+  "positive": {
+    "id": "https://id.example/01/09529876000101/10/LOT-26A",
+    "gtin": "09529876000101",
+    "lotNumber": "LOT-26A",
+    "commodity": "rice",
+    "netMassGrams": 250000
+  },
+  "negative": [
+    {
+      "id": "https://id.example/01/09529876000101/10/LOT-26A",
+      "gtin": "09529876000101",
+      "lotNumber": "LOT-26A",
+      "commodity": "rice",
+      "netMassGrams": 0
+    },
+    {
+      "id": "https://id.example/01/09529876000101/10/LOT-26A",
+      "gtin": "09529876000101",
+      "lotNumber": "LOT-26B",
+      "commodity": "rice",
+      "netMassGrams": 250000
+    },
+    {
+      "id": "https://id.example/01/09529876000101/10/LOT-26A",
+      "gtin": "09529876000101",
+      "lotNumber": "LOT-26A",
+      "commodity": "rice",
+      "netMassGrams": 250000,
+      "serialNumber": "PACK-1"
+    },
+    {
+      "id": "https://id.example/01/09529876000101/10/LOT-26A",
+      "gtin": "09529876000101",
+      "lotNumber": "LOT-26A",
+      "commodity": "rice",
+      "netMassGrams": 250000,
+      "privatePrice": 123
+    }
+  ]
+}

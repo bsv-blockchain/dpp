@@ -1,0 +1,8 @@
+{
+  "name": "1Color DPP device check",
+  "short_name": "Wallet check",
+  "start_url": "/",
+  "display": "browser",
+  "metanet": { "groupPermissions": { "protocolPermissions": [], "basketAccess": [] } },
+  "babbage": { "groupPermissions": { "protocolPermissions": [], "basketAccess": [] } }
+}

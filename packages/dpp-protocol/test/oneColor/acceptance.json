@@ -1,0 +1,9 @@
+{
+  "decision": {
+    "slot": "recipient",
+    "decision": "accept",
+    "decisionAt": "2026-12-19T12:03:00.000Z",
+    "evidenceDigest": "a99e7e63f507e9f947f86e0b17aa8e4814ec076714f61c68b3480d03070665a2"
+  },
+  "signature": "3044022032f656c2e0ff1fb763caf08fce0208c28be612c73efc33973d2b0859bef9cbf602205ce730ba7571425b606832e597634e0b02b22d55422421a69dc7d4331e7bd544"
+}

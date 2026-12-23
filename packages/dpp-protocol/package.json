@@ -23,7 +23,10 @@
   "scripts": {
     "prepack": "node -e \"const fs=require('fs');for(const f of ['NOTICE','PATENTS'])fs.copyFileSync('../../'+f,f)\"",
     "build": "tsc -p tsconfig.json && node ../../scripts/package-schemas.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "example:1color": "tsc -p experimental/tsconfig.example.json && node experimental/dist/experimental/oneColor/example.js",
+    "pack:1color": "node oneColor/pack.mjs",
+    "check:1color": "node oneColor/pack.mjs --check",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p experimental/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -31,6 +34,9 @@
     "@bsv/sdk": "4.1.2"
   },
   "devDependencies": {
+    "@bsv/color-permission-module": "0.3.0",
+    "@bsv/templates": "2.4.0",
+    "@bsv/wallet-toolbox-client": "2.18.0",
     "typescript": "7.0.2",
     "vitest": "5.1.1"
   },

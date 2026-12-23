@@ -43,6 +43,8 @@ jobs:
       - run: node packages/dpp-credentials/dist/gs1-artefacts-cli.js fetch
       - run: npm run typecheck
       - run: npm test
+      # Install the read-only General preview outside the workspace and replay all three formats.
+      - run: npm run check:1color -w @bsv/dpp-protocol
       - run: node packages/dpp-credentials/dist/gs1-artefacts-cli.js verify
       - run: node examples/verify-passport.mjs --fixture
       - run: node examples/verify-passport.mjs --fixture --report

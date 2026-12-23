@@ -1,0 +1,10 @@
+{
+  "passportId": "https://passports.example/01/09529876000101/10/DEMO-LOT-17",
+  "product": {
+    "id": "https://id.example/01/09529876000101/21/DEMO-01",
+    "gtin": "09529876000101",
+    "serialNumber": "DEMO-01",
+    "netMassKg": 5,
+    "supplierLot": "DEMO-LOT-17"
+  }
+}

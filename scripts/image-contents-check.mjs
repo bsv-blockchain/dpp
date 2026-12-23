@@ -92,6 +92,13 @@ for (const published of ['LICENSE', 'NOTICE', 'PATENTS', ...walk(join(repo, 'con
 }
 const ownLicences = Object.fromEntries(['LICENSE', 'NOTICE', 'PATENTS'].map((name) => [name, sha256(readFileSync(join(repo, name)))]))
 
+// The portable 1Color fixture includes these two published files. Match both
+// path and digest so a copy elsewhere still counts as a fixture.
+const generalFilesAt = (root) => new Map([
+  'manifests/general@2.json',
+  'generated/payload-schema/general@2.public.schema.json',
+].map((name) => [`${root}/${name}`, sha256(readFileSync(join(repo, 'packages/dpp-profiles', name)))]))
+
 /** The names a MongoDB server, its shell or its tools are installed under, and the package and cache that fetch one for the tests. */
 const SERVER_BINARY = /^(mongod|mongos|mongosh|mongo|mongodump|mongorestore|mongoexport|mongoimport|mongostat|mongotop)(\.exe)?$/
 const SERVER_FETCHER = /(^|\/)(mongodb-memory-server[^/]*|mongodb-binaries)(\/|$)|(^|\/)mongod-[^/]*$/
@@ -99,16 +106,16 @@ const ENVIRONMENT_FILE = /^\.env(\.(?!example$|sample$|template$)[^/]*)?$/
 const PRIVATE = /(^|\/)(planning|brc|\.private|notes)(\/|$)|(^|\/)AGENTS\.md$|(^|\/)docs\/private(\/|$)/
 
 /** Hold one listing to the rules. `files` is `[{ path, sha256 }]` with paths relative to `scope`; `own` says which paths are this repository's part and not an installed dependency or the base system. */
-function hold(label, files, { own, profiles }) {
+function hold(label, files, { own, profiles, published }) {
   const base = (path) => path.slice(path.lastIndexOf('/') + 1)
-  const byDigest = (map) => files.filter((f) => map.has(f.sha256)).map((f) => `${f.path} (${map.get(f.sha256)})`)
+  const byDigest = (map, allowed) => files.filter((f) => map.has(f.sha256) && allowed?.get(f.path) !== f.sha256).map((f) => `${f.path} (${map.get(f.sha256)})`)
   const gs1Found = byDigest(gs1)
   say(gs1Found.length === 0, `${label}: none of its ${files.length} files is one of the ${gs1.size} files GS1 publishes that the packages pin${gs1Found.length === 0 ? '' : `: ${some(gs1Found)}`}.`)
   const profileFound = byDigest(profileFiles)
   if (profiles === 'none') say(profileFound.length === 0, `${label}: it holds no file of any profile, bundled or example, of the ${profileFiles.size} this checkout has${profileFound.length === 0 ? '' : `: ${some(profileFound)}`}.`)
   const environment = files.filter((f) => ENVIRONMENT_FILE.test(base(f.path))).map((f) => f.path)
   say(environment.length === 0, `${label}: it holds no environment file${environment.length === 0 ? '' : `: ${some(environment)}`}.`)
-  const tests = [...byDigest(testFiles), ...files.filter((f) => own(f.path) && /(^|\/)(test|tests|__tests__|fixtures)\/|\.test\.[cm]?[jt]s$/.test(f.path)).map((f) => f.path)]
+  const tests = [...byDigest(testFiles, published), ...files.filter((f) => own(f.path) && /(^|\/)(test|tests|__tests__|fixtures)\/|\.test\.[cm]?[jt]s$/.test(f.path)).map((f) => f.path)]
   say(tests.length === 0, `${label}: it holds no test file or fixture of this repository, by name or by any of ${testFiles.size} digests${tests.length === 0 ? '' : `: ${some([...new Set(tests)])}`}.`)
   const server = files.filter((f) => SERVER_BINARY.test(base(f.path)) || SERVER_FETCHER.test(f.path)).map((f) => f.path)
   say(server.length === 0, `${label}: it holds no MongoDB server, shell or tool, no package that downloads one and no cache of one${server.length === 0 ? '' : `: ${some(server)}`}.`)
@@ -190,7 +197,8 @@ for (const image of images.own) {
     const notices = at('THIRD-PARTY-NOTICES.txt')
     say(inventory?.sha256 === sha256(readFileSync(join(repo, dirname(image.dockerfile), 'licence-inventory.json'))) && (notices?.size ?? 0) > 100_000, `${image.name}: it carries its licence inventory, byte for byte, and the third-party notices its build wrote, ${notices?.size ?? 0} bytes.`)
   }
-  const result = hold(image.name, files, { own, profiles: 'none' })
+  const published = image.service === 'overlay' ? generalFilesAt(`${root}/packages/dpp-profiles`) : undefined
+  const result = hold(image.name, files, { own, profiles: 'none', published })
   const withLicence = listing.packages.filter((p) => p.hasLicenceFile).length
   const without = listing.packages.filter((p) => !p.hasLicenceFile)
   const driver = listing.packages.find((p) => p.dir === 'node_modules/mongodb')
@@ -253,7 +261,8 @@ try {
     say(missing.length === 0 && at('LICENSE').sha256 === packageLicence && at('NOTICE').sha256 === ownLicences.NOTICE && at('PATENTS').sha256 === ownLicences.PATENTS, `${candidate.name}: the archive carries the package's LICENSE and the repository's NOTICE and PATENTS, byte for byte${missing.length === 0 ? '' : `, but it lacks ${missing.join(' and ')}`}.`)
     // The profiles package publishes its bundled bindings on purpose, each with a notice beside it; no other archive holds a profile file.
     const carriesBindings = candidate.name === '@bsv/dpp-profiles'
-    const result = hold(candidate.name, files, { own: () => true, profiles: carriesBindings ? 'bundled' : 'none' })
+    const published = carriesBindings ? generalFilesAt('package') : undefined
+    const result = hold(candidate.name, files, { own: () => true, profiles: carriesBindings ? 'bundled' : 'none', published })
     if (carriesBindings) {
       const manifests = files.filter((file) => /^package\/bindings\/[^/]+\/binding(?:\.v[0-9]+)?\.json$/.test(file.path))
       const bindings = manifests.map((file) => JSON.parse(readFileSync(join(dir, file.path), 'utf8')).profile).sort()

@@ -1,0 +1,22 @@
+{
+  "name": "dpp-wallet-trial",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "start": "node --import tsx run.mjs",
+    "evidence": "node --import tsx interop/editions.mjs --evidence",
+    "relationships": "node --import tsx interop/editions.mjs --relationships",
+    "editions": "node --import tsx interop/editions.mjs",
+    "interop": "node --import tsx interop/run.mjs",
+    "test:physical": "node --import tsx physical/rehearse.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --import tsx --test checks.test.mjs && node --import tsx run.mjs --test"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1",
+    "tsx": "4.23.16"
+  }
+}
