@@ -1,3 +1,7 @@
+---
+hidden: true
+---
+
 # Beta.13 publication receipt
 
 The four runtime packages in `dpp-release-2026-12` were published to public npm under `latest` on 11 December 2026. All four downloaded archives match the approved bytes. Their signed provenance identifies the same GitHub Actions workflow and source commit.

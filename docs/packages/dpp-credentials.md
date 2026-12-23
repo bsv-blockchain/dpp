@@ -2,7 +2,7 @@
 
 Application developers verifying W3C Verifiable Credentials that partners issue in the supported external profile, reading GS1 EPCIS supply-chain event documents, or signing an EPCIS event as a lifecycle claim, can use `@bsv/dpp-credentials`. The published package includes a [`did:bsv` resolver](#resolve-a-lifecycle-issuer) for issuers that rotate keys. Native claims with `did:key` need only the protocol package.
 
-**Experimental prerelease:** `@bsv/dpp-credentials` 0.2.0-beta.9 is the [source candidate](README.md#test-unreleased-source) for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established.
+**Experimental beta.** `@bsv/dpp-credentials@0.2.0-beta.9` is part of [`dpp-release-2026-12-4`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
 
 ## Preconditions
 
@@ -38,15 +38,15 @@ Wallet funding, passport movement and index lookups stay with [@bsv/dpp-protocol
 For the published package from the earlier December maintenance set, run the following command with Node 22.19 or later.
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.8
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.9
 ```
 
 | Release fact | Value |
 |---|---|
-| Published package | `@bsv/dpp-credentials@0.2.0-beta.8` |
-| Release set | `dpp-release-2026-12-3`, published on 13 December 2026 ([release page](../reference/release-sets.md)). |
-| Other packages in the published set | Protocol and profiles `0.3.0-beta.12`, overlay `0.4.0-beta.16` |
-| Source candidate | [Install local archives](README.md#test-unreleased-source) for credentials `0.2.0-beta.9` with protocol `0.3.0-beta.13` in `dpp-release-2026-12-4`. |
+| Published package | `@bsv/dpp-credentials@0.2.0-beta.9` |
+| Release set | [`dpp-release-2026-12-4`](../reference/release-sets.md#the-current-set) |
+| Other packages in the published set | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17` |
+| Local builds | [Install local archives](README.md#test-unreleased-source) to check a particular source revision. |
 | Runtime | Node only, ECMAScript modules; artefact files are plain data ([support table](support-table.md)). |
 
 A bare `npm install @bsv/dpp-credentials` selects `latest`, the newest beta. Pin the exact version so upgrades are your choice, and keep the lockfile.
@@ -67,7 +67,7 @@ For qualified issuance, supply the event schema validator, product comparison ev
 
 ## Resolve a lifecycle issuer
 
-The published `0.2.0-beta.8` and [source candidate](README.md#test-unreleased-source) both export `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
+Credentials `0.2.0-beta.9` exports `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
 
 ## GS1 files
 

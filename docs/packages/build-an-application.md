@@ -29,7 +29,7 @@ Choose a route before gathering inputs. Docker, index secrets and index header s
 Repository examples use the packages the checkout links. For your own application, install these exact versions from npm. Pinning leaves upgrades to you:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.12 @bsv/dpp-profiles@0.3.0-beta.12 @bsv/sdk@4.1.2
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.13 @bsv/dpp-profiles@0.3.0-beta.13 @bsv/sdk@4.1.2
 ```
 
 To test unreleased source instead, [pack and install local archives](README.md#test-unreleased-source).
@@ -70,7 +70,7 @@ It prints `https://passports.example.com/01/09521234567899/21/DEMO0001`. Never u
 1. Create an application from the published starter:
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.5 my-app
+npm create @bsv/dpp-app@0.1.0-beta.8 my-app
 ```
 
 The command installs the generated application's dependencies from npm.
@@ -112,7 +112,7 @@ It can be moved. Its `export` command writes the whole application as one signed
 
 The application's first `npm test` fetches the three pinned GS1 files and a MongoDB test binary once, for the EPCIS tests. The passport lifecycle exercise itself needs no network.
 
-For deployment, connect a compatible index or [run your own](../operate/README.md) from the repository's Compose preset. The app's Compose file starts its database. For the candidate index, use the [source build](../operate/README.md#build-from-source). Offline success does not establish production readiness: complete the generated guide and [production checks](../operate/production-readiness.md).
+For deployment, connect a compatible index or [run your own](../operate/README.md) from the repository's Compose preset. The app's Compose file starts its database. Before deployment, complete the generated guide and [production checks](../operate/production-readiness.md).
 
 ## What you are building
 
@@ -255,7 +255,7 @@ Set these in `deploy/operator.env` and leave the rest as the example has them:
 
 ### 2.4 Start the index
 
-For the candidate, follow the [source build](../operate/README.md#build-from-source). The commands below require a published set with image digests in the preset.
+The commands below use the image digests pinned by the [Compose preset](../operate/README.md). To test a different revision, follow the [source build](../operate/README.md#build-from-source).
 
 ```sh
 docker compose -f deploy/compose.yml --env-file deploy/operator.env up -d

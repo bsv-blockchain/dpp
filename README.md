@@ -1,10 +1,10 @@
 # The DPP Standard
 
 ```sh
-npm create @bsv/dpp-app
+npm create @bsv/dpp-app@latest
 ```
 
-Run this in a terminal with Node.js 22.23.4 and npm. It creates the `my-dpp` folder. To launch the app, run `cd my-dpp && npm run dev` and open the **Local** URL printed in the terminal. [Issue your first test passport](docs/start/app-quick-start.md#issue-and-view-a-local-passport).
+[Starter `0.1.0-beta.8`](docs/packages/create-dpp-app.md) creates the `my-dpp` folder. Run the command above with Node.js 22.23.4 and npm, then run `cd my-dpp && npm run dev`. Open the **Local** URL printed in the terminal and [issue your first test passport](docs/start/app-quick-start.md#issue-and-view-a-local-passport).
 
 A draft standard for digital product passports on the BSV blockchain, with specifications, service interfaces, test fixtures and a reference implementation.
 
@@ -98,9 +98,9 @@ For a new index, use the [operator preset](deploy/README.md) to run the `dpp-ind
 
 Select these packages directly when integrating their APIs into your own code. An application using an existing index over HTTP needs no hosting runtime.
 
-**Published on npm.** The [13 December release](docs/reference/publication-history/beta-15-publication.md) `dpp-release-2026-12-3` includes protocol and profiles `0.3.0-beta.12`, overlay `0.4.0-beta.16` and credentials `0.2.0-beta.8`. It supports optional [BSVA `did:bsv` issuers](docs/packages/dpp-credentials.md#resolve-a-lifecycle-issuer).
+**Latest npm beta.** [Install `dpp-release-2026-12-4`](docs/packages/README.md#install-from-npm) with protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17` and credentials `0.2.0-beta.9`. The set adds evidence recovery and checks for differences between replicas. Incomplete histories cannot establish the latest state.
 
-**Source candidate.** [Test `dpp-release-2026-12-4` from local archives](docs/packages/README.md#test-unreleased-source) with protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17` and credentials `0.2.0-beta.9`. This set adds checks for retained passport evidence and comparison of replica histories and current outputs. Incomplete histories cannot establish the latest state.
+**App starter.** `@bsv/create-dpp-app@0.1.0-beta.8` pins these four packages. The redesigned app separates public and restricted values before you issue a passport. Its [optional 1Color preview](docs/packages/create-dpp-app.md#optional-1color-preview) is read-only and disabled by default. New passports still use record version 2.
 
 | Package | npm | Purpose |
 |---|---|---|

@@ -2,13 +2,13 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](docs/migration.md) gives the steps for each change that needs one.
 
-## Evidence recovery candidate, 15 December 2026
+## Evidence recovery and redesigned app starter
 
-The `dpp-release-2026-12-4` candidate keeps the previous issuer checks. The [index and validator images](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) are available on GHCR. The four runtime packages are still npm candidates. Install their local archives together and retain their digests.
+The [`dpp-release-2026-12-4` beta](docs/reference/release-sets.md#the-current-set) was [published to npm on 23 December 2026](docs/reference/publication-history/beta-16-publication.md). It keeps the previous issuer checks. The [15 December index and validator images](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) predate the npm overlay change.
 
 - Protocol and profiles 0.3.0-beta.13 and credentials 0.2.0-beta.9 carry the evidence and profile checks for this set. An incomplete history cannot establish the latest state.
-- Overlay 0.4.0-beta.17 adds recovery and comparison across the passport, attestation and UORA topics. Preserve previous checkpoints and reconcile them with the approved service keys and legacy policy before switching.
-- The source starter 0.1.0-beta.8 selects these exact archives. Its publication remains separate.
+- Overlay 0.4.0-beta.17 adds recovery and comparison across the passport, attestation and UORA topics. When the engine supplies an authoritative submission record, the index can distinguish a refusal from a duplicate. Preserve previous checkpoints and reconcile them with the approved service keys and legacy policy before switching.
+- `@bsv/create-dpp-app@0.1.0-beta.8` pins all four packages and redesigns the editor, disclosure review and public reader. The read-only 1Color sample is disabled by default. Issuance continues to use record version 2.
 
 ## BSVA did:bsv support, 13 December 2026
 

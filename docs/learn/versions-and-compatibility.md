@@ -16,11 +16,11 @@ A [release set](../reference/release-sets.md) is one tested combination, declare
 
 | Scope | Set and source |
 |---|---|
-| Source candidate | `dpp-release-2026-12-4`, declared in `release/dpp-release-2026-12-4.json`. Adds evidence recovery and replica comparison. |
-| Published set | `dpp-release-2026-12-3`. All four runtime packages advanced on 13 December 2026, adding [`did:bsv` issuer resolution](dids.md). The [beta.15 receipt](../reference/publication-history/beta-15-publication.md) preserves its approved plan and source revision. |
+| Published beta | `dpp-release-2026-12-4`, declared in `release/dpp-release-2026-12-4.json`. Adds evidence recovery and replica comparison. |
+| Previous set | `dpp-release-2026-12-3`. All four runtime packages advanced on 13 December 2026, adding [`did:bsv` issuer resolution](dids.md). The [beta.15 receipt](../reference/publication-history/beta-15-publication.md) preserves its approved plan and source revision. |
 | Earlier set | `dpp-release-2026-12`, published on 11 December 2026 and now superseded. The [beta.13 receipt](../reference/publication-history/beta-13-publication.md) preserves its approved plan and source revision. |
 
-The inventory of the source candidate below gives each release-set field and the exact spelling in an index's `GET /capabilities` answer.
+The inventory of the current release set below gives each release-set field and the exact spelling in an index's `GET /capabilities` answer.
 
 | Part | Current value | Release-set field | Index capability field |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Versions move independently. Installing a package never selects a record format 
 
 ## Record versions 1 and 2
 
-The December npm release `@bsv/dpp-protocol@0.3.0-beta.12`, like the November `0.3.0-beta.10`, reads v1 and v2 and writes PushDrop v2. The release checks and starter in this checkout block a v3-capable protocol for production until 1Color is ready and adoption is approved. [Unreleased source pins](../packages/README.md#test-unreleased-source)
+The [current npm beta](../packages/README.md#install-from-npm), `@bsv/dpp-protocol@0.3.0-beta.13`, reads v1 and v2 and writes PushDrop v2. The release checks and starter block a v3-capable protocol for production until adoption is approved.
 
 | | Version 1 | Version 2 |
 |---|---|---|

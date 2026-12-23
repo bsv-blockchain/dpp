@@ -25,8 +25,8 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 
 | Starter route | Pinned release | Runtime versions |
 |---|---|---|
-| Source only, `0.1.0-beta.8` | `dpp-release-2026-12-4`, candidate runtime set. This starter is unpublished. | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
-| Published, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
+| Published, `0.1.0-beta.8` | [`dpp-release-2026-12-4`](README.md#install-from-npm) | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
+| Earlier, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.4` | `dpp-release-2026-11`, superseded; published on 27 November 2026, and this starter version on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
 | Earlier, `0.1.0-beta.1` | `dpp-release-2026-10-10`, superseded; also used by the retired index starter | Protocol and profiles `0.3.0-beta.9`, overlay `0.4.0-beta.12`, SDK `2.8.10` |
 
@@ -35,13 +35,15 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 The published starter installs its dependencies when it creates the project. Run its offline lifecycle exercise, then start the development server.
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.5 my-app
+npm create @bsv/dpp-app@0.1.0-beta.8 my-app
 cd my-app
 npm test
 npm run dev
 ```
 
-Open the **Local** URL. To issue a first test passport with the development defaults, choose **Brands**, **Sample brand**, then **Issue a passport**. Choose **General product passport** (`general@2`) and select **Load example**, which fills the form with invented data, the item reference and the serial included. Confirm the public list under **Before you write it** and click **Issue the passport**.
+Open the **Local** URL printed in the terminal. With the development defaults, choose **Brands**, **Sample brand** and **Issue a passport**. Select **General** (`general@2`) and **Load example** to fill the form with sample data.
+
+Select **Review**. Check each public value and link, then confirm the public details and choose **Issue draft passport**. Select **View public passport** to see what a reader can verify. The development wallet and index keep this exercise off chain.
 
 If another service uses port `3000`, stop the starter with `Ctrl+C`. On macOS or Linux, run `PORT=3001 API_URL=http://127.0.0.1:3001 npm run dev` from the generated app folder to use port `3001` for the API.
 
@@ -67,9 +69,19 @@ npm run starter:check -- --candidate-record release/candidates.json \
 
 The dependency record identifies the generator and all four installed runtime archives by SHA-256 and npm integrity. For a project with the same archives ready for a separate install, use `--prepare-only --directory ../my-app`.
 
+### Optional 1Color preview
+
+The starter reads sample histories without opening a wallet. This preview is off by default and unavailable in production. New passports still use record version 2.
+
+1. Follow the [sample instructions](https://github.com/bsv-blockchain/dpp/tree/662d063b5e37a25ad48f705a654a0723fcd14b09/examples/one-color/ecosystem) in a checkout of this release. Keep the verified `transfer.json` or `retired.json` outside the web root.
+2. In a local demonstration project, keep `NETWORK=test`, `BSV_NETWORK=testnet`, `GS1_PREFIX=952` and `LIVE_PUBLISHING=false`. Set `DPP_1COLOR_PREVIEW=1` and set `DPP_1COLOR_SNAPSHOT` to the absolute path of the verified file. Restart the development API.
+3. Choose **Explore 1Color sample passports** on the verification form. Look up an earlier record ID to open that point on the timeline. **Save offline report** saves the HTML view. **Download public history** saves the matching JSON.
+
+The examples use synthetic proofs. They show the recorded history and cannot establish current ownership or spendability. Remove both preview settings and restart the API to disable the preview.
+
 ### Stop before activating live writes
 
-Choose the instructions for the starter you installed. The published starter, `0.1.0-beta.5`, has a go-live command, as every version from `0.1.0-beta.2` does. The earlier `0.1.0-beta.1` uses manual network configuration.
+Choose the instructions for the starter you installed. The published starter, `0.1.0-beta.8`, has a go-live command, as every version from `0.1.0-beta.2` does. The earlier `0.1.0-beta.1` uses manual network configuration.
 
 ### Run on testnet or mainnet
 
@@ -168,8 +180,8 @@ The starter trusts the four packaged binding digests by default. `GET /api/profi
 1. Set `LIVE_PUBLISHING=false` in the generated project, run `npm run dev` and open the web app.
 2. Choose **Issue a passport** and select `eu-battery@2` or `eu-textile@2`.
 3. Select **Load example** for a document of invented data under the demonstration prefix, or enter your own. The item reference and serial you enter make the passport identifier, and the form writes the document's own identifier, GTIN and serial from them.
-4. Read the **Public** and **Restricted** label on every property, then the two lists under **Before you write it**. Public data is on chain for good. A restricted value you repeat inside a public property is published with it.
-5. Confirm the public list and issue. If the API refuses the document, each finding appears at the field it concerns.
+4. Select **Review** to check the public and restricted values separately. A restricted value copied into a public field will be visible to readers.
+5. Confirm the public details. Choose **Issue draft passport** in development mode. With live publishing enabled, **Issue passport** writes the public data permanently. If the API refuses the document, each finding appears at the field it concerns.
 6. Open the passport. The page shows the product data as structure, the public view, and for the holder the owner-tier check and the authorised view.
 
 To try a product document of your own, select **Load a document from a file**. The form removes any member whose name starts with `_comment`, which the profiles' contexts do not define, and keeps a property it has no field for as JSON, unchanged. The examples the application ships were written for it. It carries no third-party product document.
@@ -313,7 +325,7 @@ The new deployment can keep the exchange in another store and read its profiles 
 ## Automated setup
 
 ```sh
-npx @bsv/create-dpp-app@0.1.0-beta.5 my-app --yes --no-install
+npx @bsv/create-dpp-app@0.1.0-beta.8 my-app --yes --no-install
 ```
 
 Use `--help` for every flag. A successful offline exercise does not establish readiness for production; complete the generated guide and [prepare for production](../operate/production-readiness.md).

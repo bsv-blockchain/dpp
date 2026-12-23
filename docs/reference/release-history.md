@@ -1,6 +1,8 @@
 # Release history
 
-Maintainers and auditors checking an older installation can use this page to find an earlier release set, when it was published, what it published and the receipt that records it. It is the one record of publication history: the [release guide](release-sets.md) describes the current set and how to verify the last publication, and the changelog points here. Use the 12 December set for npm installs while the [source candidate](release-sets.md#the-current-set) is unpublished.
+For a new installation, use the [current npm packages](../packages/README.md#install-from-npm). To check an existing installation, compare the versions in your lockfile with the [current set](release-sets.md#the-current-set) or an earlier set below. Each publication receipt identifies the source revision and the approved package archives.
+
+The [beta.16 receipt](publication-history/beta-16-publication.md) and [approved plan](publication-history/beta-16-publication-plan.json) record the four runtime packages published on 23 December 2026 for `dpp-release-2026-12-4`.
 
 ## Where the records are kept
 

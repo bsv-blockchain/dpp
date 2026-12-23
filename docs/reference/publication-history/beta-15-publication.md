@@ -1,4 +1,10 @@
+---
+hidden: true
+---
+
 # Beta.15 publication receipt
+
+> Archived release. The [beta.16 receipt](beta-16-publication.md) records the 23 December 2026 publication.
 
 On 13 December 2026 npm published the four runtime packages in `dpp-release-2026-12-3` under `latest`. This set adds optional [BSVA `did:bsv` issuers](../../learn/dids.md) for lifecycle claims. Pin the versions you use and retain your lockfile.
 

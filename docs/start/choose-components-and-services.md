@@ -50,7 +50,7 @@ These libraries are code components. Dependencies included by a starter or anoth
 | Decision | Requirement |
 |---|---|
 | Installation | Use exact versions from [install the selected release](../packages/README.md) |
-| Published or source | Install `dpp-release-2026-12-3` from npm for [BSVA `did:bsv` issuers](../learn/dids.md). For evidence recovery and replica comparison, use the `dpp-release-2026-12-4` [images](../reference/release-sets.md#images) or [local package archives](../packages/README.md#test-unreleased-source). |
+| Packages and services | [Install `dpp-release-2026-12-4`](../packages/README.md#install-from-npm) for evidence recovery, replica comparison and [BSVA `did:bsv` issuers](../learn/dids.md). Operators can use the [index and validator images](../reference/release-sets.md#images). |
 | SDK | Declare `@bsv/sdk` directly when your code imports it |
 | Runtime | Node.js 22 or later with ESM |
 | Browser | Check [supported entry points](../packages/support-table.md); JavaScript alone does not establish browser module support |
@@ -85,7 +85,7 @@ One deployment can supply several capabilities. MongoDB belongs to the reference
 | An index and a validator service for applications | The default Compose preset | Your application, which validates industry data, imports EPCIS events and connects to both services |
 | A registry to try signed claims | The [registry add-on](../operate/README.md#local-registry-demo) pulls `dpp-registry` by digest | Index, validator and funded wallet. The demo accepts only supported fixtures. |
 
-The 13 December npm release and the [15 December images](../reference/release-sets.md#images) select different runtime versions. The delivery check compared the published images with the packed candidates from the same source revision.
+The [15 December images](../reference/release-sets.md#images) and the current npm set use the same package version numbers. They were built from different revisions. The delivery check covers the images and candidate archives from the image build revision.
 
 ## What the existing hosted services allow
 
