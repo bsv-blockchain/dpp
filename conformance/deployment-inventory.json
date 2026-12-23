@@ -4,7 +4,7 @@
   "generatedBy": "scripts/deployment-inventory.mjs",
   "releaseSet": "dpp-release-2026-12-4",
   "releaseSetPath": "release/dpp-release-2026-12-4.json",
-  "lockfileSha256": "c07b86bfbb85d761a33105e63bebcddbf35b98d279737a8c4eabbe0d46551fa1",
+  "lockfileSha256": "2fc6d642dc1e4d46883b0270c75386ae3184ec6bbb374941830a39716bd08b49",
   "npmPackages": [
     {
       "name": "@bsv/dpp-protocol",
@@ -1227,7 +1227,7 @@
       },
       "npmPackages": {
         "inventory": "packages/dpp-profiles/validator-image/licence-inventory.json",
-        "sha256": "9d9142bea421344185e3cf471c4d1c08705c9d258d2f158c7123088693c29fd6",
+        "sha256": "d784046c8e15bfdae3b3750a6dd41a877c20af7e1ff8d0bc9e5a5b0fa1677e27",
         "packageCount": 413,
         "licences": {
           "MIT": 383,

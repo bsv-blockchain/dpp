@@ -2,7 +2,7 @@
   "inventory": "The production dependencies of the dpp-validator image",
   "description": "Every package the image installs under /app/node_modules, from packages/dpp-profiles/validator-image/package-lock.json. The image also holds the service's own files, under Apache-2.0 with LICENSE, NOTICE and PATENTS beside them, and the base image named in the Dockerfile, which this file does not list. The licence text of each package is in the image at /app/THIRD-PARTY-NOTICES.txt.",
   "generatedBy": "packages/dpp-profiles/validator-image/inventory.mjs",
-  "lockfileSha256": "37bf6c6e37228771c7aebf2e00d22712e280683ed16132caf5491d79a13a6913",
+  "lockfileSha256": "a373fb2b656cafe40c638f7ae0f75eef73885a9f910f260f19e2aab64e6bdf98",
   "direct": {
     "jsonld": "9.0.0",
     "n3": "2.13.12",
@@ -2670,10 +2670,10 @@
     },
     {
       "name": "semver",
-      "version": "7.8.5",
+      "version": "7.8.6",
       "licence": "ISC",
       "path": "node_modules/semver",
-      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA=="
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="
     },
     {
       "name": "setimmediate",
