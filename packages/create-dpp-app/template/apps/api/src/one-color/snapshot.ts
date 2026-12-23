@@ -76,6 +76,12 @@ export function resolveScan(passports: Passport[], input: string) {
   return candidates.length === 1 ? candidates[0] : undefined
 }
 
+/** Restrict the export to the chosen history and the roots it actually uses. */
+export function publicBundle(data: Snapshot, passport: Passport) {
+  const roots = Object.fromEntries(passport.states.map(s => [s.height, data.roots[s.height]]))
+  return { format: data.format, network: data.network, synthetic: data.synthetic, checkpoint: data.checkpoint, passport, roots }
+}
+
 export function checkHistory(p: Passport, roots: Snapshot['roots']) {
   const { transactions, proofs } = p.evidence
   if (!p.states.length || p.states.length !== transactions.length || transactions.length !== proofs.length) return false

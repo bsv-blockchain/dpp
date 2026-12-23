@@ -13,7 +13,21 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { verifyCandidates, verifyRecordAgainstSet, sha256, integrityOf, releaseSetPath, selectionMisplacement, setMisplacement } from '../../scripts/lib/candidates.mjs'
+import { assertRuntimePackage, verifyCandidates, verifyRecordAgainstSet, sha256, integrityOf, releaseSetPath, selectionMisplacement, setMisplacement } from '../../scripts/lib/candidates.mjs'
+
+test('runtime exports match the release and the package excludes preview, test and private files', () => {
+  const pkg = { name: '@bsv/dpp-protocol', entryPoints: ['.', './schemas/*'] }
+  const exports = { '.': { default: './dist/index.js' }, './schemas/*': './schemas/*' }
+  const files = ['dist/index.js', 'dist/index.d.ts', 'schemas/report.schema.json']
+  assertRuntimePackage(pkg, exports, files)
+  assert.throws(() => assertRuntimePackage(pkg, { '.': exports['.'] }, files), /does not export/)
+  assert.throws(() => assertRuntimePackage(pkg, { ...exports, './preview': './dist/index.js' }, files), /undeclared export/)
+  for (const path of ['oneColor/index.ts', 'dist/oneColor/reader.js', 'dist/one-color/reader.d.ts', 'experimental/run.js',
+    'test/oneColor/funded.json', 'dist/one-color.js', 'dist/oneColor.d.ts', 'dist/example.test.js', 'dist/runtime.spec.mjs',
+    'fixtures/data.json', 'planning/draft.md', 'AGENTS.md', '.env', '.env.local']) {
+    assert.throws(() => assertRuntimePackage(pkg, exports, [...files, path]), /outside the runtime package/)
+  }
+})
 
 const failing = (findings) => findings.filter((f) => !f.ok).map((f) => f.sentence)
 

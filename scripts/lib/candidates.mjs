@@ -20,6 +20,23 @@ export const integrityOf = (bytes) => `sha512-${createHash('sha512').update(byte
 export const RELEASE_ARCHIVE = 'release/archive'
 export const SELECTION_ARCHIVE = 'release/archive/selections'
 
+// npm can pack a file even when the exports map hides it from an importer.
+// Check the actual archive listing as well as the advertised entry points.
+export function assertRuntimePackage(pkg, exports, files) {
+  for (const entry of pkg.entryPoints) {
+    if (exports?.[entry] == null) throw new Error(`${pkg.name} does not export ${entry}, which the release set declares`)
+  }
+  for (const entry of Object.keys(exports)) {
+    if (!pkg.entryPoints.includes(entry)) throw new Error(`${pkg.name} has an undeclared export ${entry}`)
+  }
+  for (const path of files) {
+    if (/(^|\/)(one-?color|1color|experimental|tests?|__tests__|fixtures|planning|brc)([/.]|$)/i.test(path) ||
+        /(^|\/)(AGENTS\.md|\.env(\..*)?)$|\.(test|spec)\.[cm]?[jt]sx?$/i.test(path)) {
+      throw new Error(`${pkg.name} contains ${path}, which belongs outside the runtime package`)
+    }
+  }
+}
+
 /** Where release set `id` is kept: release/ while current, RELEASE_ARCHIVE once superseded; null when neither holds it. */
 export function releaseSetPath(root, id) {
   return [`release/${id}.json`, `${RELEASE_ARCHIVE}/${id}.json`].find((path) => id != null && existsSync(join(root, path))) ?? null

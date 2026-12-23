@@ -10,7 +10,7 @@ import { EPCIS_LIFECYCLE_MEDIA_TYPE, EPCIS_LIFECYCLE_ROLES, parseEpcisLifecycleC
 import { PROFILE_RETIRED, ProfileRetiredError, RETIRED_PROFILE_REPLACEMENTS, describeRetiredProfile, isRetiredProfile, readPublicPayloadSchema, readRestrictedPayloadSchema } from '@bsv/dpp-profiles'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
-import { prefix as trialPrefix, preview } from './one-color/route.js'
+import { prefix as trialPrefix, preview, previewEnabled } from './one-color/route.js'
 import { sessionFrom, type Auth, type Session } from './auth.js'
 import type { IssueClaimInput } from './claims.js'
 import type { EpcisExchange } from './epcis/exchange.js'
@@ -202,6 +202,7 @@ export function createServer(options: ServerOptions): express.Express {
         publisherKey: platform.wallet.identityKey,
         wallet: platform.wallet.kind,
         livePublishing: config.livePublishing,
+        oneColorPreview: previewEnabled(demo && config.network === 'test') || undefined,
         // Without the engine a profile held by a binding cannot be written, and its readings say "not checked".
         validationEngine: platform.profiles.engineProblem == null,
         // Where the engine runs: in this process, or in the validator service VALIDATOR_URL names.

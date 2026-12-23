@@ -23,7 +23,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertProductionRecordVersions } from '../packages/create-dpp-app/template/apps/api/src/production-records.mjs'
-import { currentReleaseSet, sha256 } from './lib/candidates.mjs'
+import { assertRuntimePackage, currentReleaseSet, sha256 } from './lib/candidates.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const setPath = process.argv[2] ?? currentReleaseSet(root).path
@@ -57,9 +57,6 @@ for (const pkg of set.packages) {
   if (manifest.name !== pkg.name || manifest.version !== pkg.version) {
     throw new Error(`${pkg.directory} is ${manifest.name}@${manifest.version}; the release set names ${pkg.name}@${pkg.version}`)
   }
-  for (const entry of pkg.entryPoints) {
-    if (manifest.exports?.[entry] == null) throw new Error(`${pkg.name} does not export ${entry}, which the release set declares`)
-  }
   // Each package publishes NOTICE and PATENTS, which are the repository's and are copied in by its prepack script.
   // The pack below runs no script, so the copy is made here, by name and from the root, and taken away again when
   // this run made it. Without it the candidates, which are the bytes that are published, carried the licence alone.
@@ -73,6 +70,7 @@ for (const pkg of set.packages) {
     for (const file of copied) rmSync(join(root, pkg.directory, file), { force: true })
   }
   const packed = new Set(report.files.map((file) => file.path))
+  assertRuntimePackage(pkg, manifest.exports, packed)
   const lacking = ['LICENSE', ...carried].filter((file) => !packed.has(file))
   if (lacking.length > 0) throw new Error(`${pkg.name}: the packed archive lacks ${lacking.join(', ')}`)
   const bytes = readFileSync(join(out, report.filename))

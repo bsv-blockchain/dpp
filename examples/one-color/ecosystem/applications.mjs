@@ -2,6 +2,8 @@
 // entry point. Both installations retain their own original DPP dependencies.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -50,6 +52,7 @@ try {
     assert.equal(info.ok, true)
     assert.equal(info.network, 'test')
     assert.equal(info.livePublishing, false)
+    assert.equal(info.oneColorPreview, process.env.DPP_1COLOR_PREVIEW === '1' ? true : undefined)
     return info.publisherKey
   }
   const initial = await health()
@@ -71,17 +74,47 @@ try {
       assert.equal(record.settlement, 'unknown')
       assert.equal(record.continuity, 'incomplete')
       assert(!record.evidence)
-      assert.match((await compare('/product/' + p.id)).toString(), /Record history/)
+      const view = (await compare('/product/' + p.id)).toString()
+      assert.match(view, /Record history/)
+      assert.match(view, /Current ownership is unknown/)
+      assert(view.includes(base + '/offline/' + p.id))
+      const scanned = (await compare('?scan=' + encodeURIComponent(p.states[0].recordId))).toString()
+      assert(scanned.includes('Scanned record 1 of ' + p.states.length))
+      assert.match(scanned, /<details[^>]* open[^>]*>[\s\S]*?1\. ISSUE/)
+      assert(!view.includes('Scanned record'))
       const proof = JSON.parse(await compare('/proof/' + p.id))
       assert.equal(proof.states.length, p.states.length)
       for (const scan of [p.scan, p.passportId, p.assetId, p.states[0].recordId, p.subject]) {
         const result = JSON.parse(await compare('/verify?scan=' + encodeURIComponent(scan)))
         assert.deepEqual(result, record)
       }
-      const bundle = JSON.parse(await compare('/export/' + p.id))
+      const bytes = await compare('/export/' + p.id)
+      writeFileSync(join(temp, cut + '-' + p.id + '.json'), bytes)
+      const bundle = JSON.parse(bytes)
       assert.deepEqual(bundle.passport, p)
       assert(checkHistory(bundle.passport, bundle.roots))
       assert(!checkHistory(bundle.passport, {}))
+      const offline = (await compare('/offline/' + p.id)).toString()
+      assert(offline.includes(createHash('sha256').update(bytes).digest('hex')))
+      assert(offline.includes(p.states.at(-1).recordId))
+      assert(offline.includes('Current ownership is unknown'))
+      assert(!offline.includes('href="/api/') && !offline.includes('src="/api/'))
+      assert(!offline.includes('<script') && !offline.includes('<form'))
+      assert.equal(offline.includes('data:image/webp;base64,'), p.id === 'bicycle')
+      for (const page of [view, offline]) {
+        assert(!page.includes('undefined') && !page.includes('[object Object]'))
+        if (p.id === 'rice') assert(page.includes(p.product.lotNumber))
+        else {
+          assert(page.includes(p.product.modelIdentifier) && page.includes(p.product.manufacturerContact))
+          assert(page.includes('Frame (Aluminium)') && page.includes(p.product.careNote))
+          assert.equal(page.includes('Serial number'), !!p.product.serialNumber)
+          if (p.product.serialNumber) assert(page.includes(p.product.serialNumber))
+        }
+      }
+      for (const other of source.passports.filter(v => v !== p)) assert(!offline.includes(other.assetId))
+      const file = await trial('/offline/' + p.id, 'HEAD')
+      assert.equal(file.headers.get('content-disposition'), 'attachment; filename="' + p.id + '-offline.html"')
+      assert.equal((await file.arrayBuffer()).byteLength, 0)
       if (cut === 'transfer') previous.set(p.id, p)
       else {
         const prefix = previous.get(p.id).evidence.transactions
@@ -99,7 +132,8 @@ try {
     assert.equal(claim.report.inspection.outcome, 'verified')
     assert((await compare('/photo/bicycle')).equals(Buffer.from(claim.files['images/product-v1.webp'], 'base64')))
     for (const invalid of ['/01/09529876000101/10/LOT-26B', '/record/unknown', '/verify?scan=rice&scan=bicycle',
-      '/handover/managed', '/verify?scan=https%3A%2F%2Fexample.org%2F', '/export/bicycle?grant=1']) {
+      '/handover/managed', '/verify?scan=https%3A%2F%2Fexample.org%2F', '/export/bicycle?grant=1',
+      '/offline/bicycle?grant=1', '/offline/unknown']) {
       await compare(invalid, 404)
     }
     assert.equal((await trial('/record/rice', 'POST')).status, 405)
@@ -112,12 +146,32 @@ try {
   writeFileSync(changed, Buffer.concat([read('retired'), Buffer.from(' ')]))
   process.env.DPP_1COLOR_SNAPSHOT = changed
   await compare('/record/bicycle', 503)
+  await compare('/offline/bicycle', 503)
   // Disabling the preview leaves the retained retired data independently usable.
   delete process.env.DPP_1COLOR_PREVIEW
   await compare('/record/bicycle', 404)
   assert.equal(await health(), initial)
   const archive = JSON.parse(read('retired'))
   for (const p of archive.passports) assert(checkHistory(p, archive.roots))
+  await new Promise(resolve => server.close(resolve))
+  server = undefined
+  const verifyExport = (cut, id, file) => execFileSync(process.execPath, [
+    join(import.meta.dirname, 'check-export.mjs'), join(folder, cut + '.json'), id, join(temp, file),
+  ], { encoding: 'utf8', stdio: 'pipe' })
+  for (const cut of ['transfer', 'retired']) {
+    for (const p of archive.passports) {
+      const verified = JSON.parse(verifyExport(cut, p.id, cut + '-' + p.id + '.json'))
+      assert.equal(verified.assetId, p.assetId)
+      assert.equal(verified.checkpoint, cut)
+      assert.equal(verified.spendability, 'unknown')
+      assert.equal(verified.continuity, 'incomplete')
+    }
+  }
+  const reject = file => assert.throws(() => verifyExport('retired', 'bicycle', file), /different public export/)
+  reject('transfer-bicycle.json')
+  reject('retired-model.json')
+  writeFileSync(join(temp, 'altered.json'), Buffer.concat([readFileSync(join(temp, 'retired-bicycle.json')), Buffer.from(' ')]))
+  reject('altered.json')
   console.log(JSON.stringify({ matched, checkpoints: 2, histories: 4, rollback: 'passed', livePublishing: false }))
 } finally {
   if (server) await new Promise(resolve => server.close(resolve))

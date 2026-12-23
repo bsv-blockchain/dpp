@@ -4,6 +4,8 @@ Exercise issuance, updates, transfer, retirement and recovery on loopback, then 
 
 The writer uses disposable test wallets and synthetic inputs. The two scripted request origins represent a web application and a wallet. The sample pages have no write permission. The proof source is a test fixture. Nothing here authorises a production write, changes the v2 verifier, registers a publisher or sends a transaction to the network.
 
+The application samples cover General items, a General model and an illustrative rice lot. The [battery and textile item examples](../sectors/README.md) run separately in the protocol tests.
+
 ## Build and retain two checkpoints
 
 From a fresh DPP source installation run the following commands. Keep the result directory outside the web root.
@@ -26,10 +28,10 @@ The first run needs the public npm dependencies and [pinned GS1 files](../README
 
 ## Compare two installations
 
-Run these commands in the same shell. Use a disposable export of the reference application at the stated revision. The installer refuses an existing checkout or adapter. It copies the three shared service files and adds a Next.js route. Neither installation needs a DPP dependency override.
+Run these commands in the same shell. The starter check packs the four local runtime candidates so this trial can run before they are published. It leaves the generated project in the chosen directory. The reference application keeps its existing lockfile. Use a disposable export at the stated revision and adjust the path to the reference checkout if necessary. The adapter installer refuses an existing checkout or adapter. It copies the three shared service files and adds a Next.js route.
 
 ```sh
-node packages/create-dpp-app/dist/index.js "$work/starter" --no-install --yes
+npm run starter:check -- --prepare-only --directory "$work/starter"
 (cd "$work/starter" && npm install --ignore-scripts --no-audit --no-fund && npm run build && npm run typecheck)
 
 mkdir "$work/reference"
@@ -40,7 +42,7 @@ node examples/one-color/ecosystem/reference.mjs "$work/reference"
 node examples/one-color/ecosystem/applications.mjs "$work/starter" "$work/reference" "$work/snapshots"
 ```
 
-The comparison starts a temporary starter Express listener and calls the reference app's Next.js GET and HEAD entry points. It checks 99 paired responses, including the transition between checkpoints, disabled access, incorrect scans, a changed file and rollback. It confirms that the starter's publisher identity stays unchanged and live publication stays off. This tests compatibility across two installations of shared application code. The [separate reader](../../../conformance/one-color/README.md) independently checks the protocol.
+The comparison starts a temporary starter Express listener and calls the reference app's Next.js GET and HEAD entry points. It checks 120 paired responses, including historical scans, offline reports, the transition between checkpoints, disabled access, a changed file and rollback. It confirms that the starter's publisher identity stays unchanged and live publication stays off. After the listener stops, it checks all eight public exports and rejects a different checkpoint, a different passport and an altered file. This tests compatibility across two installations of shared application code. The [separate reader](../../../conformance/one-color/README.md) independently checks the protocol.
 
 ## Try a scan
 
@@ -51,7 +53,7 @@ export DPP_1COLOR_PREVIEW=1
 export DPP_1COLOR_SNAPSHOT="$work/snapshots/transfer.json"
 ```
 
-Open `/api/one-color` on the API origin. Select a sample or enter an exact product identifier, subject, passport ID, asset ID, historical record outpoint or the lot path `/01/09529876000101/10/LOT-26A`. A scan never causes an outbound request. Ambiguous or unknown identifiers fail closed. The sample route is separate from the normal GS1 resolver and all existing product URLs.
+Choose **Explore 1Color sample passports** on the starter verification form or open `/api/one-color` on the API origin. Select a sample or enter an exact product identifier, subject, passport ID, asset ID, historical record outpoint or the lot path `/01/09529876000101/10/LOT-26A`. Try copying the first record ID from the bicycle history and looking it up on the sample page. The matching step opens and the summary still describes the end of the retained history. A scan never causes an outbound request. Ambiguous or unknown identifiers fail closed. The sample route is separate from the normal GS1 resolver and all existing product URLs.
 
 | Path under `/api/one-color` | Result |
 | --- | --- |
@@ -59,9 +61,20 @@ Open `/api/one-color` on the API origin. Select a sample or enter an exact produ
 | `/verify?scan=…` and `/record/:id` | Verification report for the retained history, including the exact record IDs and open restrictions. |
 | `/proof/:id` | Merkle paths, heights and roots from the synthetic tracker. |
 | `/export/:id` | Public signed transactions, funding sources, trust context and proof data for one branch. Keep both original checkpoints for full offline replay. |
+| `/offline/:id` | Self-contained HTML report with the record history and SHA-256 of its matching public JSON. |
 | `/handover/bicycle` and `/photo/bicycle` | Public delivery files, the separate inspection report and the versioned product photograph. |
 
 Change the configured file to `retired.json` and restart. Scan an old record again. Its history remains accessible, even where no unit remains. A missing or changed publication returns 503. The route is disabled by default, in production and outside the test configuration. It accepts only GET and HEAD.
+
+## Check a saved copy
+
+With `retired.json` selected, open the bicycle. Choose **Save offline report** and **Download public history**. Keep both files in `$work`. Stop the API and open `bicycle-offline.html` locally. Run this command from the DPP repository with the checkpoint you retained independently.
+
+```sh
+node examples/one-color/ecosystem/check-export.mjs "$work/snapshots/retired.json" bicycle "$work/bicycle-public.json"
+```
+
+Compare the reported SHA-256 with the value in the HTML. The command requires an exact match to the selected public export, including whitespace, and checks the transaction links and synthetic proofs. A changed file or wrong selection fails. The HTML is a reading copy. Trust comes from the separately pinned checkpoint. Repeat the `--verify` command above for independent verification of the signatures and history.
 
 ## What the results mean
 
