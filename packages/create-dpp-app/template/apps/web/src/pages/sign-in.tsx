@@ -70,14 +70,14 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
   return (
     <Page width="reading" documentTitle={signingUp ? 'Sign up' : 'Sign in'}>
-      <Card className="max-w-md">
+      <Card className="mx-auto max-w-md shadow-elevation-2">
         <CardHeader>
-          <CardTitle as="h1" className="type-heading">
+          <CardTitle as="h1" className="type-title">
             {signingUp ? 'Sign up' : 'Sign in'}
           </CardTitle>
-          <CardDescription>{signingUp ? 'An account to create brands and issue passports.' : 'Email and password.'}</CardDescription>
+          <CardDescription>{signingUp ? 'Create an account to manage a brand’s passports.' : 'Use your email and password to open your workspace.'}</CardDescription>
           <p className="text-sm text-muted-foreground">
-            An account is only for people who issue passports for a brand. Reading or verifying a passport needs none:{' '}
+            No account needed to read a passport. You can{' '}
             <Link to="/verify" className={linkClass}>
               verify one here
             </Link>
@@ -95,10 +95,10 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
             </Field>
             <Field label="Password" htmlFor="password" required help={signingUp ? 'At least eight characters.' : undefined}>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={signingUp ? 8 : undefined} autoComplete={signingUp ? 'new-password' : 'current-password'} />
+              <Input id="password" aria-describedby={signingUp ? "password-help" : undefined} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={signingUp ? 8 : undefined} autoComplete={signingUp ? 'new-password' : 'current-password'} />
             </Field>
             {error == null ? null : <ErrorNotice error={new Error(error)} title={signingUp ? 'Sign-up failed' : 'Sign-in failed'} />}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <Button type="submit" disabled={busy}>
                 {busy ? 'Working' : signingUp ? 'Sign up' : 'Sign in'}
               </Button>

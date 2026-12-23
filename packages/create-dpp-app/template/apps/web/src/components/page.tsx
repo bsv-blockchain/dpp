@@ -40,7 +40,7 @@ export function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
             {crumb.to == null || at === crumbs.length - 1 ? (
               <BreadcrumbPage className="font-medium break-all">{crumb.label}</BreadcrumbPage>
             ) : (
-              <BreadcrumbLink asChild className="hover:underline touch:inline-flex touch:min-h-11 touch:items-center">
+              <BreadcrumbLink asChild className="inline-flex min-h-7 items-center hover:underline touch:min-h-11">
                 <Link to={crumb.to}>{crumb.label}</Link>
               </BreadcrumbLink>
             )}
@@ -109,6 +109,8 @@ interface PageProps {
   tabs?: { value: string; onValueChange: (next: string) => void; list: ReactNode }
   /** A taller band with a display-size title, for a page that opens the app to a visitor. */
   hero?: boolean
+  /** A compact heading above a focused editor. */
+  compact?: boolean
   /** Something decorative in the band, behind its content. */
   art?: ReactNode
   /** The first thing in the content straddles the band's bottom edge: the page's one input, lifted off both surfaces. */
@@ -117,16 +119,16 @@ interface PageProps {
   className?: string
 }
 
-export function Page({ width = 'data', title, documentTitle, description, eyebrow, crumbs, actions, notice, tags, identifier, facts, tabs, hero = false, art, overlap = false, children, className }: PageProps) {
+export function Page({ width = 'data', title, documentTitle, description, eyebrow, crumbs, actions, notice, tags, identifier, facts, tabs, hero = false, compact = false, art, overlap = false, children, className }: PageProps) {
   useDocumentTitle(documentTitle ?? (typeof title === 'string' ? title : undefined))
   const band = crumbs != null || title != null
   const frame = (
     <>
       {band ? (
         <div className={cn('relative z-[1] border-b bg-card shadow-elevation-1', hero ? 'overflow-hidden' : undefined)}>
-          <div className={cn('relative shell', hero ? 'pt-8 sm:pt-14' : 'pt-5 sm:pt-7', tabs != null ? 'pb-0' : overlap ? 'pb-[4.5rem] sm:pb-[5.25rem]' : hero ? 'pb-7 sm:pb-12' : 'pb-6 sm:pb-8')}>
+          <div className={cn('relative shell', width === 'form' && 'max-w-[calc(var(--container-form)+3rem)]', width === 'reading' && 'max-w-[calc(var(--container-reading)+3rem)]', hero ? 'pt-8 sm:pt-14' : compact ? 'pt-3 sm:pt-4' : 'pt-5 sm:pt-7', compact ? 'pb-4 sm:pb-5' : tabs != null ? 'pb-0' : overlap ? 'pb-[4.5rem] sm:pb-[5.25rem]' : hero ? 'pb-7 sm:pb-12' : 'pb-6 sm:pb-8')}>
             {art}
-            <div className="relative flex flex-col gap-[1.125rem]">
+            <div className={cn('relative flex flex-col', compact ? 'gap-2' : 'gap-[1.125rem]')}>
               {crumbs == null ? null : <Crumbs crumbs={crumbs} />}
               {notice}
               {title == null ? null : <PageTitle title={title} description={description} action={actions} eyebrow={eyebrow} tags={tags} display={hero} />}
@@ -134,7 +136,7 @@ export function Page({ width = 'data', title, documentTitle, description, eyebro
               {facts == null || facts.length === 0 ? null : <Facts facts={facts} className="border-t pt-[1.125rem]" />}
               {tabs == null ? null : (
                 <div className="-mx-4 mt-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-                  <TabsList variant="line" className="h-auto gap-7 p-0">
+                  <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-x-6 gap-y-0 p-0">
                     {tabs.list}
                   </TabsList>
                 </div>
@@ -143,8 +145,8 @@ export function Page({ width = 'data', title, documentTitle, description, eyebro
           </div>
         </div>
       ) : null}
-      <div className={cn('shell flex-1 pb-14 sm:pb-20', overlap ? 'relative z-[2] -mt-10 sm:-mt-12' : 'pt-6 sm:pt-9')}>
-        <div className={cn(WIDTHS[width], 'space-y-9 sm:space-y-12', className)}>{children}</div>
+      <div className={cn('shell flex-1 pb-14 sm:pb-20', overlap ? 'relative z-[2] -mt-10 sm:-mt-12' : compact ? 'pt-3 sm:pt-5' : 'pt-6 sm:pt-9')}>
+        <div className={cn(WIDTHS[width], 'mx-auto', 'space-y-9 sm:space-y-12', className)}>{children}</div>
       </div>
     </>
   )

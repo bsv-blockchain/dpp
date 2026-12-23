@@ -5,7 +5,8 @@
 // and every action then needs the claim code they accepted with.
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeftRight, Ellipsis, ExternalLink, FileSignature, Link2, Pencil, Send, Trash2, UserCheck } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { useHealth } from '@/lib/session'
+import { Link, useLocation, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -49,6 +50,8 @@ export function Passport() {
 }
 
 function PassportPage() {
+  const { health } = useHealth()
+  const { state } = useLocation()
   const { ref = '' } = useParams()
   const passportId = passportIdFromRef(ref)
   const passport = useLoad(() => api.passport(passportId), [passportId])
@@ -97,7 +100,7 @@ function PassportPage() {
   const unsettled = view.states.some((s) => s.network !== 'accepted' && s.network !== 'dry-run')
   const closed = view.status !== 'active' || profileRetired != null || unsettled
   const ident = parseIdentifier(view.passportId)
-  const publicPath = publicPathOf(view.passportId)
+  const publicPath = publicPathOf(view.passportId, health?.identifiers.host)
   const close = () => setDialog(undefined)
   // Under a profile held by a binding the payload is one product document, split into a public and a restricted part.
   const bound = boundPayload(view.payload)
@@ -118,7 +121,11 @@ function PassportPage() {
           {view.demonstration ? <DemoTag /> : null}
         </>
       }
-      identifier={<Copyable text={view.passportId} label="Copy the identifier" sunk />}
+      identifier={<div className="min-w-0 space-y-2">
+        {state?.issued && <p className="text-sm font-medium" role="status">Passport issued. You can now check the public page.</p>}
+        <Copyable text={view.passportId} label="Copy passport link" sunk />
+        {health && !health.livePublishing && <p className="type-meta text-muted-foreground">This app previews the public page locally. A localhost link may not open on another phone.</p>}
+      </div>}
       facts={[
         ...(ident == null ? [] : [{ label: 'Serial', value: ident.serial, mono: true }, { label: 'GTIN', value: ident.gtin, mono: true }]),
         { label: 'Profile', value: view.profile, mono: true },
@@ -135,7 +142,7 @@ function PassportPage() {
               History
             </PageTab>
             <PageTab value="hand-on" count={openOffers === 0 ? undefined : openOffers}>
-              Hand-on
+              Transfers
             </PageTab>
             <PageTab value="claims" count={claimCount === 0 ? undefined : claimCount}>
               Claims and events
@@ -145,13 +152,14 @@ function PassportPage() {
       }}
       actions={
         <>
+          {publicPath && <Button asChild><Link to={publicPath}><ExternalLink aria-hidden />View public passport</Link></Button>}
           {closed ? (
             <Button disabled>
               <Pencil aria-hidden />
               Update
             </Button>
           ) : (
-            <Button asChild>
+            <Button asChild variant="outline">
               <Link to={updatePath}>
                 <Pencil aria-hidden />
                 Update
@@ -160,7 +168,7 @@ function PassportPage() {
           )}
           <Button variant="outline" onClick={() => setDialog('offer')} disabled={closed}>
             <ArrowLeftRight aria-hidden />
-            Hand on
+            Transfer passport
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -169,14 +177,6 @@ function PassportPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              {publicPath == null ? null : (
-                <DropdownMenuItem asChild>
-                  <Link to={publicPath}>
-                    <ExternalLink aria-hidden />
-                    Open the public page
-                  </Link>
-                </DropdownMenuItem>
-              )}
               {profileRetired != null ? (
                 <DropdownMenuItem disabled>
                   <FileSignature aria-hidden />
@@ -258,7 +258,7 @@ function PassportPage() {
             title="States"
             description={
               <>
-                One row per entry, oldest first. Pending is normal: a proof waits for the network.{' '}
+                One row per entry, oldest first. Pending means the proof is missing or hasn’t reached the index yet.{' '}
                 <Link to="/operations" className={linkClass}>
                   Operations
                 </Link>{' '}
@@ -287,7 +287,7 @@ function PassportPage() {
             title="Offers"
             action={
               <Button variant="outline" size="sm" onClick={() => setDialog('offer')} disabled={closed}>
-                Hand on
+                Transfer passport
               </Button>
             }
           >
@@ -297,7 +297,7 @@ function PassportPage() {
               <ErrorNotice error={offers.error ?? new Error('no answer')} title="The offers could not be loaded" action={<RetryButton onClick={offers.reload} />} />
             ) : offers.data.length === 0 ? (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">No offers yet. Hand on makes one, and the recipient needs no account and no wallet.</p>
+                <p className="text-sm text-muted-foreground">No offers yet. Create a transfer offer. The recipient only needs the link and a private code.</p>
                 <Steps
                   steps={[
                     { icon: Link2, title: 'Make an offer', body: 'You get a link and a claim code.' },
@@ -440,7 +440,7 @@ const TERMS = {
   index: 'What the index said when this entry was announced to it. Readers ask the index for a passport, so an entry it has not admitted is one they cannot see yet.',
   network: 'What the BSV network said when the transaction was sent. Dry run means the test wallet stood in for the network and nothing was sent.',
   proven: 'Whether this platform holds a proof that the transaction is in a block.',
-  proofPushed: 'Whether that proof has been given to the index, so a reader can check it without asking the network.',
+  proofPushed: 'Has the index received the proof that this transaction is in a block?',
 }
 
 function StateIndex({ state }: { state: StateView }) {
@@ -502,7 +502,7 @@ function StatesTable({ states, party }: { states: StateView[]; party: (party: st
               </TableCell>
               <TableCell>{state.blockHeight ?? <span className="text-muted-foreground">none</span>}</TableCell>
               <TableCell>
-                <Copyable text={state.txid} label="Copy the txid">
+                <Copyable text={state.txid} label="Copy transaction ID">
                   {shortTxid(state.txid)}
                 </Copyable>
               </TableCell>
@@ -526,7 +526,7 @@ function StateCards({ states, party }: { states: StateView[]; party: (party: str
             </span>
             <Time iso={state.timestamp} className="text-sm text-muted-foreground" />
           </div>
-          <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-sm">
+          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] items-center gap-x-3 gap-y-1 text-sm">
             <dt className="text-muted-foreground">Actor</dt>
             <dd className="min-w-0 break-words">{party(state.actor)}</dd>
             <dt className="text-muted-foreground">
@@ -557,7 +557,7 @@ function StateCards({ states, party }: { states: StateView[]; party: (party: str
             <dd>{state.blockHeight ?? <span className="text-muted-foreground">none</span>}</dd>
             <dt className="text-muted-foreground">Txid</dt>
             <dd className="min-w-0">
-              <Copyable text={state.txid} label="Copy the txid">
+              <Copyable text={state.txid} label="Copy transaction ID">
                 {shortTxid(state.txid)}
               </Copyable>
             </dd>
@@ -587,7 +587,7 @@ function WithdrawButton({ offer, needsClaimCode, holderClaimCode, onDone }: { of
   return (
     <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
       <div className="flex items-center gap-2">
-        {needsClaimCode && holderClaimCode == null ? <Input value={claimCode} onChange={(e) => setClaimCode(e.target.value)} placeholder="Claim code" className="w-40" aria-label="Claim code" autoComplete="off" spellCheck={false} /> : null}
+        {needsClaimCode && holderClaimCode == null ? <Input type="password" value={claimCode} onChange={(e) => setClaimCode(e.target.value)} placeholder="Claim code" className="w-40" aria-label="Claim code" autoComplete="off" spellCheck={false} /> : null}
         <Button variant="outline" size="sm" onClick={withdraw} disabled={busy || (needsClaimCode && claimCode === '')}>
           {busy ? 'Working' : 'Withdraw'}
         </Button>
@@ -636,14 +636,14 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Hand on this passport</DialogTitle>
-          <DialogDescription>The recipient accepts with a claim code. The operator keeps custody and signs for the recipient after the transfer.</DialogDescription>
+          <DialogTitle>Transfer passport</DialogTitle>
+          <DialogDescription>The passport transfers only when the recipient accepts with a private code. The operator holds the spending key and signs for them. Anyone who keeps the code can act for them.</DialogDescription>
         </DialogHeader>
         {result == null ? (
           <form onSubmit={submit} className="space-y-4">
-            <Field label="Terms word" htmlFor="offer-word" required help="One word for what is happening, for example Sold or Gifted.">
+            <Field label="Reason for transfer" htmlFor="offer-word" required help="One word for what is happening, for example Sold or Gifted.">
               <Input id="offer-word" disabled={busy} value={word} onChange={(e) => setWord(e.target.value)} required maxLength={40} />
             </Field>
             <Field label="Note" htmlFor="offer-note" help="Shown to the recipient before they decide.">
@@ -653,7 +653,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
             {error == null ? null : <ErrorNotice error={error} title="The offer could not be confirmed" />}
             <DialogFooter>
               <Button type="submit" disabled={busy || word.trim() === ''}>
-                {busy ? 'Working' : 'Make the offer'}
+                {busy ? 'Working' : 'Create transfer offer'}
               </Button>
             </DialogFooter>
           </form>
@@ -737,7 +737,7 @@ function RetireDialog({ passportId, needsClaimCode, onClose, onDone }: { passpor
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Retire the passport</DialogTitle>
-          <DialogDescription>A final state. Nothing can be written after it.</DialogDescription>
+          <DialogDescription>This permanently closes the passport. People can still read its history. You cannot update or transfer it again.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <Field label="Reason" htmlFor="retire-reason" required>

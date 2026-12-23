@@ -68,9 +68,9 @@ export function PublicProduct() {
   return (
     <Page width="reading" eyebrow="Product identifier" title={`GTIN ${gtin ?? ''}`} identifier={loading ? undefined : <Copyable text={identifier} label="Copy the identifier" sunk />}>
       {error == null ? null : <ErrorNotice error={error} title="The API is not answering" />}
-      <Notice title="This identifier names a product, not one item of it">
+      <Notice title="This Global Trade Item Number (GTIN) identifies a product type">
         <p>
-          A passport belongs to one item and is found under the item's own identifier, which ends with its serial: <Mono>{loading ? '' : identifier}/21/&lt;serial&gt;</Mono>
+          To find one item’s passport, look for an address ending with its serial, like <Mono>{loading ? '' : identifier}/21/&lt;serial&gt;</Mono>
         </p>
       </Notice>
       <Section title="Verify an item's passport" description="Scan the code on the item, or paste its identifier here.">

@@ -1,6 +1,8 @@
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { Section } from '@/components/bits'
+import { Building2, Barcode, Tag } from 'lucide-react'
+import { ProductArt } from '@/components/product-art'
+import { Notice } from '@/components/bits'
 import { DevNote, ReadMore } from '@/components/guide'
 import { Page } from '@/components/page'
 import { ReadPassport } from '@/components/read-passport'
@@ -11,30 +13,47 @@ export function Verify() {
   const current = params.get('passportId') ?? ''
 
   return (
-    <Page width="form" overlap title="Verify a passport" description="Enter a passport's identifier to read it and check it. The report is one answer per check; there is no overall score.">
+    <Page
+      width={current ? 'form' : 'reading'}
+      overlap
+      title="Verify a passport"
+      description={<span className="block max-w-[28rem]">Read the item’s public details and check the evidence behind them. This won’t change the passport.</span>}
+      art={!current && (
+        <div aria-hidden className="absolute top-5 right-6 hidden w-40 md:block">
+          <ProductArt kind="general" />
+          <svg viewBox="0 0 160 124" className="absolute inset-0 text-primary" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M6 26V12Q6 6 12 6H26M134 6H148Q154 6 154 12V26M154 98V112Q154 118 148 118H134M26 118H12Q6 118 6 112V98" />
+          </svg>
+        </div>
+      )}
+    >
       {/* The page's one input, lifted off the band and the canvas alike. */}
-      <div className="max-w-reading rounded-card border bg-card p-4 shadow-elevation-2 sm:p-6">
+      <div className="rounded-sheet border bg-card p-5 shadow-elevation-2 sm:p-7">
         <VerifyForm key={current} initial={current} onVerify={(passportId) => setParams({ passportId })} />
       </div>
       {current === '' ? (
-        <div className="max-w-reading space-y-6">
-          <Section title="Where to find the identifier" description="It is the web address inside the QR code, often printed beside it.">
-            <div className="overflow-x-auto rounded-card border bg-card p-4 shadow-elevation-1">
-              <p className="flex min-w-max items-end gap-1 font-mono text-[0.8125rem]">
-                {[
-                  ['https://brand.example', 'the brand'],
-                  ['/01/09520000000011', 'the product'],
-                  ['/21/SERIAL-001', 'this item'],
-                ].map(([part, what]) => (
-                  <span key={part} className="flex flex-col gap-1">
-                    <span className="rounded-md bg-well px-2 py-1">{part}</span>
-                    <span className="px-2 font-sans text-[0.6875rem] text-muted-foreground">{what}</span>
-                  </span>
-                ))}
-              </p>
-            </div>
-          </Section>
-        </div>
+        <section className="space-y-4">
+          <h2 className="type-section">What to look for on the label</h2>
+          <p className="text-sm text-muted-foreground">An item’s address has three parts. This example shows how they fit together.</p>
+          <dl className="divide-y border-y">
+            {([
+              [Building2, 'Issuer’s website', 'https://brand.example'],
+              [Barcode, 'Global Trade Item Number (GTIN)', '/01/09520000000011'],
+              [Tag, 'Item serial number', '/21/SERIAL-001'],
+            ] as const).map(([Icon, label, part]) => (
+              <div key={part} className="grid items-center gap-x-4 gap-y-1 py-3.5 sm:grid-cols-2">
+                <dt className="flex items-center gap-3 text-sm font-medium">
+                  <Icon className="size-5 shrink-0 text-primary" aria-hidden /> {label}
+                </dt>
+                <dd className="pl-8 font-mono text-sm text-muted-foreground sm:pl-0">{part}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : /^https?:\/\/[^/]+\/01\/\d{14}\/?$/.test(current) ? (
+        <Notice title="This address identifies a product type">
+          <p>To check one item, paste its full address, including /21/ and the serial from its label.</p>
+        </Notice>
       ) : (
         <ReadPassport
           key={current}

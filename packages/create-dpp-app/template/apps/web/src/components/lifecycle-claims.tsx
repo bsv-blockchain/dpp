@@ -49,7 +49,7 @@ function Registry({ answer }: { answer?: RegistryAnswer }) {
   if (answer == null) return <span className="text-muted-foreground">Not sent to a registry.</span>
   return (
     <span>
-      <ToneBadge tone={answer.accepted ? 'neutral' : 'fail'}>{answer.accepted ? 'Accepted by the registry' : `Registry answered HTTP ${answer.status}`}</ToneBadge>
+      <ToneBadge tone={answer.accepted ? 'neutral' : answer.status === 0 ? 'unknown' : 'fail'}>{answer.accepted ? 'Accepted for storage. Check anchoring separately.' : answer.status === 0 ? 'No response from the registry. Check for the claim before retrying.' : `Registry answered HTTP ${answer.status}`}</ToneBadge>
       {answer.detail == null ? null : <span className="ml-2 text-muted-foreground">{answer.detail}</span>}
     </span>
   )

@@ -5,12 +5,33 @@ import { useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-export function TermHint({ term, children, className, inline = false }: { term: ReactNode; children: ReactNode; className?: string; /** The term sits inside a sentence: it keeps the height of its line on a touch screen. */ inline?: boolean }) {
+export function TermHint({
+  term,
+  children,
+  className,
+  inline = false,
+}: {
+  term: ReactNode
+  children: ReactNode
+  className?: string
+  /** The term sits inside a sentence: it keeps the height of its line on a touch screen. */ inline?: boolean
+}) {
   const [open, setOpen] = useState(false)
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
-        <button type="button" data-inline={inline ? '' : undefined} onClick={() => setOpen(true)} className={cn('cursor-help rounded-sm text-left underline decoration-dotted decoration-muted-foreground/70 underline-offset-4', className)}>
+        <button
+          type="button"
+          data-inline={inline ? '' : undefined}
+          onClick={(event) => {
+            event.preventDefault()
+            setOpen(true)
+          }}
+          className={cn(
+            'inline-flex min-h-7 cursor-help items-center rounded-sm text-left underline decoration-dotted decoration-muted-foreground underline-offset-4 hover:text-primary focus-visible:text-primary data-[state=instant-open]:text-primary touch:min-h-11',
+            className
+          )}
+        >
           {term}
         </button>
       </TooltipTrigger>

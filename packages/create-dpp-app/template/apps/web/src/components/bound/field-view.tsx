@@ -4,6 +4,7 @@
 // something is entered. Findings and problems appear under the field they
 // concern.
 import type { ReactNode } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -67,7 +68,7 @@ function Shell({ field, pointer, context, tier, children, wide }: { field: Field
       </div>
       <div className="min-w-0">{children}</div>
       {!said ? null : (
-        <div className="min-w-0 space-y-1">
+        <div id={idOf(pointer) + '-hint'} className="min-w-0 space-y-1">
           {field.help == null ? null : <p className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{field.help}</p>}
           <FindingLines findings={findings} problems={problems} />
         </div>
@@ -96,6 +97,12 @@ function GroupLegend({ field, tier }: { field: Field; tier?: Tier }) {
 export function FieldView({ field, value, onChange, pointer, context, tier }: FieldProps) {
   const id = idOf(pointer)
   const disabled = context.disabled
+  const invalid = Boolean(context.problems.get(pointer)?.length || context.findings.get(pointer)?.some(finding => finding.severity === 'Violation'))
+  const accessibility = {
+    'aria-required': field.required,
+    'aria-invalid': invalid || undefined,
+    'aria-describedby': field.help || context.problems.has(pointer) || context.findings.has(pointer) ? id + '-hint' : undefined,
+  }
   switch (field.kind) {
     case 'text':
     case 'url':
@@ -106,7 +113,7 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
       return (
         <Shell field={field} pointer={pointer} context={context} tier={tier}>
           <Input
-            id={id}
+            id={id} {...accessibility}
             type={field.kind === 'date' ? 'date' : 'text'}
             inputMode={field.kind === 'integer' ? 'numeric' : field.kind === 'decimal' ? 'decimal' : field.kind === 'url' ? 'url' : undefined}
             value={field.kind === 'url' ? referenceText(value) : textOf(value)}
@@ -120,13 +127,13 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
     case 'longText':
       return (
         <Shell field={field} pointer={pointer} context={context} tier={tier} wide>
-          <Textarea id={id} value={textOf(value)} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
+          <Textarea id={id} {...accessibility} value={textOf(value)} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
         </Shell>
       )
     case 'boolean':
       return (
         <Shell field={field} pointer={pointer} context={context} tier={tier}>
-          <NativeSelect id={id} value={value === true ? 'yes' : value === false ? 'no' : ''} onChange={(e) => onChange(e.target.value === 'yes' ? true : e.target.value === 'no' ? false : undefined)} disabled={disabled}>
+          <NativeSelect id={id} {...accessibility} value={value === true ? 'yes' : value === false ? 'no' : ''} onChange={(e) => onChange(e.target.value === 'yes' ? true : e.target.value === 'no' ? false : undefined)} disabled={disabled}>
             <option value="">Not stated</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
@@ -137,9 +144,12 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
       const text = (typeof value === 'object' && value !== null && !Array.isArray(value) ? value : { value: '', language: '' }) as unknown as LangValue
       return (
         <Shell field={field} pointer={pointer} context={context} tier={tier} wide>
-          <div className="flex gap-2">
-            <Input id={id} value={text.value} onChange={(e) => onChange({ value: e.target.value, language: text.language })} disabled={disabled} />
-            <Input className="w-24 shrink-0" value={text.language} onChange={(e) => onChange({ value: text.value, language: e.target.value })} placeholder="Language" aria-label={`Language of ${field.label}`} disabled={disabled} spellCheck={false} />
+          <div className="translated-field">
+            <Input id={id} {...accessibility} value={text.value} onChange={(e) => onChange({ value: e.target.value, language: text.language })} disabled={disabled} />
+            <label>
+              Language
+              <Input value={text.language} onChange={(e) => onChange({ value: text.value, language: e.target.value })} placeholder="e.g. en" aria-label={`Language of ${field.label}`} disabled={disabled} spellCheck={false} />
+            </label>
           </div>
         </Shell>
       )
@@ -151,8 +161,8 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
       return (
         <Shell field={field} pointer={pointer} context={context} tier={tier}>
           <div className="flex gap-2">
-            <Input id={id} inputMode="decimal" value={typeof quantity.value === 'number' ? String(quantity.value) : quantity.value} onChange={(e) => onChange({ value: e.target.value, unit: quantity.unit })} disabled={disabled} />
-            <NativeSelect className="w-32 shrink-0 sm:w-44" value={quantity.unit} onChange={(e) => onChange({ value: quantity.value, unit: e.target.value })} aria-label={`Unit of ${field.label}`} disabled={disabled}>
+            <Input id={id} {...accessibility} inputMode="decimal" value={typeof quantity.value === 'number' ? String(quantity.value) : quantity.value} onChange={(e) => onChange({ value: e.target.value, unit: quantity.unit })} disabled={disabled} />
+            <NativeSelect className="w-24 shrink-0 sm:w-36" value={quantity.unit} onChange={(e) => onChange({ value: quantity.value, unit: e.target.value })} aria-label={`Unit of ${field.label}`} disabled={disabled}>
               <option value="">Unit</option>
               {units.map((unit) => (
                 <option key={unit} value={unit}>
@@ -173,9 +183,9 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
         <Shell field={field} pointer={pointer} context={context} tier={tier}>
           {options.length === 0 ? (
             // No list was loaded for this code. The code can still be written by hand, exactly as the profile's vocabulary spells it.
-            <Input id={id} value={current} onChange={(e) => set(e.target.value)} placeholder="A code from the profile's vocabulary" disabled={disabled} spellCheck={false} />
+            <Input id={id} {...accessibility} value={current} onChange={(e) => set(e.target.value)} placeholder="A code from the profile's vocabulary" disabled={disabled} spellCheck={false} />
           ) : (
-            <NativeSelect id={id} value={current} onChange={(e) => set(e.target.value)} disabled={disabled}>
+            <NativeSelect id={id} {...accessibility} value={current} onChange={(e) => set(e.target.value)} disabled={disabled}>
               <option value="">Not stated</option>
               {options.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -190,12 +200,12 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
     case 'country':
       return (
         <Shell field={field} pointer={pointer} context={context} tier={tier}>
-          <Input id={id} value={textOf(value)} onChange={(e) => onChange(e.target.value.toUpperCase())} maxLength={2} placeholder="AU" disabled={disabled} spellCheck={false} />
+          <Input id={id} {...accessibility} value={textOf(value)} onChange={(e) => onChange(e.target.value.toUpperCase())} maxLength={2} placeholder="AU" disabled={disabled} spellCheck={false} />
         </Shell>
       )
     case 'group':
       return (
-        <fieldset id={id} tabIndex={-1} data-wide="" className="min-w-0 space-y-3 rounded-lg border bg-well px-3.5 pt-3 pb-3.5 outline-none sm:col-span-2 [fieldset_&]:bg-card [fieldset_fieldset_&]:bg-well">
+        <fieldset id={id} tabIndex={-1} data-wide="" className="field-set min-w-0 space-y-3 outline-none sm:col-span-2">
           <GroupLegend field={field} tier={tier} />
           {field.help == null ? null : <p className="clear-both text-[0.8125rem] leading-5 text-muted-foreground">{field.help}</p>}
           <FindingLines findings={context.findings.get(pointer)} problems={context.problems.get(pointer)} />
@@ -209,18 +219,18 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
       const item = { ...field.item, key: field.key } as Field
       const set = (row: number, next: Value): void => onChange(rows.map((entry, at) => (at === row ? next : entry)))
       return (
-        <fieldset id={id} tabIndex={-1} data-wide="" className="min-w-0 space-y-3 rounded-lg border bg-well px-3.5 pt-3 pb-3.5 outline-none sm:col-span-2 [fieldset_&]:bg-card [fieldset_fieldset_&]:bg-well">
+        <fieldset id={id} tabIndex={-1} data-wide="" className="field-set min-w-0 space-y-3 outline-none sm:col-span-2">
           <GroupLegend field={field} tier={tier} />
           {field.help == null ? null : <p className="clear-both text-[0.8125rem] leading-5 text-muted-foreground">{field.help}</p>}
           <FindingLines findings={context.findings.get(pointer)} problems={context.problems.get(pointer)} />
           {rows.map((entry, row) => (
-            <div key={row} className="clear-both min-w-0 space-y-2 rounded-md border bg-card p-3">
+            <div key={row} className="repeat-entry clear-both min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
+                {item.kind === 'group' && <span className="text-sm font-medium">
                   {field.itemLabel[0].toUpperCase() + field.itemLabel.slice(1)} {row + 1}
-                </span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => onChange(rows.filter((_, at) => at !== row))} disabled={disabled}>
-                  Remove
+                </span>}
+                <Button type="button" variant="ghost" size="sm" className="remove-entry" aria-label={`Remove ${field.itemLabel} ${row + 1}`} onClick={() => onChange(rows.filter((_, at) => at !== row))} disabled={disabled}>
+                  <Trash2 aria-hidden /> Remove
                 </Button>
               </div>
               {item.kind === 'group' ? (
@@ -229,14 +239,14 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
                   <GroupFields field={item} value={entry} onChange={(next) => set(row, next)} pointer={`${pointer}/${row}`} context={context} />
                 </>
               ) : (
-                <div className="field-grid grid-cols-1 gap-y-4 sm:grid-cols-2">
+                <div className="single-entry">
                   <FieldView field={{ ...item, label: `${field.itemLabel[0].toUpperCase() + field.itemLabel.slice(1)} ${row + 1}` } as Field} value={entry} onChange={(next) => set(row, next)} pointer={`${pointer}/${row}`} context={context} />
                 </div>
               )}
             </div>
           ))}
-          <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, undefined])} disabled={disabled}>
-            Add {rows.length === 0 ? 'a' : 'another'} {field.itemLabel}
+          <Button type="button" variant="ghost" size="sm" className="text-primary" onClick={() => onChange([...rows, undefined])} disabled={disabled}>
+            <Plus aria-hidden /> Add {rows.length === 0 ? 'a' : 'another'} {field.itemLabel}
           </Button>
         </fieldset>
       )

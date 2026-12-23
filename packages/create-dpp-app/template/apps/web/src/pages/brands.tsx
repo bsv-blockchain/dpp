@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Building2, ChevronRight, Plus } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -23,7 +23,8 @@ export function Brands() {
 
 function BrandsPage() {
   const brands = useBrands({ fresh: true })
-  const [creating, setCreating] = useState(false)
+  const { state } = useLocation()
+  const [creating, setCreating] = useState(state?.create === true)
   const newBrand = (
     <Button onClick={() => setCreating(true)}>
       <Plus aria-hidden />
@@ -32,7 +33,7 @@ function BrandsPage() {
   )
 
   return (
-    <Page title="Brands" description="A brand is who passports are issued by. Only its members can act for it." actions={newBrand}>
+    <Page title="Brands" description="Choose a brand to see its passports. Only members can issue passports for a brand." actions={newBrand}>
       {brands.loading ? (
         <Loading what="Loading your brands" shape="table" />
       ) : brands.error != null || brands.data == null ? (
@@ -117,7 +118,7 @@ function NewBrandDialog({ onClose, onCreated }: { onClose: () => void; onCreated
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New brand</DialogTitle>
-          <DialogDescription>You become its first member.</DialogDescription>
+          <DialogDescription>Creating a brand makes you its first member. You can then issue passports in its name.</DialogDescription>
         </DialogHeader>
         <form onSubmit={create} className="space-y-4">
           <Field label="Brand name" htmlFor="brand-name" required help="The name people know the brand by. It is shown wherever the brand is.">

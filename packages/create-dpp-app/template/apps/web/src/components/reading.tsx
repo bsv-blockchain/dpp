@@ -4,9 +4,9 @@
 // and any claims. There is no overall verdict on purpose: the report is one
 // answer per check, counted per answer and never summed into one, and a
 // reader decides what the answers mean for their own purpose.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { ChevronRight, Info, TriangleAlert } from 'lucide-react'
+import { ArrowDown, BookOpen, ChevronRight, Info, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -20,6 +20,9 @@ import type { Check, PassportView, Verification } from '@/lib/api'
 import type { PassportClaimsReading } from '@/lib/lifecycle'
 import { STAMP_KEYS, humanise, isRecord, parseIdentifier, publicPathOf, shortTxid } from '@/lib/format'
 import { groupChecks, opLabel, productNameOf, reasonSentence, serialTitleOf, type CheckGroup } from '@/lib/reading'
+import { useHealth } from '@/lib/session'
+import { describeValue } from '@/lib/bound/display'
+import { StructuredValue } from '@/components/bound/structured-value'
 import { tally } from '@/lib/status'
 
 /**
@@ -66,7 +69,7 @@ function CheckRows({ group }: { group: CheckGroup }) {
                 <p className="text-sm leading-[1.375rem]">{check.label}</p>
                 {check.reasonCode == null ? null : (
                   <p className="type-meta text-muted-foreground">
-                    {sentence == null ? 'The reader gave this reason:' : sentence} <Mono className="text-xs">{check.reasonCode}</Mono>
+                    {sentence ?? 'The reader supplied a reason code.'} <Mono className="text-xs">{check.reasonCode}</Mono>
                   </p>
                 )}
               </div>
@@ -147,14 +150,14 @@ export function ReportChecks({ checks, as = 'h3' }: { checks: Check[]; as?: 'h3'
           </Button>
         )}
       </div>
-      <div className="divide-y overflow-hidden rounded-card border bg-card shadow-elevation-1">
+      <div className="divide-y border-y">
         {groups.map((group) => (
           <CheckGroupView key={group.id} group={group} as={as} open={open.has(group.id)} onOpenChange={(next) => toggle(group.id, next)} />
         ))}
       </div>
       <p className="flex items-start gap-2 type-meta text-muted-foreground">
         <Info className="mt-[3px] size-3.5 shrink-0" aria-hidden />
-        <span>Unknown means the evidence was not available to this reader, not that the check failed.</span>
+        <span>Unknown means the evidence was unavailable. This does not mean the check failed.</span>
       </p>
       <AnswerLegend />
     </div>
@@ -163,11 +166,11 @@ export function ReportChecks({ checks, as = 'h3' }: { checks: Check[]; as?: 'h3'
 
 /** What each answer a check can give means, in a sentence each, beside the pill it is drawn as. */
 const ANSWERS: Array<[string, string]> = [
-  ['pass', 'Checked, and it holds.'],
-  ['fail', 'Checked, and it does not hold.'],
+  ['pass', 'The evidence meets this check’s requirements.'],
+  ['fail', 'The evidence contradicts this check or breaks a rule.'],
   ['unknown', 'Evidence was not available. Not a failure.'],
   ['not-applicable', 'Nothing for this check to apply to.'],
-  ['not-checked', 'Did not run. Never a pass.'],
+  ['not-checked', 'The reader skipped this check.'],
 ]
 
 function AnswerLegend() {
@@ -201,9 +204,9 @@ export function RecordNotice({ payload, band = false }: { payload: unknown; band
   if (!isRecord(payload) || typeof payload.notice !== 'string') return null
   if (band) {
     return (
-      <p className="flex gap-3 border-b border-caution-border bg-caution-surface px-[1.125rem] py-3 text-sm leading-[1.375rem] sm:px-6">
+      <p className="flex flex-wrap gap-3 border-b border-caution-border bg-caution-surface px-[1.125rem] py-3 text-sm leading-[1.375rem] sm:px-6">
         <TriangleAlert className="mt-0.5 size-[1.125rem] shrink-0 text-caution" aria-hidden />
-        <span>
+        <span className="flex-[1_1_12rem]">
           <span className="font-semibold text-caution">Notice</span> {payload.notice}
         </span>
       </p>
@@ -221,6 +224,7 @@ export function RecordNotice({ payload, band = false }: { payload: unknown; band
 interface ReadingProps {
   passportId: string
   verification?: Verification
+  notices?: ReactNode
   verifyError?: unknown
   journal?: PassportView
   claims?: PassportClaimsReading
@@ -234,53 +238,126 @@ interface ReadingProps {
 
 /** The newest payload a reading has: the journal's, or the newest entry the report read. */
 export function latestPayloadOf(read: { journal?: PassportView; verification?: Verification }): Record<string, unknown> | undefined {
-  const latest = read.journal?.payload ?? read.verification?.lineage.at(-1)?.payloadPublic
+  const latest = read.verification?.lineage.at(-1)?.payloadPublic ?? read.journal?.payload
   return isRecord(latest) ? latest : undefined
 }
 
 /** What a reading is called: the product's name, or the passport's serial when no name was read. */
 export const readingTitleOf = (passportId: string, read: { journal?: PassportView; verification?: Verification }): string => productNameOf(latestPayloadOf(read)) ?? serialTitleOf(passportId)
 
-export function PassportReading({ passportId, verification, verifyError, journal, claims, manageLink, publicLink, heading: Heading = 'h1' }: ReadingProps) {
+// Translate only recognised care symbols. Keep the complete supplied values
+// (including unfamiliar symbols) available in the public document.
+function careSummary(care: unknown): unknown {
+  if (!isRecord(care)) return care
+  const phrases = new Map([
+    ['eutex:DoNotBleach', 'Do not bleach'], ['eutex:DripDry', 'Drip dry'],
+    ['eutex:DryFlat', 'Dry flat'], ['eutex:DoNotIron', 'Do not iron'],
+    ['eutex:DoNotDryClean', 'Do not dry clean'],
+  ])
+  const lines: string[] = []
+  for (const [key, value] of Object.entries(care)) {
+    if (key === 'type') continue
+    if (!isRecord(value)) return care
+    if (key === 'eutex:additionalCareInstructions' && typeof value['@value'] === 'string') {
+      lines.push(value['@value'])
+      continue
+    }
+    const code = value['@id']
+    if (typeof code !== 'string') return care
+    const wash = /^eutex:Wash(30|40|50|60|70|95)$/.exec(code)
+    const phrase = wash ? `Wash at ${wash[1]} °C` : phrases.get(code)
+    if (!phrase) return care
+    lines.push(phrase + '.')
+  }
+  return lines.length ? lines.join(' ') : care
+}
+
+function literal(value: unknown) {
+  return isRecord(value) && typeof value['@value'] === 'string' ? value['@value'] : value
+}
+
+function compositionSummary(materials: unknown) {
+  if (!Array.isArray(materials) || materials.length === 0) return materials
+  const summary = []
+  for (const material of materials) {
+    if (!isRecord(material)) return materials
+    const share = literal(material['gs1:textileMaterialPercentage'])
+    const fibre = literal(material['gs1:textileMaterialDescription'])
+    if (typeof fibre !== 'string' || (typeof share !== 'number' && typeof share !== 'string')) return materials
+    summary.push(`${share}% ${fibre}`)
+  }
+  return summary.join(', ')
+}
+
+export function PassportReading({ passportId, verification, verifyError, journal, claims, notices, manageLink, publicLink, heading: Heading = 'h1' }: ReadingProps) {
   const payload = latestPayloadOf({ journal, verification })
   const profile = journal?.profile ?? (payload?.profile == null ? undefined : `${String(payload.profile)}@${String(payload.profile_version ?? '')}`)
   const history = verification?.lineage.map((entry) => ({ op: entry.op, txid: entry.txid, timestamp: entry.timestamp })) ?? journal?.states.map((s) => ({ op: s.op, txid: s.txid, timestamp: s.timestamp })) ?? []
-  const path = publicPathOf(passportId)
+  const { health } = useHealth()
+  const path = publicPathOf(passportId, health?.identifiers.host)
   const name = productNameOf(payload)
   const serial = parseIdentifier(passportId)?.serial
   const sub = Heading === 'h1' ? 'h2' : 'h3'
   // The report's own reading of the product document, or the journal's payload when no report was read.
   const envelope = boundPayload(payload)
   const product = verification?.product ?? (envelope == null ? undefined : { profile: envelope.profile, bindingDigest: envelope.bindingDigest, publicProduct: envelope.product })
-  const showManage = manageLink === true && journal != null
+  const notice = payload?.notice ?? product?.notice ?? (isRecord(journal?.payload) ? journal.payload.notice : undefined)
+  const showManage = manageLink === true && journal != null && path != null
   const showPublic = publicLink === true && path != null
-  const maker = typeof payload?.manufacturer === 'string' && payload.manufacturer.trim() !== '' ? payload.manufacturer : undefined
+  const data = product?.publicProduct ?? payload ?? {}
+  const manufacturer = data['gs1:manufacturer'] ?? data.manufacturer
+  const maker = isRecord(manufacturer) ? manufacturer['gs1:organizationName'] : manufacturer
+  const highlights = [
+    ['Care instructions', careSummary(data['eutex:hasCareInstructions'] ?? data.careNote)],
+    ['Composition', compositionSummary(data['gs1:textileMaterial'])],
+    ['Model', literal(data['schema:model'] ?? data.modelIdentifier)],
+    ['Model number', data['eubat:batteryModelIdentifier']],
+    ['Materials', data.materials],
+    ['Net weight', data['gs1:netWeight']],
+  ] as const
+  const available = highlights.filter(([,value]) => value != null && value !== '')
+  const failures = verification?.checks.some(check => check.status === 'fail') || verification?.payloadChecks?.some(check => check.publicView.status === 'fail')
+  const gtin = parseIdentifier(passportId)?.gtin
   const last = history.at(-1)?.timestamp
   const facts: Fact[] = [
     ...(serial == null ? [] : [{ label: 'Serial', value: serial, mono: true }]),
-    ...(profile == null ? [] : [{ label: 'Profile', value: profile, mono: true }]),
-    ...(maker == null ? [] : [{ label: 'Manufacturer', value: maker }]),
+    ...(gtin == null ? [] : [{ label: 'Product number (GTIN)', value: gtin, mono: true }]),
     ...(last == null ? [] : [{ label: 'Last entry', value: <Time iso={last} /> }]),
   ]
 
   return (
-    <DocSheet>
+    <DocSheet className="passport-document">
       {/* The notice comes before anything else, the passport's own name included: nothing is read ahead of it. */}
-      <RecordNotice payload={payload} band />
+      <RecordNotice payload={{ notice }} band />
       <DocCover art={<Guilloche />}>
-        <div className="relative space-y-2">
-          <p className="type-eyebrow">Digital product passport</p>
-          <Heading className={cn('[overflow-wrap:anywhere]', Heading === 'h1' ? 'type-display' : 'type-title')}>{name ?? serialTitleOf(passportId)}</Heading>
-          {journal == null ? null : (
+        <div className="passport-heading">
+          <p className="document-label"><BookOpen aria-hidden />Digital product passport</p>
+          <Heading className={cn('max-w-[23ch] [overflow-wrap:anywhere]', Heading === 'h1' ? 'type-display' : 'type-title')}>{name ?? serialTitleOf(passportId)}</Heading>
+          {typeof maker === 'string' && maker.trim() && <p className="text-lg text-muted-foreground">{maker}</p>}
+          {journal == null ? (typeof notice === 'string' && notice.toLowerCase().includes('demonstration') ? <DemoTag /> : null) : (
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={journal.status} />
+              <span className="type-meta text-muted-foreground">Lifecycle</span><StatusBadge status={journal.status} />
               {journal.demonstration ? <DemoTag /> : null}
             </div>
           )}
         </div>
-        <Copyable text={passportId} label="Copy the identifier" sunk className="relative justify-between border bg-card py-1.5" />
-        <Facts facts={facts} boxed className="relative" />
-        {journal == null ? <p className="relative type-meta text-muted-foreground">Not in this platform's journal; read from the index alone.</p> : null}
+        <Facts facts={facts} className="passport-facts" />
+      </DocCover>
+      <div className="passport-tools">
+        <div className="passport-checks">
+          <Button asChild><a href="#checks">View checks <ArrowDown aria-hidden /></a></Button>
+          {verification && <StatusCounts checks={verification.checks} pills />}
+        </div>
+        {failures && <p role="alert" className="font-semibold text-destructive">One or more checks failed. Read the findings before relying on this record.</p>}
+        {notices}
+        {!verification?.lineage.at(-1)?.payloadPublic && journal && <p className="text-sm">These details come from the local journal. They haven’t been independently checked here.</p>}
+        <details className="passport-link text-sm text-muted-foreground">
+          <summary>Passport link and profile</summary>
+          <Copyable text={passportId} label="Copy passport link" sunk />
+          {profile && <p>Profile <Mono>{profile}</Mono></p>}
+          <p>The Global Trade Item Number (GTIN) identifies a product type. The serial identifies one item.</p>
+        </details>
+        {publicLink && !path && <p className="text-sm">This address is outside this app’s passport links. Check the original issuer’s address on the item.</p>}
         {showManage || showPublic ? (
           <div className="relative flex flex-wrap gap-2">
             {showPublic ? (
@@ -295,22 +372,27 @@ export function PassportReading({ passportId, verification, verifyError, journal
             ) : null}
           </div>
         ) : null}
-      </DocCover>
+      </div>
 
+      {available.length > 0 && <DocSection title="At a glance" as={sub}>
+        <DefinitionList entries={available.map(([label, value]) => [label, <StructuredValue key={label} shown={describeValue(value)} />])} />
+      </DocSection>}
       {product != null ? (
         // A product document under a binding: its public part as structure, and the check of that part, kept apart from anything about restricted data.
         <PublicReading product={product} verification={verification} as={sub} sheet />
       ) : (
-        <DocSection title="Product" as={sub} description={payload == null ? undefined : "The passport's public data, from the newest entry of its record."}>
-          {payload == null ? <p className="text-sm text-muted-foreground">No payload was read.</p> : <DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise)} />}
+        <DocSection title="Public details" as={sub}>
+          {payload == null ? <p className="text-sm text-muted-foreground">Product details unavailable. Check the serial on the label.</p> : (
+            <details><summary>All public fields</summary><DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise)} /></details>
+          )}
         </DocSection>
       )}
 
-      <DocSection title="Verification" as={sub} description={verification == null ? undefined : 'One answer per check. There is no overall score: what the answers mean depends on what you need the passport for.'}>
+      <DocSection id="checks" title="Verification" as={sub} description={verification == null ? undefined : 'Each result is about the record. It cannot prove who owns the item or whether it meets a legal requirement.'}>
         {verifyError != null ? <ErrorNotice error={verifyError} title="The reader could not verify this passport" /> : null}
         {verification == null ? (
           verifyError == null ? (
-            <p className="text-sm text-muted-foreground">No report.</p>
+            <p className="text-sm text-muted-foreground">Waiting for the report.</p>
           ) : null
         ) : (
           <>
@@ -324,7 +406,7 @@ export function PassportReading({ passportId, verification, verifyError, journal
         )}
       </DocSection>
 
-      <DocSection title="History" as={sub}>
+      <DocSection title="History" as={sub} description={!verification ? 'From the local journal. These entries haven’t been independently checked here.' : 'Entries returned by the index. See the checks for the evidence available.'}>
         {history.length === 0 ? (
           <p className="text-sm text-muted-foreground">No states were read.</p>
         ) : (
@@ -347,7 +429,7 @@ export function PassportReading({ passportId, verification, verifyError, journal
         )}
       </DocSection>
 
-      {claims != null && (claims.lifecycle.length > 0 || claims.historical.length > 0) ? (
+      {claims != null ? (
         <DocSection title="Lifecycle claims" as={sub}>
           <LifecycleClaims reading={claims} />
         </DocSection>

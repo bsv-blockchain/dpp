@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { ErrorNotice, Field, Loading, Mono, Time, ToneBadge } from '@/components/bits'
 import { FieldGrid, FieldGroupHeading, FormSection } from '@/components/form-frame'
-import { api, type IssueClaimRequest } from '@/lib/api'
+import { ApiError, api, type IssueClaimRequest } from '@/lib/api'
 import { passportSpellings } from '@/lib/epcis'
 import { humanise } from '@/lib/format'
 import { EVENT_FIELDS, LIFECYCLE_ACTIONS, LIFECYCLE_EVENT_TYPES, LIFECYCLE_ROLES, SUGGESTED_BUSINESS_STEPS, SUGGESTED_DISPOSITIONS, emptyEventForm, eventFromForm, findingRows, participationLabel, roleWords, type LifecycleClaimView, type LifecycleEventForm, type LifecycleEventType } from '@/lib/lifecycle'
@@ -24,7 +24,7 @@ function Outcome({ claim, footer }: { claim: LifecycleClaimView; footer: ReactNo
   const participation = participationLabel(claim)
   const registry = claim.record?.registry
   return (
-    <div className="space-y-4 text-sm">
+    <div role="status" className="space-y-4 text-sm">
       <p>
         Signed. The claim is <Mono>{claim.attestationId}</Mono> <ToneBadge tone={participation.tone}>{participation.label}</ToneBadge>
       </p>
@@ -59,7 +59,7 @@ function RoleFields({ role, setRole, party, setParty, imported }: { role: string
     <>
       <Field label="You sign" htmlFor="claim-role" required help={imported ? 'Choose the role in which you report this supplied event. The operator must have granted it for each passport at the event time.' : 'The operator must have granted this role for every passport the event names, at the time the event occurred.'}>
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger id="claim-role" className="w-full">
+          <SelectTrigger id="claim-role" aria-required aria-describedby="claim-role-help" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -100,7 +100,7 @@ function EventFields({ form, setForm }: { form: LifecycleEventForm; setForm: (fo
         <FieldGrid>
           <Field label="Event type" htmlFor="ev-type" required>
             <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as LifecycleEventType })}>
-              <SelectTrigger id="ev-type" className="w-full">
+              <SelectTrigger id="ev-type" aria-required className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -115,7 +115,7 @@ function EventFields({ form, setForm }: { form: LifecycleEventForm; setForm: (fo
           {shape.action ? (
             <Field label="Action" htmlFor="ev-action" required>
               <Select value={form.action} onValueChange={(v) => setForm({ ...form, action: v })}>
-                <SelectTrigger id="ev-action" className="w-full">
+                <SelectTrigger id="ev-action" aria-required className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -132,13 +132,13 @@ function EventFields({ form, setForm }: { form: LifecycleEventForm; setForm: (fo
               <p className="flex h-10 items-center text-sm text-muted-foreground">A transformation has no action.</p>
             </Field>
           )}
-          <Field label="Event time" htmlFor="ev-time" required help="When it happened, ISO 8601 with a timezone.">
+          <Field label="Event time" htmlFor="ev-time" required help="Include the date, time and time zone, for example 2026-03-02T08:00:00Z.">
             <Input id="ev-time" value={form.eventTime} onChange={set('eventTime')} spellCheck={false} />
           </Field>
-          <Field label="Timezone offset" htmlFor="ev-tz" required help="Of the place it happened, such as +10:00.">
+          <Field label="Timezone offset" htmlFor="ev-tz" required help="Use the offset where the event happened, such as +10:00.">
             <Input id="ev-tz" value={form.eventTimeZoneOffset} onChange={set('eventTimeZoneOffset')} spellCheck={false} />
           </Field>
-          <Field label="Event identifier" htmlFor="ev-id" required wide help="The event's own eventID. Keep the one your capture system gave it.">
+          <Field label="Event identifier" htmlFor="ev-id" required wide help="Keep the original eventID, for example https://maker.example/events/42.">
             <Input id="ev-id" value={form.eventID} onChange={set('eventID')} spellCheck={false} className="font-mono text-[0.8125rem]" />
           </Field>
         </FieldGrid>
@@ -242,7 +242,7 @@ function RetainedEvents({ passportId, chosen, setChosen }: { passportId: string;
 }
 
 /** The words under the page's heading: what a lifecycle claim is and what it is not. */
-export const CLAIM_DESCRIPTION = 'One EPCIS event that happened, signed with your identity and bound to every passport whose product it names. It never spends a passport, and it is never made from a passport operation, an edit or a sale label.'
+export const CLAIM_DESCRIPTION = 'Sign a statement about one event, such as an inspection. It uses EPCIS, a format for supply chain events. Your signature covers every item named in the event. It does not transfer a passport.'
 
 /**
  * The form that signs a claim, on a page of its own. `onSigned` is told once
@@ -263,6 +263,7 @@ export function ClaimForm({ passportId, onSigned, after, cancel }: { passportId:
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busy) return
     setError(undefined)
     let body: IssueClaimRequest
     if (tab === 'retained') {
@@ -307,7 +308,8 @@ export function ClaimForm({ passportId, onSigned, after, cancel }: { passportId:
         <div className="field-grid max-w-xl grid-cols-1">
           <RoleFields role={tab === 'retained' && role === 'observer' ? 'authorised-reporter' : role} setRole={setRole} party={party} setParty={setParty} imported={tab === 'retained'} />
         </div>
-        <label className="flex items-start gap-2.5 text-sm touch:min-h-11 touch:items-center">
+        <p className="text-sm">Signing adds a statement in your name to the local record. Sending it for storage is optional. Check separately whether a service linked it to the blockchain and whether the transaction is in a block. None of these steps proves the event occurred, ownership or compliance.</p>
+        <label className="flex min-h-11 items-start gap-2.5 text-sm touch:items-center">
           <Checkbox className="mt-0.5 touch:mt-0" checked={submitToRegistry} onCheckedChange={(next) => setSubmitToRegistry(next === true)} />
           <span>Send the signed claim to the registry for storage</span>
         </label>
@@ -321,7 +323,14 @@ export function ClaimForm({ passportId, onSigned, after, cancel }: { passportId:
           </details>
         )}
       </FormSection>
-      {error == null ? null : <ErrorNotice error={error} title="The claim was refused" />}
+      {error == null ? null : (
+        <ErrorNotice
+          error={error}
+          title={error instanceof ApiError && error.code.startsWith('authority-')
+            ? 'This claim needs permission. Ask the operator to check your signing role for each item at the time of the event.'
+            : 'The claim was refused'}
+        />
+      )}
       <div className="sticky bottom-0 z-10 flex min-h-16 flex-wrap items-center gap-3 py-2.5 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-[200vw] before:-translate-x-1/2 before:border-t before:bg-[color-mix(in_oklab,var(--card)_92%,transparent)] before:shadow-[0_-6px_20px_rgb(10_15_30/0.06)] before:backdrop-blur-md">
         <Button type="submit" disabled={busy}>
           {busy ? 'Working' : 'Sign the claim'}

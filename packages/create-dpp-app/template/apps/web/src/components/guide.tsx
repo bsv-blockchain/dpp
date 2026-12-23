@@ -65,7 +65,7 @@ export function RefLink({ to, children }: { to: ReferenceKey; children?: ReactNo
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
       <span className="font-medium">{children ?? reference.label}</span>
-      <span className="font-mono text-[0.6875rem] opacity-70">
+      <span className="font-mono text-[0.75rem]">
         {reference.file}
         {reference.section == null ? '' : ` › ${reference.section}`}
       </span>
@@ -172,7 +172,7 @@ export function DevNote({ title, summary, flow, commands, files, routes, setting
   const [open, setOpen] = useDevNotesOpen()
   if (!developer) return null
   return (
-    <aside aria-label="For developers" className={cn('overflow-hidden', open ? 'rounded-card bg-environment text-environment-foreground shadow-elevation-2' : 'rounded-lg border border-dashed text-muted-foreground', className)}>
+    <aside aria-label="For developers" className={cn('dev-note overflow-hidden', open ? 'rounded-card bg-environment text-environment-foreground shadow-elevation-2' : 'rounded-lg border border-dashed text-muted-foreground', className)}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title="Shown in development only" className={cn('flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition-colors sm:px-5', open ? 'hover:bg-white/5' : 'hover:bg-muted hover:text-foreground')}>
         <CodeXml className="size-4 shrink-0" aria-hidden />
         <span className="shrink-0 font-semibold">For developers</span>

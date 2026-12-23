@@ -1,0 +1,114 @@
+.welcome {
+  position: relative;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  gap: 2.25rem;
+  padding: clamp(1.375rem, 5vw, 4rem);
+  background: radial-gradient(ellipse at 90% 75%, color-mix(in oklab, var(--primary) 13%, var(--card)), transparent 60%), var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--elevation-2);
+}
+.welcome::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--primary) .85px, transparent 1px) center / 16px 16px;
+  opacity: .21;
+  mask-image: radial-gradient(ellipse 55% 95% at 85% 55%, black, transparent);
+  z-index: -1;
+}
+.welcome-copy .kicker::before { content: ""; width: 1.75rem; height: 2px; background: currentColor; }
+.welcome h1 {
+  max-width: 12ch;
+  text-wrap: balance;
+  font: 660 clamp(2.375rem, 5vw, 4.25rem)/1.025 var(--font-heading);
+  letter-spacing: -.058em;
+  margin-block: 1.15rem;
+}
+.welcome-copy .type-lead { max-width: 27rem; margin-bottom: 1.75rem; line-height: 1.62; }
+.welcome-copy .type-meta { margin-top: 1rem; }
+.specimen-stage { position: relative; width: min(25rem, 100%); justify-self: center; isolation: isolate; }
+.book-cover {
+  position: absolute;
+  isolation: isolate;
+  inset: -2% 4% 2% -4%;
+  transform: rotate(-7deg);
+  overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 70%, #061243), var(--primary));
+  border-radius: var(--radius-sheet);
+  box-shadow: inset 1px 1px 2px #ffffff60, 0 1px 0 #0005, 0 22px 32px -16px #10267166;
+}
+.book-cover .guilloche { width: 115%; right: 5%; top: -12%; color: white; opacity: .28; }
+.specimen {
+  transform: rotate(3deg);
+  box-shadow: 0 1px 0 var(--card), 0 2px 1px #10205930, 0 2rem 3rem -1.5rem rgb(25 41 84 / .32), 0 4px 10px -3px rgb(12 34 62 / .15);
+}
+.specimen .doc-cover { gap: 0; padding: 6.2cqw; border: none; background: var(--card); }
+.specimen .guilloche { width: 85%; right: -37%; top: 12%; opacity: .08; }
+.specimen .document-label { font-size: max(.65625rem, 2.85cqw); gap: .45em; letter-spacing: .08em; }
+.specimen-label { padding: .18em .6em; font-size: .75rem; font-weight: 620; border-radius: .4rem; background: var(--accent); color: var(--primary); }
+.specimen-item { display: grid; grid-template-columns: 34% 1fr; align-items: center; gap: 5%; padding-block: 6cqw; }
+.specimen-item h2 { font: 685 max(1.125rem, 5.9cqw)/1.12 var(--font-heading); letter-spacing: -.036em; }
+.specimen-item p { margin-top: .45rem; color: var(--muted-foreground); font-size: max(.8125rem, 3.5cqw); line-height: 1.35; }
+.specimen-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .45rem 7%;
+  border-top: 1px solid var(--border);
+  padding-top: 5cqw;
+  font-size: max(.8125rem, 3.5cqw);
+  line-height: 1.45;
+  font-weight: 535;
+}
+.specimen-facts dt { font-weight: 440; color: var(--muted-foreground); }
+.work-steps { display: grid; padding: 1rem .5rem; gap: 1.5rem; }
+.work-steps li { display: flex; gap: 1rem; }
+.work-steps h2 { font-size: 1.0625rem; letter-spacing: -.02em; }
+.work-steps p { line-height: 1.55; }
+.step-symbol { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-inner); background: linear-gradient(var(--card),var(--accent)); box-shadow: var(--elevation-1); }
+.step-symbol svg { width: 1.25rem; stroke-width: 1.7; }
+.starter-note { border-top: 1px solid var(--border); padding-top: 1rem; }
+.starter-note > summary { display: flex; align-items: center; gap: .6rem; color: var(--muted-foreground); font-size: .875rem; }
+.starter-note > summary svg { width: 1.1rem; flex-shrink: 0; }
+.starter-note > summary:after { content: ""; width: .45rem; height: .45rem; transform: rotate(45deg); border-bottom: 1.5px solid; border-right: 1.5px solid; }
+.starter-note[open] > summary:after { transform: rotate(225deg); }
+@media (width >= 54rem) {
+  .welcome { grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-height: 30rem; gap: 6%; }
+  .work-steps { grid-template-columns: repeat(3,1fr); gap: 3rem; }
+}
+@media (width < 54rem) {
+  .welcome { padding-bottom: 2.75rem; background: linear-gradient(170deg, var(--card) 42%, var(--accent)); }
+  .welcome::before { mask-image: linear-gradient(transparent 44%, black); }
+  .welcome h1 { max-width: 15ch; }
+  .book-cover { transform: rotate(-4deg); inset: -3% 2% 3% -2%; }
+  .specimen { transform: rotate(1.75deg); }
+  .specimen-stage { width: min(25rem,96%); }
+}
+@media (width < 30rem) {
+  .welcome-copy [data-slot="button"] { padding-inline: .8rem; gap: .4rem; flex: 1 0 auto; font-size: .875rem; }
+  .specimen .document-label { letter-spacing: .035em; font-size: .625rem; }
+  .specimen .doc-cover > div:first-of-type { gap: .2rem; }
+  .specimen-label { font-size: .6875rem; padding-inline: .375rem; }
+  .welcome-copy .type-meta { font-size: .8125rem; line-height: 1.45; }
+}
+@media (width < 24rem) {
+  .welcome { padding-inline: 1rem; }
+
+  .specimen-item { grid-template-columns: 27% 1fr; }
+}
+
+/* With large text, give the illustration, heading and facts their own lines. */
+.welcome { container-type: inline-size; }
+@container (width < 15rem) {
+  .welcome h1 { font-size: 1.55rem; }
+  .welcome-copy .kicker::before { display: none; }
+  .welcome-copy [data-slot="button"] { flex-basis: 100%; padding-inline: .25rem; }
+  .specimen-item, .specimen-facts { grid-template-columns: 1fr; gap: .4rem; }
+  .specimen-item .product-art { max-width: 4.5rem; }
+  .specimen-facts dt:not(:first-child) { margin-top: .625rem; }
+  .specimen-stage .specimen { transform: none; }
+  .specimen-stage .book-cover { transform: rotate(-1.5deg); }
+}

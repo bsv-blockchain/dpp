@@ -3,7 +3,7 @@
 // always leads to the Verify page's report.
 import { useId, useState, type FormEvent } from 'react'
 import { cn } from 'cn'
-import { Search } from 'lucide-react'
+import { ScanLine } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { linkClass } from '@/components/bits'
 import { Button } from '@/components/ui/button'
@@ -34,14 +34,14 @@ export function VerifyForm({ initial = '', onVerify, className }: { initial?: st
         Passport identifier
       </Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Input id={id} className="font-mono md:text-[0.875rem]" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://" aria-describedby={`${id}-help`} required spellCheck={false} autoCapitalize="none" autoCorrect="off" inputMode="url" />
+        <Input id={id} className="font-mono md:text-[0.875rem]" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://" aria-describedby={`${id}-help`} pattern=".*\S.*" required spellCheck={false} autoCapitalize="none" autoCorrect="off" inputMode="url" />
         <Button type="submit" className="h-10 shrink-0">
-          <Search aria-hidden />
+          <ScanLine aria-hidden />
           Verify
         </Button>
       </div>
-      <p id={`${id}-help`} className="pt-0.5 type-meta text-muted-foreground">
-        The web address printed on the product or read from its QR code. It ends with the item's serial.
+      <p id={`${id}-help`} className="pt-1 type-meta text-muted-foreground">
+        Paste the full web address from the label or QR code, including the item’s serial number.
       </p>
       {health?.oneColorPreview ? (
         <p className="type-meta pt-2 text-muted-foreground">

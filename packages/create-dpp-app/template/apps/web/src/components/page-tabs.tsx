@@ -16,7 +16,7 @@ export function usePageTab<T extends string>(tabs: readonly T[]): [T, (next: str
     const copy = new URLSearchParams(params)
     if (next === tabs[0]) copy.delete('tab')
     else copy.set('tab', next)
-    setParams(copy, { replace: true })
+    setParams(copy)
   }
   return [tab, set]
 }

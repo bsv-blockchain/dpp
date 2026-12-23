@@ -13,17 +13,16 @@
 //     member reads the public list and confirms it before anything is sent;
 //   - what is wrong is said in one summary that leads to each field, and at
 //     the field itself.
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { cn } from 'cn'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { saveError, type ReviewField } from '@/components/review'
 import { Plus, Sparkles, Trash2, X } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Field, FieldHint, Notice, ValueView, describedBy } from '@/components/bits'
-import { PublicDataWarning, TierBadge } from '@/components/bound/pieces'
+import { Field, FieldHint, describedBy } from '@/components/bits'
+import { TierBadge } from '@/components/bound/pieces'
 import { ErrorSummary, FieldGrid, FormFrame, FormSection, FormStatus, OptionalFields, useFocusOnRefusal, type FormError, type SectionInfo } from '@/components/form-frame'
 import { ApiError, type ManifestProfile, type ProfileField } from '@/lib/api'
 import { humanise, isRecord } from '@/lib/format'
@@ -51,8 +50,11 @@ interface Props {
   initial: { payload: Record<string, unknown>; ownerFields?: Record<string, unknown> }
   /** Invented values the member can ask for, to see the form filled in. Never loaded unasked. */
   example?: Record<string, unknown>
+  identifier?: string
+  onDirty?: () => void
+  hasIdentifierInput?: boolean
   /** Called when the example is loaded, for a page to fill the fields it keeps itself. It returns the way to put them back. */
-  onExample?: () => () => void
+  onExample?: (serial: string) => () => void
   submitLabel: string
   busy?: boolean
   error?: unknown
@@ -177,9 +179,6 @@ const idOf = (key: string): string => `field-${key}`
 /** The name the fold of a group's recommended fields is kept under, beside the group's own name for its optional ones. */
 const recommendedKey = (group: string): string => `recommended:${group}`
 const sectionId = (group: string): string => `section-${group}`
-const REVIEW = 'section-review'
-const CONFIRM = 'confirm-public'
-
 interface Planned {
   field: ProfileField
   control: Control
@@ -199,7 +198,7 @@ function rowValue(row: Row, columns: Column[], idPrefix: string, label: string, 
     }
     if (column.numeric) {
       const number = Number(raw)
-      if (Number.isNaN(number)) errors.push({ id, label, section, message: `${column.label} must be a number.` })
+      if (!Number.isFinite(number)) errors.push({ id, label, section, message: `${column.label} must be a number.` })
       else out[column.key] = number
     } else {
       if (column.pattern != null && !new RegExp(column.pattern).test(raw)) errors.push({ id, label, section, message: column.pattern === COUNTRY ? `${column.label} must be a two-letter country code, for example AU.` : `${column.label} is not in the form the profile asks for.` })
@@ -219,7 +218,7 @@ function fieldValue(planned: Planned, draft: Draft | undefined, errors: FormErro
     return undefined
   }
   if (isEmpty(draft)) {
-    if (field.obligation === 'required') fail('The profile requires this.')
+    if (field.obligation === 'required') fail('Enter a value for this required field.')
     return undefined
   }
   switch (control.kind) {
@@ -239,7 +238,7 @@ function fieldValue(planned: Planned, draft: Draft | undefined, errors: FormErro
       }
     case 'number': {
       const number = Number(draft as string)
-      if (Number.isNaN(number)) return fail('This must be a number.')
+      if (!Number.isFinite(number)) return fail('This must be a number.')
       const { minimum, maximum } = field.constraints ?? {}
       if (field.valueType === 'integer' && !Number.isInteger(number)) return fail('This must be a whole number.')
       if (minimum != null && number < minimum) return fail(`This must be ${minimum} or more.`)
@@ -257,15 +256,23 @@ function fieldValue(planned: Planned, draft: Draft | undefined, errors: FormErro
   }
 }
 
-export function PassportForm({ profile, initial, example, onExample, submitLabel, busy, error, onSubmit, before = [], after = [], cancel, lead, whatHappens }: Props) {
+export function PassportForm({ profile, initial, example, identifier, onDirty, hasIdentifierInput, onExample, submitLabel, busy, error, onSubmit, before = [], after = [], cancel, lead, whatHappens }: Props) {
   const planned = useMemo<Planned[]>(
     () =>
       profile.fields.map((field) => {
         const schema = field.accessTier === 'public' ? profile.publicSchema : profile.restrictedSchema
         const property = isRecord(schema) && isRecord(schema.properties) ? schema.properties[field.key] : undefined
-        return { field, control: controlFor(field, property), group: field.group ?? 'other', label: field.label }
+        let control = controlFor(field, property)
+        // Editing a subset of an existing record must not silently drop extra properties.
+        const value = (field.accessTier === 'public' ? initial.payload : initial.ownerFields)?.[field.key]
+        if (value != null && (control.kind === 'record' || control.kind === 'rows')) {
+          const keys = new Set(control.columns.map(column => column.key))
+          const rows = control.kind === 'record' ? [value] : value
+          if (!Array.isArray(rows) || rows.some(row => !isRecord(row) || Object.keys(row).some(key => !keys.has(key)))) control = { kind: 'json' }
+        }
+        return { field, control, group: field.group ?? 'other', label: field.label }
       }),
-    [profile]
+    [profile, initial.payload, initial.ownerFields]
   )
   const fieldKeys = useMemo(() => new Set(profile.fields.map((f) => f.key)), [profile])
   const groups = useMemo(() => {
@@ -287,7 +294,8 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
   const [draft, setDraft] = useState<Record<string, Draft>>(() => draftFrom(initial.payload, initial.ownerFields ?? {}))
   // The groups whose optional fields are unfolded: at the start, the ones that already hold a value.
   const [open, setOpen] = useState<Set<string>>(() => openFor(draftFrom(initial.payload, initial.ownerFields ?? {})))
-  const [confirmed, setConfirmed] = useState(false)
+  const [undo, setUndo] = useState<() => void>()
+  const hasDraft = hasIdentifierInput || Object.values(draft).some(value => !isEmpty(value))
   const [refusals, setRefusals] = useState(0)
   const [attempted, setAttempted] = useState(false)
   const summaryRef = useFocusOnRefusal(refusals)
@@ -299,7 +307,7 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
 
   const set = (key: string, value: Draft): void => {
     setDraft((current) => ({ ...current, [key]: value }))
-    setConfirmed(false)
+    onDirty?.()
   }
 
   // What would be sent now, and what stops it.
@@ -309,16 +317,16 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
     const ownerFields: Record<string, unknown> = {}
     // Stamps and the notice are not fields; they are carried as they came.
     for (const [key, value] of Object.entries(initial.payload)) if (!fieldKeys.has(key)) payload[key] = value
+    for (const [key, value] of Object.entries(initial.ownerFields ?? {})) if (!fieldKeys.has(key)) ownerFields[key] = value
     for (const entry of planned) {
       const value = fieldValue(entry, draft[entry.field.key], errors)
       if (value === undefined) continue
       ;(entry.field.accessTier === 'public' ? payload : ownerFields)[entry.field.key] = value
     }
     return { payload, ownerFields, errors }
-  }, [planned, draft, initial.payload, fieldKeys])
+  }, [planned, draft, initial.payload, initial.ownerFields, fieldKeys])
 
-  const confirmError: FormError[] = confirmed ? [] : [{ id: CONFIRM, label: 'Before you write it', section: REVIEW, message: 'Confirm that you have read the public list.' }]
-  const errors = [...before.flatMap((section) => section.errors), ...built.errors, ...after.flatMap((section) => section.errors), ...confirmError]
+  const errors = [...before.flatMap(section => section.errors), ...built.errors, ...after.flatMap(section => section.errors)]
   const shown = attempted ? errors : []
   const errorAt = (id: string): string | undefined => shown.find((entry) => entry.id === id)?.message
   const errorsIn = (section: string): number => shown.filter((entry) => entry.section === section).length
@@ -329,52 +337,49 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
     if (hidden.length > 0) setOpen((current) => new Set([...current, ...hidden]))
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy) return
-    if (errors.length > 0) {
-      setAttempted(true)
-      openFieldsOf(errors)
-      setRefusals((n) => n + 1)
-      return
-    }
-    onSubmit({ payload: built.payload, ownerFields: built.ownerFields })
+  function validate() {
+    if (busy) return false
+    if (!errors.length) return true
+    setAttempted(true)
+    openFieldsOf(errors)
+    setRefusals(n => n + 1)
+    return false
   }
 
   function loadExample() {
-    if (example == null) return
-    const earlier = draft
-    const earlierOpen = open
-    const next = draftFrom(example, example)
-    setDraft(next)
-    setOpen(openFor(next))
-    setConfirmed(false)
-    const undoOutside = onExample?.()
-    toast.success('Example loaded', {
-      description: 'It is invented data. Replace it before you write anything.',
-      action: {
-        label: 'Undo',
-        onClick: () => {
-          setDraft(earlier)
-          setOpen(earlierOpen)
-          undoOutside?.()
-        },
-      },
+    if (!example || (hasDraft && !window.confirm('Replace your entries with invented example data?'))) return
+    const serial = `EX-${Date.now().toString(36).toUpperCase().slice(-6)}`
+    const values = profile.id === 'general@2' ? { ...example, serialNumber: serial } : example
+    const undoOutside = onExample?.(serial)
+    setUndo(() => () => {
+      if (!window.confirm('Restore the entries from before you loaded this example? Later edits will be lost.')) return
+      setDraft(draft)
+      setOpen(open)
+      setAttempted(false)
+      setUndo(undefined)
+      undoOutside?.()
     })
+    setDraft(draftFrom(values, values))
+    setOpen(new Set())
+    setAttempted(false)
+    onDirty?.()
   }
 
   const sections: SectionInfo[] = [
     ...before.map((section) => ({ id: section.id, title: section.title, required: section.required, errors: attempted ? section.errors.length : 0 })),
     ...groups.map(([group, entries]) => {
       const required = entries.filter((entry) => entry.field.obligation === 'required')
-      return { id: sectionId(group), title: humanise(group), required: { done: required.filter((entry) => !isEmpty(draft[entry.field.key])).length, total: required.length }, errors: errorsIn(sectionId(group)) }
+      return { id: sectionId(group), title: humanise(group), summary: `${entries.filter(entry => !isEmpty(draft[entry.field.key])).length} of ${entries.length} filled`, required: { done: required.filter(entry => !isEmpty(draft[entry.field.key]) && !built.errors.some(e => e.id === idOf(entry.field.key) || e.id?.startsWith(idOf(entry.field.key) + '-'))).length, total: required.length }, errors: errorsIn(sectionId(group)) }
     }),
     ...after.map((section) => ({ id: section.id, title: section.title, required: section.required, errors: attempted ? section.errors.length : 0 })),
-    { id: REVIEW, title: 'Before you write it', required: { done: confirmed ? 1 : 0, total: 1 }, errors: errorsIn(REVIEW) },
   ]
-
+  const fields = (['public', 'restricted'] as const).flatMap(tier =>
+    Object.entries(tier === 'public' ? built.payload : built.ownerFields).map(([key, value]): ReviewField => {
+      const entry = planned.find(item => item.field.key === key)
+      return { key, label: entry?.label ?? humanise(key), value, section: entry && sectionId(entry.group), tier }
+    })
+  )
   const notice = typeof initial.payload.notice === 'string' ? initial.payload.notice : undefined
-  const labelOf = (key: string): string => planned.find((entry) => entry.field.key === key)?.label ?? humanise(key)
   const apiError = error == null ? undefined : error instanceof Error ? error : new Error(String(error))
   const extra = (section: ExtraSection) => (
     <FormSection key={section.id} id={section.id} title={section.title} description={section.description}>
@@ -385,24 +390,29 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
   return (
     <FormFrame
       sections={sections}
-      onSubmit={submit}
+      validate={validate}
+      cancel={cancel}
+      review={{ identifier, fields, sections, split: true, submitLabel, busy, children: whatHappens,
+        submit: () => {
+          if (validate()) onSubmit({ payload: built.payload, ownerFields: built.ownerFields })
+        },
+      }}
       status={<FormStatus errors={shown.length} sections={sections} />}
       intro={
         lead == null && notice == null && example == null ? null : (
           <>
             {lead}
-            {notice == null ? null : (
-              <Notice title="Demonstration prefix">
-                <p>This platform issues under the GS1 demonstration prefix, so every passport carries this notice first: "{notice}"</p>
-              </Notice>
-            )}
+            {notice && <p className="editor-notice">{notice}</p>}
             {example == null ? null : (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="load-tools">
+                <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={loadExample} disabled={busy}>
                   <Sparkles aria-hidden />
                   Load example
                 </Button>
-                <span className="text-[0.8125rem] leading-5 text-muted-foreground">The form starts empty. An example fills it with invented data, to show what goes where.</span>
+                {undo && <Button type="button" variant="ghost" onClick={undo}>Undo example</Button>}
+                </div>
+                <span role="status" className="text-[0.8125rem] leading-5 text-muted-foreground">{undo ? 'Invented example loaded.' : 'Try the form with invented data.'}</span>
               </div>
             )}
           </>
@@ -410,7 +420,7 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
       }
       summary={
         shown.length === 0 && apiError == null ? null : (
-          <ErrorSummary ref={summaryRef} title={shown.length > 0 ? `${shown.length} ${shown.length === 1 ? 'thing needs' : 'things need'} fixing before this can be written` : 'The API refused it'} errors={shown} onGo={(failure) => openFieldsOf([failure])}>
+          <ErrorSummary ref={summaryRef} title={shown.length > 0 ? `Fix ${shown.length} ${shown.length === 1 ? 'issue' : 'issues'} before review` : saveError(apiError)} errors={shown} onGo={(failure) => openFieldsOf([failure])}>
             {apiError == null ? null : (
               <p className="[overflow-wrap:anywhere]">
                 {shown.length > 0 ? 'The API refused the last attempt: ' : null}
@@ -420,17 +430,6 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
             )}
           </ErrorSummary>
         )
-      }
-      actions={
-        <>
-          <Button type="submit" disabled={busy}>
-            {busy ? 'Working' : submitLabel}
-          </Button>
-          {cancel}
-          <span className="text-xs text-muted-foreground">
-            <span className="text-destructive">*</span> required by the profile
-          </span>
-        </>
       }
     >
       {before.map(extra)}
@@ -451,11 +450,9 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
               return copy
             })
         const toggle = toggleOf(group)
-        // Nothing in the section has to be filled or is recommended: the whole section folds to its heading.
         if (needed.length === 0 && recommended.length === 0) {
-          const filled = filledOf(optional)
           return (
-            <FormSection key={group} id={sectionId(group)} title={humanise(group)} fold={{ open: open.has(group), onOpenChange: toggle, summary: `${optional.length} optional ${optional.length === 1 ? 'field' : 'fields'} · ${filled === 0 ? 'none filled' : `${filled} filled`}` }}>
+            <FormSection key={group} id={sectionId(group)} title={humanise(group)}>
               <FieldGrid>{optional.map(controlOf)}</FieldGrid>
             </FormSection>
           )
@@ -476,59 +473,7 @@ export function PassportForm({ profile, initial, example, onExample, submitLabel
 
       {after.map(extra)}
 
-      <FormSection id={REVIEW} title="Before you write it" description="What this form will write, as it stands now. Read the public list: it is what anyone will be able to see.">
-        <PublicDataWarning split />
-        {/* One under the other: these panels show the values themselves, and a list or a table of them needs the width. */}
-        <div className="grid grid-cols-1 gap-3">
-          <TierValues tier="public" title="On chain for good" values={built.payload} labelOf={labelOf} empty="Nothing yet." />
-          <TierValues tier="restricted" title="Encrypted off chain" values={built.ownerFields} labelOf={labelOf} empty="Nothing. No restricted field has a value." />
-        </div>
-        <div className="space-y-1.5">
-          <label className="flex items-start gap-2.5 text-sm touch:min-h-11 touch:items-center">
-            <Checkbox id={CONFIRM} className="mt-0.5 touch:mt-0" checked={confirmed} onCheckedChange={(next) => setConfirmed(next === true)} disabled={busy} {...describedBy(CONFIRM, { error: errorAt(CONFIRM) != null })} />
-            <span>I have read the public list. Nothing in it, and nothing its values repeat or link to, has to stay private.</span>
-          </label>
-          {errorAt(CONFIRM) == null ? null : (
-            <p id={`${CONFIRM}-error`} className="pl-7 text-[0.8125rem] leading-5 font-medium text-destructive">
-              {errorAt(CONFIRM)}
-            </p>
-          )}
-        </div>
-        {whatHappens}
-      </FormSection>
     </FormFrame>
-  )
-}
-
-/** The values one tier will be written with, each under its field's label. The restricted panel sits on the muted surface, a step back from the public one. */
-function TierValues({ tier, title, values, labelOf, empty }: { tier: 'public' | 'restricted'; title: string; values: Record<string, unknown>; labelOf: (key: string) => string; empty: string }) {
-  const entries = Object.entries(values)
-  return (
-    <div className={cn('overflow-hidden rounded-card border', tier === 'public' ? 'bg-card shadow-elevation-1' : 'bg-muted')}>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-3">
-        <TierBadge tier={tier} tag />
-        <span className="text-sm font-semibold">{title}</span>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {entries.length} {entries.length === 1 ? 'field' : 'fields'}
-        </span>
-      </div>
-      <div className="px-4 py-3">
-        {entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{empty}</p>
-        ) : (
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm leading-[1.375rem] sm:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)]">
-            {entries.map(([key, value]) => (
-              <div key={key} className="contents">
-                <dt className="text-[0.8125rem] text-muted-foreground">{labelOf(key)}</dt>
-                <dd className="min-w-0">
-                  <ValueView value={value} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
-    </div>
   )
 }
 
@@ -541,7 +486,7 @@ function FieldControl({ planned, value, onChange, errorAt, disabled }: { planned
   const restricted = field.accessTier !== 'public'
   // The profile's note on a field is background, kept one press away beside the label. What is said under the control is only what must be seen: that the value is encrypted and kept off chain.
   const hint = field.note == null || field.note.trim() === '' ? undefined : sentence(field.note)
-  const help = restricted ? sentence(`${humanise(field.accessTier)} tier, encrypted off chain`) : undefined
+  const help = [restricted ? sentence(`${humanise(field.accessTier)} tier, encrypted off chain`) : undefined, placeholderFor(field)].filter(Boolean).join(' ') || undefined
   const error = errorAt(id)
   const wide = control.kind === 'json' || control.kind === 'textarea' || control.kind === 'rows' || control.kind === 'record' || control.kind === 'choices'
   const described = describedBy(id, { error: error != null, help: help != null || hint != null })

@@ -4,14 +4,16 @@
 // and the button that starts it; after that, the passports issued most
 // recently. How far the deployment is set up, and the developer's notes, stay
 // folded until asked for.
+import './home.css'
 import { useState } from 'react'
 import { cn } from 'cn'
-import { Archive, ArrowLeftRight, Blocks, ChevronDown, CircleCheck, CircleDashed, ClipboardCheck, FilePlus2, History, PackageSearch, QrCode } from 'lucide-react'
+import { ProductArt } from '@/components/product-art'
+import { BookOpen, ScanLine, ArrowRight, ArrowLeftRight, Blocks, ChevronDown, CircleCheck, CircleDashed, ClipboardCheck, FilePlus2, History, PackageSearch, QrCode } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DemoTag, EmptyState, ErrorNotice, Loading, Section, StatusBadge, StatusPill, Time, linkClass } from '@/components/bits'
-import { Guilloche } from '@/components/doc'
-import { CodeChip, DevNote, Points, ReadMore, RefLink, Steps, useIsDeveloper } from '@/components/guide'
+import { DocSheet, DocCover, Guilloche } from '@/components/doc'
+import { CodeChip, DevNote, Points, ReadMore, RefLink, useIsDeveloper } from '@/components/guide'
 import { Page } from '@/components/page'
 import { passportPathOf, passportTitleOf } from '@/components/passport-crumbs'
 import { RowLink, RowList } from '@/components/row-list'
@@ -64,7 +66,7 @@ function Visitor({ canSignIn }: { canSignIn: boolean }) {
       eyebrow="Digital product passports"
       title="Check a product's passport"
       documentTitle="Home"
-      description="A digital product passport is a product's own record: what it is, who made it and what has happened to it since, kept so that anyone holding its identifier can read it and check it without asking the brand."
+      description="A digital product passport describes one item, who made it and what happened to it. Paste the address from its label to see public details and check the evidence."
       art={<Guilloche className="top-1/2 right-14 hidden size-[16.5rem] -translate-y-[58%] opacity-10 lg:block sm:top-1/2 sm:right-14 sm:size-[16.5rem]" />}
     >
       <div className="rounded-card border bg-card p-4 shadow-elevation-2 sm:p-6">
@@ -97,63 +99,86 @@ function Workspace({ health, name }: { health: Health; name?: string }) {
   const brands = useBrands()
   const only = brands.data?.length === 1 ? brands.data[0] : undefined
   // With one brand the action goes straight to its form; with none or several it goes to the list to pick or make one.
-  const issuePath = only == null ? '/brands' : `/brands/${encodeURIComponent(only.id)}/new`
+  const [selected, setSelected] = useState('')
+  const issuePath = selected ? `/brands/${encodeURIComponent(selected)}/new` : only == null ? '/brands' : `/brands/${encodeURIComponent(only.id)}/new`
   const recent = useRecentPassports(brands.data)
-  const hasBrand = (brands.data?.length ?? 0) > 0
-  // Nothing issued yet: the page is the way in, and nothing else. After that it is the list of what was issued.
-  const firstRun = !brands.loading && brands.error == null && !recent.loading && recent.error == null && (recent.data?.length ?? 0) === 0
+  const firstRun = brands.data != null && recent.data?.brands === brands.data && recent.data.complete && !recent.loading && recent.data.items.length === 0
   const sandbox = !health.livePublishing
-
-  return (
-    <Page
-      title={name == null || name === '' ? 'Your workspace' : `Welcome, ${name}`}
-      documentTitle="Home"
-      description="Give every item your brand makes a passport. Anyone with the code on its label can read it and check it."
-      actions={
-        firstRun ? null : (
-          <>
-            <Button asChild>
-              <Link to={issuePath}>
-                <FilePlus2 aria-hidden />
-                Issue a passport
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/verify">Verify one</Link>
-            </Button>
-          </>
-        )
-      }
-    >
-      <StarterNote />
-
-      {firstRun ? (
-        <Section title="How a passport lives" description={sandbox ? 'This is a sandbox. Try every step: nothing goes on the chain.' : undefined}>
-          <Steps
-            steps={[
-              {
-                icon: FilePlus2,
-                title: 'Issue',
-                state: 'now',
-                body: 'Describe one item. It gets a passport and a web address.',
-                action: (
-                  <Button asChild size="sm">
-                    <Link to={issuePath}>{hasBrand ? 'Issue your first' : 'Create a brand first'}</Link>
-                  </Button>
-                ),
-              },
-              { icon: QrCode, title: 'Share', body: 'Put the address on the label as a QR code.' },
-              { icon: ArrowLeftRight, title: 'Update or hand on', body: 'Change the facts, or pass it on with the item.' },
-              { icon: Archive, title: 'Retire', body: 'Close it when the item is recycled or destroyed.' },
-            ]}
-          />
-        </Section>
-      ) : (
-        <Section title="Recent passports" action={brands.data == null || brands.data.length === 0 ? null : <Link to="/brands" className={`${linkClass} text-sm`}>All brands</Link>}>
-          <RecentPassports brands={brands.data} loading={brands.loading} error={brands.error} recent={recent} issuePath={issuePath} />
-        </Section>
+  const action = (
+    <div className="flex flex-wrap items-center gap-2">
+      {brands.data && brands.data.length > 1 && (
+        <select className="select-arrow max-w-full rounded-lg border border-input pr-10 pl-3 text-sm" aria-label="Brand to issue for" value={selected} onChange={event => setSelected(event.target.value)}>
+          <option value="">Choose a brand</option>
+          {brands.data.map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+        </select>
       )}
-
+      {brands.data && brands.data.length > 1 && !selected ? <Button size="lg" disabled>Issue a passport</Button> : (
+        <Button asChild size="lg">
+          <Link to={issuePath} state={brands.data?.length === 0 ? { create: true } : undefined}>
+            {brands.data?.length === 0 ? 'Create a brand' : 'Issue a passport'}
+            <ArrowRight aria-hidden />
+          </Link>
+        </Button>
+      )}
+      <Button asChild variant="outline" size="lg"><Link to="/verify"><ScanLine aria-hidden />Verify</Link></Button>
+    </div>
+  )
+  return (
+    <Page documentTitle="Workspace" className="space-y-6 sm:space-y-8">
+      {brands.loading || (brands.data && !recent.error && recent.data?.brands !== brands.data) ? <Loading what="Finding your passports" /> : firstRun ? (
+        <>
+          <div className="welcome">
+            <div className="welcome-copy">
+              <p className="kicker">{only?.name ?? 'Your workspace'}</p>
+              <h1>{brands.data?.length === 0 ? 'Start with your brand' : 'Issue your first passport'}</h1>
+              <p className="type-lead">Give one item a digital record. Anyone with its link can see who made it, how to care for it and what’s changed.</p>
+              {action}
+              <p className="type-meta text-muted-foreground">{sandbox ? 'Review an invented example before saving.' : 'Review what everyone can see before publishing permanently.'}</p>
+            </div>
+            <div className="specimen-stage">
+              <div className="book-cover" aria-hidden><Guilloche /></div>
+              <DocSheet className="specimen">
+                <DocCover art={<Guilloche />}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="document-label"><BookOpen aria-hidden />Digital product passport</p>
+                    <span className="specimen-label">Example</span>
+                  </div>
+                  <div className="specimen-item">
+                    <ProductArt kind="satchel" />
+                    <div>
+                      <h2>Harbour weekend satchel</h2>
+                      <p>Fitzroy Leather Workshop</p>
+                    </div>
+                  </div>
+                  <dl className="specimen-facts">
+                    <dt>Serial</dt><dd className="font-mono">0042</dd>
+                    <dt>Material</dt><dd>Vegetable-tanned leather</dd>
+                    <dt>Care</dt><dd>Wipe with a damp cloth.</dd>
+                  </dl>
+                </DocCover>
+              </DocSheet>
+            </div>
+          </div>
+          <ol className="work-steps">
+            {([
+              [FilePlus2, 'Describe the item', 'Choose a product type and enter the details from its label.'],
+              [QrCode, 'Review and share', 'Check public and restricted details separately. Share the public link when it’s ready.'],
+              [ArrowLeftRight, 'Keep a history', 'Update a fact, transfer the passport or retire it when the item reaches the end of its life.'],
+            ] as const).map(([Icon, title, body]) => <li key={title}><span className="step-symbol"><Icon aria-hidden /></span><div><h2 className="type-label">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{body}</p></div></li>)}
+          </ol>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div><p className="kicker">{name ?? 'Workspace'}</p><h1 className="mt-2 type-title">Recent passports</h1></div>
+            {action}
+          </div>
+          {recent.data?.complete === false && <p role="status">Some brands couldn’t be checked. <Button variant="outline" onClick={recent.reload}>Try again</Button></p>}
+          <RecentPassports brands={brands.data} loading={brands.loading} error={brands.error} recent={recent} issuePath={issuePath} />
+          <div className="flex justify-end"><Button asChild variant="ghost" className="text-primary"><Link to="/brands">All brands <ArrowRight aria-hidden /></Link></Button></div>
+        </>
+      )}
+      <StarterNote />
       <Setup lines={setupLines(health)} sandbox={sandbox} />
 
       <DevNote
@@ -208,7 +233,7 @@ function StarterNote() {
     }
   }
   return (
-    <aside aria-labelledby="starter-note-title" className="flex flex-col gap-4 rounded-card border border-[color-mix(in_oklab,var(--primary)_28%,var(--border))] bg-accent p-4 sm:flex-row sm:items-start sm:p-5">
+    <details className="starter-note"><summary><Blocks aria-hidden />Customise this starter and read the licence</summary><aside aria-labelledby="starter-note-title" className="flex flex-col gap-4 rounded-card border border-[color-mix(in_oklab,var(--primary)_28%,var(--border))] bg-accent p-4 sm:flex-row sm:items-start sm:p-5">
       <span className="grid size-9 shrink-0 place-content-center rounded-md bg-card text-primary shadow-elevation-1">
         <Blocks className="size-[1.125rem]" aria-hidden />
       </span>
@@ -230,23 +255,30 @@ function StarterNote() {
       <Button type="button" variant="outline" size="sm" className="self-start bg-card" onClick={dismiss}>
         Got it
       </Button>
-    </aside>
+    </aside></details>
   )
 }
 
-/** The newest passports across the member's brands, newest first. The first few brands are asked, which is every brand for almost everyone. */
-function useRecentPassports(brands: Brand[] | undefined): Loaded<PassportView[]> {
-  const ids = (brands ?? []).slice(0, 6).map((brand) => brand.id)
-  return useLoad<PassportView[]>(async () => {
-    const lists = await Promise.all(ids.map((id) => api.brandPassports(id)))
-    return lists
-      .flat()
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 5)
-  }, [ids.join('\n')])
+interface Recent { brands: Brand[] | undefined; items: PassportView[]; complete: boolean }
+
+function useRecentPassports(brands: Brand[] | undefined): Loaded<Recent> {
+  return useLoad(async () => {
+    const items: PassportView[] = []
+    let complete = brands != null
+    // Limit concurrent reads while including work from every brand.
+    for (let start = 0; brands && start < brands.length; start += 4) {
+      const batch = await Promise.allSettled(brands.slice(start, start + 4).map(({ id }) => api.brandPassports(id)))
+      for (const result of batch) {
+        if (result.status === 'fulfilled') items.push(...result.value)
+        else complete = false
+      }
+      items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).splice(5)
+    }
+    return { brands, items, complete }
+  }, [brands])
 }
 
-function RecentPassports({ brands, loading, error, recent, issuePath }: { brands: Brand[] | undefined; loading: boolean; error: Error | undefined; recent: Loaded<PassportView[]>; issuePath: string }) {
+function RecentPassports({ brands, loading, error, recent, issuePath }: { brands: Brand[] | undefined; loading: boolean; error: Error | undefined; recent: Loaded<Recent>; issuePath: string }) {
   if (loading || ((brands?.length ?? 0) > 0 && recent.loading)) return <Loading what="Loading the recent passports" />
   if (error != null) return <ErrorNotice error={error} title="Your brands could not be loaded" />
   if (recent.error != null) {
@@ -262,6 +294,7 @@ function RecentPassports({ brands, loading, error, recent, issuePath }: { brands
       />
     )
   }
+  if (!recent.data?.complete && !recent.data?.items.length) return null
   if (brands == null || brands.length === 0) {
     return (
       <EmptyState
@@ -277,7 +310,7 @@ function RecentPassports({ brands, loading, error, recent, issuePath }: { brands
       </EmptyState>
     )
   }
-  if (recent.data == null || recent.data.length === 0) {
+  if (recent.data == null || recent.data.items.length === 0) {
     return (
       <EmptyState
         icon={FilePlus2}
@@ -295,16 +328,17 @@ function RecentPassports({ brands, loading, error, recent, issuePath }: { brands
   const nameOf = (brandId: string) => brands.find((brand) => brand.id === brandId)?.name ?? brandId
   return (
     <RowList>
-      {recent.data.map((passport) => {
+      {recent.data.items.map((passport) => {
         const ident = parseIdentifier(passport.passportId)
         return (
           <RowLink
             key={passport.passportId}
+            profile={passport.profile}
             to={passportPathOf(passport.passportId)}
             title={passportTitleOf(passport.passportId, passport)}
             sub={
               <>
-                {ident == null ? null : `Serial ${ident.serial} · `}
+                {ident && <span className="block sm:inline">Serial {ident.serial}<span className="hidden sm:inline"> · </span></span>}
                 {nameOf(passport.brandId)} · <span className="font-mono text-xs">{passport.profile}</span>
               </>
             }
@@ -362,11 +396,11 @@ function Setup({ lines, sandbox }: { lines: SetupLine[]; sandbox: boolean }) {
   return (
     <section aria-labelledby="setup-title" className="overflow-hidden rounded-card border bg-card shadow-elevation-1">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_16rem]">
           <h2 id="setup-title" className="type-heading">
             Setup
           </h2>
-          <p className="type-meta text-muted-foreground">{ready ? 'Everything this deployment runs on is ready.' : sandbox ? 'Not needed to try the app. Needed before a passport is real.' : 'Some parts are not ready yet.'}</p>
+          <p className="type-meta text-muted-foreground">{ready ? 'Everything this deployment runs on is ready.' : sandbox ? 'You can try the app now. Finish setup before publishing.' : 'Some parts are not ready yet.'}</p>
         </div>
         <StatusPill kind={ready ? 'positive' : 'open'} icon={ready ? 'check' : 'dashed'}>
           {done} of {lines.length} ready
