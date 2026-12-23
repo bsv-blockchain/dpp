@@ -1,3 +1,7 @@
+---
+hidden: true
+---
+
 # Beta.12 publication receipt
 
 > Archived release. The [beta.13 receipt](beta-13-publication.md) records the December publication.

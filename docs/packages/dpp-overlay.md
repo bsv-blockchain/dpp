@@ -6,7 +6,7 @@ To [run the index with Docker Compose](../operate/README.md), select the `overla
 
 An app connecting to an existing index over HTTP needs its URL and access settings; it does not need this hosting package.
 
-**Experimental prerelease:** `@bsv/dpp-overlay` 0.4.0-beta.17 is the [source candidate](README.md#test-unreleased-source) for implementation and interoperability testing. APIs may change significantly before a stable release; production readiness is not established. Do not use 0.4.0-beta.11: its archive differed from the approved bytes in one file mode, no release set names it, and beta.12 is the same source with the approved bytes.
+**Experimental beta.** `@bsv/dpp-overlay@0.4.0-beta.17` is part of [`dpp-release-2026-12-4`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
 
 ## Runtime and example prerequisites
 
@@ -40,10 +40,10 @@ From `0.4.0-beta.13` the package exports its library at `@bsv/dpp-overlay` and H
 
 Install directly for custom embedding or configuration. The Compose preset runs the same runtime as an image and needs no installation: the npm package and the image are the same built files ([images](../reference/release-sets.md#images)).
 
-`@bsv/dpp-overlay@0.4.0-beta.16` has been on npm since 13 December 2026. Declare direct imports of the SDK and the upstream overlay package at the versions below. Run this in your project:
+When your code imports the SDK and the upstream overlay package directly, pin them alongside the index runtime and protocol library.
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.16 @bsv/dpp-protocol@0.3.0-beta.12 @bsv/sdk@4.1.2 @bsv/overlay@2.8.2
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.17 @bsv/dpp-protocol@0.3.0-beta.13 @bsv/sdk@4.1.2 @bsv/overlay@2.8.2
 ```
 
 The package already depends on `@bsv/overlay` 2.8.2; declare it directly because the examples import its `Engine`. A bare `npm install @bsv/dpp-overlay` selects `latest`, the newest beta. Pin versions so upgrades are your choice, and keep the lockfile. The [support table](support-table.md) lists versions and runtime dependencies. To test unreleased changes from a checkout in place of the npm versions, [pack and install local archives](README.md#test-unreleased-source).

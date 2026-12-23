@@ -1,6 +1,6 @@
 # Release sets
 
-Installers, implementers and reviewers can use this page to select a release set and reproduce its checks. A set declares package versions, wire and contract versions, profiles and a conformance selection as one compatibility target. Build the source candidate locally or install the [published versions](../packages/README.md#install-from-npm) from npm.
+Installers, implementers and reviewers can use this page to select a release set and reproduce its checks. A set declares package versions, wire and contract versions, profiles and a conformance selection as one compatibility target. Build the source locally or install the [published versions](../packages/README.md#install-from-npm) from npm.
 
 ## Prerequisites and choice of target
 
@@ -14,20 +14,20 @@ Installers, implementers and reviewers can use this page to select a release set
 
 ## The current set
 
-The source candidate `dpp-release-2026-12-4` adds scheduled replica comparison and evidence recovery. It keeps optional [BSVA `did:bsv` issuers](../learn/dids.md) for lifecycle claims. It retains the wire formats, contracts, profiles and selected claims of the earlier `dpp-release-2026-12-3`, [published on 13 December](publication-history/beta-15-publication.md). See [migration](../migration.md).
+The current npm beta `dpp-release-2026-12-4` adds scheduled replica comparison and evidence recovery. It keeps optional [BSVA `did:bsv` issuers](../learn/dids.md) for lifecycle claims. It retains the wire formats, contracts, profiles and selected claims of the earlier `dpp-release-2026-12-3`, [published on 13 December](publication-history/beta-15-publication.md). See [migration](../migration.md).
 
 ### Compatibility matrix
 
-The index and validator images for this candidate were [published on 15 December](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761). The runtime packages remain unpublished on npm. The registry has a separate image pin. The [13 December receipt](publication-history/beta-15-publication.md) covers the previous npm set. Use its approved plan and source revision to reproduce those packages.
+The index and validator images were [published on 15 December](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761). The npm overlay includes a later change to distinguish refused submissions from duplicates. Use the image digests for deployments and the [npm verification procedure](#verify-a-published-release) for packages. The registry has a separate image pin.
 
-The app starter row describes the source checkout. For npm installation use [the published starter](../packages/create-dpp-app.md#create-your-project), which still selects the earlier overlay.
+The [app starter](../packages/create-dpp-app.md#create-your-project) pins all four runtime packages below. Its optional 1Color reader is disabled by default.
 
 <!-- compatibility:start -->
 
 | Compatibility target | Value |
 |---|---|
 | Current declaration | `release/dpp-release-2026-12-4.json` (candidate). SHA-256 `e094501512e71e5fc84f6080f067342e40e545925f2820cf9d95d2beaa9da172` |
-| Standard at npm publication | No archived publication plan for this set. |
+| Standard at npm publication | [`662d063b5e37a25ad48f705a654a0723fcd14b09`](https://github.com/bsv-blockchain/dpp/tree/662d063b5e37a25ad48f705a654a0723fcd14b09/spec) in the [approved npm plan](publication-history/beta-16-publication-plan.json). Declaration SHA-256 `e094501512e71e5fc84f6080f067342e40e545925f2820cf9d95d2beaa9da172` |
 | Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12-4.json` |
 | Wire formats | Record versions `1`, `2`, report version `2`, `dpp-lifecycle-v1`, `bsv-attestation-anchor-v1`, `dpp-managed-acceptance@2` |
 | Index | HTTP `0.14.0-draft`, core `1` |
@@ -57,7 +57,7 @@ DPP Registry uses the libraries from the earlier set `dpp-release-2026-12`. Veri
 
 <!-- compatibility:end -->
 
-The published starter beta.5 selects overlay beta.14. The unpublished source starter beta.8 selects beta.17. The starter has its own publication workflow. Pin exact versions and retain the lockfile. The release selection requires a claim for each role under the native baseline, GS1 identifier discipline and profile governance. A contract alone provides no running service or deployment assurance. See [conformance](conformance.md), [registry implementation](../implement/roles/registry.md) and [image details](#images).
+The starter has its own publication workflow. Pin exact versions and retain the lockfile. The release selection requires a claim for each role under the native baseline, GS1 identifier discipline and profile governance. A contract alone provides no running service or deployment assurance. See [conformance](conformance.md), [registry implementation](../implement/roles/registry.md) and [image details](#images).
 
 The packages and this repository's code in the images use Apache 2.0. MongoDB Community Server comes from its publisher under the Server Side Public License. See [the operator preset](../contribute/licence.md#the-operator-preset).
 
@@ -99,16 +99,16 @@ These are experimental prereleases: APIs may change during testing. Package vers
 
 ## Verify a published release
 
-The 13 December runtime packages are published under `latest`. The [release history](release-history.md) links earlier publications.
+The four runtime packages for `dpp-release-2026-12-4` use the `latest` tag. The declaration keeps its original `candidate` status so its digest still matches the approved plan. The [beta.16 receipt](publication-history/beta-16-publication.md#verification) records the checks for the 23 December publication. For earlier versions, see [release history](release-history.md).
 
-Reproduce the published packages with the receipt's [verification steps](publication-history/beta-15-publication.md#verification):
+Use the source revision from the approved plan for this release. The package archive digests identify the exact bytes.
 
-1. Set `umask 022` before creating the clean checkout at `58df0b2f462f1a063a6a69de271809e81ff610e8`. Use Node `22.23.4` and npm `11.19.0` to reproduce the tarball bytes.
-2. Run the receipt's commands from that checkout's root:
+1. Set `umask 022` before checking out the source revision listed in the [compatibility matrix](#compatibility-matrix). Use Node `22.23.4` and npm `11.19.0` to reproduce the tarball bytes.
+2. Run these commands from the root of that checkout.
 
 ```sh
 npm ci
-node scripts/release-candidates.mjs release/dpp-release-2026-12-3.json
+node scripts/release-candidates.mjs release/dpp-release-2026-12-4.json
 node scripts/publish-candidates.mjs --verify-registry
 node scripts/consumer-check.mjs --registry
 ```

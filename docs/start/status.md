@@ -4,7 +4,7 @@ Application teams and operators can use this page to choose a release and identi
 
 | Status fact | Value |
 |---|---|
-| Latest npm receipt | [13 December 2026](../reference/publication-history/beta-15-publication.md) |
+| Current npm beta | [`dpp-release-2026-12-4`](../reference/release-sets.md#the-current-set) and [starter `0.1.0-beta.8`](../packages/create-dpp-app.md#create-your-project) |
 | Hosted capability documents and merged source checked | **12 November 2026**, against [merged source](https://github.com/bsv-blockchain/dpp/tree/08bdfa0a056d970c64b1749064b92bd1e6ae9d67). |
 | Standard and packages | Working draft before version 1.0; experimental packages under the Apache 2.0 licence. |
 | Available work | Build passport applications, readers, writers and indexes. Run the [registry developer preview](../operate/README.md#local-registry-demo) with Docker Compose or [implement the contract](../implement/roles/registry.md). |
@@ -20,18 +20,18 @@ Source changes do not upgrade installed packages or hosted services.
 
 ## Published versions
 
-Install the runtime packages in **`dpp-release-2026-12-3`** from npm. The [13 December receipt](../reference/publication-history/beta-15-publication.md) records the four published versions and their archive digests. The set supports optional [BSVA `did:bsv` issuers](../learn/dids.md) for lifecycle claims.
+[Install the beta packages](../packages/README.md#install-from-npm) in **`dpp-release-2026-12-4`**. This set adds evidence recovery and replica comparison while retaining optional [BSVA `did:bsv` issuers](../learn/dids.md) for lifecycle claims.
 
 | Package | Published on npm, under `latest` | Previous version, still on npm |
 |---|---|---|
-| `@bsv/dpp-protocol` | `0.3.0-beta.12` | `0.3.0-beta.11` |
-| `@bsv/dpp-profiles` | `0.3.0-beta.12` | `0.3.0-beta.11` |
-| `@bsv/dpp-overlay` | `0.4.0-beta.16` | `0.4.0-beta.15` |
-| `@bsv/dpp-credentials` | `0.2.0-beta.8` | `0.2.0-beta.7` |
-| `@bsv/create-dpp-app` | `0.1.0-beta.5` | `0.1.0-beta.4` |
+| `@bsv/dpp-protocol` | `0.3.0-beta.13` | `0.3.0-beta.12` |
+| `@bsv/dpp-profiles` | `0.3.0-beta.13` | `0.3.0-beta.12` |
+| `@bsv/dpp-overlay` | `0.4.0-beta.17` | `0.4.0-beta.16` |
+| `@bsv/dpp-credentials` | `0.2.0-beta.9` | `0.2.0-beta.8` |
+| `@bsv/create-dpp-app` | `0.1.0-beta.8` | `0.1.0-beta.5` |
 | `@bsv/create-dpp-index` | `0.1.0-beta.1`, retired | Run the index from the Compose preset |
 
-The application starter `0.1.0-beta.5` was published on 11 December and pins generated projects to the earlier `dpp-release-2026-12` with overlay beta.14. The unpublished source starter `0.1.0-beta.8` selects overlay beta.17 from `dpp-release-2026-12-4`. This source candidate adds evidence recovery and comparison of replicas. Its runtime packages remain npm candidates. The index and validator images are available on GHCR.
+The redesigned starter pins all four runtime packages above. Its [read-only 1Color preview](../packages/create-dpp-app.md#optional-1color-preview) starts disabled. Already generated projects keep their existing dependencies and lockfiles until you upgrade them.
 
 The index starter is retired: its published version stays on npm, pinned to the superseded `dpp-release-2026-10-10`, and a new index runs from the [Compose preset](../operate/README.md) ([what replaces it](../packages/create-dpp-index.md)). The preset pins both 15 December images by digest. Pin exact versions; consult [release sets](../reference/release-sets.md) and [migration](../migration.md) when choosing or upgrading.
 

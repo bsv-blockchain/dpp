@@ -1,3 +1,7 @@
+---
+hidden: true
+---
+
 # Beta.14 publication receipt
 
 On 12 December 2026 at 08:26:33 UTC, npm published `@bsv/dpp-overlay@0.4.0-beta.15` under `latest`. It is the only new npm archive in `dpp-release-2026-12-2`. Protocol and profiles remain at `0.3.0-beta.11` and credentials at `0.2.0-beta.7`. Their archives match the [earlier publication](beta-13-publication.md).

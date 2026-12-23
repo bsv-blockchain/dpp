@@ -1,13 +1,13 @@
 # Application quick start
 
-Use Node.js 22.23.4 and npm 11.19.0. The published starter (`0.1.0-beta.5`) creates `my-dpp`, installs its dependencies and writes a private `.env` configured for testnet.
+Use Node.js 22.23.4 and npm 11.19.0. The published starter (`0.1.0-beta.8`) creates `my-dpp`, installs its dependencies and writes a private `.env` configured for testnet.
 
 The starter includes a development wallet and index. You can issue a local passport without Docker, a funded wallet or any separate DPP package installation.
 
 ## Create and test the app
 
 ```sh
-npm create @bsv/dpp-app
+npm create @bsv/dpp-app@latest
 cd my-dpp
 npm test
 ```
@@ -20,7 +20,9 @@ The tests exercise the passport lifecycle locally using a development wallet. Th
 npm run dev
 ```
 
-Open the **Local** URL printed in the terminal. With the development defaults, choose **Brands**, **Sample brand**, then **Issue a passport**. Choose **General product passport** (`general@2`), select **Load example** to fill the form with invented data, confirm the public list and issue it. Open the menu (**⋯**) beside **Hand on** and choose **Open the public page** to see the product and its verification results. The development wallet and index keep this exercise off chain.
+Open the **Local** URL printed in the terminal. With the development defaults, choose **Brands**, **Sample brand** and **Issue a passport**. Select **General** (`general@2`) and **Load example** to fill the form with sample data.
+
+Select **Review**. Check each public value and link, then confirm the public details and choose **Issue draft passport**. Select **View public passport** to see what a reader can verify. The development wallet and index keep this exercise off chain.
 
 ## Go live on testnet
 
