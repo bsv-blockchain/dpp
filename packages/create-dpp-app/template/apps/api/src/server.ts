@@ -406,12 +406,13 @@ export function createServer(options: ServerOptions): express.Express {
       throw new HttpError(400, 'invalid-reference', 'Check the number of digits in the item reference.')
     }
     const previous = await store.getProduct(gtin)
+    const currentRevision = previous?.revision ?? null
     const conflict = () => new HttpError(409, 'product-conflict', 'The reference is in use or the product changed. Reload before saving.')
-    if ((previous && previous.brandId !== brandId) || (previous?.revision ?? null) !== expectedRevision) throw conflict()
-    const details = { name: name.trim(), description: description.trim(), revision: (previous?.revision ?? 0) + 1 }
+    if ((previous && previous.brandId !== brandId) || currentRevision !== expectedRevision) throw conflict()
+    const details = { name: name.trim(), description: description.trim(), revision: (currentRevision ?? 0) + 1 }
     const published = publish ? details : previous?.published
     const product = { gtin, brandId, itemReference, ...details, ...(published ? { published } : {}) }
-    if (!await store.saveProduct(product, expectedRevision, policy.host)) throw conflict()
+    if (!await store.saveProduct(product, currentRevision, policy.host)) throw conflict()
     return { ...product, lots: previous?.lots }
   }))
 
@@ -421,8 +422,7 @@ export function createServer(options: ServerOptions): express.Express {
     res.set('Cache-Control', 'private, no-store')
     const gtin = param(req, 'gtin')
     const product = await store.getProduct(gtin)
-    const revision = req.body?.revision
-    if (!product?.published || product.brandId !== brandId || product.published.revision !== revision) {
+    if (!product?.published || product.brandId !== brandId || product.published.revision !== req.body?.revision) {
       throw new HttpError(409, 'model-conflict', 'Choose the current published product version for this brand.')
     }
     let current: string
@@ -436,7 +436,7 @@ export function createServer(options: ServerOptions): express.Express {
     if (!validQualifier(number) || !details || details.length > 2000) {
       throw new HttpError(400, 'invalid-lot', 'Enter a lot number of up to 20 GS1 characters and public details of up to 2,000 characters.')
     }
-    const lot = { number, details, revision }
+    const lot = { number, details, revision: product.published.revision }
     if (!await store.publishLot(gtin, brandId, lot)) throw new HttpError(409, 'lot-conflict', 'The lot already exists or the product changed.')
     return lot
   }))

@@ -99,4 +99,16 @@ it('starts each editable example with fresh digits and refuses non-demo defaults
   const identity = mintIdentity({ host, prefix: '952' }, demoReference('952'), 'ITEM')
   expect(identity).toMatchObject({ ok: true, gtin: expect.stringMatching(/^0952\d{10}$/) })
   expect(() => demoReference('4012345')).toThrow()
+  expect(() => demoReference('952123456789')).toThrow()
+})
+
+it.each([
+  ['952', 1_000_000_000, 999_999_999, '999999999'],
+  ['95212345678', 10, 0, '0'],
+] as const)('redraws out-of-range samples for prefix %s', (prefix, discarded, accepted, expected) => {
+  const random = vi.spyOn(crypto, 'getRandomValues')
+    .mockReturnValueOnce(Uint32Array.of(discarded))
+    .mockReturnValueOnce(Uint32Array.of(accepted))
+  expect(demoReference(prefix)).toBe(expected)
+  expect(random).toHaveBeenCalledTimes(2)
 })

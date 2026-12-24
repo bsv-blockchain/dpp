@@ -394,7 +394,10 @@ export class MongoStore implements Store {
   async saveProduct(product: ProductRecord, expected: number | null, host: string) {
     if (expected != null) {
       const { lots: _lots, ...fields } = product
-      const result = await this.products.updateOne({ gtin: product.gtin, brandId: product.brandId, revision: expected }, { $set: fields })
+      const result = await this.products.updateOne(
+        { gtin: { $eq: product.gtin }, brandId: { $eq: product.brandId }, revision: { $eq: expected } },
+        { $set: fields }
+      )
       return result.matchedCount === 1
     }
     // Claim the unique GTIN before checking for standalone journals. The writer
@@ -417,7 +420,7 @@ export class MongoStore implements Store {
 
   async publishLot(gtin: string, brandId: string, lot: PublishedLot) {
     const result = await this.products.updateOne(
-      { gtin, brandId, 'published.revision': lot.revision, 'lots.number': { $ne: lot.number } },
+      { gtin: { $eq: gtin }, brandId: { $eq: brandId }, 'published.revision': { $eq: lot.revision }, 'lots.number': { $ne: lot.number } },
       { $push: { lots: lot } }
     )
     return result.matchedCount === 1

@@ -12,10 +12,17 @@ export interface IdentifierPolicy {
 
 /** An editable starting point. Saving the product reserves the actual number. */
 export function demoReference(prefix: string): string {
-  if (!prefix.startsWith('952')) throw new Error('Examples require a demonstration prefix.')
+  if (!/^952\d{0,8}$/.test(prefix)) throw new Error('Examples require a demonstration prefix with room for an item reference.')
   const digits = 12 - prefix.length
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
-  return String(seed % 10 ** digits).padStart(digits, '0')
+  const limit = 10 ** digits
+  // Draw just enough bits and discard the unused range so each reference is equally likely.
+  const mask = 2 ** Math.ceil(Math.log2(limit)) - 1
+  const sample = new Uint32Array(1)
+  let value: number
+  do {
+    value = crypto.getRandomValues(sample)[0] & mask
+  } while (value >= limit)
+  return String(value).padStart(digits, '0')
 }
 
 /** The GS1 check digit for a run of digits: weights of three and one from the right. */

@@ -55,6 +55,20 @@ beforeEach(async () => {
 afterEach(async () => { vi.restoreAllMocks(); await platform?.close() })
 
 describe('two writers sharing the passport journal in MongoDB', () => {
+  it('treats a non-numeric revision as a mismatch for both catalogue writes', async () => {
+    const gtin = id('REVISION').split('/')[4]!
+    const published = { name: 'Frame', description: 'Small', revision: 1 }
+    const product = { gtin, itemReference: '100000001', brandId: 'sample-brand', ...published, published }
+    expect(await primary.saveProduct(product, null, identifiers.host)).toBe(true)
+
+    // An untyped caller can supply an object where the store expects a number.
+    const revision = { $eq: 1 } as unknown as number
+    const lot = { number: 'A', revision, details: 'First batch' }
+    expect(await secondary.saveProduct({ ...product, revision: 2 }, revision, identifiers.host)).toBe(false)
+    expect(await secondary.publishLot(gtin, product.brandId, lot)).toBe(false)
+    expect(await primary.getProduct(gtin)).toEqual(product)
+  })
+
   it('reserves a GTIN once across processes and preserves lots during a simultaneous edit', async () => {
     const gtin = id('LOT').split('/')[4]!
     const published = { name: 'Frame', description: 'Small', revision: 1 }

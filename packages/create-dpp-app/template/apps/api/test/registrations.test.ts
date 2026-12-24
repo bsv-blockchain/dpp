@@ -114,7 +114,7 @@ describe.each(['main', 'test'] as const)('registration on %s', network => {
 
   it('publishes before the first serial, keeps drafts private and pins each issued version', async () => {
     const { base, platform, post } = api
-    const save = (name: string, expectedRevision: number | null, publish: boolean) =>
+    const save = (name: string, expectedRevision: unknown, publish: boolean) =>
       fetch(base + '/brands/brand/products', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ itemReference: body.itemReference, name, description: 'Frame', expectedRevision, publish }),
@@ -132,6 +132,7 @@ describe.each(['main', 'test'] as const)('registration on %s', network => {
     expect((await post({ ...body, modelRevision: 2, itemReference: '123456789' }, 'unknown')).status).toBe(409)
     expect((await save('Corsa', 1, true)).status).toBe(200)
     expect((await save('Stale', 1, true)).status).toBe(409)
+    expect((await save('Invalid', { $eq: 2 }, true)).status).toBe(409)
     expect((await resolve()).headers.get('location')).toBe('/passport/01/' + gtin)
     expect(await platform.store.listPassports()).toHaveLength(0)
     const unknown = link.href + '/21/NO-SUCH-ITEM'
@@ -142,11 +143,12 @@ describe.each(['main', 'test'] as const)('registration on %s', network => {
     expect(JSON.stringify(links)).not.toMatch(/NO-SUCH-ITEM|gs1:dpp|Private draft/)
     const master = await fetch(link.href + '?linkType=gs1:masterData', { redirect: 'manual' })
     expect(master.headers.get('location')).toBe('/api/products/' + gtin + '?linkType=gs1:masterData')
-    const publishLot = (revision: number, number = 'LOT-1') => fetch(base + '/brands/brand/products/' + gtin + '/lots', {
+    const publishLot = (revision: unknown, number = 'LOT-1') => fetch(base + '/brands/brand/products/' + gtin + '/lots', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ number, details: 'Made in May', revision }),
     })
     expect((await publishLot(1)).status).toBe(409)
+    expect((await publishLot({ $eq: 2 })).status).toBe(409)
     expect((await publishLot(2, '..')).status).toBe(400)
     expect((await post({ ...body, modelRevision: 2, serial: '..' }, 'bad-serial')).status).toBe(400)
     expect((await publishLot(2)).status).toBe(200)
