@@ -1,0 +1,74 @@
+<svg id="complete" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="288" viewBox="0 0 1080 288" role="img" aria-labelledby="title desc">
+  <title id="title">Hearth 10 battery passport on the BSV blockchain</title>
+  <desc id="desc">Three signed transactions settled on mainnet. Block 968,559 contains the passport issue. Block 968,696 contains the installation record and the firmware update. The verifier checked all three signatures, the links between records and their inclusion in those blocks.</desc>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#003fff"/>
+      <stop offset="1" stop-color="#1b1ea9"/>
+    </linearGradient>
+    <g id="tick" transform="translate(-14 -14) scale(.014)">
+      <path fill="#FFFFFF" d="M633.06,1848.9c-16.21,0-31.57-7.28-41.84-19.86L112.17,1242.32c-18.86-23.1-15.43-57.12,7.67-75.98,23.12-18.91,57.12-15.45,76.01,7.67l435.77,533.71L1803.05,172.37c18.08-23.76,51.97-28.27,75.7-10.18,23.71,18.09,28.27,51.98,10.17,75.69L676,1827.64c-10.02,13.16-25.52,20.97-42.04,21.26h-.9Z"></path>
+    </g>
+    <g id="checked">
+      <circle r="33" fill="#003fff"/>
+      <use xlink:href="#tick"/>
+    </g>
+  </defs>
+  <style>
+    text { text-anchor: middle; font: 24px "Noto Sans", "Helvetica Neue", Arial, sans-serif }
+    .event { font: 600 30px Chillax, "Noto Sans", "Helvetica Neue", Arial, sans-serif; fill: #1b1ea9 }
+    .block { fill: #515570; font-variant-numeric: tabular-nums }
+    .number { font-weight: 600; fill: #1b1ea9 }
+    #complete:target * { animation: none }
+    /* Only the sequence animates. The verification results are from the published history. */
+    @media (prefers-reduced-motion: no-preference) {
+      .line { animation: connect 8s linear infinite }
+      .issue { animation: issue 8s infinite }
+      .installation { animation: installation 8s infinite }
+      .firmware { animation: firmware 8s infinite }
+      @keyframes connect {
+        0%, 7% { stroke-dashoffset: 720; opacity: 1 }
+        41%, 96% { stroke-dashoffset: 0; opacity: 1 }
+        100% { stroke-dashoffset: 0; opacity: 0 }
+      }
+      @keyframes issue { 0%, 5%, 100% { opacity: 0 } 7%, 96% { opacity: 1 } }
+      @keyframes installation { 0%, 22%, 100% { opacity: 0 } 24%, 96% { opacity: 1 } }
+      @keyframes firmware { 0%, 39%, 100% { opacity: 0 } 41%, 96% { opacity: 1 } }
+    }
+  </style>
+
+  <rect x="1" y="1" width="1078" height="286" rx="23" fill="white" stroke="#d8e3ff" stroke-width="2"/>
+  <path d="M180 70H900" stroke="#d8e3ff" stroke-width="4"/>
+  <path d="M180 70H900" stroke="#003fff" stroke-width="4" stroke-dasharray="720 720" class="line"/>
+
+  <g transform="translate(180 70)">
+    <circle r="32" fill="white" stroke="#bfcef9" stroke-width="2"/>
+    <text class="number" y="8">1</text>
+    <use class="issue" xlink:href="#checked"/>
+    <text class="event" y="74">Passport issued</text>
+    <text class="block" y="111">Block 968,559</text>
+  </g>
+  <g transform="translate(540 70)">
+    <circle r="32" fill="white" stroke="#bfcef9" stroke-width="2"/>
+    <text class="number" y="8">2</text>
+    <use class="installation" xlink:href="#checked"/>
+    <text class="event" y="74">Battery installed</text>
+    <text class="block" y="111">Block 968,696</text>
+  </g>
+  <g transform="translate(900 70)">
+    <circle r="32" fill="white" stroke="#bfcef9" stroke-width="2"/>
+    <text class="number" y="8">3</text>
+    <use class="firmware" xlink:href="#checked"/>
+    <text class="event" y="74">Firmware updated</text>
+    <text class="block" y="111">Block 968,696</text>
+  </g>
+
+  <path fill="url(#blue)" d="M0 212H1080V264Q1080 288 1056 288H24Q0 288 0 264Z"/>
+  <path d="M540 233V267" stroke="#d8e3ff" opacity=".5"/>
+  <g fill="white">
+    <use xlink:href="#tick" x="106" y="250"/>
+    <text x="292" y="258">Signatures and links verified</text>
+    <use xlink:href="#tick" x="625" y="250"/>
+    <text x="832" y="258">Settled on the BSV blockchain</text>
+  </g>
+</svg>

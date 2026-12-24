@@ -24,7 +24,7 @@ The starter includes a development wallet and index. You can issue your first lo
 - **DPP Validator** checks product documents against the rules selected by an application.
 - **DPP Registry** stores signed claims and exports evidence for offline checks. Run the [developer preview](operate/README.md#local-registry-demo) from its published Docker image.
 
-Use [npm libraries](packages/README.md) to add code to your application. Use [Docker Compose](operate/README.md#choose-services) to run a service with its dependencies included. The [compatibility matrix](reference/release-sets.md#compatibility-matrix) connects package names, commands and images.
+Use [npm libraries](packages/README.md) to add code to your application. Use [Docker Compose](operate/README.md#choose-services) to run a service with its dependencies included. See the [changelog](changelog.md) for breaking changes and the [upgrade guide](migration.md) for migration steps. The [compatibility matrix](reference/release-sets.md#compatibility-matrix) connects package names, commands and images.
 
 ## Before you start
 

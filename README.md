@@ -1,181 +1,233 @@
-# The DPP Standard
+<div align="center">
+
+<a href="https://bsvblockchain.com/dpp"><img src="packages/create-dpp-app/template/apps/web/public/icons/dpp-192.png" width="72" height="72" alt="DPP on the BSV blockchain"></a>
+
+# Digital Product Passports on the BSV blockchain
+
+**A product’s history should outlive the platform that recorded it.**
+
+Issue a digital product passport, record repairs and transfer it at resale. Each published update links to the previous transaction on the BSV blockchain. Buyers can verify the signed history without an account.
+
+**[Verify Hearth 10 on mainnet](https://dpp.bsvblockchain.tech/verify?link=https%3A%2F%2Fdpp.bsvb.net%2F01%2F09522156492290%2F21%2F792B7797E3D8&network=main)** · [Fully custodial wallet](#fully-custodial-wallet) · [1Color token preview](#1color-preview)
+
+[![Standard status](https://img.shields.io/badge/standard-working%20draft-1B1EA9?style=flat-square)](docs/start/status.md)
+[![App starter on npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=starter&style=flat-square&logo=npm&color=003FFF)](docs/packages/create-dpp-app.md#create-your-project)
+[![Node.js version used in CI](https://img.shields.io/badge/Node.js-22.23.4-1B1EA9?style=flat-square&logo=nodedotjs&logoColor=white)](.nvmrc)
+[![CI on main](https://img.shields.io/github/actions/workflow/status/bsv-blockchain/dpp/ci.yml?branch=main&label=CI&style=flat-square&logo=github)](https://github.com/bsv-blockchain/dpp/actions/workflows/ci.yml)
+[![Apache Licence 2.0](https://img.shields.io/github/license/bsv-blockchain/dpp?label=licence&style=flat-square&color=003FFF)](LICENSE)
+
+### Project navigation
+
+<table align="center">
+  <tr>
+    <td align="center"><a href="#quick-start">Quick start</a></td>
+    <td align="center"><a href="#how-it-works">How it works</a></td>
+    <td align="center"><a href="#verify-a-passport-on-mainnet">Verify on mainnet</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="#reference-packages">Packages</a></td>
+    <td align="center"><a href="#run-services">Run services</a></td>
+    <td align="center"><a href="#1color-preview">1Color preview</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://dpp.bsvblockchain.tech/docs">Docs</a></td>
+    <td align="center"><a href="docs/reference/specifications.md">DPP specs</a></td>
+    <td align="center"><a href="#releases">Releases</a></td>
+  </tr>
+</table>
+
+</div>
+
+## Quick start
+
+The [app starter](docs/packages/create-dpp-app.md) sets up a React app, an API, a development wallet and a local index. You can issue a draft without Docker, a funded wallet or a repository checkout.
+
+In a terminal, go to the folder where you want to create `my-dpp`. These steps were tested with [Node.js 22.23.4](https://nodejs.org/en/download/archive/v22.23.4) and npm 11.19.0.
 
 ```sh
-npm create @bsv/dpp-app@latest
+npm create @bsv/dpp-app@latest my-dpp
+cd my-dpp
+npm run dev
 ```
 
-[Starter `0.1.0-beta.8`](docs/packages/create-dpp-app.md) creates the `my-dpp` folder. Run the command above with Node.js 22.23.4 and npm, then run `cd my-dpp && npm run dev`. Open the **Local** URL printed in the terminal and [issue your first test passport](docs/start/app-quick-start.md#issue-and-view-a-local-passport).
+Open the **Local** URL printed in your terminal. In **Draft mode** the app sends nothing to the blockchain. Without MongoDB, drafts stay in memory until you stop the API.
 
-A draft standard for digital product passports on the BSV blockchain, with specifications, service interfaces, test fixtures and a reference implementation.
+1. Choose **Issue a passport** → **General** → **Load example**. The form fills with details for a **Harbour weekend satchel**.
+2. Select **Review**. Check the public values and links, then tick the confirmation box.
+3. Choose **Issue draft passport** → **View public passport**. Look for the maker, serial number and care instructions.
+4. Select **View checks** → **Show every check**. An **unknown** result means the reader lacked evidence for that check.
 
-A digital product passport records information about a product and its history, such as manufacture, ownership transfers, repairs and recycling. This project defines how to sign, store, exchange and verify those records so that different applications and service providers can work with the same passport.
+<details>
+<summary><strong>Is port 3000 already in use?</strong></summary>
 
-**Status: working draft, pre-1.0.** Breaking changes are expected. The reference packages and examples are runnable, but independent interoperability and provider portability still need to be demonstrated. See [project status](docs/start/status.md) and the [version 1.0 criteria](GOVERNANCE.md#declaring-version-10).
-
-## Start here
-
-| You want to | Read |
-|---|---|
-| Understand the design | [Architecture](docs/start/architecture.md) |
-| Build with the reference packages | [Package guide](docs/packages/README.md) |
-| Build a new application | [Create an application](docs/packages/create-dpp-app.md) |
-| Implement the standard independently | [Implementer guide](docs/implement/README.md) |
-| Run the index, validator or registry | [Choose services in Docker Compose](docs/operate/README.md#choose-services) |
-| Define product data for an industry | [Industry profiles](docs/profiles/README.md) |
-| Browse all documentation | [Documentation index](docs/README.md) |
-
-## Which service do I need?
-
-To issue your first local passport, the [app starter](docs/start/app-quick-start.md) is enough. It includes a development wallet and index. For a live app, you can connect to a provider or run your own services.
-
-| I need to | Service | Where to start |
-|---|---|---|
-| Find a passport or look up a claim's blockchain anchor | **DPP Index** | [Run the index](docs/operate/README.md#choose-services) |
-| Check a product document against the rules of a selected profile | **DPP Validator** | [Connect the validator](docs/operate/README.md#give-an-application-the-validator) |
-| Store a signed claim and export evidence that another party can check offline | **DPP Registry** | [Run the developer preview](docs/operate/README.md#local-registry-demo) |
-| Check an issuer's published keys across rotations | **BSVA did:bsv resolver** or a compatible mainnet resolver | [Try a lookup](docs/learn/dids.md) |
-
-For example, a repairer signs a statement that a battery was replaced. The **registry** keeps the statement. A wallet operator publishes a fingerprint of it on the blockchain. Once the **index** receives that transaction, a reader can find the fingerprint and check it against the statement. The **validator** has a separate job. It can check whether the battery document includes the fields required by its profile.
-
-Use [npm packages](docs/packages/README.md) to add code to your app. Use [Docker Compose](docs/operate/README.md#choose-services) to run a service. Each image includes the code it needs, so you can skip the npm install when using Docker. See the [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) for exact names and versions.
-
-## Try it locally
-
-Requires **Node.js 22 or later** and npm. From the repository root:
+Stop the app with <kbd>Ctrl</kbd> + <kbd>C</kbd>. On macOS or Linux, restart it from `my-dpp` with the API on another free port.
 
 ```sh
-npm ci
-npm run build
+PORT=3001 API_URL=http://127.0.0.1:3001 npm run dev
 ```
 
-Verify a sample passport and print its verification report:
+</details>
 
-```sh
-node examples/verify-passport.mjs --fixture --version=2 --report
-```
-
-This checks signatures, history links and control proofs without a wallet or network connection. Blockchain inclusion is reported as `pending` because the fixture transactions are synthetic.
-
-Other offline examples:
-
-```sh
-# Create a passport, update it, transfer it through managed custody and retire it
-node examples/lifecycle-v2.mjs
-
-# Verify a signed lifecycle claim and its blockchain anchor
-node examples/verify-attestation-anchor.mjs
-
-# Build, check and announce version 2 passport states to an in-process index, with nothing sent
-node examples/write-passport-v2.mjs --dry-run
-```
-
-The [source checkout exercises](docs/quick-start.md) cover live reads and writes, version 1 records, interoperability examples and conformance checks. Live writes require a funded BRC-100 wallet and a configured index.
+[Publish on testnet](docs/start/app-quick-start.md#go-live-on-testnet) · [Add DPP to an existing app](#reference-packages) · [Try the 1Color reader](#1color-preview)
 
 ## How it works
 
-The standard uses two kinds of record:
+[![Open the Hearth 10 sample battery passport. GTIN 09522156492290, serial number 792B7797E3D8.](.github/assets/hearth-passport.png)](https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8)
 
-| Record | What it does | Where the data lives |
-|---|---|---|
-| **Passport state** | Records product data and lifecycle changes. Each update spends the previous state's blockchain output, linking the history and making conflicting updates detectable. | Public data, keys, signatures and history links are on chain. Restricted owner data can be encrypted off chain, with its hash recorded on chain. |
-| **Attestation anchor** | Connects a separately signed claim, such as a repair or inspection, to a blockchain record without updating the passport state. | The signed claim stays off chain. Its digest and identifying metadata are anchored on chain. |
+**Three transactions settled on mainnet.** Scan the QR code or click the card to trace the Hearth 10 battery from issue through installation and a firmware update. The GTIN identifies the model and the serial number identifies one unit.
 
-Passport states and attestation anchors can be verified independently.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/verify-passport.svg#complete">
+  <img src=".github/assets/verify-passport.svg" alt="The Hearth 10 passport was issued in block 968,559. The installation and firmware update were recorded in block 968,696. All three transactions settled on the BSV blockchain.">
+</picture>
 
-Lifecycle issuers can use `did:key` offline or keep one identifier through key changes with the [optional `did:bsv` specification](spec/did-bsv.md). The [BSV Association resolver](https://did.bsvblockchain.com/) serves current and historical documents. Readers check the signing root's assertion grant and the issuer's authority separately.
+Hearth 10 is a fictional product with a real transaction history. [Verify the signatures, links and block proofs in your browser](https://dpp.bsvblockchain.tech/verify?link=https%3A%2F%2Fdpp.bsvb.net%2F01%2F09522156492290%2F21%2F792B7797E3D8&network=main) or [run the verifier locally](#verify-a-passport-on-mainnet).
 
-A **writer** prepares a record, asks a wallet to sign and broadcast it, then retains the transaction and proof. An **index** makes records discoverable and serves their transaction bytes and available proofs. A **verifier** checks signatures, history and blockchain inclusion against a block header source.
+- **Issue.** The maker signs the first record and a publisher countersigns it. Public fields go on chain. Restricted owner data stays encrypted off chain, with its hash in the record.
+- **Update or transfer.** Each transaction spends the previous passport output. The [passport identifier](docs/identifiers.md) stays the same as the product changes hands.
+- **Add independent evidence.** A repairer can [sign a service record](docs/packages/add-a-claim.md) without taking control of the passport. A registry stores the statement and a separate blockchain transaction records its fingerprint.
+- **Verify.** An index supplies records and proofs. With [saved evidence](spec/portable-evidence.md), another app can repeat the checks after the original service closes.
 
-Verification shows who signed particular bytes and whether the supplied evidence checks out. It does not establish that a physical product or claim is genuine, that an issuer is authorised, or that a provider returned the latest state and every claim. Industry profile checks are reported separately from record validity and do not establish legal compliance.
+A signature identifies the signing key. Product authenticity, the issuer’s authority and whether the reader has the latest record each need [separate evidence](docs/learn/evidence-and-freshness.md). Passing an industry profile check alone cannot establish legal compliance.
 
-Records can remain verifiable after a provider disappears if their transactions, proofs and off-chain content have been retained. Further updates also require access to the spending key. See [portable evidence](spec/portable-evidence.md) and the [custody model](spec/custody.md).
+### Fully custodial wallet
+
+The [app starter](docs/learn/custody.md#what-the-starter-gives-each-party) manages all signing and spending keys. The operator funds transactions, so customers can receive a passport without installing a wallet, buying coins or managing private keys.
+
+When the holder offers a passport and the recipient accepts, the operator [records the acceptance and signs the transfer](docs/learn/custody.md#how-a-managed-transfer-works). The recipient can verify the result independently and relies on the operator to sign the next update or transfer.
+
+[Follow a repair and resale in the Yellow Jersey simulation](https://dpp.bsvblockchain.tech/example/textiles?item=jersey) · [Compare custody options](docs/learn/custody.md#choose-an-arrangement)
 
 ## Reference packages
 
-For a new application, use [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md). It creates the web app, API and application database configuration. Connect to an existing compatible index or run your own.
+The starter already installs the four runtime packages. For an existing Node.js application, [install only the libraries you use](docs/packages/README.md#install-from-npm) and keep the lockfile.
 
-For a new index, use the [operator preset](deploy/README.md) to run the `dpp-index` image with persistent MongoDB storage in Docker Compose. The [index starter](docs/packages/create-dpp-index.md) `@bsv/create-dpp-index` is retired. Both published versions remain on npm.
+| Package | Use it to |
+| --- | --- |
+| [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md) | Generate an editable web app and API with local sample data. |
+| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | Issue, update, transfer and retire passports. Verify histories, claims and evidence. |
+| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | Define and validate product fields for [general, battery and textile passports](docs/profiles/README.md). |
+| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | Import EPCIS events, resolve [`did:bsv` issuers](docs/learn/dids.md) and check supported W3C credentials. |
+| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | Embed an index or build a custom host. HTTP clients can skip this package. |
 
-Select these packages directly when integrating their APIs into your own code. An application using an existing index over HTTP needs no hosting runtime.
+[Read and write passports](docs/packages/build-an-application.md) · [Connect GS1 Digital Link, EPCIS and credentials](docs/interoperability/README.md) · [Browse supported APIs](docs/packages/support-table.md)
 
-**Latest npm beta.** [Install `dpp-release-2026-12-4`](docs/packages/README.md#install-from-npm) with protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17` and credentials `0.2.0-beta.9`. The set adds evidence recovery and checks for differences between replicas. Incomplete histories cannot establish the latest state.
+## Run services
 
-**App starter.** `@bsv/create-dpp-app@0.1.0-beta.8` pins these four packages. The redesigned app separates public and restricted values before you issue a passport. Its [optional 1Color preview](docs/packages/create-dpp-app.md#optional-1color-preview) is read-only and disabled by default. New passports still use record version 2.
+Connect to a provider or use the [Docker Compose guide](docs/operate/README.md#choose-services) to run your own services. The default preset starts the index, MongoDB and the validator. Each image includes its dependencies.
 
-| Package | npm | Purpose |
-|---|---|---|
-| [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=)](https://www.npmjs.com/package/@bsv/create-dpp-app) | Scaffold a working application: web app, API and database configuration. |
-| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-protocol?label=)](https://www.npmjs.com/package/@bsv/dpp-protocol) | Read, write and verify passport records, signatures, history, attestations and portable evidence. Supports record versions 1 and 2. |
-| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-overlay?label=)](https://www.npmjs.com/package/@bsv/dpp-overlay) | The index runtime for the operator preset. Direct installation is for custom or embedded indexes; it admits and retrieves records, exports evidence and synchronises with configured peers. |
-| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-profiles?label=)](https://www.npmjs.com/package/@bsv/dpp-profiles) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
-| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-credentials?label=)](https://www.npmjs.com/package/@bsv/dpp-credentials) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
+| Service | What it does | Compose name |
+| --- | --- | --- |
+| [DPP Index](deploy/README.md) | Finds passport records and claim anchors, serves proofs and synchronises with peers. | `overlay` |
+| [DPP Validator](docs/operate/README.md#give-an-application-the-validator) | Checks a product document against the selected profile’s rules. | `validator` |
+| [DPP Registry](docs/operate/README.md#local-registry-demo) | Stores signed claims and exports evidence for offline checks. Available as a developer preview. | `registry` |
 
-The [Compose preset](docs/operate/README.md) pulls the index and validator for `dpp-release-2026-12-4` by digest. Check the [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) before upgrading or [build from source](docs/operate/README.md#build-from-source).
+For live writes, the wallet broadcasts transactions and the index accepts records from approved publishers. Review [wallet setup](docs/operate/wallet-broadcast-proofs.md), [hosted services](docs/deployment.md) and [production readiness](docs/operate/production-readiness.md) before deploying.
 
-| Image | Compose service | What it runs |
-|---|---|---|
-| [`dpp-index`](https://github.com/bsv-blockchain/dpp/pkgs/container/dpp-index) | `overlay` | Finds passport records and the blockchain anchors for signed lifecycle claims. |
-| [`dpp-validator`](https://github.com/bsv-blockchain/dpp/pkgs/container/dpp-validator) | `validator` | Checks product documents against profile rules using JSON-LD and SHACL. |
-| [`dpp-registry`](https://github.com/bsv-blockchain/dpp/pkgs/container/dpp-registry) | `registry` | [Developer preview](docs/operate/README.md#local-registry-demo). Stores signed lifecycle claims and exports evidence for offline verification. Released independently with no npm distribution. |
+## 1Color preview
 
-The `dpp-overlay` container image is deprecated. If you use the November image, [update the Compose file and image digests together](docs/migration.md#move-to-the-december-set). The npm package remains `@bsv/dpp-overlay` and the Compose service remains `overlay`.
+**One passport, one 1Color token.** In the [1Color preview](packages/dpp-protocol/oneColor/README.md), the issuer creates a single BRC-162 token for a product. Each update carries that same unit forward. At retirement, the final transaction consumes the token and leaves a signed receipt.
 
-The shared library is published as `@bsv/dpp-protocol`, the new name for `@bsv/dpp-core`; install the [exact versions from npm](docs/packages/README.md#install-from-npm), or [local archives](docs/packages/README.md#test-unreleased-source) to test unreleased changes. Existing applications migrate their imports and schema paths from `@bsv/dpp-core`; the active release uses only the new name. See [migration](docs/migration.md#rename-dpp-core-to-dpp-protocol).
+**From managed custody to a personal wallet.** In the [BIKE-09 example](packages/dpp-protocol/oneColor/README.md#verify-managed-custody-and-exit), a custodian holds the token’s spending key. The customer authorises a transfer to their own wallet and signs the next update themselves. The token and passport history stay intact.
 
-The [release guide](release/README.md) explains how to build and pack archives from this checkout.
+**Try it in the starter.** You can explore saved histories without a wallet. This read-only preview is off by default and unavailable in production. New passports still use [record version 2](GOVERNANCE.md#production-passport-records).
 
-Applications can reuse these packages or implement the standard from the specifications and fixtures. An independent implementation must reproduce the DPP rules without importing, copying or calling the reference DPP logic. Generic blockchain, cryptography and wallet libraries may be shared.
+1. [Build and verify the sample histories](examples/one-color/ecosystem/README.md#build-and-retain-two-checkpoints). Keep the files outside the web root.
+2. [Enable the preview](docs/packages/create-dpp-app.md#optional-1color-preview) with `transfer.json` or `retired.json` and restart the development API.
+3. Choose **Explore 1Color sample passports** on the verification form. Open the bicycle history, copy an earlier record ID and look it up to see that step. Choose **Save offline report** to keep a copy.
 
-### Industry and interoperability profiles
+The 1Color examples use synthetic proofs to demonstrate the token lifecycle. The published Hearth 10 passport uses record version 2.
 
-Industry profiles define sector-specific fields, terminology and evidence requirements while sharing the core record and verification rules. Profiles are versioned separately from the core standard.
+**Test the reader from source.** The `@bsv/dpp-protocol/one-color` export is available only in the local preview. After [building the repository](#verify-a-passport-on-mainnet), run `npm run check:1color -w @bsv/dpp-protocol` to build the preview, install it in a temporary project and check the example histories.
 
-Optional interoperability profiles cover GS1 Digital Link discovery, EPCIS event import and external credentials, and `@bsv/dpp-profiles` keeps deterministic passport projections as a reference feature outside the standard. See the [industry profile guide](docs/profiles/README.md) and [interoperability guide](docs/interoperability/README.md) for supported versions and limitations.
+[Run the reader examples](packages/dpp-protocol/oneColor/README.md#run-the-examples) · [Try the wallet](examples/one-color/wallet/README.md) · [Compare implementations](conformance/one-color/README.md)
 
-## Run an index
+## Releases
 
-The [repository's Docker Compose preset](deploy/README.md) runs the index with persistent MongoDB storage. Use the [build override](docs/operate/README.md#build-from-source) for this checkout. Once it runs, its `dpp-index connection` command writes the connection file an application reads. [Run the index with Docker Compose](docs/operate/README.md) is the step-by-step guide.
+**The standard is a working draft.** The packages are experimental betas and may introduce breaking changes. Independent interoperability and migration between providers still need to be demonstrated. See [project status](docs/start/status.md) and the [version 1.0 criteria](GOVERNANCE.md#declaring-version-10).
 
-To build the index image directly:
+**Published on npm.** The [23 December 2026 release](docs/reference/publication-history/beta-16-publication.md) adds evidence recovery and comparison between index replicas. Starter `0.1.0-beta.8` pins the four runtime packages in [`dpp-release-2026-12-4`](docs/packages/README.md#install-from-npm). New passports use record version 2. Readers also support version 1.
+
+[Release guide](docs/releases.md) · [Changelog](CHANGELOG.md) · [Upgrade guide](docs/migration.md) · [Release history](docs/reference/release-history.md)
+
+<details>
+<summary><strong>Upgrading from an earlier beta?</strong></summary>
+
+- Replace `@bsv/dpp-core` with [`@bsv/dpp-protocol`](docs/migration.md#rename-dpp-core-to-dpp-protocol) in imports and schema paths.
+- Use the [Compose preset](deploy/README.md) to run a new index. The [index starter](docs/packages/create-dpp-index.md) is retired.
+- The [index image](docs/migration.md#move-to-the-december-set) is now `dpp-index`. The npm package remains `@bsv/dpp-overlay` and the Compose service remains `overlay`.
+
+</details>
+
+## Verify a passport on mainnet
+
+Check the [Hearth 10 passport](#how-it-works) directly from its full identifier. This read-only command fetches the transactions and checks their Merkle proofs against public block headers. You need internet access and Node.js, with no wallet or funds required. Run these commands outside the app you generated.
 
 ```sh
-docker build -f packages/dpp-overlay/Dockerfile -t dpp-index:local .
+git clone https://github.com/bsv-blockchain/dpp.git
+cd dpp
+npm ci
+npm run build
+node examples/verify-passport.mjs https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8 --report
 ```
 
-Before running it, configure publisher keys, persistent storage, the network, access tokens and the operator signing key using the [configuration reference](packages/dpp-overlay/README.md#configuration).
+The three published records follow `ISSUE → UPDATE → UPDATE`. A successful check prints both lines below.
 
-The index receives records and proofs; writers' wallets broadcast transactions. Peer synchronisation pulls from explicitly configured peers; the runtime's SHIP discovery and advertising are opt-in settings, off unless set, and the hosted index does not use them. Running two nodes demonstrates synchronisation, but does not establish independent operation. The [deployment guide](docs/deployment.md) explains the supporting services and operational limits.
+```text
+The chain as a whole is valid.
+Inclusion across the chain: verified.
+```
 
-## Specifications and conformance
+If the header service is unavailable, retry the check later. The verifier needs a matching public header to confirm each proof.
 
-The specifications, contracts, fixtures and governance define the standard. This README and the guides explain how to use it.
+<details>
+<summary><strong>Run the examples offline</strong></summary>
 
-| Location | Contents |
-|---|---|
-| [`spec/`](spec/) | Record formats, identity, custody, writing, verification and profile rules |
-| [`contracts/`](contracts/) | Service API contracts and JSON schemas |
-| [`fixtures/`](fixtures/README.md) | Shared test inputs and expected results, including invalid cases |
-| [`conformance/`](conformance/) | Requirements, baselines and claim evidence |
-| [`release/`](release/README.md) | Compatible release sets and packaging tools |
-| [`examples/`](examples/) | Runnable verification, writing and interoperability examples |
+Run these from the same checkout after the build. The local fixture tests signatures and links across five synthetic records without contacting a network.
 
-Use the [specification index](docs/reference/specifications.md) to find a particular rule or interface.
+```sh
+# Verify the local test history
+node examples/verify-passport.mjs --fixture --version=2 --report
 
-## Test and contribute
+# Issue, update, transfer and retire a passport
+node examples/lifecycle-v2.mjs
 
-After installing dependencies and building the packages:
+# Check a signed claim against its blockchain anchor
+node examples/verify-attestation-anchor.mjs
+
+# Try the writer and index without broadcasting
+node examples/write-passport-v2.mjs --dry-run
+```
+
+See the [source checkout exercises](docs/quick-start.md) for live reads and the other [examples](examples/).
+
+</details>
+
+## Implement the standard
+
+Start with the [implementer guide](docs/implement/README.md) to build a reader, writer or service in your own language. Independent implementations follow the specification and run the shared fixtures without importing, copying or calling the reference DPP code.
+
+[Specifications](docs/reference/specifications.md) · [API contracts](contracts/) · [Test fixtures](fixtures/README.md) · [Conformance evidence](docs/reference/conformance.md)
+
+## Contributing
+
+Read the [contribution guide](docs/contribute/README.md) and [governance process](GOVERNANCE.md). Describe the behaviour you want to change and how to reproduce it. For a format change, include fixtures for both valid and invalid inputs.
+
+After [building the repository](#verify-a-passport-on-mainnet), run the workspace, conformance and documentation checks.
 
 ```sh
 npm run typecheck
 npm test
 ```
 
-The test command runs the workspace suites, conformance checks and documentation checks. The [registry checks](services/dpp-registry/CONTRIBUTING.md) use the service’s own lockfile and run separately. CI also exercises the offline examples, package installation in a clean external project and the index container.
+The [registry tests](services/dpp-registry/CONTRIBUTING.md) run separately. Report suspected vulnerabilities privately through the [security policy](SECURITY.md).
 
-Contributions should identify the rule, interface or behaviour being changed and include reproducible evidence. Format changes need updated fixtures, including invalid cases. Passing fixtures alone does not demonstrate operational independence or portability between providers.
+## Maintainers
 
-See the [contribution guide](docs/contribute/README.md), [governance](GOVERNANCE.md) and [changelog](CHANGELOG.md). Report a security problem privately, as [SECURITY.md](SECURITY.md) describes, never in an issue. The next adoption milestone is independent implementations exchanging and verifying records, followed by provider migration tests that preserve history and authorised updates.
+| [<img src="https://github.com/mo-jaber.png?size=112" width="56" height="56" alt="Mohammad Jaber">](https://github.com/mo-jaber) |
+| :--- |
+| [@mo-jaber](https://github.com/mo-jaber) |
 
 ## Licence
 
-The software, specifications, schemas, fixtures, examples and documentation use the [Apache License 2.0](LICENSE) (`Apache-2.0`). Third-party dependencies and artefacts retain their own terms and notices. See the [licence guide](docs/contribute/licence.md) for details.
+The software, specifications, schemas, fixtures, examples and documentation use the [Apache License 2.0](LICENSE). Third-party components retain their [own terms and notices](docs/contribute/licence.md).
