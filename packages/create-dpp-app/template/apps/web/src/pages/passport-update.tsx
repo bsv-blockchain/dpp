@@ -256,7 +256,7 @@ function BoundUpdate({ passport, publicProduct, needsClaimCode, onDone, cancel, 
             onDirty={() => setError(undefined)}
             key={revision}
             profile={profile.data as BoundProfile}
-            policy={{ host: health?.identifiers.host ?? window.location.host, prefix: health?.identifiers.prefix ?? '952' }}
+            policy={{ host: health?.identifiers.host ?? window.location.host, prefix: health?.identifiers.prefix ?? '952', fixedGtin: passport.passportId.match(/\/01\/(\d{14})\/21\//)?.[1] }}
             passportId={passport.passportId}
             consentKey={consentVersion}
             initialProduct={whole ?? publicProduct}

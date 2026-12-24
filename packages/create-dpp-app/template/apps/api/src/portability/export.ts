@@ -59,7 +59,8 @@ import { describeEpcisSource, type EpcisSourceConfig } from '../epcis/sources.js
 import type { Platform } from '../platform.js'
 import { isProfileId } from '../profiles.js'
 import type { PassportReading } from '../reader.js'
-import { isEpcisLifecycleRecord, isInterrupted, type OfferRecord, type PassportRecord } from '../store.js'
+import { portableJournal, validateCatalogue } from './catalogue.js'
+import { catalogueBinding, isEpcisLifecycleRecord, isInterrupted, type OfferRecord, type PassportRecord, type ProductRecord } from '../store.js'
 import {
   APPLICATION_EXPORT_DESCRIPTOR,
   APPLICATION_EXPORT_FORMAT,
@@ -314,7 +315,7 @@ async function indexEvidenceFor(input: ExportApplicationInput, passportId: strin
 }
 
 /** The selected journals, read twice and kept only when both readings agree, so what is carried stood together at one moment. */
-async function readJournals(input: ExportApplicationInput): Promise<PassportRecord[]> {
+async function readRecords(input: ExportApplicationInput): Promise<{ journals: PassportRecord[]; products: ProductRecord[] }> {
   const { store } = input.platform
   const read = async (): Promise<PassportRecord[]> => {
     const all = (await store.listPassports()).filter((record) => record.states.length > 0)
@@ -324,10 +325,17 @@ async function readJournals(input: ExportApplicationInput): Promise<PassportReco
     if (missing.length > 0) throw new PortabilityRefused('passport-unknown', `This application's journal holds no passport ${missing.join(', ')}. Nothing was exported.`, { passportIds: missing })
     return all.filter((record) => wanted.includes(record.passportId)).sort((a, b) => (a.passportId < b.passportId ? -1 : 1))
   }
-  const first = await read()
-  const second = await read()
+  const snapshot = async () => {
+    const journals = await read()
+    if (input.access !== 'authorised-recovery') return { journals, products: [] }
+    const included = new Set(journals.map(record => catalogueBinding(record)?.model.gtin))
+    const products = (await store.listProducts()).filter(p => input.passportIds == null || included.has(p.gtin))
+    return { journals, products: products.sort((a, b) => a.gtin.localeCompare(b.gtin)) }
+  }
+  const first = await snapshot()
+  const second = await snapshot()
   if (sha256Hex(recordBytes(first)) !== sha256Hex(recordBytes(second))) {
-    throw new PortabilityRefused('store-unstable', 'A passport changed while it was being read. Another writer is at work: stop the API and its worker, then export again.')
+    throw new PortabilityRefused('store-unstable', 'A passport or product changed while it was being read. Another writer is at work: stop the API and its worker, then export again.')
   }
   return first
 }
@@ -469,7 +477,7 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
 
   /* ---- the passports: the index's evidence, this application's records and a reading ---- */
 
-  const journals = await readJournals(input)
+  const { journals, products } = await readRecords(input)
   const exportId = exportScopeId(journals.map((record) => record.passportId))
   const exporterKey = journals.length === 0 ? undefined : (config.indexExport.exporterKey ?? (await platform.index.exporterIdentityKey().catch(() => undefined)))
   const passports: ExportedPassport[] = []
@@ -527,6 +535,8 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
       }
     }
     sources.push(...evidence.sources)
+    // A registration receipt belongs to this deployment and account, even in an authorised export.
+    journal = portableJournal(journal)
     journalCopies.push(journal)
 
     // How the passport verifies here, now, as any reader would find it. The index only finds the bytes.
@@ -579,6 +589,11 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
   }
   let brands = 0
   if (authorised) {
+    for (const product of products) {
+      brandIds.add(product.brandId)
+      add(`application/products/${product.gtin}.json`, 'reports', JSON_MEDIA_TYPE, recordBytes(product), { represents: product.gtin, representation: APPLICATION_REPRESENTATIONS.product })
+    }
+    const carriedBrands = new Set<string>()
     for (const brandId of [...brandIds].sort()) {
       const brand = await store.getBrand(brandId)
       if (brand == null) {
@@ -587,9 +602,11 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
         continue
       }
       add(`application/brands/${sha256Hex(brand.id)}.json`, 'reports', JSON_MEDIA_TYPE, recordBytes(brand), { represents: brand.id, representation: APPLICATION_REPRESENTATIONS.brand })
+      carriedBrands.add(brand.id)
       brands += 1
     }
-    snapshots.push({ source: 'application-records', snapshotId: sha256Hex(recordBytes(journalCopies)), completeForSnapshot: true, scope: `${journals.length} passport journal${journals.length === 1 ? '' : 's'} with the brands, offers and claims that belong to them, read twice and found equal` })
+    validateCatalogue(products, journalCopies, carriedBrands, { host: config.passportHost, prefix: config.gs1Prefix })
+    snapshots.push({ source: 'application-records', snapshotId: sha256Hex(recordBytes({ journals: journalCopies, products })), completeForSnapshot: true, scope: `${journals.length} passport journal${journals.length === 1 ? '' : 's'} and ${products.length} products with their brands, offers and claims` })
   }
 
   /* ---- the profiles those records declare ---- */
@@ -664,11 +681,14 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
     { what: 'wallet-keys', reason: 'never-carried', detail: 'the wallet root key, the wallet file, and the secrets brand, recipient and member keys are derived from' },
     { what: 'endpoint-credentials', reason: 'never-carried', detail: 'the index, registry and validator tokens and every EPCIS source credential' },
     { what: 'sign-in', reason: 'never-carried', detail: 'accounts, sessions and memberships of brands' },
+    { what: 'registration-receipts', reason: 'never-carried', detail: 'account-scoped retry keys and request digests' },
+    { what: 'brand-allocations', reason: 'provisioned-by-destination' },
     { what: 'spend-ledger', reason: 'excluded', detail: 'the daily spend counter, which belongs to the wallet that is left' },
     { what: 'index-records', reason: 'rebuilt-at-destination', detail: 'the destination\'s index is given each state again and builds its own records' }
   )
   if (!authorised) {
     omitted.push(
+      { what: 'product-catalogue', reason: 'not-public' },
       { what: 'passport-journals', reason: 'not-public', detail: 'each state\'s sealed owner tier, its holder and its operational answers' },
       { what: 'brands-offers-claims', reason: 'not-public' },
       { what: 'epcis-operational-records', reason: 'not-public', detail: 'request bindings, observations, conflict decisions, pull state and how each source was reached' }
@@ -688,7 +708,7 @@ export async function exportApplication(input: ExportApplicationInput): Promise<
     passports,
     profiles: { ...(bundleProfiles.length === 0 ? {} : { root: PROFILES_ROOT }), carried: bundleProfiles, named },
     epcis,
-    records: { brands, offers, claims },
+    records: { brands, offers, claims, ...(authorised && { products: products.length }) },
     omitted,
     limits: APPLICATION_EXPORT_LIMITS,
   }

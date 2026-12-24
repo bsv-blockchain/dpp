@@ -54,8 +54,10 @@ INDEX_EXPORTER_KEY=
 # The host passports are minted under: https://<PASSPORT_HOST>/01/<gtin>/21/<serial>
 PASSPORT_HOST=localhost:3000
 # The GS1 company prefix passports may be written under. 952 is GS1's demonstration prefix, never licensed to anyone.
-# Replace with your licensed prefix for real products; the demo notice switches off with it.
+# Keep 952 on shared deployments. Only a dedicated single issuer should replace it with its own prefix.
 GS1_PREFIX=952
+# After checking the licence, map each brand ID to individual GTINs or one company prefix. Use digit strings.
+# GS1_BRAND_ALLOCATIONS='{"brand-id":{"gtins":["<licensed GTIN>"]},"other-brand-id":{"companyPrefix":"<licensed prefix>"}}'
 
 # Profiles of your own, each held by a binding in a folder: binding.json and the files it names (README,
 # Product documents under a binding). Folders are comma-separated, and a relative one is read from this

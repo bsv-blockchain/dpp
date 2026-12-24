@@ -55,9 +55,22 @@ export interface Built {
  */
 export class ActionAlreadySeen extends Error {}
 
+type TransactionStatuses = Awaited<ReturnType<import('@bsv/wallet-toolbox').Services['getStatusForTxids']>>
+
+/** A status response can establish observation of this one transaction. Proof is a separate duty. */
+export function observedTransaction(txid: string, answer: TransactionStatuses): boolean {
+  const [result] = answer.results
+  return answer.status === 'success' && answer.error == null && answer.results.length === 1 &&
+    result?.txid === txid && !result.terminal && !result.inputConflict && !result.competingTxs?.length &&
+    ((result.status === 'known' && result.depth === 0) ||
+      (result.status === 'mined' && Number.isSafeInteger(result.depth) && (result.depth ?? 0) > 0))
+}
+
 export interface WriterAdapter {
   build(args: { lockingScript: LockingScript; tip?: Tip & { signer: PublisherWallet }; passportId: string }): Promise<Built>
   send(built: Built): Promise<'accepted' | 'refused' | 'unanswered'>
+  /** Query an already signed transaction. Never submit it from this method. */
+  observed(txid: string): Promise<boolean>
   discard(built: Built): Promise<void>
   merklePathFor(txid: string): Promise<MerklePath | undefined>
 }
@@ -231,6 +244,9 @@ export async function openToolboxWallet(options: ToolboxWalletOptions): Promise<
       if (status === 'failed') return 'refused'
       return 'unanswered'
     },
+    async observed(txid) {
+      return observedTransaction(txid, await services.getStatusForTxids([txid]))
+    },
     async discard(built) {
       // An unsent action holds the wallet's inputs until it is sent or aborted; an issue without a reference is found by its txid.
       // A retry after a local abort or network rejection finds a terminal wallet row.
@@ -353,6 +369,9 @@ export function openTestWallet(rootKeyHex = '11'.repeat(32), network: Network = 
       funded -= 200
       proofs.set(built.txid, MerklePath.fromCoinbaseTxidAndHeight(built.txid, proofHeight++))
       return 'accepted'
+    },
+    async observed(txid) {
+      return proofs.has(txid)
     },
     async discard() {},
     async merklePathFor(txid) {

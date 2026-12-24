@@ -30,6 +30,8 @@ deploy/*.env
 release/candidates/
 release/candidates.json
 release/publication-plan.json
+# Local copies of earlier candidates and starter qualification records.
+release/local/
 
 # Image publication evidence is written by scripts/publish-images.mjs and by the checks the image
 # publication workflow runs, and is uploaded by that workflow; the reviewed records are under deploy/evidence/.

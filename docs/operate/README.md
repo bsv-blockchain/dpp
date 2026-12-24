@@ -4,7 +4,7 @@ Choose **DPP Index** to find passport records and claim anchors, **DPP Validator
 
 The default preset runs the index, its MongoDB database and the validator. The [registry developer preview](#local-registry-demo) is optional and can run on its own.
 
-The preset pulls the [published index and validator images](../reference/release-sets.md#compatibility-matrix) for `dpp-release-2026-12-4`. Use the Compose files and the image block in `deploy/operator.env.example` from the same checkout or [build from source](#build-from-source).
+For the [source candidate](../reference/release-sets.md#compatibility-matrix) `dpp-release-2026-12-5`, [build from source](#build-from-source). Both image digests are empty until publication. For the earlier published images, use the Compose files and the image block in `deploy/operator.env.example` from the [23 December checkout](../reference/publication-history/beta-16-publication.md).
 
 Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The environment example lists the settings for this preset.
 
@@ -93,7 +93,7 @@ That key belongs to synthetic data; use the actual publisher key for a deploymen
 
 To publish the HTTP port on loopback only, behind a TLS proxy on the same host, set `OVERLAY_PORT=127.0.0.1:8080`. To use another database, set `MONGO_URL` to its authenticated URI; the bundled MongoDB is reachable only on the Compose network and publishes no port.
 
-The image block in `deploy/operator.env.example` carries `DPP_IMAGE_REGISTRY` and the index and validator digests from the release set. Keep that block as supplied. The optional registry digest is in `deploy/compose.registry.yml`, so existing env files need no new settings.
+In a checkout with published images, the image block in `deploy/operator.env.example` carries `DPP_IMAGE_REGISTRY` and the index and validator digests from the release set. Keep that block as supplied. The optional registry digest is in `deploy/compose.registry.yml`, so existing env files need no new settings.
 
 ## Start and inspect
 

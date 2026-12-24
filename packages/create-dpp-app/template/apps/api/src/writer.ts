@@ -22,10 +22,10 @@ import {
   type DppStateV2,
   type ManagedAcceptanceRecord,
 } from '@bsv/dpp-protocol'
-import { PROFILE_RETIRED, RETIRED_PROFILE_REPLACEMENTS, describeRetiredProfile, isRetiredProfile, type BindingProfile, type BindingValidationDetail, type PayloadValidation } from '@bsv/dpp-profiles'
+import { PROFILE_RETIRED, RETIRED_PROFILE_REPLACEMENTS, parseGs1DigitalLink, describeRetiredProfile, isRetiredProfile, type BindingProfile, type BindingValidationDetail, type PayloadValidation } from '@bsv/dpp-profiles'
 import { matchesManagedDestination, matchesRequestedOutput, retainedUpdateMatches, supportsSignedTip } from './checked-tip.js'
 import type { BoundProfiles, ViewCheck } from './bound-profiles.js'
-import { identifierProblems, isDemonstrationPolicy, type IdentifierPolicy } from './identifiers.js'
+import { identifierProblems, passportIsDemo, type IdentifierPolicy } from './identifiers.js'
 import { declaresOldGeneral, matchesMigration, migrationSource, point, type GeneralMigration, type MigrationPolicy } from './general-migration.js'
 import type { IndexClient } from './index-client.js'
 import type { Party } from './parties.js'
@@ -227,6 +227,11 @@ export class Writer {
     // The caller may have read the passport before another request advanced it.
     const latest = await store.getPassport(passportId)
     const record = latest ?? args.record
+    if (!this.canProcess(record)) throw new WriteRefused('registration-scope', 'Reconnect the original wallet and network before writing another state.')
+    if (op !== 'ISSUE' && !passportIsDemo(passportId)) {
+      const problems = identifierProblems(passportId, this.options.identifiers, record.brandId)
+      if (problems.length) throw new WriteRefused('identifier-refused', problems.join(', '))
+    }
     const unresolved = latest?.states.find(isInterrupted)
     if (unresolved != null) throw new WriteRefused('operation-interrupted', `resolve ${short(unresolved.txid)} before writing another state`)
     if (op !== 'ISSUE' && latest?.states.at(-1)?.txid !== args.record.states.at(-1)?.txid) throw new WriteRefused('tip-moved', 'the requested predecessor is no longer the journal tip')
@@ -280,7 +285,7 @@ export class Writer {
     } else if (args.payload != null) {
       if (args.product != null) throw new WriteRefused('payload-required', `${profile} is a manifest profile: send payload and ownerFields, not product`)
       if (!isProfileId(profile)) throw new WriteRefused('profile-unknown', `${profile} is not a profile this platform holds`)
-      const demo = isDemonstrationPolicy(this.options.identifiers)
+      const demo = passportIsDemo(passportId)
       if (!demo && Object.hasOwn(args.payload, 'notice')) throw new WriteRefused('demonstration-notice-unexpected', 'A real-product record cannot carry a demonstration notice.')
       const { notice = DEMONSTRATION_NOTICE, ...fields } = args.payload
       const payload = demo ? { notice, ...fields } : args.payload
@@ -450,6 +455,13 @@ export class Writer {
     }
     this.log(`${op} ${short(built.txid)} built unsent for ${passportId}`)
 
+    // A product may have been reserved while the standalone ISSUE was being
+    // prepared. With the draft now durable, a later product save will see it.
+    if (op === 'ISSUE' && !record.registration?.model && await store.productReserved(parseGs1DigitalLink(passportId).gtin)) {
+      await settle({ index: 'not-asked' })
+      await abandon('model-conflict', 'This GTIN is reserved. Choose the published product before registering a serial.')
+    }
+
     let announced = entry.index
     if (index.supportsRetraction) {
       announced = await index.announce(built.beef)
@@ -511,6 +523,7 @@ export class Writer {
     await this.options.store.recordSpend({ txid: entry.txid, satoshis: Math.ceil(entry.rawTx.length / 20) + 1, at: entry.timestamp })
     const record = await this.options.store.changePassport(id, (current) => {
       const draft = journalTip(current, entry.txid)
+      if (current?.registration && draft.op === 'ISSUE' && draft.network === accepted) return current
       if (draft.network !== 'pending' && draft.network !== 'unanswered') throw new WriteRefused('not-interrupted', 'this draft cannot be marked sent')
       if (this.checkMigrationDraft(current!, draft)) current!.profile = 'general@2'
       draft.network = accepted
@@ -554,11 +567,37 @@ export class Writer {
     return remaining ?? { ...record, states: [] }
   }
 
+  canProcess(record: PassportRecord): boolean {
+    const { wallet } = this.options
+    const registration = record.registration
+    return !registration || (registration.network === wallet.network && registration.wallet === wallet.kind &&
+      registration.publisher === wallet.identityKey)
+  }
+
+  /** Recover only an observed ISSUE. An index can hold unsent drafts and is never evidence of acceptance. */
+  async reconcileRegistration(record: PassportRecord): Promise<PassportRecord> {
+    const { wallet, store } = this.options
+    const entry = record.states[0]
+    if (!record.registration || !this.canProcess(record) || entry?.op !== 'ISSUE' ||
+        (entry.network !== 'pending' && entry.network !== 'unanswered')) return record
+    if (!await wallet.adapter.observed(entry.txid).catch(() => false)) return record
+    try {
+      return await this.resolveInterrupted(record, entry.txid, 'sent')
+    } catch (cause) {
+      // A simultaneous status check or the original send may already have finished.
+      const latest = await store.getPassport(record.passportId)
+      const first = latest?.states[0]
+      if (latest && first?.txid === entry.txid && !isInterrupted(first)) return latest
+      throw cause
+    }
+  }
+
   /** Resolve the retained transaction once its fate is known. */
   async resolveInterrupted(record: PassportRecord, txid: string, outcome: 'sent' | 'abandoned'): Promise<PassportRecord> {
     const latest = await this.options.store.getPassport(record.passportId)
     const entry = latest?.states.find((s) => s.txid === txid)
     if (latest == null || entry == null) throw new WriteRefused('unknown-state', `${short(txid)} is not in the journal`)
+    if (!this.canProcess(latest)) throw new WriteRefused('registration-scope', 'Reconnect the original wallet and network before resolving this transaction.')
     if (!isInterrupted(entry)) throw new WriteRefused('not-interrupted', `${short(txid)} is ${entry.network}`)
     if (latest.states.at(-1)?.txid !== txid) throw new WriteRefused('not-the-tip', `${short(txid)} is not the newest state`)
     if (outcome === 'abandoned') {
@@ -646,8 +685,7 @@ export class Writer {
    * refused here, with the validation in the refusal for the form to show.
    */
   private async prepareBound(bound: BindingProfile, product: Record<string, unknown>, passportId: string) {
-    const { identifiers } = this.options
-    const prepared = await this.options.bound.prepare({ profile: bound, product, passportId, ...(isDemonstrationPolicy(identifiers) ? { notice: DEMONSTRATION_NOTICE } : {}) })
+    const prepared = await this.options.bound.prepare({ profile: bound, product, passportId, ...(passportIsDemo(passportId) ? { notice: DEMONSTRATION_NOTICE } : {}) })
     if (prepared.ok) return prepared
     const views: { validation?: ViewCheck; publicView?: ViewCheck } = {}
     if (prepared.validation != null) views.validation = await this.options.bound.viewCheck('whole', prepared.validation, { profile: bound, product })
@@ -667,10 +705,10 @@ export class Writer {
   }
 
   /** The first state: the brand opens the passport under its own controller key. */
-  async issue(args: { brandId: string; brand: Party; passportId: string; profile: string; payload?: Record<string, unknown>; ownerFields?: Record<string, unknown>; product?: Record<string, unknown> }): Promise<WriteOutcome> {
+  async issue(args: { registration?: PassportRecord['registration']; brandId: string; brand: Party; passportId: string; profile: string; payload?: Record<string, unknown>; ownerFields?: Record<string, unknown>; product?: Record<string, unknown> }): Promise<WriteOutcome> {
     // Before the identifier is checked or the index asked: the answer does not depend on either.
     requireIssuableProfile(args.profile)
-    const problems = identifierProblems(args.passportId, this.options.identifiers)
+    const problems = identifierProblems(args.passportId, this.options.identifiers, args.brandId)
     if (problems.length > 0) throw new WriteRefused('identifier-refused', `${args.passportId} cannot be written because ${problems.join('; and ')}`)
     const existing = await this.options.store.getPassport(args.passportId)
     if (existing != null && existing.states.length > 0) throw new WriteRefused('already-issued', `${args.passportId} is already in the journal`)
@@ -679,6 +717,7 @@ export class Writer {
     const record: PassportRecord = {
       passportId: args.passportId,
       brandId: args.brandId,
+      ...(args.registration && { registration: args.registration }),
       profile: args.profile,
       createdAt: instant(),
       status: 'active',

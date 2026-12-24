@@ -2,7 +2,7 @@
 
 For a new installation, use the [current npm packages](../packages/README.md#install-from-npm). To check an existing installation, compare the versions in your lockfile with the [current set](release-sets.md#the-current-set) or an earlier set below. Each publication receipt identifies the source revision and the approved package archives.
 
-The [beta.16 receipt](publication-history/beta-16-publication.md) and [approved plan](publication-history/beta-16-publication-plan.json) record the four runtime packages published on 23 December 2026 for `dpp-release-2026-12-4`.
+The current source candidate is [`dpp-release-2026-12-5`](release-sets.md#the-current-set). The latest published packages are listed in the first row below.
 
 ## Where the records are kept
 
@@ -18,6 +18,7 @@ The archived files are never edited. Each approved plan records its selection's 
 
 | Set | Date in 2026 | What it published | Receipt and approved plan |
 |---|---|---|---|
+| [dpp-release-2026-12-4](https://github.com/bsv-blockchain/dpp/blob/662d063b5e37a25ad48f705a654a0723fcd14b09/release/dpp-release-2026-12-4.json), archived as `release/archive/dpp-release-2026-12-4.json` | 23 December | Protocol and profiles beta.13, overlay beta.17 and credentials beta.9. | [Beta.16 receipt](publication-history/beta-16-publication.md) and [plan](publication-history/beta-16-publication-plan.json) |
 | [dpp-release-2026-12-3](https://github.com/bsv-blockchain/dpp/blob/58df0b2f462f1a063a6a69de271809e81ff610e8/release/dpp-release-2026-12-3.json), archived as `release/archive/dpp-release-2026-12-3.json` | 13 December | Protocol and profiles beta.12, overlay beta.16 and credentials beta.8. | [Beta.15 receipt](publication-history/beta-15-publication.md) and [plan](publication-history/beta-15-publication-plan.json) |
 | [dpp-release-2026-12-2](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/release/dpp-release-2026-12-2.json), archived as `release/archive/dpp-release-2026-12-2.json` | 12 December | Overlay beta.15, retaining protocol and profiles beta.11 and credentials beta.7. | [Beta.14 receipt](publication-history/beta-14-publication.md), [plan](publication-history/beta-14-publication-plan.json) |
 | [dpp-release-2026-12](https://github.com/bsv-blockchain/dpp/blob/36d8655ac17022a52588e78b71baf7632c1e6ac1/release/dpp-release-2026-12.json), archived as `release/archive/dpp-release-2026-12.json` | 11 December | Protocol and profiles beta.11, overlay beta.14 and credentials beta.7. Superseded by `dpp-release-2026-12-2` on 12 December. | [Beta.13 receipt](publication-history/beta-13-publication.md), [plan](publication-history/beta-13-publication-plan.json) |

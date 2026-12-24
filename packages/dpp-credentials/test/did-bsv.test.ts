@@ -1,14 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { PrivateKey, ProtoWallet } from '@bsv/sdk';
+import { LockingScript, OP, PrivateKey, ProtoWallet, Transaction, UnlockingScript } from '@bsv/sdk';
 import { signLifecycleClaim, verifyPassportEvidence } from '@bsv/dpp-protocol';
-import { createDidBsvResolver, didBsvAuthorisesAssertion } from '../src/index.js';
+import {
+  createDidBsvResolver, createTestnetDidBsvResolver, didBsvAuthorisesAssertion, testnetDidBsvAuthorisesAssertion,
+} from '../src/index.js';
 
 const did = 'did:bsv:' + 'a'.repeat(64);
 const versionId = 'b'.repeat(64);
 const revocation = 'c'.repeat(64);
 const contentType = 'application/did+ld+json';
 const headers = { 'content-type': contentType, 'x-did-bsv-network': 'main' };
+const testOrigin = 'https://test-resolver.example';
+const testHeaders = { ...headers, 'x-did-bsv-network': 'test' };
 const active = {
   didDocument: { id: did },
   didResolutionMetadata: { contentType, blockHeight: 1000 },
@@ -28,7 +32,7 @@ it('reads the current mainnet document from BSVA and keeps both metadata objects
   const fetcher = reply(active);
   const resolve = createDidBsvResolver({ fetcher });
   expect(fetcher).not.toHaveBeenCalled();
-  expect(await resolve(did)).toEqual({ ...active, versionId, historical: false, deactivated: false, pendingUpdate: false });
+  expect(await resolve(did)).toEqual({ ...active, network: 'main', versionId, historical: false, deactivated: false, pendingUpdate: false });
   const [url, options] = fetcher.mock.calls[0];
   expect(String(url)).toBe('https://did.bsvblockchain.com/1.0/identifiers/' + did);
   expect(options).toMatchObject({ redirect: 'error', dispatcher: { dispatch: expect.any(Function) } });
@@ -44,7 +48,7 @@ it('selects a document transaction on a configured mainnet resolver and keeps su
 
 it('retains the last document on a current 410 and distinguishes its version from the revocation', async () => {
   const resolve = createDidBsvResolver({ fetcher: reply(revoked, 410) });
-  expect(await resolve(did)).toEqual({ ...revoked, versionId, historical: false, deactivated: true, pendingUpdate: false });
+  expect(await resolve(did)).toEqual({ ...revoked, network: 'main', versionId, historical: false, deactivated: true, pendingUpdate: false });
 });
 
 it('reports the last mined document while an update is pending', async () => {
@@ -75,6 +79,48 @@ it('accepts only public HTTPS origins and bounded retrieval settings', () => {
 it('rejects the wrong network or response profile', async () => {
   for (const invalid of [{ 'content-type': contentType }, { ...headers, 'x-did-bsv-network': 'test' }, { ...headers, 'content-type': 'application/did-resolution' }]) {
     await expect(createDidBsvResolver({ fetcher: reply(active, 200, invalid) })(did)).rejects.toThrow();
+  }
+});
+
+it('requires a dedicated public HTTPS testnet origin before dispatch', () => {
+  const fetcher = reply(active, 200, testHeaders);
+  for (const origin of ['', 'https://did.bsvblockchain.com', 'https://DID.BSVBLOCKCHAIN.COM.:443/',
+    'http://resolver.example', 'https://localhost', 'https://127.0.0.1', 'https://user@resolver.example',
+    testOrigin + '/path', testOrigin + '?id=1', testOrigin + '#fragment']) {
+    expect(() => createTestnetDidBsvResolver({ origin, fetcher })).toThrow();
+  }
+  // @ts-expect-error Test JavaScript callers that omit the required origin.
+  expect(() => createTestnetDidBsvResolver({ fetcher })).toThrow('HTTPS origin');
+  const wrongForMain = { network: 'test', fetcher };
+  const wrongForTest = { network: 'main', origin: testOrigin, fetcher };
+  expect(() => createDidBsvResolver(wrongForMain)).toThrow('network');
+  expect(() => createTestnetDidBsvResolver(wrongForTest)).toThrow('network');
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('pins the testnet origin for current and historical requests and retains deactivation', async () => {
+  const selected = { ...active, didDocumentMetadata: { ...active.didDocumentMetadata, deactivated: true } };
+  const fetcher = reply(revoked, 410, testHeaders);
+  fetcher.mockResolvedValueOnce(new Response(JSON.stringify(selected), { headers: testHeaders }));
+  const options = { origin: testOrigin + '/', fetcher };
+  const resolve = createTestnetDidBsvResolver(options);
+  options.origin = 'https://another.example';
+  expect(await resolve(did, versionId)).toMatchObject({ network: 'test', selection: 'historical', versionId, deactivated: true });
+  expect(await resolve(did)).toEqual({ ...revoked, network: 'test', versionId, selection: 'current', deactivated: true, pendingUpdate: false });
+  const endpoint = testOrigin + '/1.0/identifiers/' + did;
+  expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([endpoint + '?versionId=' + versionId, endpoint]);
+  expect(fetcher.mock.calls[0][1]).toMatchObject({ redirect: 'error', dispatcher: { dispatch: expect.any(Function) } });
+});
+
+it.each(['main', 'test'] as const)('requires exactly the %s network header without fallback', async expected => {
+  const other = expected === 'main' ? 'test' : 'main';
+  for (const network of [undefined, '', other, 'stn', expected + 'net', expected.toUpperCase(), expected + ', ' + expected, 'main, test']) {
+    const responseHeaders: Record<string, string> = { 'content-type': contentType };
+    if (network !== undefined) responseHeaders['X-DID-BSV-Network'] = network;
+    const fetcher = reply(active, 200, responseHeaders);
+    const resolve = expected === 'main' ? createDidBsvResolver({ fetcher }) : createTestnetDidBsvResolver({ origin: testOrigin, fetcher });
+    await expect(resolve(did)).rejects.toThrow(expected + 'net');
+    expect(fetcher).toHaveBeenCalledTimes(1);
   }
 });
 
@@ -135,6 +181,29 @@ const document = {
   authentication: [subject.id], assertionMethod: [did + subject.id],
 };
 
+it('keeps identical DIDs and signing roots on separate networks even after serialisation', async () => {
+  const body = { ...active, didDocument: document };
+  const main = await createDidBsvResolver({ fetcher: reply(body) })(did);
+  const resolveTest = createTestnetDidBsvResolver({ origin: testOrigin, fetcher: reply(body, 200, testHeaders) });
+  const test = await resolveTest(did);
+  expect(didBsvAuthorisesAssertion(main, did, fixture.issuerKey)).toBe(true);
+  expect(testnetDidBsvAuthorisesAssertion(test, did, fixture.issuerKey)).toBe(true);
+  // Older mainnet helpers require historical === false. Never produce this shape on testnet.
+  expect(JSON.parse(JSON.stringify(test))).not.toHaveProperty('historical');
+  expect(didBsvAuthorisesAssertion(JSON.parse(JSON.stringify(test)), did, fixture.issuerKey)).toBe(false);
+  expect(testnetDidBsvAuthorisesAssertion(JSON.parse(JSON.stringify(main)), did, fixture.issuerKey)).toBe(false);
+  expect(testnetDidBsvAuthorisesAssertion(JSON.parse(JSON.stringify({ ...test, historical: true })), did, fixture.issuerKey)).toBe(false);
+  expect(didBsvAuthorisesAssertion(JSON.parse(JSON.stringify({ ...main, selection: 'historical' })), did, fixture.issuerKey)).toBe(false);
+  const unlabelled = JSON.parse(JSON.stringify(test));
+  delete unlabelled.network;
+  expect(didBsvAuthorisesAssertion(unlabelled, did, fixture.issuerKey)).toBe(false);
+  expect(testnetDidBsvAuthorisesAssertion(unlabelled, did, fixture.issuerKey)).toBe(false);
+  expect(testnetDidBsvAuthorisesAssertion(await resolveTest(did, versionId), did, fixture.issuerKey)).toBe(false);
+  expect(testnetDidBsvAuthorisesAssertion({ ...test, deactivated: true }, did, fixture.issuerKey)).toBe(false);
+  expect(testnetDidBsvAuthorisesAssertion(test, did, '03' + fixture.issuerKey.slice(2))).toBe(false);
+  expect(testnetDidBsvAuthorisesAssertion({ ...test, didDocument: { ...document, assertionMethod: [] } }, did, fixture.issuerKey)).toBe(false);
+});
+
 it('binds an independently permitted issuer to the root of a signed native claim through the policy', async () => {
   const resolve = createDidBsvResolver({ fetcher: reply({ ...active, didDocument: document }) });
   const claim = await signLifecycleClaim({ ...fixture.unsignedClaim, issuer: did, issuerKeyDid: fixture.claim.issuer },
@@ -174,4 +243,78 @@ it('requires a current assertion grant for the exact issuer and public point', a
   expect(didBsvAuthorisesAssertion(await resolve(did, versionId), did, fixture.issuerKey)).toBe(false);
   expect(didBsvAuthorisesAssertion({ ...current, deactivated: true }, did, fixture.issuerKey)).toBe(false);
   expect(didBsvAuthorisesAssertion({ ...current, pendingUpdate: true }, did, fixture.issuerKey)).toBe(true);
+});
+
+const requireTransaction = { sdk: { Transaction, OP, LockingScript } };
+
+it('requires a transaction reader when strict mode is requested', () => {
+  // @ts-expect-error An invalid JavaScript option must not silently downgrade the check.
+  expect(() => createDidBsvResolver({ requireTransaction: true })).toThrow('SDK');
+});
+
+function transactionEvidence(doc: unknown, revoke?: string, marker = 'BSVDID') {
+  const script = new LockingScript();
+  const point = [...Buffer.from(fixture.issuerKey, 'hex')];
+  if (revoke) script.writeOpCode(OP.OP_0);
+  else script.writeOpCode(OP.OP_1).writeBin(point).writeBin(point).writeOpCode(OP.OP_2).writeOpCode(OP.OP_CHECKMULTISIG);
+  script.writeOpCode(OP.OP_RETURN).writeBin([...Buffer.from(marker)]).writeBin([...Buffer.from('example')]);
+  if (revoke) script.writeOpCode(OP.OP_3);
+  else script.writeBin([...Buffer.from(JSON.stringify(doc))]);
+  const tx = new Transaction();
+  tx.addInput({ sourceTXID: revoke ?? did.slice(8), sourceOutputIndex: 0, unlockingScript: new UnlockingScript([]) });
+  tx.addOutput({ satoshis: revoke ? 0 : 1, lockingScript: script });
+  const method = { transaction_id: tx.id('hex'), transaction_raw: tx.toHex() };
+  return {
+    ...(revoke ? revoked : active), didDocument: doc,
+    didDocumentMetadata: { method, versionId: revoke ?? method.transaction_id, deactivated: !!revoke },
+  };
+}
+
+it('checks the document and exact publishing root independently of the subject on both networks', async () => {
+  const publisher = PrivateKey.fromHex('01').toPublicKey();
+  const point = Buffer.from(publisher.encode(false) as number[]);
+  const key = { ...subject, id: '#publisher', publicKeyJwk: {
+    ...subject.publicKeyJwk, x: point.subarray(1, 33).toString('base64url'), y: point.subarray(33).toString('base64url'),
+  } };
+  const body = transactionEvidence({ ...document, assertionMethod: [key] });
+  const resolve = createDidBsvResolver({ requireTransaction, fetcher: reply(body) });
+  const main = await resolve(did);
+  expect(didBsvAuthorisesAssertion(main, did, publisher.toString())).toBe(true);
+  expect(didBsvAuthorisesAssertion(main, did, fixture.issuerKey)).toBe(false);
+  const test = await createTestnetDidBsvResolver({
+    origin: testOrigin, requireTransaction, fetcher: reply(body, 200, testHeaders),
+  })(did);
+  expect(testnetDidBsvAuthorisesAssertion(test, did, publisher.toString())).toBe(true);
+  const unrelated = transactionEvidence({ ...document, authentication: [key] });
+  await expect(createDidBsvResolver({ requireTransaction, fetcher: reply(unrelated) })(did)).rejects.toThrow('subject');
+});
+
+it('checks a historical document separately from the revocation spending that document', async () => {
+  const body = transactionEvidence(document);
+  const version = body.didDocumentMetadata.versionId;
+  body.didDocumentMetadata.deactivated = true;
+  const old = await createDidBsvResolver({ requireTransaction, fetcher: reply(body) })(did, version);
+  expect(old).toMatchObject({ historical: true, deactivated: true });
+  expect(didBsvAuthorisesAssertion(old, did, fixture.issuerKey)).toBe(false);
+  const gone = transactionEvidence(document, version);
+  const current = await createDidBsvResolver({ requireTransaction, fetcher: reply(gone, 410) })(did);
+  expect(current).toMatchObject({ historical: false, deactivated: true, versionId: version });
+  gone.didDocumentMetadata.versionId = revocation;
+  await expect(createDidBsvResolver({ requireTransaction, fetcher: reply(gone, 410) })(did)).rejects.toThrow();
+});
+
+it('refuses missing or substituted bytes, scripts, grants and unresolved methods in strict mode', async () => {
+  const body = transactionEvidence(document);
+  const wrongId = transactionEvidence(document);
+  wrongId.didDocumentMetadata.method.transaction_id = wrongId.didDocumentMetadata.versionId = versionId;
+  const extra = transactionEvidence(document);
+  extra.didDocumentMetadata.method.transaction_raw += '00';
+  for (const invalid of [
+    active, wrongId, extra, transactionEvidence(document, undefined, 'BADTAG'),
+    { ...body, didDocument: { ...document, assertionMethod: [] } },
+    transactionEvidence({ ...document, assertionMethod: ['#missing'] }),
+    transactionEvidence({ ...document, verificationMethod: [subject, subject] }),
+  ]) {
+    await expect(createDidBsvResolver({ requireTransaction, fetcher: reply(invalid) })(did)).rejects.toThrow();
+  }
 });

@@ -4,6 +4,9 @@
 // passport host plus the path after /passport, which is what the brand
 // minted; in development the API's host may differ from the Vite origin, so
 // the host comes from /api/health before the origin is assumed.
+import { IdentifierCode } from '@/components/identifier-code'
+import { api, isNotFound } from '@/lib/api'
+import { useLoad } from '@/lib/use-load'
 import { Link, useLocation, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Copyable, ErrorNotice, Loading, Mono, Notice, Section } from '@/components/bits'
@@ -19,11 +22,31 @@ function useIdentifier(): { identifier: string; loading: boolean; error: unknown
   const { health, loading, error } = useHealth()
   const location = useLocation()
   const host = health?.identifiers.host
-  const path = location.pathname.slice(PAGE_PREFIX.length)
+  const path = location.pathname.slice(PAGE_PREFIX.length).replace(/\/$/, '')
   return { identifier: host == null || host === '' ? `${window.location.origin}${path}` : `https://${host}${path}`, loading, error }
 }
 
+export function PublicLot() {
+  const { gtin = '', lot = '' } = useParams()
+  const { identifier, loading, error } = useIdentifier()
+  const record = useLoad(() => api.publicLot(gtin, lot), [gtin, lot])
+  const data = record.data?.gtin === gtin && record.data.number === lot ? record.data : undefined
+  return <Page width="reading" eyebrow="Production batch" title={'Lot ' + lot}
+    identifier={loading || !data ? undefined : <Copyable text={identifier} label="Copy the lot identifier" sunk />}>
+    <Link className="underline" to={'/passport/01/' + gtin}>View product</Link>
+    {record.loading && <Loading what="Reading the lot" />}
+    {(error ?? record.error) != null && <ErrorNotice error={error ?? record.error} title="Could not load the lot" />}
+    {data && <>
+      <p>GTIN {gtin} · Product version {data.revision}</p>
+      {gtin.slice(1, 4) === '952' && <p>Demonstration lot</p>}
+      <p>{data.details}</p>
+      {!loading && !error && <IdentifierCode identifier={identifier} />}
+    </>}
+  </Page>
+}
+
 export function PublicPassport() {
+  const { gtin } = useParams()
   const { identifier, loading, error } = useIdentifier()
 
   return (
@@ -33,7 +56,9 @@ export function PublicPassport() {
       ) : (
         <>
           {error == null ? null : <ErrorNotice error={error} title="The API is not answering" />}
+          <Link className="underline" to={'/passport/01/' + gtin}>View product</Link>
           <ReadPassport
+            showCode={!error}
             passportId={identifier}
             heading="h1"
             wayBack={
@@ -64,13 +89,23 @@ export function PublicPassport() {
 export function PublicProduct() {
   const { identifier, loading, error } = useIdentifier()
   const { gtin } = useParams()
+  const product = useLoad(() => api.publicProduct(gtin ?? ''), [gtin])
+  const details = product.data?.['gs1:gtin'] === gtin ? product.data : undefined
 
   return (
-    <Page width="reading" eyebrow="Product identifier" title={`GTIN ${gtin ?? ''}`} identifier={loading ? undefined : <Copyable text={identifier} label="Copy the identifier" sunk />}>
+    <Page width="reading" eyebrow="Product identifier" title={details?.['gs1:productName'] ?? `GTIN ${gtin ?? ''}`} identifier={loading ? undefined : <Copyable text={identifier} label="Copy the identifier" sunk />}>
       {error == null ? null : <ErrorNotice error={error} title="The API is not answering" />}
+      {product.loading && <Loading what="Reading the product" />}
+      {details && <div>
+        <p>{details['gs1:productDescription']}</p>
+        {gtin?.slice(1, 4) === '952' && <p>Demonstration product</p>}
+        {!loading && !error && <IdentifierCode identifier={identifier} />}
+        <p>GTIN {gtin} · Product version {details['schema:version']}</p>
+      </div>}
+      {product.error && !isNotFound(product.error) && <ErrorNotice error={product.error} title="Could not load the product" />}
       <Notice title="This Global Trade Item Number (GTIN) identifies a product type">
         <p>
-          To find one item’s passport, look for an address ending with its serial, like <Mono>{loading ? '' : identifier}/21/&lt;serial&gt;</Mono>
+          This page cannot confirm an individual serial or lot. To find one item’s passport, look for an address ending with its serial, like <Mono>{loading ? '' : identifier}/21/&lt;serial&gt;</Mono>
         </p>
       </Notice>
       <Section title="Verify an item's passport" description="Scan the code on the item, or paste its identifier here.">

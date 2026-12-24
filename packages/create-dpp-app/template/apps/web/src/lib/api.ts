@@ -22,8 +22,9 @@ export class ApiError extends Error {
 
 export const isNotFound = (error: unknown): boolean => error instanceof ApiError && error.status === 404
 
-async function request<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: unknown): Promise<T> {
+async function request<T>(path: string, method: 'GET' | 'POST' = 'GET', body?: unknown, operationId?: string): Promise<T> {
   const init: RequestInit = { method, headers: { accept: 'application/json' } }
+  if (operationId) init.headers = { ...init.headers, 'Idempotency-Key': operationId }
   if (body !== undefined) {
     init.headers = { ...init.headers, 'content-type': 'application/json' }
     init.body = JSON.stringify(body)
@@ -245,7 +246,19 @@ export interface JournalSummary {
   status: string
 }
 
+export interface RegistrationReceipt {
+  operationId: string
+  itemReference: string
+  passportId: string
+  network: Health['network']
+  txid: string
+  status: 'pending' | 'accepted' | 'dry-run'
+  proven: boolean
+}
+
 export interface PassportView {
+  lot?: string
+  model?: ProductDetails & { gtin: string }
   passportId: string
   brandId: string
   profile: string
@@ -344,7 +357,20 @@ export type IssueClaimRequest = ({ event: Record<string, unknown> } | { imported
 
 // ------------------------------------------------------------------ routes
 
+export interface ProductDetails { name: string; description: string; revision: number }
+export interface PublishedLot { number: string; details: string; revision: number }
+export interface ProductRecord extends ProductDetails { lots?: PublishedLot[]; gtin: string; itemReference: string; published?: ProductDetails }
+export interface PublicProductData { 'gs1:gtin': string; 'gs1:productName': string; 'gs1:productDescription'?: string; 'schema:version': number }
+
 export const api = {
+  productNumbers: (brandId: string) => get<{ prefix: string; demonstration: boolean; companyPrefix?: string; gtins?: string[] }>(`/api/brands/${encodeURIComponent(brandId)}/product-numbers`),
+  products: (brandId: string) => get<ProductRecord[]>(`/api/brands/${encodeURIComponent(brandId)}/products`),
+  saveProduct: (brandId: string, body: { itemReference?: string; gtin?: string; name: string; description: string; expectedRevision: number | null; publish: boolean }) =>
+    request<ProductRecord>(`/api/brands/${encodeURIComponent(brandId)}/products`, 'POST', body),
+  publishLot: (brandId: string, gtin: string, body: PublishedLot) =>
+    request<PublishedLot>(`/api/brands/${encodeURIComponent(brandId)}/products/${encodeURIComponent(gtin)}/lots`, 'POST', body),
+  publicLot: (gtin: string, lot: string) => get<PublishedLot & { gtin: string }>(`/api/products/${encodeURIComponent(gtin)}/lots/${encodeURIComponent(lot)}`),
+  publicProduct: (gtin: string) => get<PublicProductData>(`/api/products/${encodeURIComponent(gtin)}`),
   health: () => get<Health>('/api/health'),
   profiles: () => get<ProfileSummary[]>('/api/profiles'),
   profile: (id: string) => get<Profile>(`/api/profiles/${encodeURIComponent(id)}`),
@@ -360,8 +386,10 @@ export const api = {
   brands: () => get<Brand[]>('/api/brands'),
   createBrand: (name: string) => post<Brand>('/api/brands', { name }),
   brandPassports: (brandId: string) => get<PassportView[]>(`/api/brands/${encodeURIComponent(brandId)}/passports`),
-  issuePassport: (brandId: string, body: { profile: string; itemReference: string; serial: string } & ({ payload: Record<string, unknown>; ownerFields: Record<string, unknown> } | { product: Record<string, unknown> })) =>
-    post<PassportView>(`/api/brands/${encodeURIComponent(brandId)}/passports`, body),
+  issuePassport: (brandId: string, body: { profile: string; itemReference: string; serial: string; modelRevision?: number; lot?: string } & ({ payload: Record<string, unknown>; ownerFields: Record<string, unknown> } | { product: Record<string, unknown> }), operationId: string, network: Health['network']) =>
+    request<PassportView | RegistrationReceipt>(`/api/brands/${encodeURIComponent(brandId)}/passports?network=${network}`, 'POST', body, operationId),
+  registration: (brandId: string, operationId: string, network: Health['network']) =>
+    get<RegistrationReceipt>(`/api/brands/${encodeURIComponent(brandId)}/registrations/${encodeURIComponent(operationId)}?network=${network}`),
   updatePassport: (passportId: string, body: ({ payload: Record<string, unknown>; ownerFields: Record<string, unknown> } | { product: Record<string, unknown> }) & { eventData?: Record<string, unknown>; claimCode?: string }) =>
     post<PassportView>(`/api/passports/${passportRef(passportId)}/update`, body),
   authorisedView: (passportId: string, claimCode?: string) => post<AuthorisedReading>(`/api/passports/${passportRef(passportId)}/authorised-view`, claimCode == null ? {} : { claimCode }),

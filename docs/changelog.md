@@ -4,9 +4,23 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](migration.md) gives the steps for each change that needs one.
 
+## Unreleased
+
+The [`dpp-release-2026-12-5` candidate](reference/release-sets.md#the-current-set) selects protocol `0.3.0-beta.14`, credentials `0.2.0-beta.10` and overlay `0.4.0-beta.18`. Overlay advances its exact protocol dependency. Profiles stays at `0.3.0-beta.13`. Starter `0.1.0-beta.9` pins this set. The wire formats, frozen profiles and conformance claims are unchanged.
+
+`@bsv/dpp-credentials` adds [isolated testnet resolution](packages/dpp-credentials.md#resolve-a-lifecycle-issuer) through `createTestnetDidBsvResolver` and `testnetDidBsvAuthorisesAssertion`. The existing resolver and assertion helper remain mainnet-only. Requiring a `network` field on `DidBsvResolution` is a **breaking change for stored results and fixtures**. Both assertion helpers reject unlabelled results. [Resolve older evidence again](migration.md#keep-did-networks-separate) before checking a current key.
+
+With `import * as sdk from '@bsv/sdk'`, both resolvers accept `requireTransaction: { sdk }` to check the returned transaction bytes against the selected document or current revocation. Testnet results use `selection` so the earlier mainnet helper also refuses them.
+
+`@bsv/create-dpp-app` retains a registration reference for each item. An unanswered send returns HTTP 202. The form, status route and worker can recover the original write without spending again. The starter continues to target one network per deployment.
+
+The starter can reserve a demonstration or licensed GTIN, publish a product before the first serial and publish optional lots. Each unit keeps its issued product revision. Authorised backups now include the catalogue and private serial associations. [Adopt the starter catalogue](migration.md#adopt-the-starter-catalogue) covers existing installations and older exports.
+
+`@bsv/dpp-protocol` exports `validDestinationProposal` for inspection before wallet access and `verifyDeliverySignature` for recipient replay. Initial acceptance still requires the full linkage check. Use `assertWalletNetwork` or pass a network policy to `proveHolderDestination` to check the connected wallet and an optional trusted block header.
+
 ## Evidence recovery and redesigned app starter
 
-The [`dpp-release-2026-12-4` beta](reference/release-sets.md#the-current-set) was [published to npm on 23 December 2026](reference/publication-history/beta-16-publication.md). It keeps the previous issuer checks. The [15 December index and validator images](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) predate the npm overlay change.
+The [`dpp-release-2026-12-4` beta](reference/release-history.md#earlier-sets) was [published to npm on 23 December 2026](reference/publication-history/beta-16-publication.md). It keeps the previous issuer checks. The [15 December index and validator images](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) predate the npm overlay change.
 
 - Protocol and profiles 0.3.0-beta.13 and credentials 0.2.0-beta.9 carry the evidence and profile checks for this set. An incomplete history cannot establish the latest state.
 - Overlay 0.4.0-beta.17 adds recovery and comparison across the passport, attestation and UORA topics. When the engine supplies an authoritative submission record, the index can distinguish a refusal from a duplicate. Preserve previous checkpoints and reconcile them with the approved service keys and legacy policy before switching.

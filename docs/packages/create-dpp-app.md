@@ -25,6 +25,7 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 
 | Starter route | Pinned release | Runtime versions |
 |---|---|---|
+| Source candidate, `0.1.0-beta.9` | [`dpp-release-2026-12-5`](README.md#test-unreleased-source) | Protocol `0.3.0-beta.14`, profiles `0.3.0-beta.13`, overlay `0.4.0-beta.18`, credentials `0.2.0-beta.10`, SDK `4.1.2` |
 | Published, `0.1.0-beta.8` | [`dpp-release-2026-12-4`](README.md#install-from-npm) | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.4` | `dpp-release-2026-11`, superseded; published on 27 November 2026, and this starter version on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
@@ -57,7 +58,7 @@ npm run starter:check -- --directory ../my-app
 
 The source starter pins `@bsv/sdk@4.1.2`, `@bsv/wallet-toolbox@2.18.0`, `mongodb@7.9.1` and `vitest@5.1.2`. Its API and web app use `better-auth@1.7.27`. The web app pins `react@19.3.1`, `react-dom@19.3.1` and `react-router@8.5.2`. The starter’s live-publishing check requires PushDrop v2 and blocks a v3-capable protocol until 1Color is ready and adoption is approved. [Source dependency versions](README.md#test-unreleased-source)
 
-The source check installs the packed generator, creates the app, installs local runtime archives, then builds, typechecks and tests it. It publishes nothing.
+The source check installs the packed generator, creates the app, installs local runtime archives, then builds, typechecks and tests it. The check also installs the published credentials `0.2.0-beta.9` reader in a separate directory to verify that it rejects serialised Testnet resolutions. It publishes nothing.
 
 For release qualification, use the four archives written by `npm run release:candidates`. The checker verifies the release set and the recorded size, SHA-256 and npm integrity of each archive before creating the app. To retain the generator that the check actually installs, supply an output file alongside the exit and dependency records.
 

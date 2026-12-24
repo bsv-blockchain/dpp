@@ -28,7 +28,8 @@ Read relevant [limitations](../operate/limitations.md) before promising an outco
 
 | Fact | Value |
 |---|---|
-| Published beta | [`dpp-release-2026-12-4`](../reference/release-sets.md) under `latest` with `@bsv/dpp-protocol@0.3.0-beta.13`, `@bsv/dpp-profiles@0.3.0-beta.13`, `@bsv/dpp-overlay@0.4.0-beta.17`, `@bsv/dpp-credentials@0.2.0-beta.9` and `@bsv/sdk@4.1.2` |
+| Source candidate | [`dpp-release-2026-12-5`](../reference/release-sets.md#compatibility-matrix) and starter `0.1.0-beta.9`. Use the [candidate archives](../packages/README.md#test-unreleased-source) together. |
+| Published beta | [`dpp-release-2026-12-4`](../reference/publication-history/beta-16-publication.md) under `latest` with `@bsv/dpp-protocol@0.3.0-beta.13`, `@bsv/dpp-profiles@0.3.0-beta.13`, `@bsv/dpp-overlay@0.4.0-beta.17`, `@bsv/dpp-credentials@0.2.0-beta.9` and `@bsv/sdk@4.1.2` |
 | Scope | The set adds evidence recovery and replica comparison. It retains [BSVA `did:bsv` issuers](../learn/dids.md). Use the [image digests](../reference/release-sets.md#images) to identify the operator builds. |
 | Application starter | [`@bsv/create-dpp-app@0.1.0-beta.8`](../packages/create-dpp-app.md) pins this set. The sample 1Color reader is opt-in. Keep record version 2 for new passports. |
 | Previous set | The earlier `dpp-release-2026-12-3` selected overlay `0.4.0-beta.16`, protocol and profiles `0.3.0-beta.12` and credentials `0.2.0-beta.8`. See the [13 December receipt](../reference/publication-history/beta-15-publication.md). |
@@ -64,7 +65,7 @@ Read relevant [limitations](../operate/limitations.md) before promising an outco
 | Runtime | Use the [support table](../packages/support-table.md). Node/ESM support does not establish browser module support. Declare the SDK if directly imported; follow profile asset-packaging instructions. |
 | Product data | Check its declared profile separately; a valid transaction report does not establish profile validity. Start with `node examples/sample-payload.mjs` and [profile validation](../packages/dpp-profiles.md#check-a-payload-against-its-profile), not an unchecked hosted sample. |
 | Services | Native lifecycle claims use core helpers without the credentials package. Readers need no funded wallet; HTTP index clients need no overlay hosting package. |
-| Index | Use the Compose service `overlay` in `deploy/compose.yml` with `deploy/operator.env`. The `dpp-index` image runs `@bsv/dpp-overlay` without a separate npm installation. The preset pulls the published images by digest. `@bsv/create-dpp-index` is retired. Custom alternative: direct runtime integration. |
+| Index | Use the Compose service `overlay` in `deploy/compose.yml` with `deploy/operator.env`. The `dpp-index` image runs `@bsv/dpp-overlay` without a separate npm installation. For the candidate, [build from source](../operate/README.md#build-from-source). `@bsv/create-dpp-index` is retired. Custom alternative: direct runtime integration. |
 | Validator service | The preset runs it for applications that validate a product document under a profile held by a binding. The index never calls it. Protocol-only and index-only installations need neither it nor its engine libraries. |
 
 For a GS1 key lookup, use the selected index URL:

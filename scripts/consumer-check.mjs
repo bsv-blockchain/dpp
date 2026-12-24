@@ -121,10 +121,12 @@ try {
   mkdirSync(join(dir, 'fixtures'), { recursive: true })
   for (const f of ['chain-v2.json', 'managed-acceptance-v2.json', 'managed-acceptance-v1.json', 'chain-v1.json']) cpSync(join(root, 'fixtures', f), join(dir, 'fixtures', f))
   writeFileSync(join(dir, 'consumer.mjs'), `
+import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
-import { Transaction } from '@bsv/sdk'
+import * as sdk from '@bsv/sdk'
+const { Transaction } = sdk
 const require = createRequire(import.meta.url)
 const out = []
 // Every module entry point the record declares imports and exports something.
@@ -161,6 +163,12 @@ out.push(['reader path: report linkage pass and inclusion unknown without a head
 out.push(['protocol constants: version 2 is 17 fields', STANDARD_VERSION_V2 === '2' && FIELD_COUNT_V2 === 17])
 // The directly signed EPCIS event module is parked and stays in the repository; a name of it at the entry point would be public API again.
 const protocol = await import('@bsv/dpp-protocol')
+const testWallet = { getNetwork: async () => ({ network: 'testnet' }) }
+await protocol.assertWalletNetwork(testWallet, 'test')
+await assert.rejects(protocol.assertWalletNetwork(testWallet, 'main'), /wallet network mismatch/)
+const now = new Date()
+out.push(['protocol: wallet network, destination proposal and delivery signature checks are available to a JavaScript consumer',
+  protocol.validDestinationProposal('', {}, now) === false && protocol.verifyDeliverySignature('', {}, now, '') === false])
 out.push(['protocol: the entry point exports none of the parked directly signed EPCIS event module', !('epcisEventHashId' in protocol) && !('verifyEpcisEventCredential' in protocol) && !('EPCIS_EVENT_REPRESENTATION' in protocol)])
 // The EPCIS lifecycle claim ships from the credentials package. The protocol package holds no EPCIS code, so no name of the claim is at its entry point.
 out.push(['protocol: the entry point exports no name of the EPCIS lifecycle claim or its canonical JSON', Object.keys(protocol).filter((name) => /epcis|jcs/i.test(name)).length === 0])
@@ -210,6 +218,10 @@ out.push(['profiles: the registry distinguishes an unknown profile from a retire
 
 out.push(['dpp-credentials: root re-exports strict parsing and the EPCIS source helpers, and none of the parked SEAL profile', typeof credentials.parseStrictJsonBytes === 'function' && typeof credentials.parseEpcisSource === 'function' && !('verifySeal' in credentials) && !('mapEpcisEventWithReport' in credentials)])
 out.push(['dpp-credentials: the package root provides the opt-in did:bsv resolver and assertion check', typeof credentials.createDidBsvResolver() === 'function' && typeof credentials.didBsvAuthorisesAssertion === 'function'])
+out.push(['dpp-credentials: both resolvers accept transaction checks and the Testnet assertion helper is public',
+  typeof credentials.createDidBsvResolver({ requireTransaction: { sdk } }) === 'function' &&
+  typeof credentials.createTestnetDidBsvResolver({ origin: 'https://test.example', requireTransaction: { sdk } }) === 'function' &&
+  typeof credentials.testnetDidBsvAuthorisesAssertion === 'function'])
 out.push(['dpp-credentials/exchange: verifies the external representation', typeof exchange.verifyExternalCredential === 'function' && exchange.EXTERNAL_REPRESENTATIONS.includes('vc-di-ecdsa-rdfc-2019@1')])
 const parsed = epcisSource.parseEpcisSource(new TextEncoder().encode(JSON.stringify({ '@context': ['https://ref.gs1.org/standards/epcis/2.0.1/epcis-context.jsonld'], type: 'EPCISDocument', schemaVersion: '2.0', creationDate: '2026-09-06T00:00:00Z', epcisBody: { eventList: [] } })), { mediaType: 'application/json' })
 out.push(['dpp-credentials/epcis-source: parses an empty document', parsed.ok === true])
@@ -274,17 +286,18 @@ console.log(JSON.stringify(out))
   run(['npm', 'install', '--no-save', '--ignore-scripts', '--no-audit', '--no-fund', '--cache', cache, 'typescript@7.0.2', '@types/node@26.6.6'], dir)
   writeFileSync(join(dir, 'types.ts'), `
 import type { DppState, DppStateV2, ManagedAcceptanceRecord, EvidenceReport, EvidencePackageManifest } from '@bsv/dpp-protocol'
-import { verifyChain } from '@bsv/dpp-protocol'
+import { assertWalletNetwork, proveHolderDestination, validDestinationProposal, verifyChain, verifyDeliverySignature, type HolderDestinationRequest } from '@bsv/dpp-protocol'
 import { DppTopicManager, type DppRecordStore, type EvidenceExportPart } from '@bsv/dpp-overlay'
 import { startOverlayService, type OverlayHttpOptions } from '@bsv/dpp-overlay/server'
 import { readManifest, type ProfileManifest, type InteroperabilityProfileId, type ProfileStatus, type RetiredProfileId } from '@bsv/dpp-profiles'
-import { createDidBsvResolver, didBsvAuthorisesAssertion, parseStrictJsonBytes, type Credential, type DidBsvResolution } from '@bsv/dpp-credentials'
+import { createDidBsvResolver, createTestnetDidBsvResolver, didBsvAuthorisesAssertion, testnetDidBsvAuthorisesAssertion, parseStrictJsonBytes, type Credential, type DidBsvResolution } from '@bsv/dpp-credentials'
 import { verifyExternalCredential, type ExternalVerification, type ExternalVerificationPolicy } from '@bsv/dpp-credentials/exchange'
 import { parseEpcisSource, type EpcisParseResult, type EpcisLimits } from '@bsv/dpp-credentials/epcis-source'
 import { exportEpcisRecovery, importEpcisSource, pullEpcisEvents, restoreEpcisRecovery, type EpcisExchangeStorage, type EpcisFetch, type EpcisImportRecord, type EpcisImportOutcome, type EpcisPullOutcome, type EpcisPullSource, type EpcisRecoveryExportRefusal, type EpcisRecoveryRefusal, type EpcisRecoverySource, type ExportedEpcisRecovery, type RestoredEpcisRecovery } from '@bsv/dpp-credentials/epcis-exchange'
 import { verifyEpcisLifecycleClaim, epcisLifecycleCredentialVerifierFor, type EpcisLifecycleVerification, type SignedEpcisLifecycleClaim } from '@bsv/dpp-credentials/epcis-lifecycle'
 import type { ExternalCredentialVerifier } from '@bsv/dpp-protocol'
 import type { Transaction } from '@bsv/sdk'
+import * as sdk from '@bsv/sdk'
 export const hostOptions: OverlayHttpOptions = { host: '127.0.0.1', network: 'test' }
 export const startHost: typeof startOverlayService = startOverlayService
 export async function check(txs: Transaction[], key: string): Promise<{ v2: DppStateV2 | undefined; report?: EvidenceReport; record?: ManagedAcceptanceRecord; manifest?: EvidencePackageManifest }> {
@@ -303,6 +316,23 @@ export function stores(store: DppRecordStore, part: EvidenceExportPart): [DppRec
 export async function currentAssertion(issuer: string, issuerKey: string): Promise<boolean> {
   const resolution: DidBsvResolution = await createDidBsvResolver()(issuer)
   return didBsvAuthorisesAssertion(resolution, issuer, issuerKey)
+}
+export async function networkAssertions(issuer: string, key: string, origin: string): Promise<[boolean, boolean]> {
+  const main: DidBsvResolution = await createDidBsvResolver({ requireTransaction: { sdk } })(issuer)
+  const test: DidBsvResolution<'test'> = await createTestnetDidBsvResolver({ origin, requireTransaction: { sdk } })(issuer)
+  // @ts-expect-error A Testnet resolution cannot authorise a Mainnet assertion.
+  didBsvAuthorisesAssertion(test, issuer, key)
+  // @ts-expect-error A Mainnet resolution cannot authorise a Testnet assertion.
+  testnetDidBsvAuthorisesAssertion(main, issuer, key)
+  return [didBsvAuthorisesAssertion(main, issuer, key), testnetDidBsvAuthorisesAssertion(test, issuer, key)]
+}
+export async function destination(tx: string, request: HolderDestinationRequest, at: Date, wallet: sdk.WalletInterface, checkDuringSigning: boolean): Promise<boolean> {
+  if (!validDestinationProposal(tx, request, at)) return false
+  await assertWalletNetwork(wallet, request.network)
+  const signature: string = checkDuringSigning
+    ? await proveHolderDestination(tx, request, at, wallet, {})
+    : await proveHolderDestination(tx, request, at, wallet)
+  return verifyDeliverySignature(tx, request, at, signature)
 }
 export async function credentials(credential: Credential, bytes: Uint8Array, policy: ExternalVerificationPolicy, limits: Partial<EpcisLimits>): Promise<[ExternalVerification, EpcisParseResult]> {
   void parseStrictJsonBytes

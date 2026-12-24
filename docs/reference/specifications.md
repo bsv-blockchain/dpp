@@ -8,7 +8,8 @@ The same passport format and verification rules apply on BSV testnet and mainnet
 
 | Target | Source to use |
 |---|---|
-| Current beta | `dpp-release-2026-12-4` adds evidence recovery and replica comparison. It retains the wire formats and optional [`did:bsv` issuers](../learn/dids.md) of the earlier `dpp-release-2026-12-3`, published on 13 December 2026. |
+| Source candidate | [`dpp-release-2026-12-5`](../reference/release-sets.md#the-current-set) retains the published wire formats, profiles and conformance claims. |
+| Published beta | `dpp-release-2026-12-4` adds evidence recovery and replica comparison. It retains the wire formats and optional [`did:bsv` issuers](../learn/dids.md) of the earlier `dpp-release-2026-12-3`, published on 13 December 2026. |
 | Installed package | Specification and contract revisions in its [release set and publication receipt](release-sets.md) |
 | Superseded October set | Selects `managed-custody@1` |
 

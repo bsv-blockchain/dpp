@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test test/passport.test.mjs && vitest run --exclude test/passport.test.mjs",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "preview": "vite preview"
@@ -15,6 +16,7 @@
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lucide-react": "1.78.0",
+    "qrcode": "1.5.4",
     "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -24,11 +26,13 @@
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.6",
+    "@types/qrcode": "1.5.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
   }
 }

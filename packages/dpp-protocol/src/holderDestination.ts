@@ -2,7 +2,7 @@
  * Experimental, private handover check. This is separate from chain verification
  * and from the managed acceptance record. See spec/holder-handover.md.
  */
-import { PublicKey, Signature, Transaction, UnlockingScript, Utils } from '@bsv/sdk'
+import { PublicKey, Signature, Transaction, UnlockingScript, Utils, type WalletInterface } from '@bsv/sdk'
 import { bindAcceptanceToState, inspectManagedAcceptance, MANAGED_ACCEPTANCE_FORMAT, type ManagedAcceptanceRecord } from './acceptance.js'
 import { canonicalJson } from './canonicalJson.js'
 import { OWNER_PROTOCOL_ID } from './constants.js'
@@ -153,19 +153,59 @@ function signed(prepared: Prepared, signature: string): boolean {
   }
 }
 
+/** A trusted 80-byte block header, configured independently of the wallet and proposal. */
+export interface WalletCheckpoint {
+  readonly height: number
+  readonly header: string
+}
+
+type NetworkReader = Partial<Pick<WalletInterface, 'getNetwork' | 'getHeaderForHeight'>>
+
+/** Check the BRC-100 network and optionally distinguish chains reporting the same network name. */
+export async function assertWalletNetwork(
+  wallet: NetworkReader, expected: HolderDestinationRequest['network'], checkpoint?: WalletCheckpoint
+): Promise<void> {
+  if (!wallet?.getNetwork) throw new Error('wallet network unavailable')
+  const { network } = await wallet.getNetwork({})
+  if (!((expected === 'main' && network === 'mainnet') || (expected === 'test' && network === 'testnet'))) {
+    throw new Error('wallet network mismatch')
+  }
+  if (checkpoint === undefined) return
+  if (!wallet.getHeaderForHeight || !Number.isSafeInteger(checkpoint.height) || checkpoint.height < 1 ||
+      typeof checkpoint.header !== 'string' || !/^[0-9a-f]{160}$/i.test(checkpoint.header) || /^0+$/.test(checkpoint.header)) {
+    throw new Error('wallet checkpoint unavailable or invalid')
+  }
+  const { height, header } = checkpoint
+  const found = await wallet.getHeaderForHeight({ height })
+  if (typeof found?.header !== 'string' || found.header.toLowerCase() !== header.toLowerCase()) {
+    throw new Error('wallet checkpoint mismatch')
+  }
+}
+
+/** Check the proposed transaction before prompting a wallet. This does not establish recipient control. */
+export function validDestinationProposal(candidate: string, request: HolderDestinationRequest, at: Date): boolean {
+  return typeof prepare(candidate, request, at) !== 'string'
+}
+
 /** Sign the reviewed action with the actual spending child, without exporting a key or signing a spend. */
 export async function proveHolderDestination(
   candidate: string, request: HolderDestinationRequest, at: Date,
-  wallet: OwnerKeyWallet & Pick<OwnerLinkageProver, 'getPublicKey'> & DataSigner
+  wallet: OwnerKeyWallet & Pick<OwnerLinkageProver, 'getPublicKey'> & DataSigner & NetworkReader,
+  networkPolicy?: { checkpoint?: WalletCheckpoint }
 ): Promise<string> {
   const prepared = prepare(candidate, request, at)
   if (typeof prepared === 'string') throw new Error(`holder destination refused: ${prepared}`)
-  const { passportId, recipientIdentityKey } = request
+  const { passportId, recipientIdentityKey, network } = request
+  const checkpoint = networkPolicy?.checkpoint === undefined ? undefined : { ...networkPolicy.checkpoint }
+  if (networkPolicy !== undefined) await assertWalletNetwork(wallet, network, checkpoint)
   if ((await wallet.getPublicKey({ identityKey: true })).publicKey !== recipientIdentityKey ||
       await ownerKeyFor(passportId, wallet) !== prepared.destination) throw new Error('holder destination refused: recipient')
+  // Wallet permission prompts can change the connected chain.
+  if (networkPolicy !== undefined) await assertWalletNetwork(wallet, network, checkpoint)
   const { signature } = await wallet.createSignature({
     data: [...prepared.data], protocolID: OWNER_PROTOCOL_ID, keyID: passportId, counterparty: 'self',
   })
+  if (networkPolicy !== undefined) await assertWalletNetwork(wallet, network, checkpoint)
   const hex = Utils.toHex(signature)
   if (!signed(prepared, hex)) throw new Error('holder destination refused: proof')
   return hex
@@ -183,4 +223,13 @@ export function inspectHolderDestination(
   if (typeof prepared === 'string') return prepared
   if (!proof || !signed(prepared, proof.signature)) return 'proof'
   return verifyOwnerLinkage(request.recipientIdentityKey, prepared.destination, proof.linkage) ? 'matched' : 'recipient'
+}
+
+/** Replay a receipt after the recipient independently derives and checks the destination key.
+ * Initial acceptance still requires inspectHolderDestination and its linkage check. */
+export function verifyDeliverySignature(
+  candidate: string, request: HolderDestinationRequest, at: Date, signature: string
+): boolean {
+  const prepared = prepare(candidate, request, at)
+  return typeof prepared !== 'string' && signed(prepared, signature)
 }

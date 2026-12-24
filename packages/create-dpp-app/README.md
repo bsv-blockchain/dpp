@@ -34,7 +34,7 @@ The app's Compose file starts only its database, so connecting a separately oper
 - API: Express 5; MongoDB for records, journal and sign-in; Better Auth for sign-in with organisations as brands; a journal-driven worker loop for proofs and re-announcements.
 - The operator runs `@bsv/wallet-toolbox` with a root key from the environment and wallet storage in SQLite.
 - The starter uses managed custody. The operator holds the signing and spending keys for both brands and recipients. A claim code authorises requests to the service. The starter cannot transfer control to a personal wallet, and evidence exports contain no spending keys.
-- Identifiers: GS1 Digital Links under the demonstration prefix 952 until you set a licensed one. The API answers each one at its own path as a GS1-Conformant Resolver for GTINs, with the resolver helpers of `@bsv/dpp-profiles`: a browser is redirected with 307 to the passport page at `/passport/01/<gtin>/21/<serial>`, and a client that asks for the linkset gets it.
+- Product numbers default to GS1 demonstration prefix 952. The operator may allow a verified list of GTINs or a company prefix for each brand using `GS1_BRAND_ALLOCATIONS`. The app previews the master number before save. Published products, optional lots and individual passports each have their own GS1 Digital Link and QR code. The resolver uses `@bsv/dpp-profiles` and returns a linkset on request.
 - Validation: Ajv for manifest profiles; `jsonld`, `n3` and `shacl-engine`, at the versions `@bsv/dpp-profiles` is tested with, for profiles held by a binding. Nothing is fetched while validating. With `VALIDATOR_URL` set, the same two engines are asked of a validator service through `@bsv/dpp-profiles/validator-client` instead, and a service that does not answer blocks a write as missing libraries do.
 - EPCIS: `@bsv/dpp-credentials/epcis-exchange` for import, pull and export, over a MongoDB storage adapter the template carries. An event is supplied data, kept apart from every passport: an import signs nothing and never reaches the wallet.
 - Lifecycle claims: EPCIS lifecycle claims, `dpp-epcis-lifecycle@1` from `@bsv/dpp-credentials/epcis-lifecycle`, signed from an event a member enters or one the exchange retained, bound to the passports the event names and verified one finding at a time; native `dpp-lifecycle-v1` claims issued before are read and labelled historical, and no new one is issued.
@@ -43,9 +43,15 @@ The app's Compose file starts only its database, so connecting a separately oper
 
 Every opinion is a file you can change. The standard itself prefers none of them.
 
+## Adopting the catalogue in an existing app
+
+The starter copies source into a new project. Updating a dependency leaves a previously generated app unchanged. Generate a separate project from the intended starter version, then compare the API, web app, tests, environment example and workspace manifests with your own. Bring across the store, writer, resolver and recovery changes together. Keep the release set pins and install the web workspace dependencies, including the QR encoder. Preserve your deployment settings and keys.
+
+Save a draft, publish it, register one unit and publish a revision. Check that the first serial still reads as issued. Run the [migration and recovery checks](template/README.md#moving-an-existing-catalogue) before moving existing data. Products and lots are application records. Only an explicit serial registration issues a v2 passport.
+
 ## Versions
 
-Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This starter, `0.1.0-beta.8`, uses `dpp-release-2026-12-4` with protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
+Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This starter, `0.1.0-beta.9`, uses `dpp-release-2026-12-5` with protocol `0.3.0-beta.14`, profiles `0.3.0-beta.13`, overlay `0.4.0-beta.18`, credentials `0.2.0-beta.10`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
 
 ## Development
 

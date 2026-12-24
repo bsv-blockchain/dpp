@@ -2,6 +2,7 @@
 // Exercise the packed starter outside the workspace. Local checks use packed
 // runtime candidates; publication checks require the exact versions on npm.
 import assert from 'node:assert/strict'
+import { checkDidConsumer } from './check-did-consumer.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
@@ -221,6 +222,19 @@ try {
         assert.ok(installed.integrity.startsWith('sha512-'))
       } else assert.equal(installed.integrity, archives.get(name).integrity, `${name} must match the packed candidate bytes`)
     }
+    // Keep the last untagged reader independent of both the starter pins and the workspace.
+    const legacy = join(scratch, 'legacy-reader')
+    mkdirSync(legacy)
+    write(join(legacy, 'package.json'), { name: 'legacy-reader', private: true })
+    const previous = read(join(repository, 'docs/reference/publication-history/beta-16-publication-plan.json'))
+      .candidates.find(entry => entry.name === '@bsv/dpp-credentials')
+    assert.equal(previous.version, '0.2.0-beta.9')
+    run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', `${previous.name}@${previous.version}`], legacy)
+    const reader = read(join(legacy, 'package-lock.json')).packages[`node_modules/${previous.name}`]
+    assert.equal(reader.version, previous.version)
+    assert.equal(reader.integrity, previous.integrity)
+    await checkDidConsumer(apiPath, join(legacy, 'package.json'))
+    console.log('The installed credentials package and the published beta.9 reader keep Testnet assertions separate from Mainnet.')
     // A profile held by a binding is validated with three libraries the profiles package does not install itself.
     // The generated app declares them at the exact versions that package is tested with, and installs those from npm.
     const enginePath = createRequire(apiPath).resolve('@bsv/dpp-profiles/validation-engine')
