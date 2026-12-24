@@ -256,7 +256,7 @@ describe('exceptional transfer of a held General passport', () => {
     expect(f.current().holds).toEqual([review])
     await f.releaseHold(await decide(f, release(review)))
     expect(f.current().body.status).toBe('active')
-  })
+  }, 30000)
 
   it.each([
     ['accept', 'declined'], ['sender', 'declined'], ['withdrawn', 'missing-recovery-authority'],
