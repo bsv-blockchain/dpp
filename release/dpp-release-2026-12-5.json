@@ -1,10 +1,10 @@
 {
-  "releaseSet": "dpp-release-2026-12-4",
+  "releaseSet": "dpp-release-2026-12-5",
   "status": "candidate",
   "distTag": "latest",
-  "description": "Adds recovery and comparison of retained passport and registry evidence, managed receipt checks and explicit limits for incomplete histories. Retains the existing issuer resolution rules. The starter and operator images have separate publication workflows.",
+  "description": "Separates Mainnet and Testnet did:bsv resolutions, adds optional transaction checks and exposes wallet network, destination proposal and delivery signature checks. The starter and operator images have separate publication workflows.",
   "baseline": "native-baseline@2",
-  "selection": "conformance/selections/dpp-release-2026-12-4.json",
+  "selection": "conformance/selections/dpp-release-2026-12-5.json",
   "runtime": {
     "node": ">=22",
     "dependencies": [
@@ -37,7 +37,7 @@
   "packages": [
     {
       "name": "@bsv/dpp-protocol",
-      "version": "0.3.0-beta.13",
+      "version": "0.3.0-beta.14",
       "directory": "packages/dpp-protocol",
       "role": "the passport record models, signatures, custody rules, chain and evidence verification, native lifecycle claims with did:bsv issuer validation, attestation anchors, publisher policies and portable evidence",
       "entryPoints": [
@@ -74,7 +74,7 @@
     },
     {
       "name": "@bsv/dpp-overlay",
-      "version": "0.4.0-beta.17",
+      "version": "0.4.0-beta.18",
       "directory": "packages/dpp-overlay",
       "role": "the topic managers, lookup services, storage adapters, capabilities, history, evidence export, retraction and synchronisation of the index; a supported server entry point and dpp-index executable also run the HTTP node",
       "entryPoints": [
@@ -240,9 +240,9 @@
     },
     {
       "name": "@bsv/dpp-credentials",
-      "version": "0.2.0-beta.9",
+      "version": "0.2.0-beta.10",
       "directory": "packages/dpp-credentials",
-      "role": "external W3C Verifiable Credential 2.0 verification under ecdsa-rdfc-2019 over P-256 from did:web issuers, with authenticated Bitstring Status List status and bounded did:web resolution (./exchange), and the EPCIS source helpers, which pin the EPCIS 2.0.1 artefacts by digest and read the schema from a folder the deployment provisions from GS1 (./epcis-source), and durable EPCIS source exchange over storage the application supplies, with its two storage adapters, the shared adapter suite, a bounded pull of the standard events query over a transport the application supplies, and the authorised recovery export and restore that move an exchange to another store (./epcis-exchange), and the EPCIS lifecycle claim dpp-epcis-lifecycle@1, one EPCIS 2.0.1 event signed in an envelope that binds it to its passports, with its RFC 8785 bytes, its anchors and the credential verifier a verification report is given (./epcis-lifecycle), the one entry point that imports @bsv/dpp-protocol and @bsv/sdk; the root re-exports the EPCIS source helpers, strict parsing, did:web resolution and opt-in did:bsv resolution with current assertion key checks, exports the GS1 provisioning functions and loads no proof suite, and the dpp-gs1-artefacts executable fetches and verifies the GS1 files. The parked VSC draft compatibility profile, its two proof suites and the EPCIS-to-SEAL mappings are no longer in the package, which keeps the owned context and schema artefacts their parked manifests pin",
+      "role": "external W3C Verifiable Credential 2.0 verification under ecdsa-rdfc-2019 over P-256 from did:web issuers, with authenticated Bitstring Status List status and bounded did:web resolution (./exchange), and the EPCIS source helpers, which pin the EPCIS 2.0.1 artefacts by digest and read the schema from a folder the deployment provisions from GS1 (./epcis-source), and durable EPCIS source exchange over storage the application supplies, with its two storage adapters, the shared adapter suite, a bounded pull of the standard events query over a transport the application supplies, and the authorised recovery export and restore that move an exchange to another store (./epcis-exchange), and the EPCIS lifecycle claim dpp-epcis-lifecycle@1, one EPCIS 2.0.1 event signed in an envelope that binds it to its passports, with its RFC 8785 bytes, its anchors and the credential verifier a verification report is given (./epcis-lifecycle), the one entry point that imports @bsv/dpp-protocol and @bsv/sdk; the root re-exports the EPCIS source helpers, strict parsing, did:web resolution and separate Mainnet and Testnet did:bsv resolvers with optional transaction checks and network-specific assertion helpers, exports the GS1 provisioning functions and loads no proof suite, and the dpp-gs1-artefacts executable fetches and verifies the GS1 files. The parked VSC draft compatibility profile, its two proof suites and the EPCIS-to-SEAL mappings are no longer in the package, which keeps the owned context and schema artefacts their parked manifests pin",
       "entryPoints": [
         ".",
         "./exchange",
@@ -276,7 +276,7 @@
           "browser": "unsupported",
           "types": true,
           "sideEffects": false,
-          "notes": "Node.js only. Supports opt-in did:bsv and did:web lookups. Reads provisioned GS1 files and fetches them only on request."
+          "notes": "Node.js only. Supports opt-in did:web lookups and distinct Mainnet and Testnet did:bsv lookups. The caller supplies the SDK for optional transaction checks. Reads provisioned GS1 files and fetches them only on request."
         },
         {
           "entryPoint": "./exchange",
@@ -534,7 +534,7 @@
           "linux/arm64"
         ],
         "digestVariable": "OVERLAY_IMAGE_DIGEST",
-        "digest": "sha256:adfa7b2bf228431f7851ed2336f7b9fd64491e72d62e0b39aabc7e62fcf1ac2f"
+        "digest": "unpublished"
       },
       {
         "name": "dpp-validator",
@@ -550,7 +550,7 @@
           "linux/arm64"
         ],
         "digestVariable": "VALIDATOR_IMAGE_DIGEST",
-        "digest": "sha256:fad81da0f53ec692f1113cf77c67eadc572c86594b46308a83f8eb58eafa4587"
+        "digest": "unpublished"
       }
     ],
     "thirdParty": [

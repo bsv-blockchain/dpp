@@ -107,10 +107,10 @@ export async function goLive(options: GoLiveOptions): Promise<GoLiveResult> {
     }
   }
   if (config.network === 'main') {
-    if (config.gs1Prefix === '952') fail('configuration', 'GS1_PREFIX is 952, the demonstration prefix, and NETWORK is main', 'set GS1_PREFIX to a prefix licensed to you before writing real passports on mainnet')
+    if (config.gs1Prefix === '952' && !config.gs1Allocations?.size) fail('configuration', 'GS1_PREFIX is 952, the demonstration prefix, and NETWORK is main', 'configure verified GS1_BRAND_ALLOCATIONS or set GS1_PREFIX to a prefix licensed to you before writing real passports on mainnet')
     if (/^localhost(:\d+)?$/.test(config.passportHost)) fail('configuration', `PASSPORT_HOST is ${config.passportHost} and NETWORK is main`, 'set PASSPORT_HOST to a host you serve this app from, so a label opens the passport page')
   } else {
-    if (config.gs1Prefix === '952') out('note configuration: GS1_PREFIX is 952, the demonstration prefix; fine on testnet, replace it before mainnet')
+    if (config.gs1Prefix === '952' && !config.gs1Allocations?.size) out('note configuration: GS1_PREFIX is 952, the demonstration prefix; fine on testnet, replace it before mainnet')
     if (/^localhost(:\d+)?$/.test(config.passportHost)) out(`note configuration: PASSPORT_HOST is ${config.passportHost}; fine on testnet, set a host you serve before mainnet`)
   }
   if (failures.length > 0) return result()

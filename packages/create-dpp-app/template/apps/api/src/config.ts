@@ -1,3 +1,4 @@
+import { brandAllocations } from './identifiers.js'
 // Configuration is environment only. Secrets are read here once and never
 // printed. `npm test` and `npm run dev` work with the defaults; the values
 // marked live in .env.example are needed only to write real passports.
@@ -29,6 +30,7 @@ export interface Config {
   index: { url?: string; submitToken?: string; callbackToken?: string; joined: boolean; supportsRetraction: boolean }
   passportHost: string
   gs1Prefix: string
+  gs1Allocations?: ReturnType<typeof brandAllocations>
   registry: { url?: string; token?: string }
   lifecycleAuthorityGrantsFile?: string
   /**
@@ -167,6 +169,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     index: { url: indexUrl, submitToken, callbackToken, joined, supportsRetraction },
     passportHost: text(env, 'PASSPORT_HOST') ?? 'localhost:3000',
     gs1Prefix: text(env, 'GS1_PREFIX') ?? '952',
+    gs1Allocations: brandAllocations(text(env, 'GS1_BRAND_ALLOCATIONS'), text(env, 'GS1_PREFIX') ?? '952'),
     registry: { url: text(env, 'REGISTRY_URL')?.replace(/\/+$/, ''), token: text(env, 'REGISTRY_TOKEN') },
     lifecycleAuthorityGrantsFile: text(env, 'LIFECYCLE_AUTHORITY_GRANTS_FILE'),
     indexExport: { token: text(env, 'INDEX_EXPORT_TOKEN'), exporterKey: indexExporterKey },

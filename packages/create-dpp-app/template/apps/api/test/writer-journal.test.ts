@@ -55,6 +55,77 @@ beforeEach(async () => {
 afterEach(async () => { vi.restoreAllMocks(); await platform?.close() })
 
 describe('two writers sharing the passport journal in MongoDB', () => {
+  it('reserves a GTIN once across processes and preserves lots during a simultaneous edit', async () => {
+    const gtin = id('LOT').split('/')[4]!
+    const published = { name: 'Frame', description: 'Small', revision: 1 }
+    const product = { gtin, itemReference: '100000001', brandId: 'sample-brand', ...published, published }
+    const results = await Promise.all([primary.saveProduct(product, null, identifiers.host), secondary.saveProduct(product, null, identifiers.host)])
+    expect(results.sort()).toEqual([false, true])
+    const lot = { number: 'A', revision: 1, details: 'First batch' }
+    const draft = { ...product, revision: 2, name: 'Private' }
+    const changes = await Promise.all([primary.saveProduct(draft, 1, identifiers.host), secondary.publishLot(gtin, product.brandId, lot)])
+    expect(changes).toEqual([true, true])
+    expect(await primary.publishLot(gtin, product.brandId, lot)).toBe(false)
+    expect(await secondary.listProducts()).toEqual([{ ...draft, lots: [lot] }])
+    expect(await primary.listProducts('other')).toEqual([])
+  })
+
+  it('prevents a standalone ISSUE racing a new catalogue reservation, in either order', async () => {
+    const gtin = id('RACE').split('/')[4]!
+    const product = { gtin, itemReference: '100000001', brandId: 'sample-brand', name: 'Frame', description: '', revision: 1 }
+    const check = primary.anyPassportUnder.bind(primary)
+    const reached = signal(), release = signal()
+    vi.spyOn(primary, 'anyPassportUnder').mockImplementationOnce(async prefix => {
+      reached.resolve()
+      await release.promise
+      return check(prefix)
+    })
+    const creating = primary.saveProduct(product, null, identifiers.host)
+    await reached.promise
+    try {
+      expect(await secondary.getProduct(gtin)).toBeUndefined()
+      expect(await secondary.listProducts()).toEqual([])
+      const send = vi.spyOn(platform.wallet.adapter, 'send')
+      const announce = vi.spyOn(platform.index, 'announce')
+      await expect(issue('RACE', otherWriter)).rejects.toMatchObject({ code: 'model-conflict' })
+      expect(send).not.toHaveBeenCalled()
+      expect(announce).not.toHaveBeenCalled()
+      expect(await secondary.getPassport(id('RACE'))).toBeUndefined()
+    } finally { release.resolve() }
+    expect(await creating).toBe(true)
+
+    const legacy = mintPassportId(identifiers, '100000002', 'LEGACY')
+    await otherWriter.issue({ brandId: 'sample-brand', brand: brand(), passportId: legacy, profile: 'general@2', payload: data() })
+    const taken = legacy.split('/')[4]!
+    expect(await primary.saveProduct({ ...product, gtin: taken, itemReference: '100000002' }, null, identifiers.host)).toBe(false)
+    expect(await secondary.productReserved(taken)).toBe(false)
+  })
+
+  it('finds a retained ISSUE from a second process and accounts for concurrent recovery once', async () => {
+    const registration = {
+      scope: 'scope', operationId: 'one', requestDigest: 'digest', itemReference: '100000001',
+      wallet: platform.wallet.kind, network: platform.wallet.network, publisher: platform.wallet.identityKey, profile: 'general@2',
+    }
+    const send = vi.spyOn(platform.wallet.adapter, 'send').mockResolvedValueOnce('unanswered')
+    const input = { brandId: 'sample-brand', brand: brand(), profile: 'general@2', payload: data(), registration }
+    await expect(writer.issue({ ...input, passportId: id('RECOVERY') })).rejects.toMatchObject({ code: 'network-unanswered' })
+    const pending = (await secondary.getRegistration('scope', 'one'))!
+    expect(pending.passportId).toBe(id('RECOVERY'))
+    expect(await primary.anyPassportUnder(id('RECOVERY'), true)).toBe(false)
+    expect(await secondary.getRegistration('other', 'one')).toBeUndefined()
+    await expect(otherWriter.issue({ ...input, passportId: id('CONFLICT') })).rejects.toThrow()
+    expect(await primary.getPassport(id('CONFLICT'))).toBeUndefined()
+    const observed = vi.spyOn(platform.wallet.adapter, 'observed').mockResolvedValue(true)
+    const wrong = { ...pending, registration: { ...registration, network: 'main' as const } }
+    expect(await otherWriter.reconcileRegistration(wrong)).toEqual(wrong)
+    expect(observed).not.toHaveBeenCalled()
+    const results = await Promise.all([writer.reconcileRegistration(pending), otherWriter.reconcileRegistration(pending)])
+    expect(results.map(result => result.states[0]!.network)).toEqual(['dry-run', 'dry-run'])
+    expect(await secondary.anyPassportUnder(id('RECOVERY'), true)).toBe(true)
+    expect(await primary.spentSince('')).toBe(Math.ceil(pending.states[0]!.rawTx.length / 20) + 1)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps a pending update on the shared tip and lets another passport complete while the send is blocked', async () => {
     const issued = await issue('CONCURRENT')
     const stale = (await secondary.getPassport(issued.record.passportId))!

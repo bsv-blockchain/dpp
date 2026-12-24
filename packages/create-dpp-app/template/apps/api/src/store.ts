@@ -48,7 +48,59 @@ export interface StateEntry {
   proofPushed?: boolean
 }
 
+export interface ProductDetails {
+  name: string
+  description: string
+  revision: number
+}
+
+export interface PublishedLot {
+  number: string
+  details: string
+  revision: number
+}
+
+export interface ProductRecord extends ProductDetails {
+  lots?: PublishedLot[]
+  gtin: string
+  itemReference: string
+  brandId: string
+  published?: ProductDetails
+}
+
+/** Private metadata for a single ISSUE, reserved atomically with its signed bytes. */
+export interface Registration {
+  lot?: string
+  model?: ProductDetails & { gtin: string }
+  operationId: string
+  scope: string
+  requestDigest: string
+  itemReference: string
+  network: 'main' | 'test'
+  wallet: 'test' | 'toolbox'
+  publisher: string
+  profile: string
+}
+
+/** Only the product snapshot and lot travel with a restored journal. */
+export interface CatalogueBinding {
+  model: ProductDetails & { gtin: string }
+  lot?: string
+}
+
+export function catalogueBinding(record: PassportRecord): CatalogueBinding | undefined {
+  const { model, lot } = record.registration ?? record.catalogue ?? {}
+  return model && { model, ...(lot == null ? {} : { lot }) }
+}
+
+export function issued(record: PassportRecord | undefined): boolean {
+  const first = record?.states[0]
+  return first?.op === 'ISSUE' && (first.network === 'accepted' || first.network === 'dry-run')
+}
+
 export interface PassportRecord {
+  catalogue?: CatalogueBinding
+  registration?: Registration
   passportId: string
   brandId: string
   profile: string
@@ -160,10 +212,16 @@ export const isInterrupted = (state: StateEntry): boolean =>
   state.network === 'pending' || state.network === 'unanswered' || state.network === 'refused' || state.network === 'not-sent'
 
 export interface Store {
+  publishLot(gtin: string, brandId: string, lot: PublishedLot): Promise<boolean>
+  getProduct(gtin: string): Promise<ProductRecord | undefined>
+  listProducts(brandId?: string): Promise<ProductRecord[]>
+  productReserved(gtin: string): Promise<boolean>
+  saveProduct(product: ProductRecord, expected: number | null, host: string): Promise<boolean>
+  getRegistration(scope: string, operationId: string): Promise<PassportRecord | undefined>
   getPassport(passportId: string): Promise<PassportRecord | undefined>
   listPassports(filter?: { brandId?: string }): Promise<PassportRecord[]>
   /** Whether the journal holds a passport whose identifier begins with this text, such as every item of one GTIN under this host. */
-  anyPassportUnder(idPrefix: string): Promise<boolean>
+  anyPassportUnder(idPrefix: string, issuedOnly?: boolean): Promise<boolean>
   savePassport(record: PassportRecord): Promise<void>
   /** Apply a synchronous edit to the latest journal. Returning undefined removes it. The edit can run again on a concurrent revision. */
   changePassport(id: string, edit: JournalChange): Promise<PassportRecord | undefined>
@@ -198,12 +256,41 @@ function claimMatches(record: ClaimRecord, filter: ClaimFilter): boolean {
 }
 
 export class MemoryStore implements Store {
+  private products = new Map<string, ProductRecord>()
+  async getProduct(gtin: string) {
+    return structuredClone(this.products.get(gtin))
+  }
+  async listProducts(brandId?: string) {
+    return structuredClone([...this.products.values()].filter(p => brandId == null || p.brandId === brandId))
+  }
+  async productReserved(gtin: string) {
+    return this.products.has(gtin)
+  }
+  async saveProduct(product: ProductRecord, expected: number | null, host: string) {
+    const prefix = `https://${host}/01/${product.gtin}/`
+    if (expected == null && [...this.passports.keys()].some(id => id.startsWith(prefix))) return false
+    const previous = this.products.get(product.gtin)
+    if ((previous?.revision ?? null) !== expected || (previous && previous.brandId !== product.brandId)) return false
+    this.products.set(product.gtin, structuredClone({ ...product, ...(previous?.lots ? { lots: previous.lots } : {}) }))
+    return true
+  }
+  async publishLot(gtin: string, brandId: string, lot: PublishedLot) {
+    const product = this.products.get(gtin)
+    if (product?.brandId !== brandId || product.published?.revision !== lot.revision || product.lots?.some(entry => entry.number === lot.number)) return false
+    product.lots = [...(product.lots ?? []), structuredClone(lot)]
+    return true
+  }
+
   private passports = new Map<string, PassportRecord>()
   private offers = new Map<string, OfferRecord>()
   private claims = new Map<string, ClaimRecord>()
   private brands = new Map<string, BrandRecord>()
   private spends: SpendRecord[] = []
 
+  async getRegistration(scope: string, operationId: string) {
+    const record = [...this.passports.values()].find(p => p.registration?.scope === scope && p.registration.operationId === operationId)
+    return record && clone(record)
+  }
   async getPassport(passportId: string) {
     const record = this.passports.get(passportId)
     return record == null ? undefined : clone(record)
@@ -211,8 +298,8 @@ export class MemoryStore implements Store {
   async listPassports(filter: { brandId?: string } = {}) {
     return [...this.passports.values()].filter((p) => filter.brandId == null || p.brandId === filter.brandId).map(clone)
   }
-  async anyPassportUnder(idPrefix: string) {
-    return [...this.passports.keys()].some((passportId) => passportId.startsWith(idPrefix))
+  async anyPassportUnder(idPrefix: string, issuedOnly = false) {
+    return [...this.passports.values()].some(p => p.passportId.startsWith(idPrefix) && (!issuedOnly || issued(p)))
   }
   async savePassport(record: PassportRecord) {
     this.passports.set(record.passportId, clone(record))
@@ -220,6 +307,14 @@ export class MemoryStore implements Store {
   async changePassport(id: string, edit: JournalChange) {
     const current = this.passports.get(id)
     const next = edit(current == null ? undefined : clone(current))
+    const registration = next?.registration
+    if (registration && !current) {
+      for (const held of this.passports.values()) {
+        if (held.registration?.scope === registration.scope && held.registration.operationId === registration.operationId) {
+          throw new Error('Registration already reserved')
+        }
+      }
+    }
     if (next == null) this.passports.delete(id)
     else this.passports.set(id, clone(next))
     return next
@@ -285,6 +380,49 @@ const offerTipSlot = (offer: OfferRecord): string =>
   JSON.stringify([offer.passportId, offer.expectedPredecessor.txid, offer.expectedPredecessor.outputIndex])
 
 export class MongoStore implements Store {
+  private products: Collection<ProductRecord & { _reservation?: string }>
+  async getProduct(gtin: string) {
+    return this.strip(await this.products.findOne({ gtin, _reservation: { $exists: false } }))
+  }
+  async listProducts(brandId?: string) {
+    const query = { _reservation: { $exists: false }, ...(brandId == null ? {} : { brandId }) }
+    return (await this.products.find(query).toArray()).map(row => this.strip(row)!)
+  }
+  async productReserved(gtin: string) {
+    return await this.products.findOne({ gtin }, { projection: { _id: 1 } }) != null
+  }
+  async saveProduct(product: ProductRecord, expected: number | null, host: string) {
+    if (expected != null) {
+      const { lots: _lots, ...fields } = product
+      const result = await this.products.updateOne({ gtin: product.gtin, brandId: product.brandId, revision: expected }, { $set: fields })
+      return result.matchedCount === 1
+    }
+    // Claim the unique GTIN before checking for standalone journals. The writer
+    // checks this claim after reserving its journal and before announcing it.
+    // A retry can take over an unfinished claim, never a saved product.
+    const gtin = product.gtin
+    const claim = { gtin, _reservation: randomUUID() }
+    try {
+      await this.products.updateOne({ gtin, _reservation: { $exists: true } }, { $set: claim }, { upsert: true })
+    } catch (cause) {
+      if ((cause as { code?: number }).code === 11000) return false
+      throw cause
+    }
+    if (await this.anyPassportUnder(`https://${host}/01/${gtin}/`)) {
+      await this.products.deleteOne(claim)
+      return false
+    }
+    return (await this.products.replaceOne(claim, { ...product })).matchedCount === 1
+  }
+
+  async publishLot(gtin: string, brandId: string, lot: PublishedLot) {
+    const result = await this.products.updateOne(
+      { gtin, brandId, 'published.revision': lot.revision, 'lots.number': { $ne: lot.number } },
+      { $push: { lots: lot } }
+    )
+    return result.matchedCount === 1
+  }
+
   private passports: Collection<PassportRecord & { _journalRevision?: string }>
   private offers: Collection<OfferRecord & { _openSlot?: string | string[] }>
   private claims: Collection<ClaimRecord>
@@ -292,6 +430,7 @@ export class MongoStore implements Store {
   private spends: Collection<SpendRecord & { _id: string | ObjectId }>
 
   constructor(db: Db) {
+    this.products = db.collection<ProductRecord & { _reservation?: string }>('products')
     this.passports = db.collection<PassportRecord & { _journalRevision?: string }>('passports')
     this.offers = db.collection<OfferRecord & { _openSlot?: string | string[] }>('offers')
     this.claims = db.collection<ClaimRecord>('claims')
@@ -300,8 +439,11 @@ export class MongoStore implements Store {
   }
 
   async init(): Promise<void> {
+    await this.products.createIndex({ gtin: 1 }, { unique: true })
+    await this.products.createIndex({ brandId: 1 })
     await this.passports.createIndex({ passportId: 1 }, { unique: true })
     await this.passports.createIndex({ brandId: 1 })
+    await this.passports.createIndex({ 'registration.scope': 1, 'registration.operationId': 1 }, { unique: true, sparse: true })
     await this.offers.createIndex({ requestId: 1 }, { unique: true })
     await this.offers.createIndex({ passportId: 1 })
     await this.offers.createIndex({ _openSlot: 1 }, { unique: true, sparse: true })
@@ -320,6 +462,9 @@ export class MongoStore implements Store {
     return rest as T
   }
 
+  async getRegistration(scope: string, operationId: string) {
+    return this.strip(await this.passports.findOne({ 'registration.scope': scope, 'registration.operationId': operationId }))
+  }
   async getPassport(passportId: string) {
     return this.strip(await this.passports.findOne({ passportId }))
   }
@@ -327,9 +472,9 @@ export class MongoStore implements Store {
     const docs = await this.passports.find(filter.brandId == null ? {} : { brandId: filter.brandId }).sort({ createdAt: -1 }).toArray()
     return docs.map((d) => this.strip(d)!)
   }
-  async anyPassportUnder(idPrefix: string) {
+  async anyPassportUnder(idPrefix: string, issuedOnly = false) {
     // A range over the unique index on passportId: every identifier that begins with the prefix sorts from it to it followed by the highest code point.
-    return (await this.passports.findOne({ passportId: { $gte: idPrefix, $lt: `${idPrefix}\u{10ffff}` } }, { projection: { _id: 1 } })) != null
+    return (await this.passports.findOne({ ...(issuedOnly && { 'states.0.op': 'ISSUE', 'states.0.network': { $in: ['accepted', 'dry-run'] } }), passportId: { $gte: idPrefix, $lt: `${idPrefix}\u{10ffff}` } }, { projection: { _id: 1 } })) != null
   }
   async savePassport(record: PassportRecord) {
     await this.passports.replaceOne({ passportId: record.passportId }, { ...record, _journalRevision: randomUUID() }, { upsert: true })
@@ -346,7 +491,9 @@ export class MongoStore implements Store {
           await this.passports.insertOne({ ...next, _journalRevision: randomUUID() })
           return next
         } catch (cause) {
-          if (cause instanceof MongoServerError && cause.code === 11000) continue
+          // A competing registration can reserve the same operation on a different passport.
+          // Only retry a revision collision on this journal.
+          if (cause instanceof MongoServerError && cause.code === 11000 && await this.passports.findOne({ passportId })) continue
           throw cause
         }
       }

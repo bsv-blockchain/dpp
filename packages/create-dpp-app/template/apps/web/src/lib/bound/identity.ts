@@ -7,6 +7,15 @@
 export interface IdentifierPolicy {
   host: string
   prefix: string
+  fixedGtin?: string
+}
+
+/** An editable starting point. Saving the product reserves the actual number. */
+export function demoReference(prefix: string): string {
+  if (!prefix.startsWith('952')) throw new Error('Examples require a demonstration prefix.')
+  const digits = 12 - prefix.length
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
+  return String(seed % 10 ** digits).padStart(digits, '0')
 }
 
 /** The GS1 check digit for a run of digits: weights of three and one from the right. */
@@ -19,24 +28,24 @@ export function gs1CheckDigit(digits: string): string {
 export type MintedIdentity = { ok: true; passportId: string; gtin: string; serial: string } | { ok: false; problem: string }
 
 /** The identifier, GTIN and serial for an item reference and a serial, or what is wrong with them. */
-export function identifierErrors(prefix: string, itemReference: string, serial: string) {
+export function identifierErrors(prefix: string, itemReference: string, serial: string, fixedGtin?: string) {
   const digits = 12 - prefix.length
   const errors = []
   const section = 'section-identifier'
-  if (!/^\d+$/.test(itemReference) || itemReference.length !== digits) {
+  if (fixedGtin ? itemReference !== fixedGtin : !/^\d+$/.test(itemReference) || itemReference.length !== digits) {
     errors.push({ id: 'itemReference', section, label: 'Item reference', message: `For prefix ${prefix}, enter ${digits} digits. Keep any leading zeroes.` })
   }
-  if (!/^[A-Za-z0-9!"%&'()*+,\-./:;<=>?_]{1,20}$/.test(serial)) {
+  if (serial === '.' || serial === '..' || !/^[A-Za-z0-9!"%&'()*+,\-./:;<=>?_]{1,20}$/.test(serial)) {
     errors.push({ id: 'serial', section, label: 'Serial', message: 'Enter 1 to 20 letters, digits or allowed punctuation, such as AB-0042. Leave out spaces.' })
   }
   return errors
 }
 
 export function mintIdentity(policy: IdentifierPolicy, itemReference: string, serial: string): MintedIdentity {
-  const [error] = identifierErrors(policy.prefix, itemReference, serial)
+  const [error] = identifierErrors(policy.prefix, itemReference, serial, policy.fixedGtin)
   if (error) return { ok: false, problem: error.message }
   const body = `0${policy.prefix}${itemReference}`
-  const gtin = body + gs1CheckDigit(body)
+  const gtin = policy.fixedGtin ?? body + gs1CheckDigit(body)
   return { ok: true, passportId: `https://${policy.host}/01/${gtin}/21/${encodeURIComponent(serial)}`, gtin, serial }
 }
 
@@ -49,12 +58,13 @@ export function identityFromDocument(policy: IdentifierPolicy, id: string | unde
   const match = id == null ? null : /\/01\/(\d{14})\/21\/([^/?#]+)$/.exec(id)
   if (match == null) return { problem: 'The document does not name a serialised item: its identifier is not a GS1 Digital Link with a GTIN and a serial.' }
   const gtin = match[1]
-  if (!gtin.startsWith(`0${policy.prefix}`)) return { problem: `The document's GTIN ${gtin} is not under this platform's GS1 prefix ${policy.prefix}, so it cannot be written here.` }
+  if (policy.fixedGtin && gtin !== policy.fixedGtin) return { problem: 'This document describes another product.' }
+  if (!policy.fixedGtin && !gtin.startsWith(`0${policy.prefix}`)) return { problem: `The document's GTIN ${gtin} is not under this platform's GS1 prefix ${policy.prefix}, so it cannot be written here.` }
   let serial = match[2]
   try {
     serial = decodeURIComponent(serial)
   } catch {
     // Left as written.
   }
-  return { itemReference: gtin.slice(1 + policy.prefix.length, 13), serial }
+  return { itemReference: policy.fixedGtin ?? gtin.slice(1 + policy.prefix.length, 13), serial }
 }

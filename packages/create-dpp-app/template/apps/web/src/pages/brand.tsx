@@ -1,3 +1,4 @@
+import { Products } from '@/components/products'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { FilePlus2, Plus } from 'lucide-react'
@@ -15,9 +16,10 @@ import { parseIdentifier } from '@/lib/format'
 import { useLoad } from '@/lib/use-load'
 
 export function Brand() {
+  const { brandId } = useParams()
   return (
     <RequireAccount>
-      <BrandPage />
+      <BrandPage key={brandId} />
     </RequireAccount>
   )
 }
@@ -51,6 +53,7 @@ function BrandPage() {
         </Button>
       }
     >
+      <Products brandId={brandId} />
       {passports.loading ? (
         <Loading what="Loading the passports" shape="table" />
       ) : passports.error != null || passports.data == null ? (
@@ -103,6 +106,8 @@ function BrandPage() {
                   detail={
                     <>
                       <span className="font-mono text-xs">{passport.profile}</span>
+                      {passport.model && <span className="text-xs">Product version {passport.model.revision}</span>}
+                      {passport.lot && <span className="text-xs">Lot {passport.lot}</span>}
                       <span>
                         {passport.journal.states} {passport.journal.states === 1 ? 'entry' : 'entries'}, {passport.journal.proven} proven
                       </span>

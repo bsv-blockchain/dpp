@@ -98,6 +98,7 @@ export async function runExportCommand(args: string[], context: CommandContext):
       })
       writePackageFolder(folder, exported.manifest, exported.files)
       const { descriptor } = exported
+      if (descriptor.records.products != null) context.out(`The catalogue contains ${descriptor.records.products} products.`)
       const withoutIndex = descriptor.passports.filter((passport) => passport.index.form === 'none')
       context.out(`${values.public ? 'Public export' : 'Authorised export'} written to ${folder}: ${exported.files.size + 1} files under one signed manifest.`)
       context.out(`Passports: ${descriptor.passports.length}${descriptor.selection === 'all-passports' ? ', every one in the journal' : ', the ones named'}. Profiles carried: ${descriptor.profiles.carried.join(', ') || 'none'}${descriptor.profiles.named.length === 0 ? '' : `; named and not carried: ${descriptor.profiles.named.join(', ')}`}.`)
@@ -118,6 +119,7 @@ export async function runExportCommand(args: string[], context: CommandContext):
 /** One line per thing the restore did, then what is the operator's to provide and what needs attention. */
 function printReport(report: RestoreReport, out: (line: string) => void): void {
   out(`Restore ${report.outcome}: export ${report.exportId.slice(-16)} of ${report.exportedAt}, exported by ${report.exporter}.`)
+  out(`Products written ${report.records.products.written}, already held and equal ${report.records.products.unchanged}.`)
   out(`Passports: ${report.passports.written.length} written, ${report.passports.unchanged.length} already held and equal. Brands ${report.records.brands.written}/${report.records.brands.unchanged}, offers ${report.records.offers.written}/${report.records.offers.unchanged}, claims ${report.records.claims.written}/${report.records.claims.unchanged} (written/unchanged).`)
   out(`Profiles: resolved from ${report.profiles.resolver === 'bundle' ? `the bundle in ${report.profiles.folder}` : 'the installed profiles package'}; ${report.profiles.filesWritten} bundle files written, ${report.profiles.filesUnchanged} unchanged; held now: ${report.profiles.registered.map((entry) => entry.profile).join(', ') || 'none of the carried ones'}.`)
   if (report.epcis != null) out(`EPCIS exchange: ${report.epcis.outcome}; ${report.epcis.written.originals} originals, ${report.epcis.written.imports} imports, ${report.epcis.written.observations} observations, ${report.epcis.written.resolutions} decisions, ${report.epcis.written.pulls} pulls and ${report.epcis.written.pullPages} pages written; ${report.epcis.relocations} originals placed${report.epcis.associationsRebuilt == null ? '' : `; ${report.epcis.associationsRebuilt} index entries rebuilt`}.`)

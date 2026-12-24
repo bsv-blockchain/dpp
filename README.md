@@ -102,6 +102,8 @@ Select these packages directly when integrating their APIs into your own code. A
 
 **App starter.** `@bsv/create-dpp-app@0.1.0-beta.8` pins these four packages. The redesigned app separates public and restricted values before you issue a passport. Its [optional 1Color preview](docs/packages/create-dpp-app.md#optional-1color-preview) is read-only and disabled by default. New passports still use record version 2.
 
+**In development.** Starter `0.1.0-beta.9` and [`dpp-release-2026-12-5`](docs/reference/release-sets.md#the-current-set) are source candidates. To try them before publication, [build the local packages](docs/packages/README.md#test-unreleased-source).
+
 | Package | npm | Purpose |
 |---|---|---|
 | [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=)](https://www.npmjs.com/package/@bsv/create-dpp-app) | Scaffold a working application: web app, API and database configuration. |
@@ -110,7 +112,7 @@ Select these packages directly when integrating their APIs into your own code. A
 | [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-profiles?label=)](https://www.npmjs.com/package/@bsv/dpp-profiles) | Versioned product-data profiles: the general manifest profile, the battery and textile bindings and the retired sector manifests as frozen files, plus identifier, mapping and projection helpers. |
 | [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | [![npm](https://img.shields.io/npm/v/%40bsv%2Fdpp-credentials?label=)](https://www.npmjs.com/package/@bsv/dpp-credentials) | Verify W3C Verifiable Credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers) and import EPCIS 2.0.1 source documents. |
 
-The [Compose preset](docs/operate/README.md) pulls the index and validator for `dpp-release-2026-12-4` by digest. Check the [compatibility matrix](docs/reference/release-sets.md#compatibility-matrix) before upgrading or [build from source](docs/operate/README.md#build-from-source).
+The [published checkout](docs/reference/publication-history/beta-16-publication.md) pins the index and validator images for `dpp-release-2026-12-4`. The [candidate](docs/reference/release-sets.md#compatibility-matrix) leaves both image digests empty until publication. [Build from source](docs/operate/README.md#build-from-source) to test it.
 
 | Image | Compose service | What it runs |
 |---|---|---|

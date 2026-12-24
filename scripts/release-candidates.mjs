@@ -44,7 +44,10 @@ mkdirSync(out, { recursive: true })
 const run = (args, cwd = root) => execFileSync(args[0], args.slice(1), { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 // A tarball packs all of dist/, and tsc never deletes output, so each package
 // builds from an empty dist/: a module since removed from src/ is not packed.
-for (const pkg of set.packages) rmSync(join(root, pkg.directory, 'dist'), { recursive: true, force: true })
+// npm can mark an existing starter CLI executable when linking workspaces.
+// Rebuild it too so a previous install cannot change the starter archive's mode bits.
+const directories = [...set.packages.map(pkg => pkg.directory), 'packages/create-dpp-app']
+for (const directory of directories) rmSync(join(root, directory, 'dist'), { recursive: true, force: true })
 run(['npm', 'run', 'build'])
 const { SUPPORTED_VERSIONS } = await import('@bsv/dpp-protocol')
 assertProductionRecordVersions(SUPPORTED_VERSIONS)

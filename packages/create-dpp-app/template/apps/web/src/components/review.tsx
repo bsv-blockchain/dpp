@@ -42,6 +42,8 @@ export function saveError(error: unknown) {
 // including when the user leaves the original value unchanged.
 export function Review({ identifier, fields, sections, labels, split, busy, submitLabel, edit, submit, children }: ReviewProps) {
   const { health } = useHealth()
+  const gtin = identifier?.match(/\/01\/(\d{14})\/21\//)?.[1]
+  const demonstration = gtin ? gtin.slice(1, 4) === '952' : health?.identifiers.demonstration
   const [confirmed, setConfirmed] = useState(false)
   // Consume consent synchronously, even if a second click arrives before React renders.
   const submitted = useRef(false)
@@ -69,7 +71,7 @@ export function Review({ identifier, fields, sections, labels, split, busy, subm
             </a>
           ))}
         </div>
-        {(health?.identifiers.demonstration || health?.identifiers.prefix === '952') && <p className="type-meta font-medium text-caution">Demonstration · This record describes no real product.</p>}
+        {demonstration && <p className="type-meta font-medium text-caution">Demonstration · This record describes no real product.</p>}
         <PublicDataWarning split={split} />
       </header>
       <div className="min-w-0">

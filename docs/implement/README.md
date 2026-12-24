@@ -8,7 +8,8 @@ For the version 1.0 fixture trial, start with the [candidate edition](editions/v
 
 | Compatibility target | Source and rule |
 |---|---|
-| Current beta | `dpp-release-2026-12-4` adds evidence recovery and replica comparison. It retains the wire formats and optional [`did:bsv` issuers](../learn/dids.md) of the earlier `dpp-release-2026-12-3`, published on 13 December 2026. |
+| Source candidate | [`dpp-release-2026-12-5`](../reference/release-sets.md#the-current-set) retains the published wire formats, profiles and conformance claims. |
+| Published beta | `dpp-release-2026-12-4` adds evidence recovery and replica comparison. It retains the wire formats and optional [`did:bsv` issuers](../learn/dids.md) of the earlier `dpp-release-2026-12-3`, published on 13 December 2026. |
 | Installed October release | Keep its source revision, fixtures and `managed-custody@1` rules together |
 | Both targets | [Release sets](../reference/release-sets.md) |
 
@@ -141,7 +142,7 @@ For the candidate trial, obtain and verify the [candidate edition](editions/v1-c
 node scripts/implementer-bundle.mjs
 ```
 
-2. Retain the output line: file count, source release set `dpp-release-2026-12-4`, source revision with `(committed)` when the working tree was clean, and archive SHA-256.
+2. Retain the output line: file count, source release set `dpp-release-2026-12-5`, source revision with `(committed)` when the working tree was clean, and archive SHA-256.
 3. Inspect the bundle before using it:
 
 | Item | Location or contents |

@@ -7,6 +7,7 @@
 //
 //   manifest.json                             the manifest this application signs
 //   application/application-export.json       the descriptor: what the export covers and what it leaves out
+//   application/products/<gtin>.json         saved product, publication and lots            (authorised only)
 //   application/brands/<n>.json               each brand record                              (authorised only)
 //   application/offers/<n>.json               each hand-on offer                             (authorised only)
 //   application/claims/<n>.json               each lifecycle claim this application holds    (authorised only)
@@ -54,6 +55,7 @@ export const APPLICATION_REPRESENTATIONS = {
   journal: 'dpp-application-passport-journal@1',
   reading: 'dpp-application-passport-reading@1',
   brand: 'dpp-application-brand@1',
+  product: 'dpp-application-product@1',
   offer: 'dpp-application-offer@1',
   claim: 'dpp-application-claim@1',
 } as const
@@ -156,7 +158,7 @@ export interface ApplicationExportDescriptor {
     reason?: string
     sources?: Array<{ sourceId: string; baseUrl: string; permittedOrigins: string[]; localTest: boolean; repeatListParameters: boolean; credentialConfigured: boolean; credentialScheme?: string }>
   }
-  records: { brands: number; offers: number; claims: number }
+  records: { products?: number; brands: number; offers: number; claims: number }
   omitted: ApplicationExportOmission[]
   limits: typeof APPLICATION_EXPORT_LIMITS
 }

@@ -56,7 +56,8 @@ import { acceptanceMatchesOffer } from '../custody.js'
 import type { EpcisSourceConfig } from '../epcis/sources.js'
 import type { Platform } from '../platform.js'
 import { isProfileId } from '../profiles.js'
-import { isEpcisLifecycleRecord, isInterrupted, type BrandRecord, type ClaimRecord, type OfferRecord, type PassportRecord, type StateEntry } from '../store.js'
+import { isEpcisLifecycleRecord, isInterrupted, type BrandRecord, type ClaimRecord, type OfferRecord, type PassportRecord, type ProductRecord, type StateEntry } from '../store.js'
+import { portableJournal, validateCatalogue } from './catalogue.js'
 import { declaredEdition, summariseReading } from './export.js'
 import {
   APPLICATION_EXPORT_DESCRIPTOR,
@@ -98,6 +99,7 @@ export interface VerifiedApplicationPackage {
   descriptor: ApplicationExportDescriptor
   files: Map<string, Uint8Array>
   journals: PassportRecord[]
+  products: ProductRecord[]
   brands: BrandRecord[]
   offers: OfferRecord[]
   claims: ClaimRecord[]
@@ -329,12 +331,15 @@ export async function verifyApplicationPackage(pkg: { manifestText?: string; fil
     }
     return out
   }
+  const products = recordsUnder<ProductRecord>('application/products/', APPLICATION_REPRESENTATIONS.product, 'a product record')
+  if (products.length !== (descriptor.records.products ?? 0)) refuse('package-incomplete', 'The product count differs from the export descriptor.')
   const brands = recordsUnder<BrandRecord>('application/brands/', APPLICATION_REPRESENTATIONS.brand, 'a brand record')
   const offers = recordsUnder<OfferRecord>('application/offers/', APPLICATION_REPRESENTATIONS.offer, 'a hand-on offer')
   const claims = recordsUnder<ClaimRecord>('application/claims/', APPLICATION_REPRESENTATIONS.claim, 'a lifecycle claim')
   if (brands.length !== descriptor.records.brands || offers.length !== descriptor.records.offers || claims.length !== descriptor.records.claims) {
     refuse('package-incomplete', `The package is incomplete: the descriptor counts ${descriptor.records.brands} brands, ${descriptor.records.offers} offers and ${descriptor.records.claims} claims, and the package carries ${brands.length}, ${offers.length} and ${claims.length}.`)
   }
+  validateCatalogue(products, journals, new Set(brands.map(brand => brand.id)), descriptor.application.identifiers)
   for (const record of journals) {
     // A brand the exporting deployment held no record of is said to be absent, by name. One that is neither carried nor declared was left out.
     const declaredAbsent = manifest.completeness.absent.some((line) => line.startsWith(`brand:${record.brandId} `))
@@ -461,7 +466,7 @@ export async function verifyApplicationPackage(pkg: { manifestText?: string; fil
   const stray = manifest.inventory.map((entry) => entry.path).filter((path) => !accounted.has(path))
   if (stray.length > 0) refuse('file-unaccounted', `The package lists ${stray.length === 1 ? 'a file' : 'files'} that belong to no part of an export this application reads: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}.`, { paths: stray })
 
-  return { manifest, descriptor, files, journals, brands, offers, claims, readings, profiles, ...(epcis == null ? {} : { epcis }) }
+  return { manifest, descriptor, files, journals, products, brands, offers, claims, readings, profiles, ...(epcis == null ? {} : { epcis }) }
 }
 
 /** The index's signed evidence for one passport: inspected under the index's exporter key, and held against the journal. */
@@ -601,7 +606,7 @@ export interface RestoreReport {
   exportedAt: string
   exporter: string
   passports: { written: string[]; unchanged: string[] }
-  records: { brands: { written: number; unchanged: number }; offers: { written: number; unchanged: number }; claims: { written: number; unchanged: number } }
+  records: { products: { written: number; unchanged: number }; brands: { written: number; unchanged: number }; offers: { written: number; unchanged: number }; claims: { written: number; unchanged: number } }
   profiles: {
     /** Where this deployment resolves bound profiles from. */
     resolver: 'package' | 'bundle'
@@ -632,7 +637,7 @@ export interface RestoreReport {
 
 /** An index's admission and proof receipts belong to the deployment that supplied them. */
 const awaitingIndex = ({ refusal: _refusal, proofPushed: _pushed, ...state }: StateEntry): StateEntry => ({ ...state, index: 'not-asked' })
-const withoutIndexAnswers = (record: PassportRecord): unknown => ({ ...record, states: record.states.map(awaitingIndex) })
+const withoutIndexAnswers = (record: PassportRecord): unknown => ({ ...portableJournal(record), states: record.states.map(awaitingIndex) })
 
 /** Where two readings differ, as short sentences. Empty when they are the same reading. */
 function readingDifferences(exported: ExportedReading, here: ExportedReading): string[] {
@@ -665,12 +670,27 @@ export async function restoreApplication(input: RestoreApplicationInput): Promis
   /* ---- compare with what is here, before anything is written ---- */
 
   const collisions: Array<{ kind: string; identity: string }> = []
-  const plan = { passports: [] as PassportRecord[], passportsUnchanged: [] as string[], brands: [] as BrandRecord[], brandsUnchanged: 0, offers: [] as OfferRecord[], offersUnchanged: 0, claims: [] as ClaimRecord[], claimsUnchanged: 0 }
+  const plan = { products: [] as ProductRecord[], productsUnchanged: 0, passports: [] as PassportRecord[], passportsUnchanged: [] as string[], brands: [] as BrandRecord[], brandsUnchanged: 0, offers: [] as OfferRecord[], offersUnchanged: 0, claims: [] as ClaimRecord[], claimsUnchanged: 0 }
   const same = (a: unknown, b: unknown): boolean => sha256Hex(recordBytes(a)) === sha256Hex(recordBytes(b))
+  const { network, identifiers } = descriptor.application
+  if (verified.products.length && (network !== config.network || identifiers.host !== config.passportHost || identifiers.prefix !== config.gs1Prefix)) {
+    refuse('catalogue-scope', 'Restore the catalogue under the original network, passport host and GS1 prefix. Nothing was written.')
+  }
+  for (const product of verified.products) {
+    const held = await store.getProduct(product.gtin)
+    if (held && same(held, product)) plan.productsUnchanged += 1
+    else if (held || await store.anyPassportUnder(`https://${config.passportHost}/01/${product.gtin}/`)) {
+      collisions.push({ kind: 'product', identity: product.gtin })
+    } else plan.products.push(product)
+  }
   for (const record of verified.journals) {
     const held = await store.getPassport(record.passportId)
-    if (held == null) plan.passports.push(record)
-    else if (same(withoutIndexAnswers(held), withoutIndexAnswers(record))) plan.passportsUnchanged.push(record.passportId)
+    if (held == null) {
+      // An older export cannot establish a binding to an unrelated reserved GTIN.
+      const gtin = record.passportId.match(/\/01\/(\d{14})\/21\//)?.[1]
+      if (!record.catalogue && gtin && await store.getProduct(gtin)) collisions.push({ kind: 'product', identity: gtin })
+      else plan.passports.push(record)
+    } else if (same(withoutIndexAnswers(held), withoutIndexAnswers(record))) plan.passportsUnchanged.push(record.passportId)
     else collisions.push({ kind: 'passport', identity: record.passportId })
   }
   for (const brand of verified.brands) {
@@ -746,6 +766,9 @@ export async function restoreApplication(input: RestoreApplicationInput): Promis
   }
 
   for (const brand of plan.brands) await store.saveBrand(brand)
+  for (const product of plan.products) {
+    if (!await store.saveProduct(product, null, config.passportHost)) refuse('reconciliation-required', 'The destination catalogue changed during restore.', { gtin: product.gtin })
+  }
   const existing = new Set(plan.passportsUnchanged)
   for (const record of input.rebuildIndex ? verified.journals : plan.passports) {
     // An earlier restore may have copied receipts from the source. Keep a receipt on repeat
@@ -850,6 +873,7 @@ export async function restoreApplication(input: RestoreApplicationInput): Promis
     'The wallet\'s root key and file, by the wallet\'s own recovery, and BRAND_ROOT_SECRET and MANAGED_IDENTITY_SECRET as they were: without them this deployment reads every passport and can write none of them.',
     'The index: its address and this application\'s tokens (npm run connect-index or go-live), and the index must admit this application\'s publisher key.',
     'Sign-in accounts and the membership of each brand.',
+    ...(verified.products.length ? ['Check licensed numbers and configure GS1_BRAND_ALLOCATIONS separately. Registration receipts stay with the original installation.'] : []),
     ...(descriptor.epcis.sources ?? []).map((source) => {
       const configured = input.epcis.sources.find((candidate) => candidate.sourceId === source.sourceId)
       const credential = !source.credentialConfigured ? 'It had no credential.' : configured?.credentials != null ? 'Its credential is configured here.' : `Its ${source.credentialScheme ?? ''} credential is not configured here: set it before a pull.`
@@ -869,14 +893,14 @@ export async function restoreApplication(input: RestoreApplicationInput): Promis
   for (const entry of readings.different) attention.push(`${entry.passportId} reads differently here: ${entry.differences.join('; ')}.`)
   if (!gs1.ok) attention.push('The GS1 files are not provisioned here yet.')
 
-  const wrote = plan.passports.length + plan.brands.length + plan.offers.length + plan.claims.length + toInstall.length > 0 || (epcis != null && epcis.outcome !== 'unchanged')
+  const wrote = plan.products.length + plan.passports.length + plan.brands.length + plan.offers.length + plan.claims.length + toInstall.length > 0 || (epcis != null && epcis.outcome !== 'unchanged')
   return {
     outcome: wrote ? 'restored' : 'unchanged',
     exportId: descriptor.exportId,
     exportedAt: descriptor.exportedAt,
     exporter: manifest.exporter.id,
     passports: { written: plan.passports.map((record) => record.passportId), unchanged: plan.passportsUnchanged },
-    records: { brands: { written: plan.brands.length, unchanged: plan.brandsUnchanged }, offers: { written: plan.offers.length, unchanged: plan.offersUnchanged }, claims: { written: plan.claims.length, unchanged: plan.claimsUnchanged } },
+    records: { products: { written: plan.products.length, unchanged: plan.productsUnchanged }, brands: { written: plan.brands.length, unchanged: plan.brandsUnchanged }, offers: { written: plan.offers.length, unchanged: plan.offersUnchanged }, claims: { written: plan.claims.length, unchanged: plan.claimsUnchanged } },
     profiles: { resolver: profiles.source, ...(bundleDir == null ? {} : { folder: bundleDir }), filesWritten: toInstall.length, filesUnchanged: bundleUnchanged, registered, notRegistered },
     ...(epcis == null ? {} : { epcis }),
     index: indexReport,

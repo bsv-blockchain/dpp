@@ -2,7 +2,7 @@
 
 Scaffolded by `@bsv/create-dpp-app`. Brands issue product passports as records on the BSV blockchain, hand them on along the supply chain, and anyone verifies a passport from its label. The records follow the open DPP standard; this application is one way of building what the standard requires, and every opinion it takes is yours to change.
 
-The application uses `@bsv/dpp-protocol` directly and pins the `dpp-release-2026-12-4` runtime set. Keep the declared versions together. The source check installs matching local archives.
+The application uses `@bsv/dpp-protocol` directly and pins the `dpp-release-2026-12-5` runtime set. Keep the declared versions together. The source check installs matching local archives.
 
 ## A starter, yours to change
 
@@ -60,6 +60,20 @@ Every state goes through six steps, in order, and the journal records each befor
 
 Steps 3 and 5 can come later than the screen that caused them. The worker loop in the API does them from the journal; `npm run operations` shows what is still owed and runs one pass. Inside the container the same commands are `node apps/api/dist/cli.js operations` and `node apps/api/dist/cli.js wallet`.
 
+### Recover an interrupted registration
+
+The issue form saves a random operation ID before requesting a write. If the answer is lost, reopen the issue form with the same account and brand in that browser. It checks the saved item up to six times. **Check again** starts another round of status reads. Each check can record an accepted transaction without sending it again. Give the operator the operation ID if the result stays unknown. Hiding a reminder only removes the browser reference. A browser that blocks local storage cannot restore reminders after reload.
+
+MongoDB keeps the receipt with the transaction across restarts. The in-memory development journal lasts for one process. Account-specific receipt metadata stays out of exports. Keep the database backup for recovery and follow the [API registration contract](apps/api/API.md#registration-recovery) for batch imports. Give every item its own key and keep each answer.
+
+### Example with two networks
+
+Run two independent deployments. For example, use `test-passports.example.org` with `NETWORK=test` and the Testnet index, and `passports.example.org` with `NETWORK=main` and the Mainnet index. Give each deployment its own identifier host, database, wallet file, funding, identity secrets, sessions, index credentials and proof sources. Separate any DID resolvers, credential stores and caches by network too. A Testnet failure must stay on Testnet.
+
+Link to the selected deployment explicitly. Keep that origin on scans, redirects, handovers, receipts and worker jobs. A saved preference must never override a link. Check membership on the target server and pass the selected network when registering. Following a link grants no authority to write. Switching deployments does not issue identities, copy records, move assets or spend funds. A new item on another network needs fresh identifiers and approval.
+
+The tests exercise both configurations with a simulated wallet, isolated journals and local indexes. This checks the application flow without connecting to either chain. A connected Testnet trial needs its own funded wallet and services.
+
 ## Custody: who signs
 
 This starter uses **managed custody**. The operator holds every signing and spending key. A brand or recipient needs the service to continue a passport. A compromised operator can sign for them and can decrypt their restricted data.
@@ -80,7 +94,22 @@ The web app uses claim codes. Anyone with the code can request holder actions wh
 
 ## Identifiers
 
-Passports are GS1 Digital Links, `https://<PASSPORT_HOST>/01/<GTIN>/21/<serial>`. The default GS1 prefix, 952, is GS1's demonstration prefix, never licensed to anyone; every payload written under it starts with a notice saying nothing real stands behind it. When you hold a licensed GS1 company prefix, set `GS1_PREFIX` and the notice switches off. The API refuses any identifier outside the configured prefix and host, because a state under someone else's GTIN is permanent.
+Passports use GS1 Digital Links at `https://<PASSPORT_HOST>/01/<GTIN>/21/<serial>`. Keep `GS1_PREFIX=952` for demonstrations and deployments serving multiple brands. Each editable example starts with a demonstration number. The API marks records according to the GTIN actually used.
+
+**Licensed numbers.** First check the organisation and numbers against its GS1 licence. The software checks format and authority against your configuration. It does not query GS1. To allow a brand to use real numbers, set `GS1_BRAND_ALLOCATIONS` in the API environment and restart. Replace the placeholders with actual brand IDs and digit strings, keeping leading zeroes.
+
+```dotenv
+GS1_PREFIX=952
+GS1_BRAND_ALLOCATIONS='{"brand-id":{"gtins":["<licensed GTIN>"]},"other-brand-id":{"companyPrefix":"<licensed prefix>"}}'
+```
+
+Use one entry per approved brand. A list grants only the numbers specified. The company prefix option is for a licence covering that prefix. Overlapping grants are refused. Only use a different global `GS1_PREFIX` when every user is authorised to issue under one organisation's prefix. A global licensed prefix cannot be combined with brand allocations.
+
+**Products and serials.** Choose **Add product** to preview the master GTIN and its path. A brand with an allocation can select a licensed number or enter an existing GTIN under its approved prefix. Saving fixes that number and reserves it. If a save is interrupted before it completes, reload the catalogue first. Retry a missing product with the same number to reclaim an unfinished reservation. A draft keeps the details private. Choose **Publish product** to make the GTIN available before any unit exists. Use **Register serial** to issue a passport using the published version. A later revision leaves earlier passports intact. Removing an allocation stops new use and hides product and lot data under the withdrawn GTIN. Existing passports remain readable.
+
+The catalogue stores the latest edit and the most recent published version. Each registration keeps a private copy of the approved product details and revision used at issue. Publishing a correction leaves those copies and signed histories intact. Saving or publishing a product and publishing a lot never use the wallet. Register each physical unit separately to give it its own v2 passport.
+
+**Optional lots.** On a published product, open **Lots** to publish a batch number and its public details. A registration can link a serial to a lot from the same product version. Only the brand sees that association. The lot page and the item's page each have their own QR code. See the [product API](apps/api/API.md#products-and-individual-items).
 
 **The identifier host.** An identifier is a web address, and the code printed on a product carries the identifier itself, never the address of a page. The API answers every identifier it issued at the identifier's own path, as the standard's GS1 discovery profile asks of the host an identifier is minted under (`spec/gs1-discovery.md` §1): it is a GS1-Conformant Resolver for GTINs, made of the resolver helpers of `@bsv/dpp-profiles` in `apps/api/src/resolver.ts`. The passport page is at a path of its own, one redirect away.
 
@@ -88,10 +117,12 @@ Passports are GS1 Digital Links, `https://<PASSPORT_HOST>/01/<GTIN>/21/<serial>`
 |---|---|
 | `GET /01/<gtin>/21/<serial>` from a browser or a scanner | 307 to the passport page, `/passport/01/<gtin>/21/<serial>`, with the query string passed on |
 | The same with `Accept: application/linkset+json`, or with `?linkType=linkset` | 200 with the linkset: the passport page under `gs1:dpp` as the item's default link, and the product page under `gs1:pip` as the default link of its GTIN |
-| `GET /01/<gtin>`, or a serial nobody issued under a GTIN that has passports | 307 to the product page, `/passport/01/<gtin>`. It holds no passport and says so: it names the product and says where an item's passport is found |
+| `GET /01/<gtin>/10/<lot>` for a published batch | 307 to the lot page at `/passport/01/<gtin>/10/<lot>` |
+| `GET /01/<gtin>` or an unknown serial under a published product or a GTIN with existing passports | 307 to the product page, `/passport/01/<gtin>`. This page cannot confirm a serial. |
+| `GET /01/<gtin>?linkType=gs1:masterData` for a published product | 307 to `/api/products/<gtin>` for its public JSON-LD |
 | A compressed identifier, `/eh...` or `/ex...` | Decompressed, then answered as the identifier it spells |
 | A malformed identifier | 400 `identifier-malformed`, with the reason |
-| A GTIN no passport was issued under | 404 `identifier-unknown` |
+| A GTIN with neither a published product nor an issued passport | 404 `identifier-unknown` |
 | `GET /.well-known/gs1resolver` | The resolver description file |
 
 The links are made from the journal, so an identifier resolves from the moment its passport is issued, and nothing is registered by hand. Only pages this application serves are listed. It lists no evidence package, because it serves none at an address of its own. Every answer allows any origin, and the host answers `GET`, `HEAD` and `OPTIONS`. `npm run dev` answers the same at http://localhost:5173, because Vite passes these paths to the API; only an `OPTIONS` request is answered by Vite itself. `apps/api/test/identifier-host.test.ts` asks each of these over HTTP and walks from an identifier to the verification of its passport.
@@ -272,8 +303,9 @@ An export is one `dpp-evidence-package@1`: a folder of files under a manifest, `
 | `passports/<n>/index/` | The index's own signed evidence for the passport, exactly as the index exported it: transactions, proofs, its publisher policy and its report | Carried | Carried |
 | `passports/<n>/reading.json` | How the passport verified here when it was exported: each check and each finding, no values | Carried | Carried |
 | `passports/<n>/journal.json` | This application's journal: each state's bytes, its sealed owner tier, who holds the passport | Carried | Left out |
+| `application/products/<gtin>.json` | Saved product details, the last publication and all published lots for that product | Carried | Left out |
 | `passports/<n>/authority/` | Each acceptance record a hand-on commits to | Carried | Left out |
-| `application/brands/`, `offers/`, `claims/` | The brands, hand-on offers and lifecycle claims that belong to those passports | Carried | Left out |
+| `application/brands/`, `offers/`, `claims/` | Brand records for the products and passports, hand-on offers and lifecycle claims | Carried | Left out |
 | `application/lifecycle-claims/` | Each EPCIS lifecycle claim's exact signed bytes, once however many carried passports it binds | Carried | Left out |
 | `profiles/` | The profile bundle of `@bsv/dpp-profiles`: each binding the passports declare, every file it lists, its notices and licence text | Carried | Carried |
 | `epcis/` | The EPCIS exchange, from `@bsv/dpp-credentials/epcis-exchange` | The recovery snapshot of every source scope: originals, import records, observations, conflict decisions and pull state | The public form, and only of the source scopes you name with `--public-source` |
@@ -285,7 +317,7 @@ Neither export holds a key, a wallet file, a secret or a credential, and before 
 
 1. Verifies the package before it writes anything: the manifest's signature under the exporter key you gave, every file against the manifest, each journal as a lineage that verifies, the index's signature on its evidence, the profile bundle against the digests this deployment trusts, and the EPCIS snapshot by the module's own checks.
 2. Compares the package with what the deployment already holds. An equal record is left alone. A different record under the same identity stops the restore with nothing written: a restore never overwrites.
-3. Restores the exchange into the configured store, installs the profile bundle into `PROFILE_BUNDLE_DIR` when that is set, and writes the journals, brands, offers and claims.
+3. Restores the exchange into the configured store, installs the profile bundle into `PROFILE_BUNDLE_DIR` when that is set, and writes the journals, products, brands, offers and claims.
 4. Rebuilds what is derived: the exchange's index of identifiers, and the index's records of each passport, by announcing each state's own bytes to the index this deployment has joined.
 5. Reads every passport again here and compares the result with `reading.json`, check for check.
 
@@ -298,6 +330,8 @@ It ends with a report of what it wrote, what it left, what you still have to pro
 | Holds a file that is not the bytes the manifest lists, or one the manifest does not list | `file-altered`, `file-unlisted` |
 | Carries another definition under a profile's name, whoever signed it | `profile-refused` (`bundle-binding-substituted` or `bundle-binding-untrusted`) |
 | Carries a pull checkpoint without its imports, a conflict decision without its observations, or an altered original | `epcis-refused`, with the module's own code |
+| Contains products for a different network, identifier host or prefix | `catalogue-scope` |
+| Would overwrite a different product or assign an existing standalone serial to a product | `reconciliation-required` |
 | Is a public export | `not-a-recovery-package` |
 
 **What an export does not carry, and you provide at the new deployment.**
@@ -319,6 +353,16 @@ Without the keys the new deployment reads every passport and can write none of t
 
 `apps/api/test/exit-exercise.test.ts` is the whole of this as a test: it builds a deployment on MongoDB with a battery and a textile passport and an EPCIS exchange, exports it, switches it off, restores into a deployment that keeps the exchange in the file adapter and reads profiles from the bundle, with every upstream host out of reach, and continues there. It runs `npm run export` and `npm run restore` as you would, and restores the same package into a deployment without the keys, which reads both passports and refuses an `UPDATE` by name.
 
+### Moving an existing catalogue
+
+1. Stop the API and worker. Back up MongoDB and retain the original deployment settings. Resolve interrupted registrations against the original wallet and index before moving. Account-specific retry keys and request digests stay in that database. A missing receipt at the destination gives no permission to issue again.
+2. Use a version that supports the catalogue at both ends. Update an older source installation against a copy of its database first. Startup creates a unique GTIN index on `products` and a sparse registration index on `passports`. Resolve duplicate numbers or receipt identities before rollout. The starter does not reconstruct product approvals or lot membership from existing passports. A GTIN already used by a standalone serial remains reserved for that history.
+3. Run the full authorised export above. It includes drafts and published products with zero serials. With `--passport`, recovery includes only the products referenced by those journals, including their latest edits and lots. Each included journal carries its original model snapshot and optional lot. The public export excludes the catalogue and these associations. Protect the authorised folder as private data.
+4. Keep `NETWORK`, `PASSPORT_HOST` and `GS1_PREFIX` unchanged for a catalogue restore, even if moving to another server. Restore accounts and brand memberships separately and recheck each licence before configuring `GS1_BRAND_ALLOCATIONS`. The backup grants no permission to issue a licensed number. Older packages without catalogue files still restore their original records. Recover any missing catalogue from the source database.
+5. Check the reported product and journal counts, repeat the restore to confirm it is unchanged, and open a published product, an old serial and a lot. Check the private brand list for the original serial revision and lot. Keep the source backup until the checks pass.
+
+The catalogue retains no full edit history. A lot keeps its publication revision and public details. A serial retains the selected revision even when that revision is no longer current. These associations are application metadata covered by the authorised export manifest. They do not add a separate signed product or lot passport.
+
 ## Going live
 
 ```sh
@@ -327,7 +371,7 @@ npm run go-live
 
 One command checks everything a real write needs and names the fix for each failure; nothing reaches the chain until every check passes. In order:
 
-1. **Configuration.** The secrets in `.env` are not placeholders; `INDEX_URL` is set and a hosted index matches `NETWORK` (`https://dpp-overlay-testnet.bsvb.net` is `test`, `https://dpp-overlay.bsvb.net` is `main`); on mainnet, `GS1_PREFIX` is a prefix licensed to you and `PASSPORT_HOST` a host you serve.
+1. **Configuration.** The secrets in `.env` are not placeholders; `INDEX_URL` is set and a hosted index matches `NETWORK` (`https://dpp-overlay-testnet.bsvb.net` is `test`, `https://dpp-overlay.bsvb.net` is `main`); on mainnet, configure verified brand allocations or a licensed single-issuer prefix and a `PASSPORT_HOST` you serve.
 2. **Wallet.** The first run generates `WALLET_ROOT_KEY` into `.env` and prints the publisher key. Back the file up: a root key alone is not a full wallet backup, so read the wallet toolbox's recovery guidance and keep the SQLite file in `local/` on a persistent volume.
 3. **Index.** The index answers, serves the same network, and admits under the managed custody profile this app writes.
 4. **Registration.** The app signs a registration request with its wallet and sends it to the index's `POST /register`; the index names the publisher key in its policy and answers with the app's two write tokens, which go into `.env`. An index whose operator approves registrations holds the request; run `go-live` again once approved. An index that does not register publishers says so and names `connect-index`.
@@ -336,7 +380,7 @@ One command checks everything a real write needs and names the fix for each fail
 
 Then `LIVE_PUBLISHING=true` is written and the next write spends real satoshis. With a funded wallet and live publishing off, the writer checks the draft and aborts it before sending. It requests draft admission only at an index that supports retraction. `SPEND_CAP_SATOSHIS` refuses writes once the platform has spent that much in a day.
 
-Mainnet needs MongoDB (`docker compose -f deploy/compose.yml --env-file .env up -d mongo`, or a hosted one, in `MONGO_URL`) for sign-in and persistence, a WhatsOnChain API key in `WOC_API_KEY` for the wallet's monitor and the reader, `NETWORK=main` with `INDEX_URL=https://dpp-overlay.bsvb.net`, and your own `PASSPORT_HOST` and `GS1_PREFIX`. Changing an identity secret changes every key derived from it, so decide `BRAND_ROOT_SECRET` and `MANAGED_IDENTITY_SECRET` once.
+Mainnet needs MongoDB (`docker compose -f deploy/compose.yml --env-file .env up -d mongo`, or a hosted one, in `MONGO_URL`) for sign-in and persistence, a WhatsOnChain API key in `WOC_API_KEY` for the wallet's monitor and the reader, `NETWORK=main` with `INDEX_URL=https://dpp-overlay.bsvb.net`, and your own `PASSPORT_HOST` with verified brand allocations or a licensed single-issuer prefix. Changing an identity secret changes every key derived from it, so decide `BRAND_ROOT_SECRET` and `MANAGED_IDENTITY_SECRET` once.
 
 ## Connect an index
 
@@ -390,7 +434,7 @@ Things this starter leaves to you, each a known path:
 
 - **A registry of your own.** For the DPP Registry preview, use persistent storage, enable EPCIS with the verified GS1 files and obtain submission grants covering the issuer and all bound passports. Configure `REGISTRY_URL` and `REGISTRY_TOKEN` on the API. Arrange funding and broadcast with a wallet operator. The starter's reader needs public proof access to retrieve missing claims.
 - **Authority evidence.** Maintain the operator grants described under [Lifecycle claims](#lifecycle-claims). A deployment with its own source of evidence can supply a resolver for the same issuer, passport, role, purpose and event-time questions.
-- **More links at the identifier host.** The resolver lists two links: the passport page of an item, and a plain product page for its GTIN. Your own product page as the GTIN's default, a link at lot level, or an evidence package once you serve one at a stable address, are records to add where `apps/api/src/resolver.ts` makes them, and the checks of `@bsv/dpp-profiles` it applies refuse a set that breaks a rule. It answers a linkset request with JSON whatever the `Accept`, with no page for a person, and it answers only for identifiers under its own `PASSPORT_HOST`.
+- **More links at the identifier host.** The resolver serves product, lot and serial pages, plus published product JSON-LD. Add further public links in `apps/api/src/resolver.ts` once the destinations are stable. The resolution checks in `@bsv/dpp-profiles` validate the resulting set.
 - **Server-rendered passport pages.** The public page renders in the browser. If crawlers or no-JavaScript readers matter, serve a plain HTML view of it from the API at the page's own path, not at the identifier's.
 - **Self-custody.** See the [wallet integration and recovery requirements](#custody-who-signs) before offering this option to brands or holders.
 - **Who sees which events.** Every signed-in user sees every import and may start a pull, as with the wallet and operations pages. Scope them to a brand if your users should not see each other's.

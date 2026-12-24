@@ -15,10 +15,10 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.9`, selected by `dpp-release-2026-12-4`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. Install this exact version from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.10`, selected by `dpp-release-2026-12-5`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. Install this exact version from npm:
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.9
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.10
 ```
 
 To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
@@ -49,6 +49,27 @@ async function currentAssertion(issuer, issuerKey) {
 `resolve(issuer, versionId)` selects a document transaction. Both calls return the document and both metadata objects. Check `deactivated` even on a successful historical lookup. The assertion helper accepts only current, active results and compares the public point under `assertionMethod`. It leaves the time of signing, subsequent compromise and business authority to the caller. Retrieval failures throw and leave the binding unresolved.
 
 Set `origin` to use another public HTTPS mainnet resolver with the default BSVA response profile and network header. The same transport limits as `did:web` apply. The resolver verifies chain history. This client does not independently check proofs or publish transactions. The [DPP issuer rules](../../spec/did-bsv.md) are separate from the external credential profile.
+
+Use `import * as sdk from '@bsv/sdk'` and set `requireTransaction: { sdk }` on either resolver to require raw transaction bytes. The client checks the transaction ID, the DID script at output zero, the embedded document and the subject's authentication key. The signing root may differ from the subject and needs an explicit assertion grant. On a current 410 the client checks the revocation's spend of the last document instead. Resolve that document by version to check its contents. Chain history and proof verification still depend on the configured resolver.
+
+### Test a did:bsv issuer in isolation
+
+Version `0.2.0-beta.10` adds a separate testnet client. Configure a trusted public HTTPS origin for a resolver serving testnet. The client rejects the default mainnet host and requires `X-DID-BSV-Network: test` on every response. It never retries on mainnet.
+
+```js
+import { createTestnetDidBsvResolver, testnetDidBsvAuthorisesAssertion } from '@bsv/dpp-credentials'
+
+const resolveTest = createTestnetDidBsvResolver({ origin: process.env.TESTNET_DID_RESOLVER_URL })
+
+async function checkTestKey(issuer, issuerKey) {
+  const result = await resolveTest(issuer)
+  return testnetDidBsvAuthorisesAssertion(result, issuer, issuerKey)
+}
+```
+
+A bare DID carries no network. Keep test data and policy separate from live credentials. A testnet assertion can never establish mainnet authority. The current version, historical selection and deactivation checks are the same on both networks.
+
+Both clients now return a `network` field. The mainnet assertion helper requires `'main'` and the testnet helper requires `'test'`. When upgrading, resolve older unlabelled evidence again through the intended resolver. Never infer its network from the DID. Keep `historical` on mainnet and `selection: 'current' | 'historical'` on testnet. Adding `historical: false` to a testnet result could cause an earlier mainnet helper to accept it.
 
 ## External credential verification
 

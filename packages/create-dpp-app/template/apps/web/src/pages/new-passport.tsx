@@ -1,7 +1,9 @@
+import { Registration } from '@/components/registration'
+import { registrationKeys } from '@/lib/registrations'
 import { ProductArt } from '@/components/product-art'
 import { ArrowRight, ChevronDown, ArrowLeftRight, KeyRound } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,71 +16,110 @@ import { BoundPassportForm, type BoundSubmission } from '@/components/bound/boun
 import { RequireAccount } from '@/components/layout'
 import { PassportForm, type PassportFormValues } from '@/components/passport-form'
 import { exampleFor } from '@/lib/examples'
-import { api, passportRef, type ManifestProfile, type Profile } from '@/lib/api'
-import { identifierErrors, mintIdentity } from '@/lib/bound/identity'
+import { api, ApiError, passportRef, type Health, type RegistrationReceipt, type ManifestProfile, type Profile } from '@/lib/api'
+import { demoReference, identifierErrors, mintIdentity } from '@/lib/bound/identity'
 import { useBrandName } from '@/lib/brands'
 import { useHealth } from '@/lib/session'
 import { useLoad } from '@/lib/use-load'
 
 /** What a new passport's payload carries that is not a field: the notice and the profile's stamps, as the profile's sample gives them. */
-function stampsOf(profile: ManifestProfile): Record<string, unknown> {
+function stampsOf(profile: ManifestProfile, allocated = false): Record<string, unknown> {
   const fields = new Set(profile.fields.map((field) => field.key))
-  return Object.fromEntries(Object.entries(profile.sample).filter(([key]) => !fields.has(key)))
+  return Object.fromEntries(Object.entries(profile.sample).filter(([key]) => !fields.has(key) && !(allocated && key === 'notice')))
 }
 
 export function NewPassport() {
+  const { brandId } = useParams()
   return (
     <RequireAccount>
-      <NewPassportPage />
+      <RegistrationScope key={brandId} />
     </RequireAccount>
   )
 }
 
-function NewPassportPage() {
+function RegistrationScope() {
+  const [query] = useSearchParams()
+  const gtin = query.get('product')
   const { brandId = '' } = useParams()
+  const models = useLoad(() => gtin ? api.products(brandId) : Promise.resolve([]), [brandId, gtin])
+  const account = useLoad(api.me, [])
+  const { health, error } = useHealth()
+  if (error || account.error) return <ErrorNotice title="Couldn’t check your account or network" error={error ?? account.error} />
+  if (!health || !account.data) return <Loading what="Checking registration settings" />
+  const { userId } = account.data
+  const model = models.data?.find(m => m.gtin === gtin)
+  if (gtin && models.loading) return <Loading what="Loading product" />
+  if (gtin && !model?.published) return <ErrorNotice title="Product unavailable" error={models.error ?? new Error('Choose a published product.')} />
+  return <NewPassportPage model={model} key={JSON.stringify([userId, brandId, health.network, gtin])} userId={userId} brandId={brandId} health={health} />
+}
+
+function NewPassportPage({ userId, brandId, health, model }: { model?: import('@/lib/api').ProductRecord; userId: string; brandId: string; health: Health }) {
   const navigate = useNavigate()
-  const { health } = useHealth()
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  const [keys] = useState(() => registrationKeys(userId, brandId, health.network))
+  const [reminders, setReminders] = useState<Map<string, RegistrationReceipt | undefined>>(
+    () => new Map(keys.list().map(id => [id, undefined])),
+  )
   const profiles = useLoad(() => api.profiles(), [])
   const entering = useRef(false)
   const [dirty, setDirty] = useState(false)
   const [profileId, setProfileId] = useState('')
   const profile = useLoad<Profile | undefined>(() => (profileId === '' ? Promise.resolve(undefined) : api.profile(profileId)), [profileId])
-  const [itemReference, setItemReference] = useState('')
+  const [lot, setLot] = useState('')
+  const lots = model?.lots?.filter(entry => entry.revision === model.published?.revision)
+  const [itemReference, setItemReference] = useState(model?.itemReference ?? '')
   const [serial, setSerial] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
 
-  async function issue(values: PassportFormValues) {
+  async function submit(body: Parameters<typeof api.issuePassport>[1]) {
+    const operationId = crypto.randomUUID()
     setBusy(true)
     setError(undefined)
+    let receipt: RegistrationReceipt | undefined
     try {
-      const view = await api.issuePassport(brandId, { profile: profileId, itemReference: itemReference.trim(), serial: serial.trim(), ...values })
-      toast.success('Passport issued')
-      void navigate(`/passports/${passportRef(view.passportId)}`, { state: { issued: true } })
+      keys.save(operationId)
+      const view = await api.issuePassport(brandId, model ? { ...body, modelRevision: model.published?.revision, ...(lot ? { lot } : {}) } : body, operationId, health.network)
+      // Leave the reference for the next visit if the user has already left the form.
+      if (!mounted.current) return
+      if (!('operationId' in view)) {
+        keys.forget(operationId)
+        toast.success('Passport issued')
+        void navigate(`/passports/${passportRef(view.passportId)}`, { state: { issued: true } })
+        return
+      }
+      receipt = view
     } catch (cause) {
-      setError(cause)
+      if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 408) {
+        keys.forget(operationId)
+        setError(cause)
+        return
+      }
+      // The response may have been lost after signing. Keep the original reference and only read its status.
     } finally {
       setBusy(false)
     }
+    if (!mounted.current) return
+    setReminders(previous => new Map(previous).set(operationId, receipt))
+    setDirty(false)
+    setProfileId('')
+    setItemReference(model?.itemReference ?? '')
+    setSerial('')
+    window.scrollTo(0, 0)
   }
 
-  /** A profile held by a binding: the whole product document goes to the API, which splits it. */
-  async function issueBound(submission: BoundSubmission) {
-    setBusy(true)
-    setError(undefined)
-    try {
-      const view = await api.issuePassport(brandId, { profile: profileId, ...submission })
-      toast.success('Passport issued')
-      void navigate(`/passports/${passportRef(view.passportId)}`, { state: { issued: true } })
-    } catch (cause) {
-      setError(cause)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const issue = (values: PassportFormValues) =>
+    submit({ profile: profileId, itemReference: itemReference.trim(), serial: serial.trim(), ...values })
+  const issueBound = (submission: BoundSubmission) => submit({ profile: profileId, ...submission })
 
   const chosen = profiles.data?.find((p) => p.id === profileId)
   const prefix = health?.identifiers.prefix ?? '952'
+  const fixedGtin = model?.itemReference === model?.gtin ? model?.gtin : undefined
+  const policy = { host: health.identifiers.host, prefix, fixedGtin }
   const digits = Math.max(0, 12 - prefix.length)
   const brand = useBrandName(brandId)
   const sandbox = health != null && !health.livePublishing
@@ -93,15 +134,15 @@ function NewPassportPage() {
     </Button>
   )
   // A preview of the identifier the two parts make. The API mints the real one and has the last word on it.
-  const minted = mintIdentity({ host: health?.identifiers.host ?? window.location.host, prefix }, itemReference.trim(), serial.trim())
-  const errors = identifierErrors(prefix, itemReference.trim(), serial.trim())
+  const minted = mintIdentity(policy, itemReference.trim(), serial.trim())
+  const errors = identifierErrors(prefix, itemReference.trim(), serial.trim(), fixedGtin)
   const brandName = brand.name ?? <Skeleton className="inline-block h-[1em] w-32 align-middle" />
 
   const offered = profiles.data?.filter((p) => p.issueSuccessor == null) ?? []
   function choose(id: string) {
     if (busy || (dirty && !window.confirm('Change product type and discard your unsaved details?'))) return
     setDirty(false)
-    setItemReference('')
+    setItemReference(model?.itemReference ?? '')
     setSerial('')
     entering.current = !!id
     setProfileId(id)
@@ -139,6 +180,18 @@ function NewPassportPage() {
   )
   return (
     <Page width="form" compact={!!profileId} title="Issue a passport" crumbs={[{ label: 'Brands', to: '/brands' }, { label: brandName, to: `/brands/${encodeURIComponent(brandId)}` }, { label: 'Issue a passport' }]} description={<div className="custody-line"><KeyRound aria-hidden /><span>The operator holds the spending key and signs for {brandName}. You need this service to update, transfer or retire the passport.</span></div>}>
+      {Array.from(reminders, ([id, receipt]) => (
+        <Registration key={id} brandId={brandId} network={health.network} operationId={id} initial={receipt}
+          dismiss={() => { keys.forget(id); setReminders(previous => { const next = new Map(previous); next.delete(id); return next }) }} />
+      ))}
+      {model?.published && <p>{model.published.name} · GTIN {model.gtin} · Version {model.published.revision}</p>}
+      {!!lots?.length && <label className="block">Lot (optional)
+        <select className="block rounded-md border p-2" disabled={busy} value={lot} onChange={event => { setLot(event.target.value); setDirty(true) }}>
+          <option value="">No lot</option>
+          {lots.map(entry => <option key={entry.number}>{entry.number}</option>)}
+        </select>
+        <span className="text-sm">Only the brand sees which serials belong to a lot.</span>
+      </label>}
       {profiles.loading ? <Loading what="Loading product types" /> : profiles.error ? (
         <ErrorNotice title="Couldn’t load product types" error={profiles.error} action={<Button onClick={profiles.reload}>Try again</Button>} />
       ) : profileId ? null : (
@@ -175,7 +228,7 @@ function NewPassportPage() {
               ['src/components/bound/', 'Sector profiles'],
               ['src/lib/bound/', 'Sector form definitions'],
             ]}
-            settings={['GS1_PREFIX', 'PASSPORT_HOST']}
+            settings={['GS1_PREFIX', 'GS1_BRAND_ALLOCATIONS', 'PASSPORT_HOST']}
             refs={['identifiers', 'bindings', 'profiles', 'api']}
           />
         </>
@@ -185,22 +238,24 @@ function NewPassportPage() {
       ) : profile.error != null || profile.data == null ? (
         <ErrorNotice error={profile.error ?? new Error('no answer')} title={`${profileId} could not be loaded`} action={profileField} />
       ) : profile.data.format === 'binding' ? (
-        <BoundPassportForm onDirty={() => { setDirty(true); setError(undefined) }} key={profileId} profile={profile.data} policy={{ host: health?.identifiers.host ?? window.location.host, prefix }} submitLabel={sandbox ? "Issue draft passport" : "Issue passport"} busy={busy} error={error} onSubmit={issueBound} cancel={cancel} lead={profileField}
+        <BoundPassportForm modelReference={model?.itemReference} onDirty={() => { setDirty(true); setError(undefined) }} key={profileId} profile={profile.data} policy={policy} submitLabel={sandbox ? "Issue draft passport" : "Issue passport"} busy={busy} error={error} onSubmit={issueBound} cancel={cancel} lead={profileField}
           whatHappens={whatHappens} />
       ) : (
         <PassportForm
           key={profileId}
-          profile={profile.data}
-          // The form starts empty. Only what is not a field is taken from the sample: the notice and the profile's stamps, which are carried as they came.
-          initial={{ payload: stampsOf(profile.data) }}
-          example={exampleFor(profile.data)}
+          profile={model?.published && profileId === 'general@2'
+            ? { ...profile.data, fields: profile.data.fields.filter(field => !['name', 'serialNumber'].includes(field.key)) }
+            : profile.data}
+          // Keep the model name and selected serial visible in the review and out of the editable fields.
+          initial={{ payload: { ...stampsOf(profile.data, !!fixedGtin), ...(model?.published && profileId === 'general@2' ? { name: model.published.name, serialNumber: serial.trim() } : {}) } }}
+          example={health.identifiers.demonstration && !fixedGtin ? exampleFor(profile.data) : undefined}
           hasIdentifierInput={Boolean(itemReference || serial)}
           identifier={minted.ok ? minted.passportId : undefined}
           onDirty={() => { setDirty(true); setError(undefined) }}
           // The identifier is this page's own, so the example fills it here: a product number of the right length, and a serial not used before.
           onExample={(exampleSerial) => {
             const earlier = { itemReference, serial }
-            setItemReference('12345'.padStart(digits, '0').slice(-digits))
+            if (!model) setItemReference(demoReference(prefix))
             setSerial(exampleSerial)
             return () => {
               setItemReference(earlier.itemReference)
@@ -227,8 +282,8 @@ function NewPassportPage() {
                 return (
                   <div className="space-y-4">
                     <div className="field-grid grid-cols-1 sm:grid-cols-2">
-                      <Field label="Item reference" htmlFor="itemReference" required tags={<TierBadge tier="public" />} error={referenceError} help={`Enter ${digits} digits after prefix ${prefix}. Keep leading zeroes.`}>
-                        <Input id="itemReference" value={itemReference} onChange={(e) => (setItemReference(e.target.value), setDirty(true), setError(undefined))} aria-required inputMode="numeric" placeholder={'0'.repeat(digits)} disabled={busy} {...describedBy('itemReference', { error: referenceError != null, help: true })} />
+                      <Field label={fixedGtin ? 'Product GTIN' : 'Item reference'} htmlFor="itemReference"  required tags={<TierBadge tier="public" />} error={referenceError} help={fixedGtin ? 'Fixed by the saved product.' : `Enter ${digits} digits after prefix ${prefix}. Keep leading zeroes.`}>
+                        <Input id="itemReference" readOnly={!!model} value={itemReference} onChange={(e) => (setItemReference(e.target.value), setDirty(true), setError(undefined))} aria-required inputMode="numeric" placeholder={'0'.repeat(digits)} disabled={busy} {...describedBy('itemReference', { error: referenceError != null, help: true })} />
                       </Field>
                       <Field label="Serial" htmlFor="serial" required tags={<TierBadge tier="public" />} error={serialError} help="Use 1 to 20 characters from the item label, such as AB-0042.">
                         <Input id="serial" value={serial} onChange={(e) => (setSerial(e.target.value), setDirty(true), setError(undefined))} aria-required maxLength={20} spellCheck={false} disabled={busy} {...describedBy('serial', { error: serialError != null, help: true })} />

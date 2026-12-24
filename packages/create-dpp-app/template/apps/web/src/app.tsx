@@ -6,7 +6,7 @@ import { Link, Route, Routes } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Layout } from '@/components/layout'
 import { Page } from '@/components/page'
-import { PublicPassport, PublicProduct } from '@/pages/public-passport'
+import { PublicPassport, PublicProduct, PublicLot } from '@/pages/public-passport'
 
 const Accept = lazy(() => import('@/pages/accept').then(module => ({ default: module.Accept })))
 const Brand = lazy(() => import('@/pages/brand').then(module => ({ default: module.Brand })))
@@ -51,6 +51,7 @@ export function App() {
         <Route path="passports/:ref/update" element={<PassportUpdate />} />
         <Route path="passports/:ref/claim" element={<PassportClaim />} />
         <Route path="passport/01/:gtin/21/:serial" element={<PublicPassport />} />
+        <Route path="passport/01/:gtin/10/:lot" element={<PublicLot />} />
         <Route path="passport/01/:gtin" element={<PublicProduct />} />
         <Route path="verify" element={<Verify />} />
         <Route path="accept/:requestId" element={<Accept />} />

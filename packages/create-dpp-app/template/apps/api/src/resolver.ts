@@ -7,11 +7,9 @@
 // every path under /01/, which sends a browser to the page and gives a client
 // that asks for the links the linkset.
 //
-// No record is stored. The records a request is resolved against are made
-// from the journal: an item this application issued a passport for has its
-// passport page as its default link, and its GTIN has the product page, which
-// every other request under that GTIN walks up to. A link is listed only when
-// this application serves its target. Reads are open, as every read here is.
+// Build the resolution records from public product revisions and the journal.
+// A product can resolve before its first unit. Only an issued item has an
+// individual passport link. A legacy unit still supplies a product fallback.
 import {
   GS1_LINK_TYPES,
   JSON_LD_CONTEXT_RELATION,
@@ -35,8 +33,8 @@ import {
 } from '@bsv/dpp-profiles'
 import { Router, type NextFunction, type Request, type Response } from 'express'
 import { HttpError } from './http-error.js'
-import type { IdentifierPolicy } from './identifiers.js'
-import type { Store } from './store.js'
+import { authorisedGtin, type IdentifierPolicy } from './identifiers.js'
+import { issued, type Store } from './store.js'
 
 export interface ResolverOptions {
   store: Store
@@ -49,27 +47,55 @@ const METHODS = 'GET, HEAD, OPTIONS'
 /** The special compressed form: one path segment that begins `eh` or `ex` and carries an EPC binary string, which is sixteen characters at its shortest. */
 const COMPRESSED = /^\/e[hx][A-Za-z0-9_-]{16,}\/?$/
 /** The revision of the rule the records are made by. Change it when the links below change. */
-const CONFIGURATION_REVISION = 'journal-1'
+const CONFIGURATION_REVISION = 'catalogue-1'
 
 export function resolverRoutes({ store, policy }: ResolverOptions): Router {
   const root = `https://${policy.host}`
+  // After an allocation is withdrawn, historic items remain readable. Stop
+  // advertising the brand's product and batch data under that number.
+  function visible(gtin: string, brandId: string) {
+    if (gtin.slice(1, 4) === '952') return true
+    try {
+      authorisedGtin(policy, brandId, gtin)
+      return true
+    } catch { return false }
+  }
+  async function publishedProduct(gtin: string) {
+    const model = await store.getProduct(gtin)
+    return model?.published && visible(gtin, model.brandId) ? model : undefined
+  }
   const description = describeResolver({ resolverRoot: root })
   const pageOf = (key: Gs1Key): string => `${root}${PAGE_PREFIX}${uncompressedUri('', key)}`
 
   /**
    * The records a request under one GTIN is resolved against. The item's record exists when the journal holds the
-   * passport whose identifier is the item's own. The GTIN's record exists when the journal holds any passport under
-   * that GTIN, and carries the one public default the profile's set check requires. Both checks of the profiles
+   * passport whose identifier is the item's own. A published model or an issued unit supplies the GTIN's
+   * record and its single public default. Both checks of the profiles
    * package are applied to what is made here, so a change to these links that breaks a rule stops the answer.
    */
   async function recordsFor(key: Gs1Key): Promise<ResolutionRecord[]> {
     const product: Gs1Key = { ai: '01', value: key.value, qualifiers: [] }
     const serial = key.qualifiers.find((qualifier) => qualifier.ai === '21')
     const item: Gs1Key | undefined = serial == null ? undefined : { ...product, qualifiers: [serial] }
-    const issued = item != null && (await store.getPassport(uncompressedUri(root, item))) != null
-    if (!issued && !(await store.anyPassportUnder(`${uncompressedUri(root, product)}/21/`))) return []
+    const knownItem = item != null && issued(await store.getPassport(uncompressedUri(root, item)))
+    const model = await store.getProduct(key.value)
+    const published = model && visible(key.value, model.brandId) ? model.published : undefined
+    const lot = key.qualifiers.find(qualifier => qualifier.ai === '10')
+    // Only legacy items can supply a generic fallback. A reserved or withdrawn
+    // catalogue entry never derives publication from a serial or an unfinished send.
+    if (!published && !knownItem && (model || !await store.anyPassportUnder(`${uncompressedUri(root, product)}/21/`, true))) return []
     const records: ResolutionRecord[] = [{ key: { ai: '01', value: key.value }, qualifiers: [], configurationRevision: CONFIGURATION_REVISION, links: [{ rel: GS1_LINK_TYPES.pip, href: pageOf(product), title: 'Product information', default: 'single', disclosure: 'public' }] }]
-    if (item != null && issued) records.unshift({ key: { ai: '01', value: key.value }, qualifiers: item.qualifiers, configurationRevision: CONFIGURATION_REVISION, links: [{ rel: GS1_LINK_TYPES.dpp, href: pageOf(item), title: 'Digital product passport', default: 'single', disclosure: 'public' }] })
+    if (published) records[0]!.links.push({
+      rel: GS1_LINK_TYPES.masterData, href: `${root}/api/products/${key.value}`,
+      title: 'Product master data', type: 'application/ld+json', disclosure: 'public',
+    })
+    if (lot && published && model?.lots?.some(entry => entry.number === lot.value)) {
+      records.unshift({
+        key: { ai: '01', value: key.value }, qualifiers: [lot], configurationRevision: CONFIGURATION_REVISION,
+        links: [{ rel: GS1_LINK_TYPES.pip, href: pageOf({ ...product, qualifiers: [lot] }), title: 'Lot information', default: 'single', disclosure: 'public' }],
+      })
+    }
+    if (item != null && knownItem) records.unshift({ key: { ai: '01', value: key.value }, qualifiers: item.qualifiers, configurationRevision: CONFIGURATION_REVISION, links: [{ rel: GS1_LINK_TYPES.dpp, href: pageOf(item), title: 'Digital product passport', default: 'single', disclosure: 'public' }] })
     const problems = [...records.flatMap(resolutionRecordProblems), ...resolutionSetProblems(records)]
     if (problems.length > 0) throw new Error(`the resolver's records for GTIN ${key.value} are not admissible: ${problems.join('; ')}`)
     return records
@@ -118,7 +144,7 @@ export function resolverRoutes({ store, policy }: ResolverOptions): Router {
   const open =
     (handler: (req: Request, res: Response) => Promise<void>) =>
     (req: Request, res: Response, next: NextFunction): void => {
-      res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': METHODS, 'Access-Control-Allow-Headers': 'Accept, Accept-Language', 'Access-Control-Expose-Headers': 'Link', Vary: 'Accept, Accept-Language' })
+      res.set({ 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': METHODS, 'Access-Control-Allow-Headers': 'Accept, Accept-Language', 'Access-Control-Expose-Headers': 'Link', Vary: 'Accept, Accept-Language' })
       if (req.method === 'OPTIONS') {
         res.set('Allow', METHODS).status(204).end()
         return
@@ -132,6 +158,24 @@ export function resolverRoutes({ store, policy }: ResolverOptions): Router {
     }
 
   const router = Router()
+  router.all('/api/products/:gtin/lots/:lot', open(async (req, res) => {
+    const gtin = String(req.params.gtin)
+    const product = /^\d{14}$/.test(gtin) ? await publishedProduct(gtin) : undefined
+    const lot = product?.lots?.find(entry => entry.number === req.params.lot)
+    if (!lot || !product?.published) throw new HttpError(404, 'lot-unknown', 'No published lot was found.')
+    res.json({ gtin, number: lot.number, details: lot.details, revision: lot.revision })
+  }))
+  router.all('/api/products/:gtin', open(async (req, res) => {
+    const gtin = String(req.params.gtin)
+    const product = /^\d{14}$/.test(gtin) ? (await publishedProduct(gtin))?.published : undefined
+    if (!product) throw new HttpError(404, 'product-unknown', 'No published product was found.')
+    res.type('application/ld+json').json({
+      '@context': { gs1: 'https://ref.gs1.org/voc/', schema: 'https://schema.org/' },
+      '@id': `${root}/01/${gtin}`, '@type': 'gs1:Product',
+      'gs1:gtin': gtin, 'gs1:productName': product.name, 'schema:version': product.revision,
+      ...(product.description ? { 'gs1:productDescription': product.description } : {}),
+    })
+  }))
   router.all(
     '/.well-known/gs1resolver',
     open(async (_req, res) => {

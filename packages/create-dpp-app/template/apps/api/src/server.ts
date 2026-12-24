@@ -3,6 +3,7 @@
 // pages under everything else. Reads are open: anyone may verify a passport.
 // Writes need a signed-in member of the brand that holds the passport, or,
 // for a recipient under managed custody, the claim code they accepted with.
+import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Hash, Utils } from '@bsv/sdk'
@@ -16,7 +17,7 @@ import type { IssueClaimInput } from './claims.js'
 import type { EpcisExchange } from './epcis/exchange.js'
 import { epcisRoutes } from './epcis/routes.js'
 import { HttpError } from './http-error.js'
-import { isDemonstrationPolicy, mintPassportId } from './identifiers.js'
+import { authorisedGtin, isDemonstrationPolicy, mintPassportId, passportIsDemo, productGtin, validQualifier } from './identifiers.js'
 import { eventSchemaCheck, readLifecycleClaim, readPassportClaims, type ClaimsReaderOptions } from './lifecycle.js'
 import { sectorExamples } from './sector-examples.js'
 import { offerHolderName, offerStatusFor } from './custody.js'
@@ -24,7 +25,7 @@ import type { Party } from './parties.js'
 import type { Platform } from './platform.js'
 import { resolverRoutes } from './resolver.js'
 import { currentProfiles, isProfileId, manifestFor, sampleWithProblems, sectorIssueSuccessor } from './profiles.js'
-import { isEpcisLifecycleRecord, type PassportRecord, type StateEntry } from './store.js'
+import { catalogueBinding, isEpcisLifecycleRecord, type Registration, type PassportRecord, type StateEntry } from './store.js'
 import { pendingDuties, runDuties, summariseJournal } from './worker.js'
 import { WriteRefused, refuseRetiredProfile, requireIssuableProfile } from './writer.js'
 
@@ -70,7 +71,7 @@ const param = (req: Request, name: string): string => {
 }
 
 /** What a passport looks like over the API: the journal without the owner-tier ciphertext. */
-function publicView(record: PassportRecord, policyIsDemo: boolean) {
+function publicView(record: PassportRecord) {
   const tip = record.states.filter((state) => state.network === 'accepted' || state.network === 'dry-run').at(-1)
   const journal = summariseJournal(record)
   let payload: unknown = tip?.payloadPublic
@@ -86,7 +87,7 @@ function publicView(record: PassportRecord, policyIsDemo: boolean) {
     // Present only for a passport journalled under a retired profile: the page then offers no write and names the replacement.
     ...(isRetiredProfile(record.profile) ? { profileRetired: { replacedBy: RETIRED_PROFILE_REPLACEMENTS[record.profile] } } : {}),
     status: journal.status,
-    demonstration: policyIsDemo,
+    demonstration: passportIsDemo(record.passportId),
     holder: record.holder,
     createdAt: record.createdAt,
     payload,
@@ -107,10 +108,31 @@ function publicView(record: PassportRecord, policyIsDemo: boolean) {
   }
 }
 
+// Digest the entire JSON request, including restricted fields, without retaining a second plaintext copy.
+// Object order is irrelevant. Array order, missing fields and nulls remain significant.
+function digest(value: unknown): string {
+  const json = JSON.stringify(value, (_key, part) =>
+    typeof part === 'object' && part !== null && !Array.isArray(part)
+      ? Object.fromEntries(Object.keys(part).sort().map(key => [key, part[key]]))
+      : part)
+  return createHash('sha256').update(json).digest('hex')
+}
+
+function receipt(record: PassportRecord) {
+  const { operationId, itemReference, network } = record.registration!
+  const issue = record.states[0]!
+  if (issue.network === 'refused' || issue.network === 'not-sent') {
+    throw new HttpError(409, issue.network === 'refused' ? 'network-refused' : 'retraction-pending',
+      'The original transaction is being withdrawn. Ask the operator to confirm withdrawal before retrying.')
+  }
+  const status = issue.network === 'accepted' || issue.network === 'dry-run' ? issue.network : 'pending'
+  return { operationId, passportId: record.passportId, itemReference, network, status, txid: issue.txid, proven: issue.proof != null }
+}
+
 export function createServer(options: ServerOptions): express.Express {
   const { platform, auth } = options
   const { store, parties, writer, custody, claims, config } = platform
-  const policy = { host: config.passportHost, prefix: config.gs1Prefix }
+  const policy = { host: config.passportHost, prefix: config.gs1Prefix, allocations: config.gs1Allocations }
   const demo = isDemonstrationPolicy(policy)
   // How lifecycle claims are read: by the index's anchors and this application's records, each verified with the pinned schema the EPCIS exchange provisioned.
   const schemaCheck = options.exchange == null ? undefined : eventSchemaCheck(options.exchange.artefactsDir)
@@ -155,8 +177,9 @@ export function createServer(options: ServerOptions): express.Express {
     if (!s.brandIds.includes(brandId)) throw new HttpError(403, 'not-a-member', `you are not a member of brand ${brandId}`)
     return s
   }
-  const passportFrom = async (ref: string): Promise<PassportRecord> => {
-    const passportId = decodeURIComponent(ref)
+  // Express has decoded the route parameter once. Escapes inside the Digital Link
+  // (such as %2F in the serial) are part of the stored identifier.
+  const passportFrom = async (passportId: string): Promise<PassportRecord> => {
     const record = await store.getPassport(passportId)
     if (record == null) throw new HttpError(404, 'passport-unknown', `no passport ${passportId} in this platform's journal`)
     return record
@@ -230,7 +253,7 @@ export function createServer(options: ServerOptions): express.Express {
       // The form is closed while the engine is unavailable, so the engine is looked at again here: a validator service that came back opens it.
       if (bound != null) {
         await platform.profiles.checkEngine()
-        return { ...platform.profiles.describe(bound), examples: sectorExamples(bound, policy), demonstration: demo }
+        return { ...platform.profiles.describe(bound), examples: demo ? sectorExamples(bound, policy) : [], demonstration: demo }
       }
       // Gone, not unknown: the profile was published and is retired, so no form, sample or schema is served for it.
       if (isRetiredProfile(id)) throw new HttpError(410, PROFILE_RETIRED, describeRetiredProfile(id))
@@ -276,7 +299,7 @@ export function createServer(options: ServerOptions): express.Express {
     })
   )
 
-  app.get('/api/passports/:ref', wrap(async (req) => publicView(await passportFrom(param(req, 'ref')), demo)))
+  app.get('/api/passports/:ref', wrap(async (req) => publicView(await passportFrom(param(req, 'ref')))))
   // Every lifecycle claim that concerns the passport: EPCIS lifecycle claims found by its anchors and this application's records, each verified, and historical native claims read under their own rules.
   app.get('/api/passports/:ref/claims', wrap(async (req) => await readPassportClaims((await passportFrom(param(req, 'ref'))).passportId, claimsReader)))
   // The exact bytes of an EPCIS lifecycle claim this application holds: what was signed, sent and anchored, verifiable without this application.
@@ -337,17 +360,140 @@ export function createServer(options: ServerOptions): express.Express {
 
   app.get(
     '/api/brands/:brandId/passports',
-    wrap(async (req) => {
+    wrap(async (req, res) => {
       await requireMember(req, param(req, 'brandId'))
-      return (await store.listPassports({ brandId: param(req, 'brandId') })).map((p) => publicView(p, demo))
+      res.set('Cache-Control', 'private, no-store')
+      return (await store.listPassports({ brandId: param(req, 'brandId') })).map((p) => ({ ...publicView(p), ...catalogueBinding(p) }))
+    })
+  )
+
+  app.get('/api/brands/:brandId/product-numbers', wrap(async (req, res) => {
+    const brandId = param(req, 'brandId')
+    await requireMember(req, brandId)
+    res.set('Cache-Control', 'private, no-store')
+    const grant = policy.allocations?.get(brandId)
+    return { prefix: policy.prefix, demonstration: demo, ...grant }
+  }))
+
+  app.get('/api/brands/:brandId/products', wrap(async (req, res) => {
+    const brandId = param(req, 'brandId')
+    await requireMember(req, brandId)
+    res.set('Cache-Control', 'private, no-store')
+    return store.listProducts(brandId)
+  }))
+
+  // Each save creates a revision. Only an explicit publication changes the public snapshot.
+  app.post('/api/brands/:brandId/products', wrap(async (req, res) => {
+    const brandId = param(req, 'brandId')
+    await requireMember(req, brandId)
+    res.set('Cache-Control', 'private, no-store')
+    if (!await store.getBrand(brandId)) throw new HttpError(404, 'brand-unknown', 'Unknown brand.')
+    const { name, description = '', expectedRevision = null, publish = false } = req.body ?? {}
+    let itemReference = req.body?.itemReference
+    if (req.body?.gtin !== undefined) {
+      if (itemReference != null) throw new HttpError(400, 'invalid-product', 'Supply a GTIN or an item reference, never both.')
+      try { itemReference = authorisedGtin(policy, brandId, req.body.gtin) }
+      catch (cause) { throw new HttpError(400, 'identifier-refused', (cause as Error).message) }
+    }
+    if (typeof itemReference !== 'string' || typeof name !== 'string' || !name.trim() || name.length > 128 ||
+        typeof description !== 'string' || description.length > 2000 || typeof publish !== 'boolean') {
+      throw new HttpError(400, 'invalid-product', 'Give the product a name, an item reference and an optional description.')
+    }
+    let gtin: string
+    try {
+      gtin = productGtin(policy, brandId, itemReference)
+    } catch {
+      throw new HttpError(400, 'invalid-reference', 'Check the number of digits in the item reference.')
+    }
+    const previous = await store.getProduct(gtin)
+    const conflict = () => new HttpError(409, 'product-conflict', 'The reference is in use or the product changed. Reload before saving.')
+    if ((previous && previous.brandId !== brandId) || (previous?.revision ?? null) !== expectedRevision) throw conflict()
+    const details = { name: name.trim(), description: description.trim(), revision: (previous?.revision ?? 0) + 1 }
+    const published = publish ? details : previous?.published
+    const product = { gtin, brandId, itemReference, ...details, ...(published ? { published } : {}) }
+    if (!await store.saveProduct(product, expectedRevision, policy.host)) throw conflict()
+    return { ...product, lots: previous?.lots }
+  }))
+
+  app.post('/api/brands/:brandId/products/:gtin/lots', wrap(async (req, res) => {
+    const brandId = param(req, 'brandId')
+    await requireMember(req, brandId)
+    res.set('Cache-Control', 'private, no-store')
+    const gtin = param(req, 'gtin')
+    const product = await store.getProduct(gtin)
+    const revision = req.body?.revision
+    if (!product?.published || product.brandId !== brandId || product.published.revision !== revision) {
+      throw new HttpError(409, 'model-conflict', 'Choose the current published product version for this brand.')
+    }
+    let current: string
+    try { current = productGtin(policy, brandId, product.itemReference) }
+    catch (cause) { throw new HttpError(400, 'identifier-refused', (cause as Error).message) }
+    if (current !== gtin) {
+      throw new HttpError(409, 'model-conflict', 'The product number is outside the current allocation.')
+    }
+    const number = typeof req.body.number === 'string' ? req.body.number.trim() : ''
+    const details = typeof req.body.details === 'string' ? req.body.details.trim() : ''
+    if (!validQualifier(number) || !details || details.length > 2000) {
+      throw new HttpError(400, 'invalid-lot', 'Enter a lot number of up to 20 GS1 characters and public details of up to 2,000 characters.')
+    }
+    const lot = { number, details, revision }
+    if (!await store.publishLot(gtin, brandId, lot)) throw new HttpError(409, 'lot-conflict', 'The lot already exists or the product changed.')
+    return lot
+  }))
+
+  // Share preparation across concurrent retries in this process. The journal's unique index
+  // also prevents a second process from reserving and sending a competing transaction.
+  const preparing = new Map<string, { requestDigest: string; result: Promise<PassportRecord> }>()
+  const registrationScope = async (req: Request, brandId: string) => {
+    const { userId } = await requireMember(req, brandId)
+    if (req.query.network !== undefined && req.query.network !== config.network) {
+      throw new HttpError(409, 'network-mismatch', 'The requested network differs from this deployment.')
+    }
+    return digest([userId, brandId, config.network, platform.wallet.kind, platform.wallet.identityKey])
+  }
+
+  app.get(
+    '/api/brands/:brandId/registrations/:operationId',
+    wrap(async (req, res) => {
+      res.set('Cache-Control', 'private, no-store')
+      const brandId = param(req, 'brandId')
+      const scope = await registrationScope(req, brandId)
+      const record = await store.getRegistration(scope, param(req, 'operationId'))
+      if (!record || record.brandId !== brandId || record.registration?.network !== config.network) {
+        throw new HttpError(404, 'registration-unknown', 'No registration was found for this account, brand and network.')
+      }
+      const result = receipt(await writer.reconcileRegistration(record))
+      if (result.status === 'pending') res.status(202)
+      return result
     })
   )
 
   app.post(
     '/api/brands/:brandId/passports',
-    wrap(async (req) => {
+    wrap(async (req, res) => {
+      res.set('Cache-Control', 'private, no-store')
       const brandId = param(req, 'brandId')
-      await requireMember(req, brandId)
+      const scope = await registrationScope(req, brandId)
+      const operationId = req.get('Idempotency-Key') ?? randomUUID()
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(operationId)) throw new HttpError(400, 'invalid-key', 'Use a single opaque registration key of up to 128 letters, digits, underscores or hyphens.')
+      const requestDigest = digest(req.body ?? {})
+      const replay = (record: PassportRecord) => {
+        const registration = record.registration!
+        if (registration.requestDigest !== requestDigest) throw new HttpError(409, 'idempotency-conflict', 'This key was used for a different registration.')
+        const issue = record.states[0]!
+        if (issue.network !== 'accepted' && issue.network !== 'dry-run') {
+          const pending = receipt(record)
+          res.status(202)
+          return pending
+        }
+        // A later transfer, update or retirement must not replace the original ISSUE result.
+        return publicView({
+          ...record, profile: registration.profile, status: 'active', states: [issue], acceptanceRecords: [],
+          holder: { party: issue.actor, controllerKey: issue.controllerKey },
+        })
+      }
+      const saved = await store.getRegistration(scope, operationId)
+      if (saved) return replay(saved)
       const brandRecord = await store.getBrand(brandId)
       if (brandRecord == null) throw new HttpError(404, 'brand-unknown', `no brand ${brandId}`)
       const { profile, itemReference, serial, payload, ownerFields } = req.body ?? {}
@@ -357,18 +503,61 @@ export function createServer(options: ServerOptions): express.Express {
       if (typeof itemReference !== 'string' || typeof serial !== 'string') throw new HttpError(400, 'identifier-required', 'give itemReference (digits) and serial')
       let passportId: string
       try {
-        passportId = mintPassportId(policy, itemReference, serial)
+        passportId = mintPassportId(policy, itemReference, serial, brandId)
       } catch (cause) {
         throw new HttpError(400, 'identifier-refused', cause instanceof Error ? cause.message : String(cause))
+      }
+      const gtin = productGtin(policy, brandId, itemReference)
+      const model = await store.getProduct(gtin)
+      if (model && (model.brandId !== brandId || !model.published || req.body.modelRevision !== model.published.revision)) {
+        throw new HttpError(409, 'model-conflict', 'Choose the published product version for this brand and item reference.')
+      }
+      if (!model && (req.body.modelRevision != null || itemReference.length === 14)) throw new HttpError(409, 'model-unknown', 'This product is unavailable.')
+      const snapshot = model?.published
+      const lot = req.body.lot
+      if (lot != null && (!snapshot || !model?.lots?.some(entry => entry.number === lot && entry.revision === snapshot.revision))) {
+        throw new HttpError(409, 'lot-conflict', 'Choose a lot published for this product version.')
+      }
+      if (snapshot && profile === 'general@2' &&
+          ((payload?.name != null && payload.name !== snapshot.name) || (payload?.serialNumber != null && payload.serialNumber !== serial))) {
+        throw new HttpError(409, 'model-mismatch', 'The name and serial must match the selected product and identifier.')
       }
       // Under a binding the body carries the complete product document. It is validated against the identifier minted here, which is the one the state signs.
       const product = objectOf(req.body?.product)
       if (bound != null && product == null) throw new HttpError(400, 'product-required', `${bound.profile} is held by a binding: send the complete product document as product`)
-      const outcome =
-        bound != null
-          ? await writer.issue({ brandId, brand: parties.brand(brandId), passportId, profile: bound.profile, product })
-          : await writer.issue({ brandId, brand: parties.brand(brandId), passportId, profile, payload: payload ?? {}, ownerFields: ownerFields ?? {} })
-      return publicView(outcome.record, demo)
+      const registration: Registration = {
+        ...(lot ? { lot } : {}),
+        ...(snapshot ? { model: { gtin, ...snapshot } } : {}),
+        operationId, scope, requestDigest, itemReference, network: config.network,
+        wallet: platform.wallet.kind, publisher: platform.wallet.identityKey, profile,
+      }
+      const key = scope + ':' + operationId
+      const inflight = preparing.get(key)
+      if (inflight) {
+        if (inflight.requestDigest !== requestDigest) throw new HttpError(409, 'idempotency-conflict', 'This key is being used for a different registration.')
+        return replay(await inflight.result)
+      }
+      const issue = async () => {
+        const common = { brandId, brand: parties.brand(brandId), passportId, registration }
+        try {
+          const outcome = bound != null
+            ? await writer.issue({ ...common, profile: bound.profile, product })
+            : await writer.issue({ ...common, profile, payload: snapshot && profile === 'general@2' ? { ...objectOf(payload), name: snapshot.name, serialNumber: serial } : payload ?? {}, ownerFields: ownerFields ?? {} })
+          return outcome.record
+        } catch (cause) {
+          // The journal may already own this operation after a lost reply or a concurrent POST.
+          const retained = await store.getRegistration(scope, operationId)
+          if (retained) return retained
+          throw cause
+        }
+      }
+      const result = issue()
+      preparing.set(key, { requestDigest, result })
+      try {
+        return replay(await result)
+      } finally {
+        preparing.delete(key)
+      }
     })
   )
 
@@ -385,14 +574,14 @@ export function createServer(options: ServerOptions): express.Express {
           throw new HttpError(400, 'migration-request-invalid', 'Supply migrateTo general@2, the source outpoint and a complete public payload only.')
         }
         const outcome = await writer.migrateGeneral({ record, actor, source: body.source, payload })
-        return publicView(outcome.record, demo)
+        return publicView(outcome.record)
       }
       // ownerFields absent carries the current owner tier unchanged; {} seals an empty one.
       const ownerFields = typeof req.body?.ownerFields === 'object' && req.body.ownerFields != null ? req.body.ownerFields : undefined
       const product = objectOf(req.body?.product)
       // Under a binding the body carries the complete product document; the writer refuses the wrong one of the two for the passport's profile.
       const outcome = await writer.update({ record, actor, ...(product == null ? { payload: req.body?.payload ?? {}, ownerFields } : { product }), eventData: req.body?.eventData })
-      return publicView(outcome.record, demo)
+      return publicView(outcome.record)
     })
   )
 
@@ -422,7 +611,7 @@ export function createServer(options: ServerOptions): express.Express {
     wrap(async (req) => {
       const offer = await store.getOffer(param(req, 'requestId'))
       if (offer == null) throw new HttpError(404, 'offer-unknown', `no offer ${param(req, 'requestId')}`)
-      const record = await passportFrom(encodeURIComponent(offer.passportId))
+      const record = await passportFrom(offer.passportId)
       const holder = await actorFor(req, record, offerHolderName(record, offer))
       return await custody.withdraw(param(req, 'requestId'), holder)
     })
@@ -447,7 +636,7 @@ export function createServer(options: ServerOptions): express.Express {
       const actor = await actorFor(req, record)
       const reason = typeof req.body?.reason === 'string' ? req.body.reason : 'retired'
       const outcome = await writer.retire({ record, actor, reason })
-      return publicView(outcome.record, demo)
+      return publicView(outcome.record)
     })
   )
 
@@ -458,7 +647,7 @@ export function createServer(options: ServerOptions): express.Express {
       await requireMember(req, record.brandId)
       const outcome = req.body?.outcome
       if (outcome !== 'sent' && outcome !== 'abandoned') throw new HttpError(400, 'outcome-required', "outcome must be 'sent' or 'abandoned'")
-      return publicView(await writer.resolveInterrupted(record, param(req, 'txid'), outcome), demo)
+      return publicView(await writer.resolveInterrupted(record, param(req, 'txid'), outcome))
     })
   )
 

@@ -12,10 +12,10 @@ The maintained DPP index runtime.
 
 For a custom integration, install the runtime directly. The operator preset accepts a published image pinned by digest or a [local build](../../docs/operate/README.md#build-from-source).
 
-This is `@bsv/dpp-overlay@0.4.0-beta.17`, selected by `dpp-release-2026-12-4`. See [release history](../../docs/reference/release-history.md). To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+This is `@bsv/dpp-overlay@0.4.0-beta.18`, selected by `dpp-release-2026-12-5`. See [release history](../../docs/reference/release-history.md). To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.17
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.18
 ```
 
 This is a Node >=22 library for overlay operators and server integrations. Importing it does not start an HTTP service. Applications using a remote overlay do not need this package in their browser bundle. No repository checkout or package build is needed after installation.

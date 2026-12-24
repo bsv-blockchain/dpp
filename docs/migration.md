@@ -18,9 +18,40 @@ Record the running configuration and obtain these inputs before changing it:
 | The record versions you hold | The operations the reader prints for each passport: version 2 uses `ISSUE`, `UPDATE`, `TRANSFER` and `RETIRE` |
 | The profiles your records declare | The `profile` and `profile_version` in each state's public payload |
 
+## Test the source candidate
+
+Use [local archives](packages/README.md#test-unreleased-source) for `dpp-release-2026-12-5`. Install protocol `0.3.0-beta.14`, credentials `0.2.0-beta.10` and overlay `0.4.0-beta.18` together where used. Keep profiles `0.3.0-beta.13` and SDK `4.1.2`. The [source starter](packages/create-dpp-app.md#create-your-project) `0.1.0-beta.9` selects these versions. The published npm commands still select the earlier set.
+
+## Check the wallet and delivery
+
+Call `validDestinationProposal(candidate, request, at)` before prompting the wallet. To check the wallet separately, call `assertWalletNetwork(wallet, request.network)`. Existing four-argument calls to `proveHolderDestination` keep their behaviour. Pass `{}` as the fifth argument to require the network check during signing, or `{ checkpoint }` to also verify a trusted block header.
+
+Keep `inspectHolderDestination` and its linkage check for initial acceptance. A recipient who has independently checked the destination key can replay `verifyDeliverySignature(candidate, request, at, signature)`. A valid signature alone cannot establish current ownership or inclusion.
+
+## Keep DID networks separate
+
+In credentials `0.2.0-beta.10`, callers that pass a fresh result from `createDidBsvResolver()` directly to `didBsvAuthorisesAssertion` can keep their existing code. If you store results or construct fixtures, `DidBsvResolution` now includes `network: 'main'` and `DidBsvResolution<'test'>` includes `network: 'test'`.
+
+Keep the network with each DID and version in storage and cache keys. A bare DID cannot identify the network of an old result. Resolve it again using the trusted resolver for the intended network. If the network is unknown, leave the binding unresolved. Use the [testnet helpers](packages/dpp-credentials.md#resolve-a-lifecycle-issuer) only in isolated tests.
+
+Keep the result shape intact when caching it. Mainnet retains `historical`. Testnet uses `selection: 'current' | 'historical'` and omits `historical`, so even the beta.9 mainnet helper refuses a serialised testnet result. Never add `historical: false` to a testnet result. Upgrade the resolver and helper together.
+
+For an existing starter, apply the registration changes to the API, store, worker and web app together. Start the MongoDB store to create the unique registration index before accepting requests. Older interrupted writes have no authenticated receipt and still use operator recovery. Back up the original database for receipt recovery. Portability exports omit the account-specific metadata.
+
+## Adopt the starter catalogue
+
+These changes are unreleased. A previously generated application owns its source. Installing newer runtime dependencies alone leaves its routes, forms and database adapters unchanged.
+
+1. Generate a separate project with the intended starter. Compare the API, web workspace, environment example and tests. Integrate the changes together, preserve your settings and install the workspace dependencies with the matching release set.
+2. Rehearse with a copy of MongoDB. Stop writers, settle interrupted sends on the source and retain a database backup. The new store creates unique indexes for GTINs and registration receipts. Existing standalone items retain their identifiers. The application cannot infer an approved revision or lot from an old serial.
+3. Use a catalogue-aware source and destination for a full authorised export and restore. Keep the original network, passport host and GS1 prefix. Move accounts separately and verify the licence before restoring a brand's allocation settings. Old exports have no catalogue to restore. Account-specific registration receipts stay with the original database.
+4. Check a draft, a published product with no units and an issued serial after a new publication. Confirm an unknown serial supplies no passport link. Check lot membership in the private brand view and repeat the restore to confirm the records are unchanged.
+
+The catalogue retains the current edit, last publication, lot details and the snapshots used for registration. It cannot recover discarded edits. Publishing products or lots makes no transaction and does not change existing signed records.
+
 ## Test evidence recovery and replica comparison
 
-For `dpp-release-2026-12-4`, the [Compose preset](operate/README.md) pins the published index and validator images. [Install the matching versions from npm](packages/README.md#install-from-npm) for protocol and profiles `0.3.0-beta.13`, credentials `0.2.0-beta.9` and overlay `0.4.0-beta.17`. Keep the original signed bytes and checkpoints. Compare full histories and current outputs on all three topics. Treat missing history, issuer authority and current status as separate findings. Reconcile uncertain transaction outcomes before any retry.
+The [23 December checkout](reference/publication-history/beta-16-publication.md) for `dpp-release-2026-12-4` pins the published index and validator images. [Install the matching versions from npm](packages/README.md#install-from-npm) for protocol and profiles `0.3.0-beta.13`, credentials `0.2.0-beta.9` and overlay `0.4.0-beta.17`. Keep the original signed bytes and checkpoints. Compare full histories and current outputs on all three topics. Treat missing history, issuer authority and current status as separate findings. Reconcile uncertain transaction outcomes before any retry.
 
 ## Check `did:bsv` issuer authority
 

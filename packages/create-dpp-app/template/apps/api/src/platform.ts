@@ -135,7 +135,7 @@ export async function openPlatform(options: PlatformOptions): Promise<Platform> 
     store,
     wallet,
     index,
-    identifiers: { host: config.passportHost, prefix: config.gs1Prefix },
+    identifiers: { host: config.passportHost, prefix: config.gs1Prefix, allocations: config.gs1Allocations },
     bound: profiles,
     livePublishing: config.livePublishing,
     spendCapSatoshis: config.spendCapSatoshis,

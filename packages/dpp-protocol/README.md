@@ -28,10 +28,10 @@ Production issuance policy and the current release set remain unchanged.
 
 ## Install and consume
 
-This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.13`, selected by `dpp-release-2026-12-4`. See [release history](../../docs/reference/release-history.md). Install these exact versions:
+This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.14`, selected by `dpp-release-2026-12-5`. See [release history](../../docs/reference/release-history.md). Install these exact versions:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.13 @bsv/sdk@4.1.2
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.14 @bsv/sdk@4.1.2
 ```
 
 The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
@@ -78,6 +78,7 @@ specifier anything needs:
 | `signatures.ts` | The canonical signature preimages: unframed for version 1 (§5), framed and domain-tagged for version 2 (`record-model-v2.md` §5) |
 | `transition.ts` | Which operation may change what, state by state, for every version: the version 2 control proof, the terminal `RETIRE` and the single upgrade transition |
 | `owner.ts` | The owner and controller key, the linkage scalar and the control proof of version 2 |
+| `holderDestination.ts` | From `0.3.0-beta.14`, call `validDestinationProposal(candidate, request, at)` before prompting the recipient. For initial acceptance use `inspectHolderDestination` with signature and linkage. A recipient who independently rederived and checked the destination key can replay `verifyDeliverySignature(candidate, request, at, signature)`. Neither helper proves inclusion or current ownership. |
 | `acceptance.ts` | The managed acceptance record `dpp-managed-acceptance@2` (`spec/managed-custody.md` §3), signed with the custodian's derived key: inspect, sign, commit and bind to the `TRANSFER`; the superseded `@1` is read under §9 |
 | `evidencePackage.ts`, `managedCustodyExport.ts` | Signed manifest and inventory inspection. Pass `{ requiredCustodyProfile: 'managed-custody@3' }` to `inspectEvidencePackage` when an operation requires the proposed custody export rules. A missing selection yields `not-selected`. |
 | `verifyChain.ts` | Chain verification from genesis, including SPV inclusion; `inspectChain` is the same loop reported finding by finding |
@@ -91,6 +92,12 @@ specifier anything needs:
 For a public package selecting `managed-custody@3`, inspection checks the declared acceptance dispositions against the carried transfer outputs. It checks the nested package inventories, BEEF transactions, signed record representations and recognisable custody records in text and JSON. Exporters must also check any application-specific encodings they carry and their own records of which acceptances they hold. Supply a trusted `expectedSigner` when the operation depends on a particular exporter.
 
 The package reads no event format and no product identifier scheme. The EPCIS lifecycle claim `dpp-epcis-lifecycle@1` is in `@bsv/dpp-credentials/epcis-lifecycle`, and `verifyPassportEvidence` is given it through `credentialVerifier`. `test/entry-point-scope.test.ts` holds that boundary.
+
+### Optional wallet network check
+
+Use `await assertWalletNetwork(wallet, 'test', { height, header })` with an independently trusted block height and 80-byte header in hex. The check maps the BRC-100 names `mainnet` and `testnet` to `main` and `test`. A network name alone cannot distinguish all test chains. A missing or different required header stops the action.
+
+For a holder, pass `{ checkpoint: { height, header } }` as the fifth argument to `proveHolderDestination` to check the requested network before key access, immediately before signing and after approval. Passing `{}` checks the network name alone. Omitting this argument preserves offline signing. These checks rely on the wallet's answers and do not establish inclusion or authorise a payment.
 
 ## Working on it
 

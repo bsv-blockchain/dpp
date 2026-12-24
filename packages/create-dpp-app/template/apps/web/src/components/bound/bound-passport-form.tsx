@@ -29,7 +29,7 @@ import { ApiError, api, type BoundProfile, type Finding, type ViewCheck } from '
 import { humaniseName } from '@/lib/bound/display'
 import { buildDocument, codeClasses, emptyState, escapePointer, fieldPointerFor, isObject, labelsOf, parseDocument, splitPreview, stripComments, tierOf, type Field, type FormState, type Json, type SectorForm, type Value } from '@/lib/bound/form-model'
 import { sectorFormFor } from '@/lib/bound/forms'
-import { identifierErrors, identityFromDocument, mintIdentity, type IdentifierPolicy } from '@/lib/bound/identity'
+import { demoReference, identifierErrors, identityFromDocument, mintIdentity, type IdentifierPolicy } from '@/lib/bound/identity'
 import { useLoad } from '@/lib/use-load'
 
 export interface BoundSubmission {
@@ -39,6 +39,7 @@ export interface BoundSubmission {
 }
 
 interface Props {
+  modelReference?: string
   profile: BoundProfile
   policy: IdentifierPolicy
   /** For an update: the passport's identifier, which cannot change. */
@@ -101,10 +102,10 @@ function topFieldOf(form: SectorForm, pointer: string): { field: Field; section:
   return undefined
 }
 
-export function BoundPassportForm({ profile, policy, passportId, initialProduct, onDirty, consentKey, submitLabel, busy, error, onSubmit, after, cancel, lead, whatHappens }: Props) {
+export function BoundPassportForm({ profile, policy, modelReference, passportId, initialProduct, onDirty, consentKey, submitLabel, busy, error, onSubmit, after, cancel, lead, whatHappens }: Props) {
   const form = sectorFormFor(profile.id)
   const fixed = passportId == null ? undefined : identityFromDocument(policy, passportId)
-  const [itemReference, setItemReference] = useState(fixed != null && 'itemReference' in fixed ? fixed.itemReference : '')
+  const [itemReference, setItemReference] = useState(fixed != null && 'itemReference' in fixed ? fixed.itemReference : modelReference ?? '')
   const [serial, setSerial] = useState(fixed != null && 'serial' in fixed ? fixed.serial : '')
   const [state, setState] = useState<FormState>(() => (form != null && initialProduct != null ? parseDocument(form, initialProduct).state : emptyState()))
   // Other properties, and for a profile with no sector form the whole document, are edited as JSON text.
@@ -175,7 +176,7 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
   const blocked = !identity.ok || built == null || built.problems.length > 0 || jsonProblem != null || engineDown
   const context: FieldContext = { codes: codes.data ?? {}, findings: placed, problems, disabled: busy || readingFile }
 
-  function load(product: Json, source: string) {
+  function load(product: Json, source: string, invented = false) {
     const clean = stripComments(product)
     const removed = JSON.stringify(product).includes('"_comment') ? ' Its note members, which the profile does not define, were removed.' : ''
     if (hasDraft && !window.confirm('Replace this document and your edits? Check all public and restricted values again before saving.')) return
@@ -187,8 +188,13 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
         setLoadNote(`${source} was not loaded. ${named.problem}`)
         return
       }
-      setItemReference(named.itemReference)
-      setSerial(named.serial)
+      if (modelReference && !invented && named.itemReference !== modelReference) {
+        setLoadNote('This document describes another product. Check the item reference.')
+        return
+      }
+      // The bound form rebuilds the identifier fields from these inputs when saving.
+      setItemReference(modelReference ?? (invented ? demoReference(policy.prefix) : named.itemReference))
+      setSerial(invented ? crypto.randomUUID().slice(0, 18) : named.serial)
     }
     if (form == null) {
       setDocumentText(JSON.stringify(clean, null, 2))
@@ -226,7 +232,7 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
     const top = form == null ? undefined : topFieldOf(form, pointer)
     return top == null ? OTHERS_SECTION : sectionIdOf(top.section)
   }
-  const identityErrors = identifierErrors(policy.prefix, itemReference.trim(), serial.trim())
+  const identityErrors = identifierErrors(policy.prefix, itemReference.trim(), serial.trim(), policy.fixedGtin)
   const errors: FormError[] = [
     ...(engineDown ? [{ message: 'The validation engine is not available, and a document that was not validated is never written.' }] : []),
     ...identityErrors,
@@ -308,11 +314,11 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
               <p>The validation engine is not available, and a document that was not validated is never written. {profile.engine.problem}</p>
             </Notice>
           ) : null}
-          {profile.demonstration && <p className="editor-notice">Demonstration · This record describes no real product.</p>}
+          {(policy.fixedGtin ? policy.fixedGtin.slice(1, 4) === '952' : profile.demonstration) && <p className="editor-notice">Demonstration · This record describes no real product.</p>}
           <div className="load-tools">
             <div className="flex flex-wrap items-center gap-2">
-              {passportId == null && profile.examples.map((example) => (
-                <Button key={example.title} type="button" variant="outline" size="sm" className="h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => load(example.product, 'Invented example')} disabled={busy || readingFile}>
+              {passportId == null && profile.demonstration && !policy.fixedGtin && profile.examples.map((example) => (
+                <Button key={example.title} type="button" variant="outline" size="sm" className="h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => load(example.product, 'Invented example', true)} disabled={busy || readingFile}>
                   <Sparkles aria-hidden />
                   Load example{profile.examples.length > 1 ? ' · ' + example.title : ''}
                 </Button>
@@ -324,7 +330,7 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
               <input ref={fileInput} type="file" accept=".json,.jsonld,application/json,application/ld+json" className="hidden" onChange={loadFile} tabIndex={-1} aria-hidden />
             </div>
             <p className="text-[0.8125rem] leading-5 text-muted-foreground" aria-live="polite">
-              {readingFile ? 'Reading file…' : loadNote ?? (passportId ? 'A file replaces the current document.' : 'Use invented examples or load your product document.')}
+              {readingFile ? 'Reading file…' : loadNote ?? (passportId ? 'A file replaces the current document.' : 'Load a product document for this GTIN.')}
             </p>
             {codes.error == null ? null : <p className="text-sm text-muted-foreground">The profile's code lists could not be loaded ({codes.error.message}). A coded value can still be typed, exactly as the profile's vocabulary spells it.</p>}
           </div>
@@ -358,8 +364,8 @@ export function BoundPassportForm({ profile, policy, passportId, initialProduct,
         description="The Global Trade Item Number (GTIN) identifies the product type. The serial identifies one item. Both are public."
       >
         <div className="field-grid grid-cols-1 sm:grid-cols-2">
-          <Labelled label="Item reference" htmlFor="itemReference" required tags={<TierBadge tier="public" />} error={referenceError} help={`Enter ${digits} digits after prefix ${policy.prefix}. Keep leading zeroes.`}>
-            <Input id="itemReference" value={itemReference} onChange={(e) => (setItemReference(e.target.value), changed())} aria-required inputMode="numeric" placeholder={'0'.repeat(digits)} disabled={busy || readingFile || passportId != null} {...describedBy('itemReference', { error: referenceError != null, help: true })} />
+          <Labelled label={policy.fixedGtin ? 'Product GTIN' : 'Item reference'} htmlFor="itemReference"  required tags={<TierBadge tier="public" />} error={referenceError} help={policy.fixedGtin ? 'Fixed by the product.' : `Enter ${digits} digits after prefix ${policy.prefix}. Keep leading zeroes.`}>
+            <Input id="itemReference" readOnly={!!modelReference} value={itemReference} onChange={(e) => (setItemReference(e.target.value), changed())} aria-required inputMode="numeric" placeholder={'0'.repeat(digits)} disabled={busy || readingFile || passportId != null} {...describedBy('itemReference', { error: referenceError != null, help: true })} />
           </Labelled>
           <Labelled label="Serial" htmlFor="serial" required tags={<TierBadge tier="public" />} error={serialError} help="Use 1 to 20 characters from the item label, such as AB-0042.">
             <Input id="serial" value={serial} onChange={(e) => (setSerial(e.target.value), changed())} aria-required maxLength={20} disabled={busy || readingFile || passportId != null} spellCheck={false} {...describedBy('serial', { error: serialError != null, help: true })} />

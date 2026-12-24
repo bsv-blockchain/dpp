@@ -10,6 +10,9 @@ import type { IndexClient } from './index-client.js'
 import { isInterrupted, type PassportRecord, type Store } from './store.js'
 import type { Writer } from './writer.js'
 
+// Older ambiguous sends remain listed for the operator. An authenticated status read can still check one.
+const registrationCheckWindow = 10 * 60_000
+
 export interface Duty {
   passportId: string
   txid: string
@@ -61,10 +64,16 @@ export async function runDuties(options: WorkerOptions): Promise<string[]> {
   for (const duty of await journalDuties(store)) {
     const passport = await store.getPassport(duty.passportId)
     const state = passport?.states.find((s) => s.txid === duty.txid)
-    if (passport == null || state == null) continue
-    // Only the operator can say what became of an interrupted write; it is listed, never guessed.
-    if (duty.duty === 'resolve-interrupted' || isInterrupted(state)) continue
+    if (passport == null || state == null || !writer.canProcess(passport)) continue
     try {
+      if (duty.duty === 'resolve-interrupted' || isInterrupted(state)) {
+        const age = Date.now() - Date.parse(duty.since)
+        if (passport.registration && state.op === 'ISSUE' && isInterrupted(state) && age >= 0 && age < registrationCheckWindow) {
+          const checked = await writer.reconcileRegistration(passport)
+          if (!isInterrupted(checked.states[0]!)) say(`ISSUE ${state.txid.slice(0, 12)}... observed`)
+        }
+        continue
+      }
       if (duty.duty === 'announce') {
         if (waitingForPredecessor.has(passport.passportId)) continue
         const announced = await index.announce(Utils.toArray(state.sentBeef ?? state.beef, 'base64') as number[])

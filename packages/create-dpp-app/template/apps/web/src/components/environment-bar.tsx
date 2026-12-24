@@ -37,7 +37,7 @@ function partsOf(health: Health, account: Account): Part[] {
     },
     { name: 'Wallet', ready: health.wallet === 'toolbox', value: health.wallet === 'toolbox' ? 'Real' : 'Test wallet', note: health.wallet === 'toolbox' ? undefined : 'Sends nothing and spends nothing.' },
     {
-      name: 'GS1 prefix',
+      name: 'Default GS1 prefix',
       ready: !health.identifiers.demonstration,
       value: (
         <span className="inline-flex flex-wrap items-center justify-end gap-2">
@@ -45,7 +45,7 @@ function partsOf(health: Health, account: Account): Part[] {
           {health.identifiers.demonstration ? <DemoTag /> : null}
         </span>
       ),
-      note: health.identifiers.demonstration ? 'Every passport is marked as a demonstration.' : undefined,
+      note: health.identifiers.demonstration ? 'Products use demonstration numbers unless the brand selects a verified GTIN.' : undefined,
     },
     {
       name: 'Sign-in',

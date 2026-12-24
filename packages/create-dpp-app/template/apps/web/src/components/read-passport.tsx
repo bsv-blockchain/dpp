@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { IdentifierCode } from '@/components/identifier-code'
 import { Button } from '@/components/ui/button'
 import { Loading } from '@/components/bits'
 import { useDocumentTitle } from '@/components/page'
@@ -9,6 +10,7 @@ import { useLoad } from '@/lib/use-load'
 
 interface ReadPassportProps {
   passportId: string
+  showCode?: boolean
   manageLink?: boolean
   publicLink?: boolean
   heading?: 'h1' | 'h2'
@@ -21,7 +23,7 @@ export function ReadPassport(props: ReadPassportProps) {
   return <Reading key={props.passportId} {...props} />
 }
 
-function Reading({ passportId, manageLink, publicLink, heading = 'h2', wayBack }: ReadPassportProps) {
+function Reading({ passportId, showCode, manageLink, publicLink, heading = 'h2', wayBack }: ReadPassportProps) {
   const account = useAccount()
   const matching = <T extends { passportId: string }>(result: T) => {
     if (result.passportId !== passportId) throw new Error('The service returned a different identifier.')
@@ -53,6 +55,7 @@ function Reading({ passportId, manageLink, publicLink, heading = 'h2', wayBack }
   ]
   const notices = (
     <div role="status" className="space-y-2 text-sm empty:hidden">
+      {showCode && journal.data?.states.some(state => state.op === 'ISSUE' && (state.network === 'accepted' || state.network === 'dry-run')) && <IdentifierCode identifier={passportId} />}
       {sources.map(({ name, result, problem, incomplete }) =>
         result.loading ? (
           <p key={name}>Reading {name}…</p>
@@ -68,6 +71,10 @@ function Reading({ passportId, manageLink, publicLink, heading = 'h2', wayBack }
       {!journal.data && !verification.data && wayBack}
     </div>
   )
+  if (!journal.data && !verification.data?.lineage.length && !journal.loading && !verification.loading) {
+    const Heading = heading
+    return <section><Heading>Passport unavailable</Heading>{notices}</section>
+  }
   return (
     <PassportReading
       {...read}

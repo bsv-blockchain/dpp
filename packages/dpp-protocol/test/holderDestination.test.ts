@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   acceptanceCommitment, bindAcceptanceToState, decryptOwnerLinkage, findDppOutputs, inspectHolderDestination,
   inspectManagedAcceptance, proveHolderDestination, revealOwnerLinkage, signManagedAcceptance,
-  type HolderDestinationRequest,
+  assertWalletNetwork, validDestinationProposal, verifyDeliverySignature, type HolderDestinationRequest,
 } from '../src/index.js'
 import {
   buildChainV2Fixture, controllerKeyOf, controlLinkageOf, custodianPriv, custodianWallet, fixtureAcceptanceClaim,
@@ -57,6 +57,45 @@ describe('proposed holder destination check', () => {
     const signature = await proveHolderDestination(candidate, request, decision, recipientWallet)
     const revelation = await revealOwnerLinkage(PASSPORT_ID_V2, recipientWallet, idKey(custodianPriv))
     proof = { signature, linkage: await decryptOwnerLinkage(revelation, custodianWallet) }
+  })
+
+  it('checks the proposal before approval and binds delivery replay to the original terms', () => {
+    expect(validDestinationProposal(candidate, request, decision)).toBe(true)
+    expect(verifyDeliverySignature(candidate, request, decision, proof.signature)).toBe(true)
+    expect(verifyDeliverySignature(candidate, request, decision, '00')).toBe(false)
+    for (const change of [
+      { network: 'main' as const }, { recipientIdentityKey: idKey(strangerPriv) }, { nonce: '12'.repeat(32) },
+      { termsDigest: '30'.repeat(32) }, { expiresAt: '2026-09-06T11:00:00Z' },
+    ]) expect(verifyDeliverySignature(candidate, { ...request, ...change }, decision, proof.signature)).toBe(false)
+    expect(validDestinationProposal(candidate, request, new Date(request.expiresAt))).toBe(false)
+    expect(validDestinationProposal('deadbeef', request, decision)).toBe(false)
+  })
+
+  it('checks the selected network and a trusted header around wallet approval', async () => {
+    const checkpoint = { height: 123, header: 'ab'.repeat(80) }
+    const wallet = {
+      getPublicKey: recipientWallet.getPublicKey.bind(recipientWallet),
+      createSignature: vi.fn(recipientWallet.createSignature.bind(recipientWallet)),
+      getNetwork: vi.fn(async (): Promise<{ network: 'testnet' | 'mainnet' }> => ({ network: 'testnet' })),
+      getHeaderForHeight: vi.fn(async () => ({ header: checkpoint.header.toUpperCase() })),
+    }
+    const prove = () => proveHolderDestination(candidate, request, decision, wallet, { checkpoint })
+    await expect(assertWalletNetwork({}, 'test')).rejects.toThrow('unavailable')
+    await expect(assertWalletNetwork(wallet, 'main')).rejects.toThrow('network mismatch')
+    await expect(assertWalletNetwork({ getNetwork: wallet.getNetwork }, 'test', checkpoint)).rejects.toThrow('checkpoint')
+    await expect(assertWalletNetwork(wallet, 'test', { ...checkpoint, header: 'ab' })).rejects.toThrow('checkpoint')
+    wallet.getHeaderForHeight.mockResolvedValueOnce({ header: 'cd'.repeat(80) })
+    await expect(prove()).rejects.toThrow('checkpoint mismatch')
+    wallet.getHeaderForHeight.mockRejectedValueOnce(new Error('no header'))
+    await expect(prove()).rejects.toThrow('no header')
+    wallet.getNetwork.mockResolvedValueOnce({ network: 'testnet' }).mockResolvedValueOnce({ network: 'mainnet' })
+    await expect(prove()).rejects.toThrow('network mismatch')
+    expect(wallet.createSignature).not.toHaveBeenCalled()
+    wallet.getNetwork.mockResolvedValueOnce({ network: 'testnet' }).mockResolvedValueOnce({ network: 'testnet' }).mockResolvedValueOnce({ network: 'mainnet' })
+    await expect(prove()).rejects.toThrow('network mismatch')
+    expect(wallet.createSignature).toHaveBeenCalledTimes(1)
+    expect(verifyDeliverySignature(candidate, request, decision, await prove())).toBe(true)
+    expect(wallet.getHeaderForHeight).toHaveBeenCalledWith({ height: checkpoint.height })
   })
 
   it('binds a wallet signature and private linkage to the actual ISSUE for a different actor', () => {
@@ -137,6 +176,11 @@ describe('proposed holder destination check', () => {
     const signature = await proveHolderDestination(proposed, exit, at, recipientWallet)
     const check = (change: Partial<typeof exit>, raw = proposed) =>
       inspectHolderDestination(raw, { ...exit, ...change }, at, { ...proof, signature })
+    expect(validDestinationProposal(proposed, exit, at)).toBe(true)
+    expect(verifyDeliverySignature(proposed, exit, at, signature)).toBe(true)
+    const wrong = { ...exit, predecessor: txs[3].toHex() }
+    expect(validDestinationProposal(proposed, wrong, at)).toBe(false)
+    expect(verifyDeliverySignature(proposed, wrong, at, signature)).toBe(false)
     expect(check({})).toBe('matched')
     expect(check({}, txs[2].toHex())).toBe('lock')
     expect(check({ receipt: undefined })).toBe('receipt')
