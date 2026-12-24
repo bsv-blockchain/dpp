@@ -16,9 +16,9 @@ const { devDependencies } = manifest(root)
 const pilot = process.argv.includes('--admin-mainnet')
 const preview = {
   name: pkg.name,
-  version: pilot ? '0.0.0-1color.12.admin.1' : '0.0.0-1color.11',
+  version: pilot ? '0.0.0-1color.12.admin.4' : '0.0.0-1color.11',
   private: true,
-  description: pilot ? 'Private DPP 1Color preview with an admin-only Mainnet direct issuance pilot'
+  description: pilot ? 'Private DPP 1Color preview with an admin-only issuance and transfer pilot'
     : 'Local DPP protocol preview with offline General and lot 1Color readers',
   license: pkg.license,
   engines: pkg.engines,
@@ -32,8 +32,20 @@ const preview = {
     './one-color/lot': { types: './dist/oneColor/lot.d.ts', default: './dist/oneColor/lot.js' },
     './one-color/portable': { types: './dist/oneColor/portable.d.ts', default: './dist/oneColor/portable.js' },
     './one-color/succession': { types: './dist/oneColor/succession.d.ts', default: './dist/oneColor/succession.js' },
-    ...(pilot && { './one-color/admin-mainnet': {
+    ...(pilot && { './one-color/direct': {
+      types: './dist/oneColor/direct.d.ts', default: './dist/oneColor/direct.js',
+    }, './one-color/direct-evidence': {
+      types: './dist/oneColor/directEvidence.d.ts', node: './dist/oneColor/directEvidence.js',
+    }, './one-color/repair': {
+      types: './dist/oneColor/publicRepair.d.ts', node: './dist/oneColor/publicRepair.js',
+    }, './one-color/sector': {
+      types: './dist/oneColor/sector.d.ts', node: './dist/oneColor/sector.js',
+    }, './one-color/mainnet-sample': {
+      types: './dist/oneColor/mainnetSample.d.ts', default: './dist/oneColor/mainnetSample.js',
+    }, './one-color/admin-mainnet': {
       types: './dist/oneColor/adminMainnet.d.ts', node: './dist/oneColor/adminMainnet.js',
+    }, './one-color/admin-transfers': {
+      types: './dist/oneColor/adminTransfers.d.ts', node: './dist/oneColor/adminTransfers.js',
     } }),
     './one-color/*.schema.json': './dist/oneColor/*.schema.json',
   },

@@ -4,6 +4,7 @@ import { COLOR_KEY_ID, colorProtocolID, ISSUE } from '@bsv/color-permission-modu
 import { LockingScript, P2PKH, PublicKey, Transaction, UnlockingScript, Utils, type WalletInterface } from '@bsv/sdk'
 import { decodeStrictCbor, encodeStrictCbor, OneColor } from '@bsv/templates'
 import { canonicalJson } from '../src/canonicalJson.js'
+import { isSampleBranch } from './mainnetSample.js'
 import { generalItem } from './general.js'
 import { priceDirectIssue, unlockBytes, type FeeTerms } from './funding.js'
 import { evidenceDigest, verifyAcceptance } from './reader.js'
@@ -195,6 +196,7 @@ export async function openAdminMainnetPilot(access: AdminAccess) {
     check(r && Object.keys(r).length === requestFields.length &&
       requestFields.every(k => Object.hasOwn(r, k)), 'bad-request')
     checkRequest(r)
+    check(isSampleBranch(r), 'mainnet-sample-required')
     const { issuer, publisher, holder } = host
     async function current() {
       await guard()

@@ -14,7 +14,7 @@ export type FundingTransactions = Readonly<Record<string, string>>
 // and a compressed public key. The 1Color prefix leaves the same unlock.
 export const unlockBytes = 108
 
-function minimumFee(size: number, { satoshis, bytes }: FeeTerms['miningFee']) {
+export function minimumFee(size: number, { satoshis, bytes }: FeeTerms['miningFee']) {
   check(Number.isSafeInteger(satoshis) && satoshis > 0 && Number.isSafeInteger(bytes) && bytes > 0, 'bad-fee-rate')
   const cost = (BigInt(size) * BigInt(satoshis) + BigInt(bytes) - 1n) / BigInt(bytes)
   check(cost <= BigInt(Number.MAX_SAFE_INTEGER), 'fee-limit')
