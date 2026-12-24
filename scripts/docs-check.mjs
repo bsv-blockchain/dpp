@@ -158,21 +158,23 @@ for (const page of pages) {
     if (mentions > 0 && !explained) { linkFailures += 1; say(false, `${page} names the superseded set ${s} without saying it is superseded.`) }
   }
   if (/planning\/|AGENTS\.md|docs\/private\//.test(text)) { linkFailures += 1; say(false, `${page} names a private working path.`) }
-  for (const m of text.matchAll(/`@bsv\/(dpp-protocol|dpp-overlay|dpp-profiles|dpp-credentials)`\s+(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/g)) {
+  // Published changelog entries retain the versions shipped at the time.
+  const currentText = page === 'changelog.md' ? text.split(/^## (?!Unreleased$)/m, 1)[0] : text
+  for (const m of currentText.matchAll(/`@bsv\/(dpp-protocol|dpp-overlay|dpp-profiles|dpp-credentials)`\s+(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)/g)) {
     const pkg = current.packages.find((p) => p.name === `@bsv/${m[1]}`)
     if (pkg.version !== m[2]) { linkFailures += 1; say(false, `${page} names @bsv/${m[1]} ${m[2]}; the current set names ${pkg.version}.`) }
   }
-  for (const m of text.matchAll(/overlay(?: contract)?[^.|\n]{0,40}?`?(\d+\.\d+\.\d+-draft)`?/gi)) {
+  for (const m of currentText.matchAll(/overlay(?: contract)?[^.|\n]{0,40}?`?(\d+\.\d+\.\d+-draft)`?/gi)) {
     if (m[1] !== overlayVersion && m[1] !== '0.1.0-draft') { /* historical sets are named in release-sets.md */ if (!/release-sets|migration/.test(page)) { linkFailures += 1; say(false, `${page} names overlay contract ${m[1]}; contracts/overlay.yaml is ${overlayVersion}.`) } }
   }
-  if (/registry contract[^.|\n]{0,30}`?0\.\d\.\d`?/i.test(text)) {
-    for (const m of text.matchAll(/registry contract[^.|\n]{0,30}?`?(0\.\d\.\d)`?/gi)) if (m[1] !== registryVersion) { linkFailures += 1; say(false, `${page} names registry contract ${m[1]}; contracts/registry.yaml is ${registryVersion}.`) }
+  if (/registry contract[^.|\n]{0,30}`?0\.\d\.\d`?/i.test(currentText)) {
+    for (const m of currentText.matchAll(/registry contract[^.|\n]{0,30}?`?(0\.\d\.\d)`?/gi)) if (m[1] !== registryVersion) { linkFailures += 1; say(false, `${page} names registry contract ${m[1]}; contracts/registry.yaml is ${registryVersion}.`) }
   }
 }
 say(linkFailures === 0, `${links} relative links, ${pinned} commit-pinned source URLs and ${commands} example commands across ${pages.length} public pages pass offline checks; release and contract versions match their declarations.`)
 
 // 3. The generated pages.
-for (const script of ['scripts/render-support-table.mjs']) {
+for (const script of ['scripts/render-support-table.mjs', 'scripts/render-changelog.mjs']) {
   try { execFileSync('node', [join(root, script), '--check'], { stdio: 'pipe' }); say(true, `${script} --check holds.`) } catch (e) { say(false, `${script} --check: ${String(e.stderr ?? e.message).trim()}`) }
 }
 

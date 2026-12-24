@@ -154,3 +154,31 @@ redirects:
   # The interoperability trial's guide was parked on 12 November 2026 with its
   # plan; this is its address under Implement the standard.
   reference/implement/demonstration: reference/parked/interoperability-trial/README.md
+
+  # Previous addresses before Releases became a top-level section.
+  operate/overview/migration: migration.md
+  overview/migration: migration.md
+  reference/release-sets/conformance: reference/conformance.md
+  reference/release-sets/managed-instruction: reference/parked/managed-instruction/README.md
+  reference/release-sets/token-carrier: reference/parked/token-carrier/README.md
+  reference/release-sets/token-carrier/token-carrier: reference/parked/token-carrier/token-carrier.md
+  reference/release-sets/passport-projections: reference/parked/passport-projections/README.md
+  reference/release-sets/passport-projections/passport-projections: reference/parked/passport-projections/passport-projections.md
+  reference/release-sets/python-reader: reference/parked/python-reader/README.md
+  reference/release-sets/interoperability-trial: reference/parked/interoperability-trial/README.md
+  reference/release-sets/release-history: reference/release-history.md
+  reference/release-sets/release-history/beta-16-publication: reference/publication-history/beta-16-publication.md
+  reference/release-sets/release-history/beta-15-publication: reference/publication-history/beta-15-publication.md
+  reference/release-sets/release-history/beta-14-publication: reference/publication-history/beta-14-publication.md
+  reference/release-sets/release-history/beta-13-publication: reference/publication-history/beta-13-publication.md
+  reference/release-sets/release-history/beta-12-publication: reference/publication-history/beta-12-publication.md
+  reference/release-sets/release-history/beta-11-publication: reference/publication-history/beta-11-publication.md
+  reference/release-sets/release-history/beta-10-publication: reference/publication-history/beta-10-publication.md
+  reference/release-sets/release-history/beta-9-publication: reference/publication-history/beta-9-publication.md
+  reference/release-sets/release-history/beta-8-publication: reference/publication-history/beta-8-publication.md
+  reference/release-sets/release-history/beta-7-publication: reference/publication-history/beta-7-publication.md
+  reference/release-sets/release-history/beta-6-publication: reference/publication-history/beta-6-publication.md
+  reference/release-sets/release-history/beta-5-publication: reference/publication-history/beta-5-publication.md
+  reference/release-sets/release-history/beta-4-publication: reference/publication-history/beta-4-publication.md
+  reference/release-sets/release-history/beta-3-publication: reference/publication-history/beta-3-publication.md
+  reference/release-sets/release-history/beta-2-publication: reference/publication-history/beta-2-publication.md

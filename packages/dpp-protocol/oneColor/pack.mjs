@@ -13,11 +13,13 @@ const root = resolve(protocol, '../..')
 const manifest = dir => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
 const pkg = manifest(protocol)
 const { devDependencies } = manifest(root)
+const pilot = process.argv.includes('--admin-mainnet')
 const preview = {
   name: pkg.name,
-  version: '0.0.0-1color.11',
+  version: pilot ? '0.0.0-1color.12.admin.1' : '0.0.0-1color.11',
   private: true,
-  description: 'Local DPP protocol preview with offline General and lot 1Color readers',
+  description: pilot ? 'Private DPP 1Color preview with an admin-only Mainnet direct issuance pilot'
+    : 'Local DPP protocol preview with offline General and lot 1Color readers',
   license: pkg.license,
   engines: pkg.engines,
   type: 'module',
@@ -30,10 +32,17 @@ const preview = {
     './one-color/lot': { types: './dist/oneColor/lot.d.ts', default: './dist/oneColor/lot.js' },
     './one-color/portable': { types: './dist/oneColor/portable.d.ts', default: './dist/oneColor/portable.js' },
     './one-color/succession': { types: './dist/oneColor/succession.d.ts', default: './dist/oneColor/succession.js' },
+    ...(pilot && { './one-color/admin-mainnet': {
+      types: './dist/oneColor/adminMainnet.d.ts', node: './dist/oneColor/adminMainnet.js',
+    } }),
     './one-color/*.schema.json': './dist/oneColor/*.schema.json',
   },
   dependencies: {
     ...pkg.dependencies,
+    ...(pilot && {
+      '@bsv/color-permission-module': pkg.devDependencies['@bsv/color-permission-module'],
+      '@bsv/wallet-toolbox-client': pkg.devDependencies['@bsv/wallet-toolbox-client'],
+    }),
     '@bsv/templates': pkg.devDependencies['@bsv/templates'],
     '@bsv/dpp-profiles': previewVersions.get('@bsv/dpp-profiles'),
     '@bsv/dpp-credentials': previewVersions.get('@bsv/dpp-credentials'),
@@ -49,10 +58,12 @@ const copy = (from, to, names) => {
   for (const name of names) copyFileSync(join(from, name), join(to, name))
 }
 try {
-  execFileSync('tsc', ['-p', here, '--outDir', join(stage, 'dist')], { stdio: 'inherit' })
+  const config = pilot ? join(here, 'tsconfig.admin-mainnet.json') : here
+  execFileSync('tsc', ['-p', config, '--outDir', join(stage, 'dist')], { stdio: 'inherit' })
   writeFileSync(join(stage, 'package.json'), JSON.stringify(preview, null, 2) + '\n')
   copy(root, stage, ['LICENSE', 'NOTICE', 'PATENTS'])
   copy(here, stage, ['README.md'])
+  if (pilot) copy(here, stage, ['ADMIN_MAINNET.md'])
   const dist = join(stage, 'dist/oneColor')
   copy(here, dist, ['general-report.schema.json', 'expectations.schema.json', 'lot-binding.schema.json',
     'inspection-report.schema.json', 'handover-report.schema.json'])
@@ -101,7 +112,7 @@ try {
     { cwd: stage, encoding: 'utf8' }))
   const archive = join(destination, packed.filename)
   console.log(archive)
-  if (process.argv.includes('--check')) checkConsumer(archive, root)
+  if (process.argv.includes('--check')) checkConsumer(archive, root, pilot)
 } finally {
   rmSync(stage, { recursive: true, force: true })
 }

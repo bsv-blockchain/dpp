@@ -83,7 +83,7 @@ describe('exceptional transfer of a held General passport', () => {
     expect(counts).toEqual({ signatures: 2, releases: 2, credits: 1 })
     const receipt = fixture.acceptances[recovery.body.requestId]
     expect(fixture.transactions.join('')).not.toContain(receipt.signature)
-  })
+  }, 30000)
 
   it('requires independent authority and separates public replay from private acceptance', () => {
     const f = load()

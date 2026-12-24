@@ -1,0 +1,244 @@
+import { readFileSync } from 'node:fs'
+import { COLOR_KEY_ID, colorProtocolID } from '@bsv/color-permission-module'
+import { CachedKeyDeriver, P2PKH, ProtoWallet, Transaction, type PrivateKey } from '@bsv/sdk'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  openAdminMainnetPilot, type AdminAccess, type MainnetHost, type MainnetRequest, type MainnetReview,
+} from '../../oneColor/adminMainnet.js'
+import { readGeneralPassport } from '../../oneColor/index.js'
+import { DIRECT_FORMAT } from '../../oneColor/record.js'
+import { verifySpend } from '../../oneColor/transaction.js'
+import { issuer, proposedSpend, publisher, receiver, senderSpend, sourceOf } from './bicycle.js'
+import { issueTerms, time } from './walletJourney.js'
+
+// Test keys, a synthetic parent and in-process wallets only. Nothing is sent.
+function wallet(key: PrivateKey) {
+  const w = new ProtoWallet(key)
+  return {
+    getPublicKey: w.getPublicKey.bind(w),
+    createSignature: vi.fn(w.createSignature.bind(w)),
+    getNetwork: vi.fn(async () => ({ network: 'mainnet' as 'mainnet' | 'testnet' })),
+  }
+}
+
+function access(): AdminAccess {
+  return { enabled: true, network: 'main', currentAdmin: async () => 'admin-session' }
+}
+
+async function fixture(satoshis = 2000) {
+  const { body, funding, trust } = await issueTerms({ format: DIRECT_FORMAT, direct: true, fundingSatoshis: satoshis })
+  const request: MainnetRequest = {
+    network: 'main', requestId: body.requestId, nonce: body.nonce, passportId: body.passportId,
+    issuer: body.issuer, publisher: body.publisher, controller: body.controller, subject: body.subject,
+    publicJSON: body.publicJSON, protectedDigest: body.protectedDigest, timestamp: body.timestamp, expiresAt: body.expiresAt,
+  }
+  const session = access()
+  const pilot = await openAdminMainnetPilot(session)
+  const quote = { network: 'main' as const, funding: trust.funding, miningFee: { satoshis: 1, bytes: 100 } }
+  const sign = async (unsigned: string) => {
+    const tx = Transaction.fromHex(unsigned)
+    tx.inputs[0].sourceTransaction = funding.tx
+    tx.inputs[0].unlockingScriptTemplate = new P2PKH().unlock(senderSpend, 'all', false)
+    await tx.sign()
+    return tx.toHex()
+  }
+  const reservations = new Set<string>()
+  const host = {
+    issuer: wallet(issuer), publisher: wallet(publisher),
+    holder: { ...wallet(receiver),
+      confirmReceipt: vi.fn<MainnetHost['holder']['confirmReceipt']>(async () => 'accept-mainnet-issue') },
+    now: () => time(0, '05'), maxFeeSatoshis: 100, maxSpendSatoshis: 600,
+    quote: vi.fn(async () => quote),
+    confirm: vi.fn<MainnetHost['confirm']>(async () => 'approve-mainnet-issue'),
+    reserve: vi.fn(async (review: MainnetReview) => {
+      if (reservations.has(review.requestId) || reservations.has(review.funding.outpoint)) return false
+      reservations.add(review.requestId)
+      reservations.add(review.funding.outpoint)
+      return true
+    }),
+    signReserved: vi.fn(async (_id: string, unsigned: string) => sign(unsigned)),
+  } satisfies MainnetHost
+  const issue = () => pilot.issue(request, host)
+  return { issue, host, request, quote, session, pilot, sign, trust }
+}
+
+describe('private Mainnet v4 direct issuance', () => {
+  it('requires explicit enablement and authenticated administrator access', async () => {
+    await expect(openAdminMainnetPilot({ ...access(), enabled: false })).rejects.toThrow('pilot-disabled')
+    await expect(openAdminMainnetPilot({ ...access(), network: 'test' as 'main' })).rejects.toThrow('pilot-disabled')
+    await expect(openAdminMainnetPilot({ ...access(), currentAdmin: async () => undefined })).rejects.toThrow('admin-required')
+    const { issue, host, session } = await fixture()
+    session.currentAdmin = async () => undefined
+    await expect(issue()).rejects.toThrow('admin-required')
+    expect(host.issuer.createSignature).not.toHaveBeenCalled()
+    expect(host.quote).not.toHaveBeenCalled()
+  })
+
+  it('rejects extra request fields, reused identities and a different item before signing', async () => {
+    const { pilot, request, host } = await fixture()
+    const untrusted = { ...request, isAdmin: true }
+    await expect(pilot.issue(untrusted, host)).rejects.toThrow('bad-request')
+    await expect(pilot.issue({ ...request, controller: request.issuer }, host)).rejects.toThrow('bad-identities')
+    await expect(pilot.issue({ ...request, subject: 'item:OTHER/01' }, host)).rejects.toThrow('bad-product')
+    expect(host.issuer.createSignature).not.toHaveBeenCalled()
+    expect(host.quote).not.toHaveBeenCalled()
+  })
+
+  it('checks the real spend, receipt and issuer confirmation, with no settlement claim', async () => {
+    const { issue, host, pilot, session, trust } = await fixture()
+    const { expected, evidence, report } = await issue()
+    expect(report.body).toMatchObject({ format: DIRECT_FORMAT, network: 'main', op: 'ISSUE', units: 1, carrierSatoshis: 500 })
+    expect(report).toMatchObject({ settlement: 'unknown', spendability: 'unknown', custody: { assetId: 'ISSUE' } })
+    expect(await pilot.read(expected, evidence)).toEqual(report)
+    const [review] = host.confirm.mock.calls[0]
+    const tx = Transaction.fromHex(evidence.signed)
+    expect(report.assetId).toBe(tx.id('hex') + '_0')
+    expect(review).toMatchObject({
+      network: 'main', format: DIRECT_FORMAT, funding: expected.funding, destinationScript: expected.destinationScript,
+      feeSatoshis: report.body.feeLimitSatoshis, totalSatoshis: 500 + report.body.feeLimitSatoshis,
+      changeSatoshis: tx.outputs[1].satoshis, changeScript: expected.funding.lockingScript,
+    })
+    expect(tx.outputs[1].lockingScript.toHex()).toBe(expected.funding.lockingScript)
+    expect(host.holder.confirmReceipt.mock.calls[0][0]).toEqual(review)
+    expect(review.totalSatoshis + review.changeSatoshis).toBe(expected.funding.satoshis)
+    expect(host.reserve.mock.invocationCallOrder[0]).toBeLessThan(host.signReserved.mock.invocationCallOrder[0])
+    expect(readGeneralPassport([evidence.signed], { ...trust, assetId: report.assetId }).refusal).toBe('wrong-network')
+    session.currentAdmin = async () => undefined
+    await expect(pilot.read(expected, evidence)).rejects.toThrow('admin-required')
+  })
+
+  it('rejects Testnet packets, changed expectations and forged evidence', async () => {
+    const { issue, pilot } = await fixture()
+    const { expected, evidence } = await issue()
+    await expect(pilot.read({ ...expected, network: 'test' as 'main' }, evidence)).rejects.toThrow('wrong-network')
+    await expect(pilot.read({ ...expected, passportId: 'other' }, evidence)).rejects.toThrow('review-changed')
+    await expect(pilot.read(expected, { ...evidence, confirmation: '00' })).rejects.toThrow('bad-origin-confirmation')
+    await expect(pilot.read(expected, { ...evidence, acceptance: { ...evidence.acceptance, signature: '00' } })).rejects.toThrow('bad-acceptance')
+    const testnet = JSON.parse(readFileSync(new URL('./direct.json', import.meta.url), 'utf8'))
+    await expect(pilot.read({ ...expected, funding: testnet.trust.funding },
+      { ...evidence, signed: testnet.transactions[0] })).rejects.toThrow('wrong-network')
+  })
+
+  it('lets the receiving test wallet recover and spend the actual 1Color output offline', async () => {
+    const { issue } = await fixture()
+    const { evidence, report } = await issue()
+    const { assetId, derivationPrefix, derivationSuffix, senderIdentityKey } = report.custody
+    const key = new CachedKeyDeriver(receiver).derivePrivateKey(
+      colorProtocolID(assetId, derivationPrefix, derivationSuffix), COLOR_KEY_ID, senderIdentityKey)
+    const point = { tx: Transaction.fromHex(evidence.signed), index: 0 }
+    const spend = proposedSpend(point, key, [{
+      satoshis: 475, lockingScript: new P2PKH().lock(receiver.toPublicKey().toHash()),
+    }])
+    await spend.sign()
+    expect(verifySpend(spend, [sourceOf(point)])).toBe(25)
+  })
+
+  it('requires both wallets to derive the same destination', async () => {
+    const { issue, host } = await fixture()
+    const original = host.holder.getPublicKey
+    host.holder.getPublicKey = args => args.identityKey ? original(args) : original({ identityKey: true })
+    await expect(issue()).rejects.toThrow('uncontrolled-destination')
+    expect(host.issuer.createSignature).not.toHaveBeenCalled()
+    expect(host.signReserved).not.toHaveBeenCalled()
+  })
+
+  it('requires separate holder approval even with admin approval', async () => {
+    const { issue, host } = await fixture()
+    host.holder.confirmReceipt.mockResolvedValue('decline')
+    await expect(issue()).rejects.toThrow('holder-declined')
+    expect(host.confirm).toHaveBeenCalledOnce()
+    expect(host.holder.createSignature).not.toHaveBeenCalled()
+    expect(host.reserve).not.toHaveBeenCalled()
+    expect(host.signReserved).not.toHaveBeenCalled()
+  })
+
+  it('rechecks the input after the holder prompt before signing a receipt', async () => {
+    const { issue, host, quote } = await fixture()
+    host.holder.confirmReceipt.mockImplementation(async () => {
+      quote.funding.satoshis++
+      return 'accept-mainnet-issue'
+    })
+    await expect(issue()).rejects.toThrow('review-changed')
+    expect(host.holder.createSignature).not.toHaveBeenCalled()
+    expect(host.signReserved).not.toHaveBeenCalled()
+  })
+
+  it('fails before signing when the coin cannot cover the fee and handles exact funding', async () => {
+    const low = await fixture(501)
+    await expect(low.issue()).rejects.toThrow('insufficient-funding')
+    expect(low.host.issuer.createSignature).not.toHaveBeenCalled()
+    const { report } = await (await fixture()).issue()
+    const exact = await fixture(500 + report.body.feeLimitSatoshis)
+    const { evidence } = await exact.issue()
+    expect(Transaction.fromHex(evidence.signed).outputs).toHaveLength(1)
+    expect(exact.host.confirm.mock.calls[0][0]).toMatchObject({ changeSatoshis: 0, changeScript: null })
+  })
+
+  it('refuses an unsigned funding input even if the transaction matches the approved outputs', async () => {
+    const { issue, host } = await fixture()
+    host.signReserved.mockImplementationOnce(async (_id, unsigned) => unsigned)
+    await expect(issue()).rejects.toThrow('bad-spend')
+    expect(host.issuer.createSignature).toHaveBeenCalledOnce()
+  })
+
+  it.each(['issuer', 'publisher', 'holder'] as const)('refuses a Testnet %s before signing', async role => {
+    const { issue, host } = await fixture()
+    host[role].getNetwork.mockResolvedValue({ network: 'testnet' })
+    await expect(issue()).rejects.toThrow('wrong-network')
+    expect(host.issuer.createSignature).not.toHaveBeenCalled()
+    expect(host.signReserved).not.toHaveBeenCalled()
+  })
+
+  it.each(['decline', 'session', 'network', 'expiry', 'funding', 'rate', 'cap'])('fails closed on %s after review', async change => {
+    const { issue, host, session, quote } = await fixture()
+    host.confirm.mockImplementation(async () => {
+      if (change === 'decline') return 'decline'
+      if (change === 'session') session.currentAdmin = async () => 'another-admin'
+      if (change === 'network') host.holder.getNetwork.mockResolvedValue({ network: 'testnet' })
+      if (change === 'expiry') host.now = () => time(0, '10')
+      if (change === 'funding') quote.funding.satoshis++
+      if (change === 'rate') quote.miningFee.bytes++
+      if (change === 'cap') host.maxSpendSatoshis = 500
+      return 'approve-mainnet-issue'
+    })
+    await expect(issue()).rejects.toThrow()
+    expect(host.confirm).toHaveBeenCalledOnce()
+    expect(host.holder.createSignature).not.toHaveBeenCalled()
+    expect(host.signReserved).not.toHaveBeenCalled()
+  })
+
+  it('checks the funding network, price and spend limits before any signatures', async () => {
+    const { issue, host, quote } = await fixture()
+    quote.network = 'test' as 'main'
+    await expect(issue()).rejects.toThrow('wrong-network')
+    quote.network = 'main'
+    host.maxFeeSatoshis = 1
+    await expect(issue()).rejects.toThrow('spending-limit')
+    host.maxFeeSatoshis = 10000
+    quote.miningFee.satoshis = 70
+    await expect(issue()).rejects.toThrow('fee-limit')
+    expect(host.issuer.createSignature).not.toHaveBeenCalled()
+  })
+
+  it('rechecks the admin after reservation and refuses a second spend on the same coin', async () => {
+    const { issue, request, host, session } = await fixture()
+    host.reserve.mockImplementationOnce(async () => { session.enabled = false; return true })
+    await expect(issue()).rejects.toThrow('pilot-disabled')
+    expect(host.signReserved).not.toHaveBeenCalled()
+    session.enabled = true
+    await issue()
+    request.requestId = 'another-request'
+    await expect(issue()).rejects.toThrow('reservation-refused')
+    expect(host.signReserved).toHaveBeenCalledOnce()
+  })
+
+  it('rejects a valid funding signature over a different change output', async () => {
+    const { issue, host, sign } = await fixture()
+    host.signReserved.mockImplementationOnce(async (_id, unsigned) => {
+      const tx = Transaction.fromHex(unsigned)
+      tx.outputs[1].lockingScript = new P2PKH().lock(receiver.toPublicKey().toHash())
+      return sign(new Transaction(tx.version, tx.inputs, tx.outputs, tx.lockTime).toHex())
+    })
+    await expect(issue()).rejects.toThrow('review-changed')
+  })
+})
