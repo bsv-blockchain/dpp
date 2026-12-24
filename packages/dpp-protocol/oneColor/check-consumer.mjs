@@ -31,6 +31,10 @@ export function checkConsumer(archive, root, pilot = false) {
       const entry = '@bsv/dpp-protocol/one-color/admin-mainnet'
       const transfers = '@bsv/dpp-protocol/one-color/admin-transfers'
       if (${pilot}) {
+        for (const [entry, names] of Object.entries({
+          direct: ['directStep', 'intentFrom'], 'direct-evidence': ['readDirectEvidence', 'reviewDirectBundle'],
+          repair: ['readRepair'], sector: ['openSectorProfile'],
+        })) assert.deepEqual(Object.keys(await import('@bsv/dpp-protocol/one-color/' + entry)), names)
         const transfer = await import(transfers)
         assert.deepEqual(Object.keys(transfer), ['openAdminTransfers'])
         await assert.rejects(transfer.openAdminTransfers({

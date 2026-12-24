@@ -1,3 +1,7 @@
+import { readDirectEvidence, reviewDirectBundle } from '../../oneColor/directEvidence.js'
+import { readRepair } from '../../oneColor/repair.js'
+import { prepareGs1 } from './inspection.js'
+import type { TransferEvidence } from '../../oneColor/adminTransfers.js'
 import { readFileSync } from 'node:fs'
 import { COLOR_KEY_ID, colorProtocolID } from '@bsv/color-permission-module'
 import { CachedKeyDeriver, P2PKH, ProtoWallet, Transaction, Utils, type PrivateKey } from '@bsv/sdk'
@@ -303,3 +307,68 @@ describe('private v4 transfers', () => {
     await expect(pilot.read(origin, [])).rejects.toThrow('admin-required')
   })
 })
+
+it('keeps a repair separate, corrects under hold, releases only that hold and verifies a terminal receipt', async () => {
+  await prepareGs1()
+  const { issue, session } = await fixture()
+  const packet = await issue()
+  const origin = { network: 'main' as const, expected: packet.expected, evidence: packet.evidence }
+  const pilot = await openAdminTransfers(session)
+  const { issuer: signer, publisher: countersigner, passportId, funding } = origin.expected
+  const pins = { network: origin.network, genesis: packet.report.recordId.split(':')[0], issuer: signer,
+    publisher: countersigner, passportId }
+  const history: TransferEvidence[] = []
+  const evidence = { funding, transactions: [origin.evidence.signed] }
+  const publicRead = () => readDirectEvidence(pins, evidence)
+  expect(publicRead()).toMatchObject({ spendability: 'unknown', publicHistory: 'verified', continuity: 'incomplete' })
+  const receipts = { [packet.report.body.requestId]: packet.evidence.acceptance }
+  expect(readDirectEvidence(pins, evidence, receipts).continuity).toBe('verified')
+  expect(() => readDirectEvidence(pins, evidence, { extra: packet.evidence.acceptance })).toThrow('unexpected-acceptance')
+  const repair = await pilot.observeRepair(origin, [], 'urn:uuid:148fe222-e42b-4567-b082-26cb5119d0e6',
+    time(0, '08'), new ProtoWallet(issuer))
+  const { id, recordId, at, source } = await readRepair(publicRead().history, repair)
+  expect(recordId).toBe(packet.report.recordId)
+  const observation = { id, recordId, at, source: Utils.toUTF8(source), claim: Utils.toUTF8(repair) }
+  const bundle = { evidence, repairs: [observation], unavailable: 0 }
+  expect((await reviewDirectBundle(pins, bundle, receipts)).repairs).toEqual([{ recordId, at }])
+  await expect(reviewDirectBundle(pins, { ...bundle, repairs: [observation, observation] })).rejects.toThrow('wrong-repair')
+  await expect(reviewDirectBundle(pins, { ...bundle, repairs: [{ ...observation, source: '{}' }] })).rejects.toThrow()
+  await expect(readRepair([], repair)).rejects.toThrow()
+  const { assetId, derivationPrefix, derivationSuffix, senderIdentityKey } = packet.report.custody
+  let key = new CachedKeyDeriver(receiver).derivePrivateKey(
+    colorProtocolID(assetId, derivationPrefix, derivationSuffix), COLOR_KEY_ID, senderIdentityKey)
+  const destination = new P2PKH().lock(receiverSpend.toPublicKey().toHash()).toHex()
+  const attempt = async (change: 'hold' | 'correction' | 'release' | 'retire') => {
+    const i = history.length + 1
+    const request = { change, requestId: 'review-' + i, timestamp: time(i), expiresAt: time(i, '10'),
+      nonce: ('a' + i).repeat(32), controller: identity(receiver), destinationScript: change === 'retire' ? '' : destination,
+      ...(change === 'correction' && { careNote: 'Wipe with a dry cloth.' }), miningFee: { satoshis: 1, bytes: 100 } }
+    const step = await pilot.prepare(origin, history, request, () => time(i, '01'))
+    const hex = (bytes: Uint8Array) => Utils.toHex(Array.from(bytes))
+    const actorSignature = hex(await sign(change === 'retire' || change === 'correction' ? issuer : receiver, step.actor))
+    const proof = { actorSignature, publisherSignature: hex(await sign(publisher, await step.verifyActor(actorSignature))) }
+    const tx = Transaction.fromHex(await step.offer(proof))
+    const point = { tx: Transaction.fromHex(evidence.transactions.at(-1)!), index: 0 }
+    const spend = proposedSpend(point, key, tx.outputs.map(o => ({ satoshis: o.satoshis!, lockingScript: o.lockingScript })))
+    await spend.sign()
+    const result = await step.complete(proof, undefined, spend.inputs[0].unlockingScript!.toHex())
+    history.push(result.evidence)
+    key = receiverSpend
+    evidence.transactions.push(result.evidence.signed)
+    expect(publicRead().history.at(-1)?.recordDigest).toBe(result.report.recordDigest)
+    return result.report
+  }
+  await expect(attempt('release')).rejects.toThrow('wrong-hold')
+  const hold = await attempt('hold')
+  await expect(attempt('retire')).rejects.toThrow('outstanding-hold')
+  expect((await attempt('correction')).hold).toBe(hold.recordId)
+  expect((await attempt('release')).body.status).toBe('active')
+  expect((await attempt('retire')).body.status).toBe('archived')
+  expect(publicRead().receivingKey).toBeUndefined()
+  expect(readDirectEvidence(pins, evidence, receipts).continuity).toBe('verified')
+  await expect(attempt('hold')).rejects.toThrow('closed-or-unsupported')
+  expect(() => readDirectEvidence({ ...pins, network: 'test' }, evidence)).toThrow('wrong-network')
+  expect(() => readDirectEvidence({ ...pins, genesis: '00'.repeat(32) }, evidence)).toThrow()
+  evidence.transactions.splice(1, 1)
+  expect(publicRead).toThrow()
+}, 30000)

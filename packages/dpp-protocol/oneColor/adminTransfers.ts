@@ -5,24 +5,28 @@ import { encodeStrictCbor, OneColor } from '@bsv/templates'
 import { openAdminMainnetPilot, type AdminAccess, type MainnetExpectations, type MainnetEvidence } from './adminMainnet.js'
 import { minimumFee, unlockBytes, type FeeTerms } from './funding.js'
 import { readGeneralPassport, verifyDirectIssueOrigin, type GeneralExpectations } from './index.js'
+import { signRepair } from './repair.js'
+import { directStep, type DirectIntent, type DirectStep } from './direct.js'
+import { generalItem } from './general.js'
 import { verifyAcceptance } from './reader.js'
 import {
   actorProof, check, digest, DIRECT_FORMAT, publisherProof, utc, verifies,
-  type Acceptance, type Body, type MainnetTransfer, type ProofBody,
+  type Acceptance, type ProofBody,
 } from './record.js'
-import { livePayload, parseTransaction, plainLock, verifySpend, type Source } from './transaction.js'
+import { livePayload, parseTransaction, terminalScript, verifySpend, type Source } from './transaction.js'
 
 type Network = 'test' | 'main'
 export type TransferOrigin =
   | { network: 'main', expected: MainnetExpectations, evidence: MainnetEvidence }
   | { network: 'test', expected: GeneralExpectations, evidence: MainnetEvidence }
-export type TransferRequest = {
-  requestId: string, nonce: string, timestamp: string, expiresAt: string,
-  controller: string, destinationScript: string, miningFee: FeeTerms['miningFee'],
-}
+export type TransferRequest = DirectIntent & { miningFee: FeeTerms['miningFee'] }
 export type TransferProof = { actorSignature: string, publisherSignature: string }
-export type TransferEvidence = TransferProof & { request: TransferRequest, acceptance: Acceptance, signed: string }
-type Tip = { body: ProofBody, assetId: string, recordId: string, recordDigest: string, source: Source }
+export type TransferEvidence = TransferProof & { request: TransferRequest, acceptance?: Acceptance, signed: string }
+type Tip = {
+  initial?: { requestId: string, nonce: string, destinationScript: string }
+  hold?: string
+  key?: { requestId: string, counterparty: string }
+  body: ProofBody, assetId: string, recordId: string, recordDigest: string, source: Source }
 
 function sourceOf(signed: string): Source {
   const tx = parseTransaction(signed)
@@ -35,10 +39,16 @@ function signature(value: string) {
   return Uint8Array.from(Utils.toArray(value, 'hex'))
 }
 
-function layout(body: Body | MainnetTransfer, actorSignature: Uint8Array, publisherSignature: Uint8Array) {
+function layout(body: DirectStep, tip: Tip, actorSignature: Uint8Array, publisherSignature: Uint8Array) {
   const tx = new Transaction()
   tx.addInput({ sourceTXID: body.previous!.split(':')[0], sourceOutputIndex: 0,
     sequence: 0xffffffff, unlockingScript: new UnlockingScript() })
+  if (body.op === 'RETIRE') {
+    tx.addOutput({ satoshis: 0, lockingScript: terminalScript(encodeStrictCbor({ body, actorSignature, publisherSignature }), DIRECT_FORMAT) })
+    tx.addOutput({ satoshis: tip.source.satoshis - body.feeLimitSatoshis,
+      lockingScript: LockingScript.fromHex(tip.body.destinationScript) })
+    return tx
+  }
   tx.addOutput({ satoshis: body.carrierSatoshis, lockingScript: OneColor.lockRemainder(body.assetId!, 1n,
     LockingScript.fromHex(body.destinationScript), livePayload({ body, actorSignature, publisherSignature })) })
   return tx
@@ -46,44 +56,38 @@ function layout(body: Body | MainnetTransfer, actorSignature: Uint8Array, publis
 
 function terms(tip: Tip, r: TransferRequest) {
   const prev = tip.body
-  const { requestId, nonce, timestamp, expiresAt, controller, destinationScript, miningFee } = r
+  const { requestId, nonce, timestamp, expiresAt, miningFee } = r
   check(typeof requestId === 'string' && /^[a-z0-9-]{1,64}$/.test(requestId) &&
     typeof nonce === 'string' && /^[a-f0-9]{64}$/.test(nonce), 'bad-request')
   check(utc(timestamp) && utc(expiresAt) && timestamp > prev.timestamp && expiresAt > timestamp &&
     Date.parse(expiresAt) - Date.parse(timestamp) <= 600000, 'bad-time')
-  check(typeof controller === 'string' && /^0[23][a-f0-9]{64}$/.test(controller) &&
-    ![prev.controller, prev.publisher, prev.issuer].includes(controller), 'wrong-controller')
-  check(typeof destinationScript === 'string' && plainLock(destinationScript) &&
-    destinationScript !== prev.destinationScript, 'wrong-destination')
-  const body = {
-    ...prev, op: 'TRANSFER' as const, previous: tip.recordId, previousDigest: tip.recordDigest,
-    assetId: tip.assetId, actor: prev.controller, controller, destinationScript,
-    requestId, nonce, timestamp, expiresAt, feeLimitSatoshis: tip.source.satoshis,
-  }
-  // Both integer fields can only shrink. Charge a single bounded fee from
-  // the carrier. No secondary inputs, external payments or change outputs.
+  const body = directStep(tip, r, 0)
+  check(!tip.initial || body.destinationScript !== tip.initial.destinationScript, 'wrong-destination')
+  if (r.change === 'correction') generalItem.issuerCorrection!(JSON.parse(prev.publicJSON), JSON.parse(body.publicJSON))
+  // Bound the fee field as well as both signatures before deriving the final amount.
   const pad = new Uint8Array(72)
-  const draft = layout(body, pad, pad)
+  const draft = layout({ ...body, feeLimitSatoshis: tip.source.satoshis }, tip, pad, pad)
   draft.inputs[0].unlockingScript = UnlockingScript.fromHex('00'.repeat(unlockBytes))
   const fee = minimumFee(draft.toBinary().length, miningFee)
   check(fee < tip.source.satoshis && fee <= 500, 'insufficient-carrier')
-  body.feeLimitSatoshis = fee
-  body.carrierSatoshis = tip.source.satoshis - fee
-  return body
+  return directStep(tip, r, fee)
 }
 
 type Review = ReturnType<typeof terms>
-function authorised(body: Review, proof: TransferProof) {
+function authorised(tip: Tip, body: Review, proof: TransferProof) {
   const actor = signature(proof.actorSignature)
   const publisher = signature(proof.publisherSignature)
   check(verifies(body.actor, actorProof(body), actor), 'bad-actor-signature')
   check(verifies(body.publisher, publisherProof(body, actor), publisher), 'bad-publisher-signature')
-  return layout(body, actor, publisher)
+  return layout(body, tip, actor, publisher)
 }
 
 function inspect(tip: Tip, body: Review, evidence: TransferEvidence): Tip {
-  const expected = authorised(body, evidence)
-  verifyAcceptance(expected, [tip.source], body, evidence.acceptance)
+  const expected = authorised(tip, body, evidence)
+  if (body.op === 'TRANSFER') {
+    check(evidence.acceptance, 'missing-acceptance')
+    verifyAcceptance(expected, [tip.source], body, evidence.acceptance)
+  } else check(!evidence.acceptance, 'unexpected-acceptance')
   const tx = parseTransaction(evidence.signed)
   check(tx.inputs.length === 1 && tx.inputs[0].unlockingScript!.toBinary().length <= unlockBytes, 'unsupported-layout')
   expected.inputs[0].unlockingScript = tx.inputs[0].unlockingScript
@@ -92,7 +96,12 @@ function inspect(tip: Tip, body: Review, evidence: TransferEvidence): Tip {
   const recordDigest = digest(encodeStrictCbor({ body, actorSignature: signature(evidence.actorSignature),
     publisherSignature: signature(evidence.publisherSignature) }))
   const source = sourceOf(evidence.signed)
-  return { body, source, recordId: source.outpoint, recordDigest, assetId: tip.assetId }
+  const key = body.op === 'TRANSFER' ? { requestId: body.requestId, counterparty: body.actor }
+    : tip.key ?? { requestId: body.requestId, counterparty: body.issuer }
+  const hold = body.event?.changeReason === 'hold' ? source.outpoint : tip.hold
+  return { body, source, recordId: source.outpoint, recordDigest, assetId: tip.assetId,
+    initial: tip.initial ?? { requestId: tip.body.requestId, nonce: tip.body.nonce, destinationScript: tip.body.destinationScript },
+    ...(body.op !== 'RETIRE' && { key }), ...(body.status === 'inactive' && { hold }) }
 }
 
 export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & { network: Network }) {
@@ -141,22 +150,25 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
       tip = inspect(tip, body, entry)
       requests.add(body.requestId)
       nonces.add(body.nonce)
-      check(!Object.hasOwn(destinations, body.controller), 'reused-recipient')
-      destinations[body.controller] = body.destinationScript
-      acceptances[body.requestId] = entry.acceptance
+      if (body.op === 'TRANSFER') {
+        check(!Object.hasOwn(destinations, body.controller), 'reused-recipient')
+        acceptances[body.requestId] = entry.acceptance!
+      }
+      if (body.op !== 'RETIRE') destinations[body.controller] = body.destinationScript
       limit = Math.max(limit, body.feeLimitSatoshis)
     }
     if (input.network === 'test' && history.length) {
       const report = readGeneralPassport([input.evidence.signed, ...history.map(e => e.signed)],
         { ...input.expected, destinations, feeLimitSatoshis: limit }, acceptances)
       check(report.continuity === 'verified' && report.history.at(-1)?.recordDigest === tip.recordDigest &&
-        report.checks.every(c => c.acceptance === 'verified'), 'broken-history')
+        report.checks.every(c => c.acceptance === 'verified' || c.acceptance === 'not-required'), 'broken-history')
     }
     await guard()
     return tip
   }
 
   async function prepare(input: TransferOrigin, history: readonly TransferEvidence[], request: TransferRequest, now: () => string) {
+    request = structuredClone(request)
     const tip = await read(input, history)
     const body = terms(tip, request)
     const current = async () => {
@@ -166,7 +178,8 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
       return time
     }
     await current()
-    check(!history.some(e => e.request.controller === body.controller), 'reused-recipient')
+    check(body.op !== 'TRANSFER' || !history.some(e => e.request.controller === body.controller), 'reused-recipient')
+    check(request.requestId !== tip.initial?.requestId && request.nonce !== tip.initial?.nonce, 'replayed-request')
     check(!history.some(e => e.request.requestId === body.requestId || e.request.nonce === body.nonce) &&
       body.requestId !== tip.body.requestId && body.nonce !== tip.body.nonce, 'replayed-request')
     const verifyActor = async (value: string) => {
@@ -177,24 +190,37 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
     }
     const offer = async (proof: TransferProof, acceptance?: Acceptance) => {
       const time = await current()
-      const tx = authorised(body, proof)
+      const tx = authorised(tip, body, proof)
       if (acceptance) {
+        check(body.op === 'TRANSFER', 'unexpected-acceptance')
         verifyAcceptance(tx, [tip.source], body, acceptance)
         check(acceptance.decision.decisionAt <= time, 'outside-window')
       }
       return tx.toHex()
     }
-    async function complete(proof: TransferProof, acceptance: Acceptance, unlockingScript: string) {
-      check(acceptance && typeof unlockingScript === 'string' && /^(?:[0-9a-f]{2}){1,108}$/.test(unlockingScript), 'bad-spend')
+    async function complete(proof: TransferProof, acceptance: Acceptance | undefined, unlockingScript: string) {
+      check((body.op !== 'TRANSFER' || acceptance) && typeof unlockingScript === 'string' && /^(?:[0-9a-f]{2}){1,108}$/.test(unlockingScript), 'bad-spend')
       const tx = parseTransaction(await offer(proof, acceptance))
       tx.inputs[0].unlockingScript = UnlockingScript.fromHex(unlockingScript)
       const evidence = { request: structuredClone(request), actorSignature: proof.actorSignature,
-        publisherSignature: proof.publisherSignature, acceptance, signed: tx.toHex() }
+        publisherSignature: proof.publisherSignature, ...(acceptance && { acceptance }), signed: tx.toHex() }
       const report = await read(input, [...history, evidence])
       await current()
       return { evidence, report }
     }
-    return { body: structuredClone(body), source: structuredClone(tip.source), verifyActor, offer, complete }
+    return { actor: actorProof(body), body: structuredClone(body), source: structuredClone(tip.source), verifyActor, offer, complete }
   }
-  return { read, prepare }
+  async function observeRepair(input: TransferOrigin, history: readonly TransferEvidence[], id: string, at: string,
+    signer: Parameters<typeof signRepair>[3], artefactsDir?: string) {
+    const state = await read(input, history)
+    const bytes = await signRepair(state, id, at, {
+      async createSignature(args) {
+        await guard()
+        return signer.createSignature(args)
+      },
+    }, artefactsDir)
+    await guard()
+    return bytes
+  }
+  return { read, prepare, observeRepair }
 }

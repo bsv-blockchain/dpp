@@ -1,3 +1,4 @@
+import { openSectorProfile } from '../../oneColor/sector.js'
 import { CURRENT_SECTOR_BINDINGS } from '@bsv/dpp-profiles'
 import { describe, expect, it } from 'vitest'
 import { canonicalJson } from '../../src/canonicalJson.js'
@@ -21,6 +22,11 @@ describe.each(cases)('%s signed item', (edition, gtin, serial) => {
     expect((await exerciseFunding(local, product)).fixture).toEqual(f)
     const trust = { ...f.trust, fundingTransactions: f.fundingTransactions }
     const full = readHistory(f.transactions, trust, product.profile, new Map(Object.entries(f.acceptances)))
+    const approval = { edition, bindingDigest: digest, passportId: product.passportId, publicJSON: canonicalJson(product.publicProduct) }
+    const reader = openSectorProfile(approval)
+    expect(reader.read(f.transactions, f.trust, f.acceptances, f.fundingTransactions)).toEqual(full)
+    expect(reader.verifyOrigin(f.transactions[0], f.trust, f.confirmation)).toBe(f.trust.assetId)
+    expect(() => openSectorProfile({ ...approval, bindingDigest: '00'.repeat(32) })).toThrow('untrusted-edition')
     expect(full).toMatchObject({ continuity: 'verified', settlement: 'unknown', spendability: 'unknown' })
     expect(full.history.map(s => s.body.op)).toEqual(['ISSUE', 'UPDATE', 'UPDATE', 'TRANSFER', 'RETIRE'])
     expect(full.history.map(s => s.body.units)).toEqual([1, 1, 1, 1, 0])

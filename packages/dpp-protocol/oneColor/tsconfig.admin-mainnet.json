@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "files": ["adminMainnet.ts", "adminTransfers.ts"]
+  "files": ["adminMainnet.ts", "adminTransfers.ts", "directEvidence.ts", "publicRepair.ts", "sector.ts"]
 }

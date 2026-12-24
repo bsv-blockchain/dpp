@@ -88,7 +88,7 @@ export type Body = {
 export type MainnetIssue = Omit<Body, 'network'> & {
   network: 'main', format: typeof DIRECT_FORMAT, op: 'ISSUE', status: 'active', units: 1, outputIndex: 0
 }
-export type MainnetTransfer = Omit<MainnetIssue, 'op'> & { op: 'TRANSFER' }
+export type MainnetTransfer = Omit<MainnetIssue, 'op' | 'status' | 'units'> & Pick<Body, 'status' | 'units'> & { op: 'TRANSFER' | 'UPDATE' | 'RETIRE' }
 export type ProofBody = Body | MainnetIssue | MainnetTransfer
 
 export type RecordEnvelope<B extends ProofBody = Body> = {
@@ -208,9 +208,19 @@ export function readEnvelope(value: StrictCborValue | undefined): RecordEnvelope
 
 /** Apply the same closed record rules before a wallet adds its signature. */
 export function readBody(body: StrictCborValue, recovery = false): Body {
+  return checkedBody(body, recovery, 'test') as Body
+}
+
+// Private archive only. Authenticate the original bytes in their own domain.
+export function pilotBody(body: StrictCborValue, network: 'main' | 'test'): ProofBody {
+  check(isMap(body) && body.format === DIRECT_FORMAT && (network === 'test' || network === 'main'), 'unsupported-format')
+  return checkedBody(body, false, network) as ProofBody
+}
+
+function checkedBody(body: StrictCborValue, recovery: boolean, network: 'main' | 'test') {
   check(isMap(body), 'bad-record')
   check(typeof body.format === 'string' && Object.hasOwn(processors, body.format), 'unsupported-format')
-  check(body.network === 'test', 'wrong-network')
+  check(body.network === network, 'wrong-network')
   const required = processors[body.format as Format]
   check(body.profileUri === PROCESSOR && isMap(body.req) && sameMap(body.req, required), 'wrong-processor')
   check(body.op === 'ISSUE' || body.op === 'UPDATE' || body.op === 'TRANSFER' || body.op === 'RETIRE', 'unsupported-operation')
@@ -243,5 +253,5 @@ export function readBody(body: StrictCborValue, recovery = false): Body {
   check(utc(body.timestamp) && utc(body.expiresAt) && body.expiresAt > body.timestamp, 'bad-time')
   // The complete event map and reported status are matched to the transition
   // before the reader will expose this record to a caller.
-  return normal as Body
+  return normal
 }
