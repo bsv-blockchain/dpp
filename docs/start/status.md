@@ -4,7 +4,7 @@ Application teams and operators can use this page to choose a release and identi
 
 | Status fact | Value |
 |---|---|
-| Source candidate | [`dpp-release-2026-12-5`](../reference/release-sets.md#the-current-set) and starter `0.1.0-beta.9`. [Use local archives](../packages/README.md#test-unreleased-source). |
+| Source candidate | [`dpp-release-2026-12-6`](../reference/release-sets.md#the-current-set) and starter `0.1.0-beta.10`. [Use local archives](../packages/README.md#test-unreleased-source). |
 | Current npm beta | [`dpp-release-2026-12-4`](../reference/publication-history/beta-16-publication.md) and [starter `0.1.0-beta.8`](../packages/create-dpp-app.md#create-your-project) |
 | Hosted capability documents and merged source checked | **12 November 2026**, against [merged source](https://github.com/bsv-blockchain/dpp/tree/08bdfa0a056d970c64b1749064b92bd1e6ae9d67). |
 | Standard and packages | Working draft before version 1.0; experimental packages under the Apache 2.0 licence. |

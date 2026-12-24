@@ -89,10 +89,11 @@ test('the custom profile folders in the template are the repository examples, by
 test('the template installs the validation libraries at the versions the profiles package is tested with', async () => {
   const api = JSON.parse(readFileSync(join(root, 'template/apps/api/package.json'), 'utf8'))
   const { VALIDATION_ENGINE_LIBRARIES } = await import('@bsv/dpp-profiles/validation-engine')
-  const pinned = JSON.parse(readFileSync(join(root, '../dpp-credentials/package.json'), 'utf8')).devDependencies
+  const credentials = JSON.parse(readFileSync(join(root, '../dpp-credentials/package.json'), 'utf8'))
   for (const [name, version] of Object.entries(VALIDATION_ENGINE_LIBRARIES)) {
     assert.equal(api.dependencies[name], version, `${name} is installed at the version the engine adapter names`)
-    assert.equal(pinned[name], version, `${name} is the version the repository pins`)
+    const group = name === 'jsonld' ? 'dependencies' : 'devDependencies'
+    assert.equal(credentials[group][name], version, `${name} is the version the repository pins`)
   }
   assert.deepEqual(Object.keys(VALIDATION_ENGINE_LIBRARIES).sort(), ['jsonld', 'n3', 'shacl-engine'])
 })

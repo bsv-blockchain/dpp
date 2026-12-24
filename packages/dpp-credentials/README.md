@@ -6,7 +6,7 @@
 
 | Entry point | What it is for |
 |---|---|
-| `@bsv/dpp-credentials/exchange` | Verify-only intake of external credentials under `vc-di-ecdsa-rdfc-2019@1`: `verifyExternalCredential`, strict parsing of the exact bytes (`parseExternalCredentialBytes`), authenticated Bitstring Status List checking (`verifyBitstringStatus`), bounded `did:web` resolution through `createExternalDocumentLoader`, and `externalCredentialVerifierFor` for the passport verification report. |
+| `@bsv/dpp-credentials/exchange` | Verify-only intake of external credentials under `vc-di-ecdsa-rdfc-2019@1`: `verifyExternalCredential`, strict parsing of the exact bytes (`parseExternalCredentialBytes`), authenticated Bitstring Status List checking (`verifyBitstringStatus`), bounded `did:web` resolution through `createExternalDocumentLoader`, and `externalCredentialVerifierFor` for the passport verification report. The [opt-in loaders](#opt-in-public-passport-exchange) add issuance, revocation and UNTP exchange. |
 | `@bsv/dpp-credentials/epcis-source` | The EPCIS 2.0.1 source helpers of `epcis-json@1`, with the pinned schema and context. |
 | `@bsv/dpp-credentials/epcis-exchange` | Durable EPCIS source exchange over storage you supply: `importEpcisSource`, `exportEpcisSource`, `resolveEpcisConflict`, `findEpcisAssociations`, `rebuildEpcisAssociations`, `recoverEpcisExchange`, the in-memory and file-system storage adapters, and `epcisStorageAdapterSuite`, the suite every adapter must pass; and `pullEpcisEvents`, one bounded run against a source's standard events query. |
 | `@bsv/dpp-credentials/epcis-lifecycle` | The EPCIS lifecycle claim `dpp-epcis-lifecycle@1` (`spec/epcis-lifecycle-claim.md` of the standard): `buildEpcisLifecycleClaim`, `signEpcisLifecycleClaim`, `parseEpcisLifecycleClaim`, `verifyEpcisLifecycleClaim` with every finding kept separate, `buildEpcisLifecycleAnchors` for one anchor per bound passport, `epcisLifecycleCredentialVerifierFor` for the passport verification report, and the RFC 8785 functions the claim is signed over (`jcsBytes`, `parseCanonicalJcs`). |
@@ -15,10 +15,10 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.10`, selected by `dpp-release-2026-12-5`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. Install this exact version from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.11`, selected by `dpp-release-2026-12-6`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. After publication, install the exact package from npm.
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.10
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.11
 ```
 
 To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
@@ -70,6 +70,17 @@ async function checkTestKey(issuer, issuerKey) {
 A bare DID carries no network. Keep test data and policy separate from live credentials. A testnet assertion can never establish mainnet authority. The current version, historical selection and deactivation checks are the same on both networks.
 
 Both clients now return a `network` field. The mainnet assertion helper requires `'main'` and the testnet helper requires `'test'`. When upgrading, resolve older unlabelled evidence again through the intended resolver. Never infer its network from the DID. Keep `historical` on mainnet and `selection: 'current' | 'historical'` on testnet. Adding `historical: false` to a testnet result could cause an earlier mainnet helper to accept it.
+
+## Opt-in public passport exchange
+
+The two lazy loaders are exported by `@bsv/dpp-credentials/exchange`. Use the [clean consumer and exact downloads](../../examples/passport-exchange/README.md) with matching locally built profiles and credentials archives. These loaders require the matching profiles package at `0.3.0-beta.14`.
+
+- `await loadPassportExchange()` exposes `issuePassport`, `verifyPassport`, `readPassport`, `readStatusList`, `publishStatusList`, `revokePassport` and `SqlitePassportStore`. Supply the approved P-256 signer, trusted issuer lookup, authenticated write policy and transactional storage. The SQLite adapter accepts a dedicated Node SQLite connection. An application can implement `PassportStore` instead.
+- `await loadUntpExchange()` exposes `exportUntp` and `importUntp` for the proposed `untp-0.8.0-jose@1` serial product mapping. Supply the pinned schema and context bytes, a separate ES256K signer and the required public production facts. The independent compatibility results apply only to the tested snapshot.
+- The same UNTP loader exposes `inspectUntpDocument` for unsigned data, `verifyUntpCredential` for foreign originals, `exportConformityCredential` and `exportTraceabilityEvent` for separate evidence and `verifyClaimEvidence` for direct links. Use `UntpReader`, `UntpVerification`, `ConformityOptions` and `EventOptions` from the exchange entry point. See [UNTP evidence and limits](../../spec/untp-credentials.md).
+- Import the `PublicPassport`, `PassportIssuer`, `PassportReader`, `PassportSigner`, `AuthorityRequest`, `AuthorityGrant`, `PassportStore`, `IssuedPassport`, `PassportInspection`, `ProductionFacts`, `UntpArtefacts` and `UntpInspection` types from the same entry point. The [profile rules](../../spec/passport-exchange.md) define grants, original-byte retention, revocation and freshness. Neither loader is called by an EPCIS reader.
+
+For [serial discovery](../../spec/untp-credentials.md#7-public-serial-discovery), call `resolveUntpLinks` on the UNTP loader with the authoritative current revision, approved public download URLs and request. The function returns the redirect or linkset without fetching anything. Configure `registeredSoftware` on the issuer to bind the same approved build to every UNTP export. Use `expected.issuingSoftware` to require a specific build when verifying a delivery.
 
 ## External credential verification
 

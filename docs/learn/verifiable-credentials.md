@@ -21,7 +21,7 @@ Native lifecycle claims and W3C credentials are different formats. Signing a nat
 
 ## What the packages support
 
-`@bsv/dpp-credentials` verifies one representation, the external passport credential, the one to use with partners. The VSC SEAL is parked and no longer in the package ([parked](#parked-the-vsc-seal)).
+The published `@bsv/dpp-credentials@0.2.0-beta.9` verifies the external passport credential. The [source candidate](#experimental-issuance) also supports opt-in issuance. The VSC SEAL is parked and no longer in the package ([parked](#parked-the-vsc-seal)).
 
 | Representation | What you can do | Entry point and functions | Ledger status |
 |---|---|---|---|
@@ -33,7 +33,7 @@ The proof suite in that table:
 
 `verifyExternalCredential` comes from `@bsv/dpp-credentials/exchange`, not from the root entry point: importing it from `@bsv/dpp-credentials` gives `undefined`.
 
-A third representation is parked: `epcis-event-vc@1`, a GS1 EPCIS event signed by the party that observed it as a VC 2.0 credential under ES256K, keyed by the event's CBV 2.0 Event Hash ID and anchored by its exact bytes. The directly signed EPCIS event profile is parked while its representation is reconsidered. The module stays in the repository and is no longer exported from `@bsv/dpp-protocol`, no release claims it, and its rows are in the ledger archive ([parked: sign an event](../interoperability/epcis.md#parked-sign-an-event)).
+Another representation is parked: `epcis-event-vc@1`, a GS1 EPCIS event signed by the party that observed it as a VC 2.0 credential under ES256K, keyed by the event's CBV 2.0 Event Hash ID and anchored by its exact bytes. The directly signed EPCIS event profile is parked while its representation is reconsidered. The module stays in the repository and is no longer exported from `@bsv/dpp-protocol`, no release claims it, and its rows are in the ledger archive ([parked: sign an event](../interoperability/epcis.md#parked-sign-an-event)).
 
 The ledger rows are in the [conformance ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json); [conformance and the ledger](../reference/conformance.md) explains how to read and check them.
 
@@ -72,7 +72,11 @@ node examples/verify-external-credential.mjs
 
 Read proof, issuer authority, subject binding, time and status separately. Stop short of claiming verification for a finding left `unknown` by missing status or authority evidence, even if the proof passes ([evidence and its limits](evidence-and-freshness.md)). Anchor only the original secured bytes: a derived presentation or reformatted copy has different bytes and a different commitment.
 
-## Not in the packages
+## Experimental issuance
+
+The [source candidate](../packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) adds W3C passport issuance and revocation under `dpp-passport-di@1` and experimental UNTP exchange against the 0.8.0 development snapshot. The [interoperability results](../interoperability/README.md#experimental-passport-exchange) cover a serial passport and separate conformity and traceability credentials. The earlier 0.7.0 pilot has its own ledger rows.
+
+## Application signer
 
 The reference application, whose source is not public, issues and verifies compact JSON Web Signature (JWS) credentials using an injected ES256K signer (ledger row `EXCH-4-signer`, `tested`). The signer is absent from published packages and does not close the gaps below.
 
@@ -81,14 +85,15 @@ The reference application, whose source is not public, issues and verifies compa
 | Capability | Ledger status and remaining work |
 |---|---|
 | United Nations Transparency Protocol (UNTP) 0.7.0 passport | `gap` (row `UNTP-0.7.0-dpp`): a function-level application pilot exists whose credential names the pinned UNTP context and validates against the pinned schema only when the caller supplies the artefact bytes; no route exposes it, and none of it is public evidence |
-| UNTP traceability event | `gap` (row `UNTP-0.7.0-dte`): no event export exists, and the mapping needs actual event evidence |
+| UNTP 0.7.0 traceability event | The earlier pilot lacks an event export in this version (row `UNTP-0.7.0-dte`). |
+| UNTP 0.8.0 product discovery | The unmodified upstream graph rule fails for two inputs (row `UNTP-0.8.0-graph`). |
 | An optional ES256 application signer | Not implemented; the tested ES256K signer does not provide it (row `EXCH-4-signer`) |
 
-The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/external-credential-profile.md) defines the external representation. The BSV DID method does not replace the DID method, proof purpose or curve a profile selects.
+The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/external-credential-profile.md) defines the external representation. The BSV DID method does not replace the DID method, proof purpose or curve a profile selects.
 
 ## Parked: the VSC SEAL
 
-The Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0`, is an optional compatibility profile that no release requires and the programme does not currently develop. Its code left `@bsv/dpp-credentials` in 0.2.0-beta.6 and stays in the repository history ([parked profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)), the current release set, `dpp-release-2026-12-5`, does not claim it, nor did the earlier `dpp-release-2026-11`, and the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) defines it.
+The Verifiable Supply Chain (VSC) SEAL, profile `vsc-draft-compat/0.1.0`, is an optional compatibility profile that no release requires and the programme does not currently develop. Its code left `@bsv/dpp-credentials` in 0.2.0-beta.6 and stays in the repository history ([parked profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile)), the current release set, `dpp-release-2026-12-6`, does not claim it, nor did the earlier `dpp-release-2026-11`, and the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) defines it.
 
 | Representation | What you could do | Entry point | Ledger |
 |---|---|---|---|

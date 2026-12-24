@@ -1,0 +1,93 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://vocabulary.uncefact.org/untp/0.8.0/context/"
+  ],
+  "type": [
+    "DigitalConformityCredential",
+    "VerifiableCredential"
+  ],
+  "id": "https://credentials.sample-cab.example.com/dcc/concentrate-carbon",
+  "name": "Synthetic assessment of copper concentrate carbon footprint",
+  "issuer": {
+    "type": [
+      "Party"
+    ],
+    "id": "did:web:sample-cab.example.com",
+    "name": "Synthetic assessment body"
+  },
+  "validFrom": "2025-05-01T00:00:00Z",
+  "credentialSubject": {
+    "type": [
+      "ConformityAttestation"
+    ],
+    "id": "https://credentials.sample-cab.example.com/dcc/concentrate-carbon#attestation",
+    "name": "Synthetic assessment of copper concentrate carbon footprint",
+    "issuedToParty": {
+      "type": [
+        "Party"
+      ],
+      "id": "did:web:sample-mine.example.com",
+      "name": "Sample Copper Mine Pty Ltd"
+    },
+    "assessorLevel": "third-party",
+    "assessmentLevel": "unspecified",
+    "evidenceSelection": "cab-controlled",
+    "attestationType": "verification",
+    "conformityAssessment": [
+      {
+        "type": [
+          "ConformityAssessment"
+        ],
+        "id": "https://credentials.sample-cab.example.com/dcc/concentrate-carbon#assessment",
+        "name": "Synthetic assessment of copper concentrate carbon footprint",
+        "assessmentDate": "2025-05-01",
+        "assessmentCriteria": [
+          {
+            "type": [
+              "Criterion"
+            ],
+            "id": "https://sample-scheme.coppermark.org/criteria/ghg-management/v3",
+            "name": "GHG Emissions Management (Coppermark RRA Criterion 26)",
+            "criteriaType": "scheme-criterion",
+            "conformityTopic": [
+              {
+                "type": [
+                  "ConformityTopic"
+                ],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/greenhouse-gas-emissions",
+                "name": "Greenhouse Gas Emissions"
+              }
+            ]
+          }
+        ],
+        "assessedPerformance": [
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/product-carbon-footprint",
+              "name": "Product Carbon Footprint"
+            },
+            "measure": {
+              "value": 2.1,
+              "unit": "KGM"
+            }
+          }
+        ],
+        "assessedProduct": [
+          {
+            "product": {
+              "type": [
+                "Product"
+              ],
+              "id": "https://id.sample-mine.example.com/product/cu-conc-2025",
+              "name": "Copper Concentrate (Cu 30%)"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -28,7 +28,7 @@ Read relevant [limitations](../operate/limitations.md) before promising an outco
 
 | Fact | Value |
 |---|---|
-| Source candidate | [`dpp-release-2026-12-5`](../reference/release-sets.md#compatibility-matrix) and starter `0.1.0-beta.9`. Use the [candidate archives](../packages/README.md#test-unreleased-source) together. |
+| Source candidate | [`dpp-release-2026-12-6`](../reference/release-sets.md#compatibility-matrix) and starter `0.1.0-beta.10`. Use the [candidate archives](../packages/README.md#test-unreleased-source) together. |
 | Published beta | [`dpp-release-2026-12-4`](../reference/publication-history/beta-16-publication.md) under `latest` with `@bsv/dpp-protocol@0.3.0-beta.13`, `@bsv/dpp-profiles@0.3.0-beta.13`, `@bsv/dpp-overlay@0.4.0-beta.17`, `@bsv/dpp-credentials@0.2.0-beta.9` and `@bsv/sdk@4.1.2` |
 | Scope | The set adds evidence recovery and replica comparison. It retains [BSVA `did:bsv` issuers](../learn/dids.md). Use the [image digests](../reference/release-sets.md#images) to identify the operator builds. |
 | Application starter | [`@bsv/create-dpp-app@0.1.0-beta.8`](../packages/create-dpp-app.md) pins this set. The sample 1Color reader is opt-in. Keep record version 2 for new passports. |

@@ -12,9 +12,9 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@bsv/dpp-credentials": "0.2.0-beta.10",
-    "@bsv/dpp-overlay": "0.4.0-beta.18",
-    "@bsv/dpp-profiles": "0.3.0-beta.13",
+    "@bsv/dpp-credentials": "0.2.0-beta.11",
+    "@bsv/dpp-overlay": "0.4.0-beta.19",
+    "@bsv/dpp-profiles": "0.3.0-beta.14",
     "@bsv/dpp-protocol": "0.3.0-beta.14",
     "@bsv/overlay": "2.8.2",
     "@bsv/sdk": "4.1.2",

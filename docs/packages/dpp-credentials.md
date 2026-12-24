@@ -24,6 +24,7 @@ It also reads GS1 EPCIS 2.0.1 event documents under `epcis-json@1`: exact receiv
 | Read, verify or write passports, or sign native claims | No: use [@bsv/dpp-protocol](dpp-protocol.md) |
 | Resolve a `did:bsv` lifecycle issuer and check a current assertion key | Use the [resolver](#resolve-a-lifecycle-issuer) from beta.8 or later |
 | Verify a W3C credential in the external passport format, or feed one into a passport's verification report | Yes, `@bsv/dpp-credentials/exchange` |
+| Issue or revoke a public W3C passport, or exchange a UNTP serial passport | Use the [source candidate loaders](#passport-exchange-in-the-source-candidate). |
 | Read and validate an EPCIS 2.0.1 event document | Yes, `@bsv/dpp-credentials/epcis-source` |
 | Retain EPCIS documents, tell a repeat from a change, and export them unchanged | Yes, `@bsv/dpp-credentials/epcis-exchange` |
 | Pull events from an EPCIS 2.0 query interface, within limits, and retain each page | Yes, `pullEpcisEvents` in `@bsv/dpp-credentials/epcis-exchange` |
@@ -65,11 +66,27 @@ A bare `npm install @bsv/dpp-credentials` selects `latest`, the newest beta. Pin
 
 For qualified issuance, supply the event schema validator, product comparison evidence, any required extension rules and an authority resolver as the third argument to `signEpcisLifecycleClaim`. It checks the issuer identity and key, role, purpose and scoped passports at the EPCIS event time. For a correction of another issuer's original, supply that signed original as `corrects`. The generated starter's operator configuration covers each bound passport. [Configure lifecycle issuance grants](../migration.md#configure-lifecycle-issuance-grants).
 
+## Passport exchange in the source candidate
+
+Install credentials `0.2.0-beta.11`, profiles `0.3.0-beta.14` and protocol `0.3.0-beta.14` from the same [local build](README.md#test-unreleased-source). Keep the original signed bytes and status evidence. The published beta.9 credentials package predates these loaders.
+
+```js
+import { loadPassportExchange, loadUntpExchange } from '@bsv/dpp-credentials/exchange'
+
+const { issuePassport, verifyPassport, revokePassport, publishStatusList } = await loadPassportExchange()
+const { exportUntp, importUntp, verifyUntpCredential, resolveUntpLinks } = await loadUntpExchange()
+```
+
+- `dpp-passport-di@1` adds W3C issuance and revocation for a public serial passport. Supply the authorised P-256 signer, trusted issuer lookup, write policy and transactional store. Provide fresh signed status lists to readers.
+- The proposed UNTP 0.8.0 mapping uses a separate ES256K signer, approved public facts and pinned schema and context files. Each conformity credential and traceability event needs its own authority and status. The application hosts the public downloads and serves the discovery response.
+
+Run `node examples/passport-exchange/offline.mjs` with Node 22.23.4 or later from the checkout to replay the synthetic serial without a network connection. The [interoperability results](../interoperability/README.md#experimental-passport-exchange) describe what the tests cover.
+
 ## Resolve a lifecycle issuer
 
 Credentials `0.2.0-beta.9` exports `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
 
-The [source candidate](README.md#test-unreleased-source) `0.2.0-beta.10` also exports `createTestnetDidBsvResolver({ origin })` and `testnetDidBsvAuthorisesAssertion` for isolated tests. Pin a dedicated public HTTPS origin in trusted configuration. The testnet resolver requires `X-DID-BSV-Network: test`. The mainnet resolver still requires `main`. Each assertion helper checks the corresponding `network` field on the result. Resolve any older unlabelled results again before using them. Only mainnet evidence can [bind a did:bsv issuer to a live claim](../learn/dids.md#connect-a-did-to-a-claim).
+The [source candidate](README.md#test-unreleased-source) `0.2.0-beta.11` also exports `createTestnetDidBsvResolver({ origin })` and `testnetDidBsvAuthorisesAssertion` for isolated tests. Pin a dedicated public HTTPS origin in trusted configuration. The testnet resolver requires `X-DID-BSV-Network: test`. The mainnet resolver still requires `main`. Each assertion helper checks the corresponding `network` field on the result. Resolve any older unlabelled results again before using them. Only mainnet evidence can [bind a did:bsv issuer to a live claim](../learn/dids.md#connect-a-did-to-a-claim).
 
 Use `import * as sdk from '@bsv/sdk'` and pass `requireTransaction: { sdk }` to either resolver to require `didDocumentMetadata.method.transaction_raw`. For a current or selected document, the client recomputes the transaction ID, reads output zero, checks the document against the embedded JSON and requires the script subject in `authentication`. Check the actual verified signing root with the corresponding assertion helper. A separate publisher needs its own `assertionMethod` grant. A historical selection cannot establish current authority.
 
@@ -230,7 +247,7 @@ The profile and the EPCIS-to-SEAL mappings `epcis-vsc@1` and `epcis-vsc@2` are p
 | Verify credentials other parties issue | Use `@bsv/dpp-credentials/exchange`, which is not parked. |
 | Import EPCIS events | Use `@bsv/dpp-credentials/epcis-exchange`, which records each event's mapping outcome as `not-attempted`; `@bsv/dpp-credentials/epcis-source` holds the parsing and validation it runs on. |
 
-The current set's selection, `conformance/selections/dpp-release-2026-12-5.json`, withholds `epcis-source-import-1`, the claim on the source helpers, as every selection has from 12 November 2026, because it claims no optional profile, and the claims of the profile and both mappings moved to the ledger archive the same day, with `epcis-source-exchange-1`, whose rows included the `epcis-vsc@1` mapping; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset and `epcis-vsc@1`. A credential's own claim that its issuer is trusted is never enough; the [package guide](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/packages/dpp-credentials/README.md) of an earlier commit shows the SEAL calls with each policy.
+The current set's selection, `conformance/selections/dpp-release-2026-12-6.json`, withholds `epcis-source-import-1`, the claim on the source helpers, as every selection has from 12 November 2026, because it claims no optional profile, and the claims of the profile and both mappings moved to the ledger archive the same day, with `epcis-source-exchange-1`, whose rows included the `epcis-vsc@1` mapping; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset and `epcis-vsc@1`. A credential's own claim that its issuer is trusted is never enough; the [package guide](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/packages/dpp-credentials/README.md) of an earlier commit shows the SEAL calls with each policy.
 
 ### Removed names
 
@@ -246,7 +263,7 @@ These names left the root `@bsv/dpp-credentials` in 0.2.0-beta.6. The three mark
 
 | Limit | Meaning |
 |---|---|
-| Parked VSC subset | Not in this package from 0.2.0-beta.6, and not claimed by the current set, `dpp-release-2026-12-5`, or by the earlier December and November sets. Earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset on the tests of that time. Whole-draft conformance was never claimed, because the upstream context and test suite were unavailable for comparison ([earlier release selection](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selections/dpp-release-2026-10.json)). Passing tests is not product qualification. |
+| Parked VSC subset | Not in this package from 0.2.0-beta.6, and not claimed by the current set, `dpp-release-2026-12-6`, or by the earlier December and November sets. Earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset on the tests of that time. Whole-draft conformance was never claimed, because the upstream context and test suite were unavailable for comparison ([earlier release selection](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selections/dpp-release-2026-10.json)). Passing tests is not product qualification. |
 | Ring 0 identity | A passing proof identifies the signing key, not the claimed issuer. Only the platform account vouches for the key holder ([identity and authority](../learn/identity-and-authority.md)). |
 
 [Known limitations](../operate/limitations.md) lists the reference services' other open gaps.
@@ -255,7 +272,7 @@ These names left the root `@bsv/dpp-credentials` in 0.2.0-beta.6. The three mark
 
 | Entry point | Source |
 |---|---|
-| `@bsv/dpp-credentials/exchange` | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/external-credential-profile.md) |
+| `@bsv/dpp-credentials/exchange` | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/external-credential-profile.md) |
 | `@bsv/dpp-credentials/epcis-source` | [Source-event exchange](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/spec/epcis-interoperability.md) |
 | The parked VSC profile, no longer in the package | [Parked credential profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) |
 | `@bsv/dpp-credentials/epcis-exchange` | The same specification, sections 1, 2, 3, 6, 7 and 8; `packages/dpp-credentials/src/epcis-exchange.ts`; `contracts/epcis-import.schema.json`, `contracts/epcis-exchange-records.schema.json` and `contracts/epcis-recovery.schema.json` |

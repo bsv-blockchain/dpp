@@ -17,7 +17,7 @@ Teams with GS1 Digital Links, EPCIS events, W3C Verifiable Credentials or produc
 | Credentials from other issuers (VC Data Model 2.0, `did:web`) | Verifies them and folds the result into the passport report | `vc-di-ecdsa-rdfc-2019@1` | Verify only; there is no issuance (`@bsv/dpp-credentials/exchange`) | [`node examples/verify-external-credential.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/verify-external-credential.mjs) | [External credentials](external-credentials.md) |
 | Product data by model, batch and item | Computes a reproducible product view for a passport page | None: a projection is a data document and a reference feature of the package, outside the standard | Project and check the digest (`@bsv/dpp-profiles`) | [`node examples/project-passport.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/project-passport.mjs) | [Projections](projections.md) |
 
-The current release set, `dpp-release-2026-12-5`, like the earlier `dpp-release-2026-11`, carries the EPCIS route's strict parsing, schema validation, event digests and arrival classification. From 12 November 2026 the selection claims no optional profile, so it withholds `epcis-source-import-1`, the claim on that route. The earlier `epcis-source-exchange-1`, which also covered the parked mapping, moved to the ledger archive the same day.
+The current release set, `dpp-release-2026-12-6`, like the earlier `dpp-release-2026-11`, carries the EPCIS route's strict parsing, schema validation, event digests and arrival classification. From 12 November 2026 the selection claims no optional profile, so it withholds `epcis-source-import-1`, the claim on that route. The earlier `epcis-source-exchange-1`, which also covered the parked mapping, moved to the ledger archive the same day.
 
 ## What each route's output feeds
 
@@ -30,13 +30,18 @@ Imports and projections are separate from passport operations:
 | External credential verification | Shared-report findings: `externalCredentialProof`, `schema`, `credentialTime`, `credentialStatus`, `issuerAuthority` and `evidenceAvailability`. |
 | Projection | Product view with its own digest for a passport page. |
 
-Keep original sources and mapping results so participants can see what survived exchange. Agree representation and profile version with the receiving party before live exchange. The [interoperability profile schema](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/packages/dpp-profiles/schemas/interoperability-profile.schema.json) and [exchange source](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/exchange.md) define profile selection.
+Keep original sources and mapping results so participants can see what survived exchange. Agree representation and profile version with the receiving party before live exchange. The [interoperability profile schema](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/packages/dpp-profiles/schemas/interoperability-profile.schema.json) and [exchange source](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/exchange.md) define profile selection.
+
+## Experimental passport exchange
+
+The [source candidate](../packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) adds opt-in W3C issuance and revocation and a proposed United Nations Transparency Protocol (UNTP) 0.8.0 mapping. Run `node examples/passport-exchange/offline.mjs` to check a synthetic passport, conformity credential, traceability event and their signed status lists. Revoking the evidence leaves the passport active and removes support for the linked claims.
+
+The [unmodified upstream suite](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/examples/passport-exchange/fixtures/compatibility.json) passes 15 of 16 checks on the linked example and 99 of 100 on the pinned 0.8.0 examples. The same product discovery rule fails on both inputs. The local graph proposal is tested separately. The release selection still withholds the 0.7.0 pilot and makes no UNTP conformance claim.
 
 ## Not available in this release
 
 | Integration | Status and evidence |
 |---|---|
-| United Nations Transparency Protocol (UNTP) exchange | Proposed, outside this release. The published beta.4 [selection](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/selections/dpp-release-2026-10.json), now superseded, withholds `untp-0.7.0-pilot` with its reason, and the current set's selection withholds it too. The [profile source](https://github.com/bsv-blockchain/dpp/tree/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-profiles/manifests/exchange) records the proposal. |
 | European Standard (EN) 18223 serialisation and Union DPP Registry integration | Not implemented, and the standard makes no European system conformance claim. An operator-supplied registration reference does not prove registration occurred. |
 
 ## Parked: compatibility profiles

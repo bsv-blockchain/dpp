@@ -1,0 +1,255 @@
+{
+  "profile": "untp-0.8.0-jose@1",
+  "comparison": "untp-0.7.0-jose@1",
+  "tooling": {
+    "tests-untp": "0.7.3",
+    "vckit": "1.2.2",
+    "veramo": "a02f09bc068f20eb652fd740b43fb2220570b3ba",
+    "@digitalbazaar/data-integrity": "2.5.0",
+    "@digitalbazaar/ecdsa-multikey": "1.8.0",
+    "@digitalbazaar/ecdsa-rdfc-2019-cryptosuite": "1.3.0",
+    "@digitalbazaar/vc": "7.3.0",
+    "@digitalbazaar/vc-bitstring-status-list": "2.0.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "base58-universal": "2.0.0",
+    "jose": "5.8.0",
+    "jose6": "npm:jose@6.3.1",
+    "jsonld": "9.0.0",
+    "typescript": "5.9.3",
+    "@types/node": "22.20.8",
+    "cbor": "10.0.12",
+    "didwebvh-ts": "3.2.1"
+  },
+  "notices": [
+    "UN/CEFACT, UN Transparency Protocol. The 0.8.0 development snapshot names CC-BY-4.0. The 0.7.0 tag carries GPL-3.0. The original licence files are pinned below.",
+    "UN/CEFACT tests-untp. The test suite package names MIT and the repository carries GPL-3.0. The reference implementation selects VCKit. The pinned Veramo fork carries Apache-2.0. Obtain these tools separately for the interoperability check.",
+    "GS1 EPCIS 2.0.0 schema and context are obtained directly from GS1 under its terms. The 0.8.0 DTE schema selects this version.",
+    "W3C Verifiable Credentials Data Model schema, W3C Software and Document License. UN/CEFACT sample credentials are retrieved from the same revision as their schemas."
+  ],
+  "files": {
+    "0.7.0.schema.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.7.0%2Fdpp%2FDigitalProductPassport.json/raw?ref=707cd5267deddede24bb74e453a758561972a109",
+      "sha256": "42c51943ab23547d5287899fd12b214b19b006c28d105a70ff390f8551b12653"
+    },
+    "0.7.0.context.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fcontexts%2Fv0.7.0%2Funtp-context.jsonld/raw?ref=707cd5267deddede24bb74e453a758561972a109",
+      "sha256": "fbd4824e30d3cfc5cba949e1efe19b4c9ebaee056abe7aaf1c6b139a7bf91b0c"
+    },
+    "0.7.0.licence": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/LICENSE/raw?ref=707cd5267deddede24bb74e453a758561972a109",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "0.8.0.schema.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdpp%2FDigitalProductPassport.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "f66857a7ceba7c61adab584aa7c1e68c98df24ec4ae0a0e51ff490f72465c16e"
+    },
+    "0.8.0.context.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fcontexts%2Fv0.8.0%2Funtp-context.jsonld/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "35ba4cec988ef2f9319e30e9c0b8020dcda357da5914925aac0901ec278916d7"
+    },
+    "0.8.0.licence": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/LICENSE/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "11fc5c0b714ca1ed4a9c8cd50b2c999bf5d43e312c97f3b47f5dfa771baf1fc5"
+    },
+    "version.json": {
+      "url": "https://raw.githubusercontent.com/uncefact/tests-untp/303573b56df0bf4775941b8d1d6027b00511a005/version.json",
+      "sha256": "34f2d4d394325f22ccab1bc7bb81f7529ee34d8009611c4cd4ba6ffae5833930"
+    },
+    "test-utils.ts": {
+      "url": "https://raw.githubusercontent.com/uncefact/tests-untp/303573b56df0bf4775941b8d1d6027b00511a005/packages/untp-test-suite/src/untp-test/test-utils.ts",
+      "sha256": "5d1fe862c55c40dcd0875a50bbdcf4d25fe566fa2855c5fc7c4aa323e4cdbc46"
+    },
+    "types.ts": {
+      "url": "https://raw.githubusercontent.com/uncefact/tests-untp/303573b56df0bf4775941b8d1d6027b00511a005/packages/untp-test-suite/src/untp-test/types.ts",
+      "sha256": "4455c90ae39b1915a89af7e54940e580d46c31dd1130401e4482003ed5aa8a44"
+    },
+    "default-mappings.json": {
+      "url": "https://raw.githubusercontent.com/uncefact/tests-untp/303573b56df0bf4775941b8d1d6027b00511a005/packages/untp-test-suite/src/untp-test/schema-mapper/default-mappings.json",
+      "sha256": "8a9035c7ac156a55aa7195c083bdd2f7f7ee53b78277d07d7d13c3cb0a1b6ed2"
+    },
+    "vckit.json": {
+      "url": "https://raw.githubusercontent.com/uncefact/project-vckit/501e4775d3cd2280214a0d9782690fa1fd14e620/package.json",
+      "sha256": "aa9fe477884b9035eb554036e2190370bf7bf3bda19a7b979421fd4bc91e59fa"
+    },
+    "action-handler.ts": {
+      "url": "https://raw.githubusercontent.com/gs-gs/veramo/a02f09bc068f20eb652fd740b43fb2220570b3ba/packages/credential-w3c/src/action-handler.ts",
+      "sha256": "c094f34634a8ab78c10103314d2a08e9255583f0c0abcbe0defac400c7dd6ec0"
+    },
+    "type-utils.ts": {
+      "url": "https://raw.githubusercontent.com/gs-gs/veramo/a02f09bc068f20eb652fd740b43fb2220570b3ba/packages/utils/src/type-utils.ts",
+      "sha256": "7e5dece1203df0853cdf63d81e3d6f907389204109c56fdc2c3edcfd3416f78d"
+    },
+    "credential-utils.ts": {
+      "url": "https://raw.githubusercontent.com/gs-gs/veramo/a02f09bc068f20eb652fd740b43fb2220570b3ba/packages/utils/src/credential-utils.ts",
+      "sha256": "b8759882842df8b7968879ee97dedf58cc7cee1e5aaef69b1d986a923fddb43a"
+    },
+    "jwk-did-utils.ts": {
+      "url": "https://raw.githubusercontent.com/gs-gs/veramo/a02f09bc068f20eb652fd740b43fb2220570b3ba/packages/utils/src/jwk-did-utils.ts",
+      "sha256": "25d9a9470449e3e5ecd18960d0d20a46f4d8d3eb44f6a2a88dc367dd8b07eef3"
+    },
+    "w3c.schema.json": {
+      "url": "https://raw.githubusercontent.com/w3c/vc-data-model/733a4befe425bda5869a290dd637a87d3188d55a/schema/verifiable-credential/verifiable-credential-schema.json",
+      "sha256": "6c642b21375d655df5a93b84fb768a4bb01a7e9efee68a27877a200145158911"
+    },
+    "epcis-json-schema.json": {
+      "url": "https://ref.gs1.org/standards/epcis/2.0.0/epcis-json-schema.json",
+      "sha256": "cfabd8620cc4dd67a53e6aa397bc26379f8b05bb9147c8a37a60bbec69a62572"
+    },
+    "epcis-context.jsonld": {
+      "url": "https://ref.gs1.org/standards/epcis/2.0.0/epcis-context.jsonld",
+      "sha256": "e532647e8eb371379b8b0e8602d8981c8566bc60f7351f22c76a5bc865962008"
+    },
+    "0.7.0.dte.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.7.0%2Fdte%2FDigitalTraceabilityEvent.json/raw?ref=707cd5267deddede24bb74e453a758561972a109",
+      "sha256": "a1fa17b743d729e5cb7d1e7db689b87cc0bc655395a625b7ae6f9d195ecc84f9"
+    },
+    "0.8.0.dte.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "19c1a26095927a0ec5f97a8fd8fd4153640a4d98f658a8715cbd2ba5a6b241b1"
+    },
+    "0.7.0.dcc.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.7.0%2Fdcc%2FConformityCredential.json/raw?ref=707cd5267deddede24bb74e453a758561972a109",
+      "sha256": "3fef068faece5975daa799c8f2d1db675c902f9a4e2c6d3c5fb6833799a73af1"
+    },
+    "0.8.0.dcc.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdcc%2FConformityCredential.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "c689de5092589d451440239488a1a0824e220075d1e89c29b1f687575d6689e3"
+    },
+    "0.8.0.dia.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdia%2FDigitalIdentityAnchor.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "f04d65179a37b952b3158c216648d852911240242bca54aca906b461aa46f349"
+    },
+    "0.8.0.linkset.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fidr%2FLinksetSchema.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "4dad209fb6f81a955330c7ba77e4c3a8a459f01f43d429f079ed3515bf00afff"
+    },
+    "0.8.0.idr-api.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fidr%2Fidr-api.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "840b1f33f413cb860db34603d78eaa2ca168d3b52050e2300260bafe38db47e5"
+    }
+  },
+  "samples": {
+    "ConformityCredential_cathode_scheme_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdcc%2FConformityCredential_cathode_scheme_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "909784a949f4aee6b9c60d89d83936202f3de6701dbc5ba107f9bc37d0221ee6"
+    },
+    "DigitalProductPassport_battery_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdpp%2FDigitalProductPassport_battery_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "7cfe4b0486f9bb7e185ea670495704796486e9a1069390be766ac53c65875736"
+    },
+    "DigitalProductPassport_cathode_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdpp%2FDigitalProductPassport_cathode_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "0d59b81aad11913ddfc2fe952879ede16dd69840ec09e2e6438bc67615924b6b"
+    },
+    "DigitalProductPassport_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdpp%2FDigitalProductPassport_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "51c4b68493f807cf40758c9e2de8a3da06e73872ee84dfbc439f80f3d51f6395"
+    },
+    "DigitalTraceabilityEvent_anodes_refined_into_cathode_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_anodes_refined_into_cathode_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "ff6c2b0ea46ba09a71ac1c4fb609ddfe2057d52c97d2e05a7089d286a882e888"
+    },
+    "DigitalTraceabilityEvent_battery_decommissioned_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_battery_decommissioned_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "1306e260d2b872fb43eaaedfe42f59ec40232e014108dc2d6a40fbadeeedf758"
+    },
+    "DigitalTraceabilityEvent_battery_installed_in_vehicle_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_battery_installed_in_vehicle_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "30aa30cb9a753d8ff522bc78409dc3d58f2b932333495597057b802a3990ed25"
+    },
+    "DigitalTraceabilityEvent_battery_recycled_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_battery_recycled_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "f27109cc2026c6ddb72156e06d616687d95d58ae26c3cca5868039531c1da24b"
+    },
+    "DigitalTraceabilityEvent_battery_removed_from_vehicle_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_battery_removed_from_vehicle_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "bca87cb028010eae5517e9397671ca0e4d1d354622bbd726d01041521e76b1af"
+    },
+    "DigitalTraceabilityEvent_battery_repaired_at_workshop_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_battery_repaired_at_workshop_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "d63bc4e38492471ca511aecb298392d7ecf0e8594a1aa2ae89ad76a630a312db"
+    },
+    "DigitalTraceabilityEvent_battery_tested_at_plant_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_battery_tested_at_plant_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "c1e3538088ba9560eee81295896f7fdf8403f84cb5394fab294ff0b1bc71a570"
+    },
+    "DigitalTraceabilityEvent_cathode_assembled_into_battery_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_cathode_assembled_into_battery_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "762534e21af5247d371685b67b21850d2103cda56d80c5ac36eae2feba6ac769"
+    },
+    "DigitalTraceabilityEvent_cathode_loaded_into_container_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_cathode_loaded_into_container_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "e7c95b28e4fe59e4da7ab9355186208a48921cd3626503fe88a048dc29566d59"
+    },
+    "DigitalTraceabilityEvent_cathode_stored_at_plant_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_cathode_stored_at_plant_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "69bc22471c36e11e46fee1eba5185142921e1f57811ab0d20dc6ae90ec64d4f8"
+    },
+    "DigitalTraceabilityEvent_concentrate_arrives_at_refinery_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_concentrate_arrives_at_refinery_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "8443951f1cbaf327c416bbdddca4d6760c6346a061af28881b08695182bbd399"
+    },
+    "DigitalTraceabilityEvent_concentrate_commissioned_at_mine_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_concentrate_commissioned_at_mine_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "3a4e9a178f0388ab5ab1281eff8be5da98b3e9ad241ba9942c3eafd645793263"
+    },
+    "DigitalTraceabilityEvent_concentrate_packed_at_mine_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_concentrate_packed_at_mine_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "2a8d31e65f10b6fef22735f25a8ea0435405ecd8f7a58e9a2ed8d4e2028ae334"
+    },
+    "DigitalTraceabilityEvent_concentrate_smelted_into_anodes_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_concentrate_smelted_into_anodes_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "1b8d100278baa4a60a5df093cfbd9d452257c9b87d04d0d0e0c317cdcd01d399"
+    },
+    "DigitalTraceabilityEvent_concentrate_unpacked_at_refinery_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_concentrate_unpacked_at_refinery_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "c83f489075c5ff852c686674c2de0746cb2d2ad4e17380f1ab65e2a5e0c6db86"
+    },
+    "DigitalTraceabilityEvent_container_arrives_at_plant_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_container_arrives_at_plant_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "d904cc0bc124650e9c38e737e458d884f2917f000e195da1d90a9ed8fb661213"
+    },
+    "DigitalTraceabilityEvent_container_leaves_refinery_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_container_leaves_refinery_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "4d035d59696ae139556fd4b8f0f5b9754cf235deb6407157a5ef00d33d6bb0e5"
+    },
+    "DigitalTraceabilityEvent_container_unloaded_at_plant_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_container_unloaded_at_plant_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "9b4bd9c1fd4dd300bf1c43ac844a49804734b5777ff9da0a881a4fd75c9fc8c2"
+    },
+    "DigitalTraceabilityEvent_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "ad5606801efab4bbddde4c94934d87f7c9c4af6332da9609a46b525f8839c065"
+    },
+    "DigitalTraceabilityEvent_materials_recovered_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent_materials_recovered_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "8dd2556b1fdf2b11533f79390e17fb90f5b30a1a0670fbd41b6342d241516199"
+    }
+  },
+  "suite": {
+    "repository": "https://github.com/uncefact/tests-untp.git",
+    "commit": "303573b56df0bf4775941b8d1d6027b00511a005",
+    "package": "packages/untp-test-suite",
+    "pnpm": "9.15.4",
+    "lockSha256": "63311f7b7a4c853a5f9139a9cb78751ad516449b458128094716d50c9c91164b"
+  },
+  "identityAnchors": {
+    "DigitalIdentityAnchor_battery_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdia%2FDigitalIdentityAnchor_battery_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "a600fb79b2eed07d580535d462d49a5e958a8b718df9c2d0504f6233f4737f54"
+    },
+    "DigitalIdentityAnchor_mine_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdia%2FDigitalIdentityAnchor_mine_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "485492ffa2b08d3cca0f68132ab405d0fb5547bb5a188444ebbe93aba1e3f297"
+    },
+    "DigitalIdentityAnchor_smelter_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdia%2FDigitalIdentityAnchor_smelter_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "4cfa7e42aa5478865e8f859f80ecfbb865b19feac530fae7f8652129c10d6d6d"
+    },
+    "DigitalIdentityAnchor_accreditation_instance.json": {
+      "url": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fsamples%2Fv0.8.0%2Fdia%2FDigitalIdentityAnchor_accreditation_instance.json/raw?ref=37eac50dbf850dec6facd93e65077308320743a4",
+      "sha256": "f8537754f0f0bf28c7d211be9ac07a15e0e0d5bc3a232d534b7a39e49074ded9"
+    }
+  }
+}

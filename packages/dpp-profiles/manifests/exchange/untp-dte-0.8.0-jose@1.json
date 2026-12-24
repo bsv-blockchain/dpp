@@ -1,0 +1,131 @@
+{
+  "manifestVersion": "1",
+  "id": "untp-dte-0.8.0-jose",
+  "version": "1",
+  "profile": "untp-dte-0.8.0-jose@1",
+  "kind": "exchange",
+  "status": "proposed",
+  "title": "Traceability event for a serialised passport, UNTP 0.8.0 development snapshot",
+  "description": "Opt-in ES256K issuance and verification with an independent grant and signed revocation entry.",
+  "representation": "untp-dte-0.8.0-jose@1",
+  "mediaType": "application/vc+jwt",
+  "dataModel": "W3C Verifiable Credentials 2.0 with the UNTP 0.8.0 development vocabulary",
+  "specification": "spec/untp-credentials.md",
+  "artefacts": [
+    {
+      "id": "untp-dte-schema",
+      "kind": "json-schema",
+      "uri": "https://opensource.unicc.org/un/unece/uncefact/spec-untp/-/raw/37eac50dbf850dec6facd93e65077308320743a4/artefacts/schema/v0.8.0/dte/DigitalTraceabilityEvent.json",
+      "version": "0.8.0",
+      "retrieval": "pinned",
+      "digest": "19c1a26095927a0ec5f97a8fd8fd4153640a4d98f658a8715cbd2ba5a6b241b1",
+      "licence": "CC-BY-4.0, UN/CEFACT",
+      "notes": "Provision externally and verify the exact bytes before use."
+    },
+    {
+      "id": "untp-context",
+      "kind": "jsonld-context",
+      "uri": "https://opensource.unicc.org/un/unece/uncefact/spec-untp/-/raw/37eac50dbf850dec6facd93e65077308320743a4/artefacts/contexts/v0.8.0/untp-context.jsonld",
+      "version": "0.8.0",
+      "retrieval": "pinned",
+      "digest": "35ba4cec988ef2f9319e30e9c0b8020dcda357da5914925aac0901ec278916d7",
+      "licence": "CC-BY-4.0, UN/CEFACT",
+      "notes": "Provision externally and verify the exact bytes before use."
+    },
+    {
+      "id": "epcis-json-schema",
+      "kind": "json-schema",
+      "uri": "https://ref.gs1.org/standards/epcis/2.0.0/epcis-json-schema.json",
+      "version": "2.0.0",
+      "retrieval": "pinned",
+      "digest": "cfabd8620cc4dd67a53e6aa397bc26379f8b05bb9147c8a37a60bbec69a62572",
+      "licence": "GS1 terms",
+      "notes": "Provision separately from GS1."
+    },
+    {
+      "id": "epcis-context",
+      "kind": "jsonld-context",
+      "uri": "https://ref.gs1.org/standards/epcis/2.0.0/epcis-context.jsonld",
+      "version": "2.0.0",
+      "retrieval": "pinned",
+      "digest": "e532647e8eb371379b8b0e8602d8981c8566bc60f7351f22c76a5bc865962008",
+      "licence": "GS1 terms",
+      "notes": "Provision separately from GS1."
+    }
+  ],
+  "proofSuites": [
+    {
+      "id": "ES256K",
+      "support": "issue-and-verify",
+      "consumerMustConfirm": true,
+      "keyRule": "A did:web or verified did:webvh assertion method with a public secp256k1 JsonWebKey and an independent grant from the native issuer. Status lists require a P-256 Multikey."
+    }
+  ],
+  "anchoring": {
+    "format": "bsv-attestation-anchor-v1",
+    "bytesCommitted": "the exact compact JWS bytes as issued",
+    "attestationIdRule": "the credential's own id",
+    "subjectRule": "The eventID of the EPCIS event",
+    "attestationType": "DigitalTraceabilityEvent"
+  },
+  "nativeEvidenceExtension": {
+    "schema": "contracts/native-evidence-extension.schema.json",
+    "version": "1",
+    "carried": "not-applicable",
+    "notes": "This mapping carries the public revision and network only. Original claims stay separate."
+  },
+  "mappings": [
+    {
+      "nativeOperation": "ACTIVATE",
+      "externalEvent": "Public revision",
+      "requires": "Independent observations and event authority. No native operation alone implies this statement.",
+      "withoutEvidence": "insufficient-data"
+    },
+    {
+      "nativeOperation": "EDIT",
+      "externalEvent": "Public revision",
+      "requires": "Independent observations and event authority. No native operation alone implies this statement.",
+      "withoutEvidence": "insufficient-data"
+    }
+  ],
+  "storage": {
+    "nativeClaim": "The native record remains separate.",
+    "originalSecured": "Exact signed bytes, media type, SHA-256 digest, credential id, issuer, key, profile, serial Digital Link, revision, list URL, status index and mapping losses.",
+    "decoded": "Parsed for inspection only. Preserve the original download.",
+    "projection": "A projection inherits no native signature or anchor."
+  },
+  "unsupported": [
+    {
+      "id": "other-credentials",
+      "reason": "Only the DigitalTraceabilityEvent mapping is in scope."
+    },
+    {
+      "id": "other-algorithms",
+      "reason": "No fallback to a different key or suite."
+    }
+  ],
+  "sourceRefs": [
+    {
+      "id": "untp-0.8.0",
+      "name": "UN Transparency Protocol development snapshot",
+      "reference": "https://opensource.unicc.org/un/unece/uncefact/spec-untp/-/tree/37eac50dbf850dec6facd93e65077308320743a4",
+      "version": "37eac50dbf850dec6facd93e65077308320743a4",
+      "attribution": "UN/CEFACT",
+      "use": "Traceability event schema and context."
+    },
+    {
+      "id": "w3c-vc-data-model-2",
+      "name": "W3C Verifiable Credentials Data Model 2.0",
+      "reference": "https://www.w3.org/TR/vc-data-model-2.0/",
+      "attribution": "W3C",
+      "use": "The data model."
+    },
+    {
+      "id": "w3c-vc-jose-cose",
+      "name": "W3C Securing Verifiable Credentials using JOSE and COSE",
+      "reference": "https://www.w3.org/TR/vc-jose-cose/",
+      "attribution": "W3C",
+      "use": "The compact JWS carriage."
+    }
+  ]
+}

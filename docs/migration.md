@@ -20,7 +20,9 @@ Record the running configuration and obtain these inputs before changing it:
 
 ## Test the source candidate
 
-Use [local archives](packages/README.md#test-unreleased-source) for `dpp-release-2026-12-5`. Install protocol `0.3.0-beta.14`, credentials `0.2.0-beta.10` and overlay `0.4.0-beta.18` together where used. Keep profiles `0.3.0-beta.13` and SDK `4.1.2`. The [source starter](packages/create-dpp-app.md#create-your-project) `0.1.0-beta.9` selects these versions. The published npm commands still select the earlier set.
+Use [local archives](packages/README.md#test-unreleased-source) for `dpp-release-2026-12-6`. Install protocol and profiles `0.3.0-beta.14`, credentials `0.2.0-beta.11` and overlay `0.4.0-beta.19` together where used. Keep SDK `4.1.2`. The [source starter](packages/create-dpp-app.md#create-your-project) `0.1.0-beta.10` selects these versions. The published npm commands still select the earlier set.
+
+For [passport exchange](packages/dpp-credentials.md#passport-exchange-in-the-source-candidate), update the exact package pins and lockfile together. Preserve existing signed downloads and their status lists. Issuing a new credential requires its own approved grant and signer.
 
 ## Check the wallet and delivery
 

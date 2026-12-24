@@ -1,6 +1,6 @@
 {
   "releaseSet": "dpp-release-2026-12-5",
-  "status": "candidate",
+  "status": "superseded",
   "distTag": "latest",
   "description": "Separates Mainnet and Testnet did:bsv resolutions, adds optional transaction checks and exposes wallet network, destination proposal and delivery signature checks. The starter and operator images have separate publication workflows.",
   "baseline": "native-baseline@2",

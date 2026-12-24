@@ -25,7 +25,7 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 
 | Starter route | Pinned release | Runtime versions |
 |---|---|---|
-| Source candidate, `0.1.0-beta.9` | [`dpp-release-2026-12-5`](README.md#test-unreleased-source) | Protocol `0.3.0-beta.14`, profiles `0.3.0-beta.13`, overlay `0.4.0-beta.18`, credentials `0.2.0-beta.10`, SDK `4.1.2` |
+| Source candidate, `0.1.0-beta.10` | [`dpp-release-2026-12-6`](README.md#test-unreleased-source) | Protocol `0.3.0-beta.14`, profiles `0.3.0-beta.14`, overlay `0.4.0-beta.19`, credentials `0.2.0-beta.11`, SDK `4.1.2` |
 | Published, `0.1.0-beta.8` | [`dpp-release-2026-12-4`](README.md#install-from-npm) | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.4` | `dpp-release-2026-11`, superseded; published on 27 November 2026, and this starter version on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |

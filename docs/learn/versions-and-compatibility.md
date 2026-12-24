@@ -16,7 +16,7 @@ A [release set](../reference/release-sets.md) is one tested combination, declare
 
 | Scope | Set and source |
 |---|---|
-| Source candidate | [`dpp-release-2026-12-5`](../reference/release-sets.md#compatibility-matrix), declared in `release/dpp-release-2026-12-5.json`. Test local archives before upgrading. |
+| Source candidate | [`dpp-release-2026-12-6`](../reference/release-sets.md#compatibility-matrix), declared in `release/dpp-release-2026-12-6.json`. Test local archives before upgrading. |
 | Published beta | `dpp-release-2026-12-4`, archived in `release/archive/dpp-release-2026-12-4.json`. Adds evidence recovery and replica comparison. |
 | Previous set | `dpp-release-2026-12-3`. All four runtime packages advanced on 13 December 2026, adding [`did:bsv` issuer resolution](dids.md). The [beta.15 receipt](../reference/publication-history/beta-15-publication.md) preserves its approved plan and source revision. |
 | Earlier set | `dpp-release-2026-12`, published on 11 December 2026 and now superseded. The [beta.13 receipt](../reference/publication-history/beta-13-publication.md) preserves its approved plan and source revision. |
@@ -25,7 +25,7 @@ The inventory below describes the source candidate and the fields an index retur
 
 | Part | Current value | Release-set field | Index capability field |
 |---|---|---|---|
-| Packages | `@bsv/dpp-protocol@0.3.0-beta.14`, `@bsv/dpp-profiles@0.3.0-beta.13`, `@bsv/dpp-overlay@0.4.0-beta.18`, `@bsv/dpp-credentials@0.2.0-beta.10` | `packages` | `implementation`: the index's own package and version |
+| Packages | `@bsv/dpp-protocol@0.3.0-beta.14`, `@bsv/dpp-profiles@0.3.0-beta.14`, `@bsv/dpp-overlay@0.4.0-beta.19`, `@bsv/dpp-credentials@0.2.0-beta.11` | `packages` | `implementation`: the index's own package and version |
 | Runtime | Node 22 or later, `@bsv/sdk` 4.1.2 | `runtime` | Not advertised |
 | Passport records | Version 1 (14 fields) and version 2 (17 fields); version 3, the token carrier, is [parked](../reference/parked/token-carrier/README.md) | `wire.records` | `protocols`: `dpp-record` version `1` and version `2` |
 | Native claim | `dpp-lifecycle-v1` | `wire.nativeClaim` | `representations`: `dpp-lifecycle-json-v1`, the claim's anchored form |
@@ -70,7 +70,7 @@ JS
 Against an index built from the current checkout, deployed for managed custody (`ACCEPTANCE_COMMITMENT=required`), it prints:
 
 ```
-implementation @bsv/dpp-overlay 0.4.0-beta.18
+implementation @bsv/dpp-overlay 0.4.0-beta.19
 protocol dpp-record 1
 protocol dpp-record 2
 protocol bsv-attestation-anchor 1

@@ -1,0 +1,74 @@
+[
+  {
+    "revision": "r1",
+    "stage": "active",
+    "format": "W3C",
+    "proof": true,
+    "status": "active",
+    "sha256": "b0b82f763f14526500b5976b7aaf1327e3856893895bafa8490f901cfc48cae6"
+  },
+  {
+    "revision": "r1",
+    "stage": "active",
+    "format": "UNTP",
+    "proof": true,
+    "schema": true,
+    "jsonld": true,
+    "status": "active",
+    "sha256": "c1aa9e2e0659475f76c5e95fb066893a08f613888b2779f17829b9aaab838a0a"
+  },
+  {
+    "revision": "r1",
+    "stage": "revoked",
+    "format": "W3C",
+    "proof": true,
+    "status": "revoked",
+    "sha256": "b0b82f763f14526500b5976b7aaf1327e3856893895bafa8490f901cfc48cae6"
+  },
+  {
+    "revision": "r1",
+    "stage": "revoked",
+    "format": "UNTP",
+    "proof": true,
+    "schema": true,
+    "jsonld": true,
+    "status": "revoked",
+    "sha256": "c1aa9e2e0659475f76c5e95fb066893a08f613888b2779f17829b9aaab838a0a"
+  },
+  {
+    "revision": "r2",
+    "stage": "active",
+    "format": "W3C",
+    "proof": true,
+    "status": "active",
+    "sha256": "89180bb31d87254635f431157e973ddf0859e09a3b64b2577bbcf51252d40b44"
+  },
+  {
+    "revision": "r2",
+    "stage": "active",
+    "format": "UNTP",
+    "proof": true,
+    "schema": true,
+    "jsonld": true,
+    "status": "active",
+    "sha256": "a6cc723188275afbee10f933d950b868ccc2c748682662e98d3ec2b7f02c2ec9"
+  },
+  {
+    "revision": "r2",
+    "stage": "revoked",
+    "format": "W3C",
+    "proof": true,
+    "status": "active",
+    "sha256": "89180bb31d87254635f431157e973ddf0859e09a3b64b2577bbcf51252d40b44"
+  },
+  {
+    "revision": "r2",
+    "stage": "revoked",
+    "format": "UNTP",
+    "proof": true,
+    "schema": true,
+    "jsonld": true,
+    "status": "active",
+    "sha256": "a6cc723188275afbee10f933d950b868ccc2c748682662e98d3ec2b7f02c2ec9"
+  }
+]

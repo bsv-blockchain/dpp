@@ -1,0 +1,28 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://id.example.org/01/09520123456788/21/SERIAL-0001",
+      "dpp": [
+        {
+          "href": "https://archive.example/r3/passport.jwt",
+          "title": "Digital Product Passport",
+          "type": "application/vc+jwt"
+        }
+      ],
+      "https://test.uncefact.org/vocabulary/link-type/dcc": [
+        {
+          "href": "https://archive.example/r3/certificate.jwt",
+          "title": "Digital Conformity Credential",
+          "type": "application/vc+jwt"
+        }
+      ],
+      "https://test.uncefact.org/vocabulary/link-type/dte": [
+        {
+          "href": "https://archive.example/r3/event.jwt",
+          "title": "Digital Traceability Event",
+          "type": "application/vc+jwt"
+        }
+      ]
+    }
+  ]
+}

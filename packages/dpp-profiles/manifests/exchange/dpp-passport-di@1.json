@@ -1,0 +1,182 @@
+{
+  "manifestVersion": "1",
+  "id": "dpp-passport-di",
+  "version": "1",
+  "profile": "dpp-passport-di@1",
+  "kind": "exchange",
+  "status": "proposed",
+  "title": "Public serial passport issuance with revocation",
+  "description": "Opt-in issuance mapping for the existing vc-di-ecdsa-rdfc-2019@1 representation. The signed subject includes one serial Digital Link, public revision, network and product name.",
+  "representation": "vc-di-ecdsa-rdfc-2019@1",
+  "mediaType": "application/vc+ld+json",
+  "dataModel": "W3C Verifiable Credentials Data Model 2.0 with the owned external passport context urn:bsv:dpp:external-passport:context:1 for subject terms",
+  "specification": "spec/passport-exchange.md",
+  "artefacts": [
+    {
+      "id": "vc-v2-context",
+      "kind": "jsonld-context",
+      "uri": "https://www.w3.org/ns/credentials/v2",
+      "version": "2.0",
+      "digest": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734",
+      "retrieval": "pinned",
+      "licence": "W3C document licence",
+      "notes": "Retrieved 2026-09-06 (10131 bytes). Carried at packages/dpp-credentials/artifacts/w3c/credentials-v2.jsonld and served at run time from the maintained @digitalbazaar/credentials-context package, which a test holds equal to the carried bytes."
+    },
+    {
+      "id": "data-integrity-v2-context",
+      "kind": "jsonld-context",
+      "uri": "https://w3id.org/security/data-integrity/v2",
+      "version": "2",
+      "digest": "67f21e6e33a6c14e5ccfd2fc7865f7474fb71a04af7e94136cb399dfac8ae8f4",
+      "retrieval": "pinned",
+      "licence": "W3C document licence",
+      "notes": "Retrieved 2026-09-06 (2609 bytes). Served at run time from @digitalbazaar/data-integrity-context 2.0.1."
+    },
+    {
+      "id": "multikey-v1-context",
+      "kind": "jsonld-context",
+      "uri": "https://w3id.org/security/multikey/v1",
+      "version": "1",
+      "digest": "ba2c182de2d92f7e47184bcca8fcf0beaee6d3986c527bf664c195bbc7c58597",
+      "retrieval": "pinned",
+      "licence": "W3C document licence",
+      "notes": "Retrieved 2026-09-06 (1010 bytes). Served at run time from @digitalbazaar/multikey-context 2.0.1."
+    },
+    {
+      "id": "owned-external-passport-context",
+      "kind": "jsonld-context",
+      "uri": "urn:bsv:dpp:external-passport:context:1",
+      "version": "1",
+      "digest": "f2c50bc81d8ada697b4096377ccb24f6034c7dad06003a4424fe2145edb726b4",
+      "retrieval": "owned",
+      "notes": "packages/dpp-credentials/artifacts/external/dpp-external-passport-1.context.jsonld: a protected context with a vocabulary base for subject terms, served from these bytes and never fetched."
+    },
+    {
+      "id": "owned-external-passport-schema",
+      "kind": "json-schema",
+      "uri": "urn:bsv:dpp:external-passport:schema:1",
+      "version": "1",
+      "digest": "844b34250290d450207d87a3e82656ca301077eb129e5e793cf27bc9a0b07d63",
+      "retrieval": "owned",
+      "notes": "packages/dpp-credentials/artifacts/external/dpp-external-passport-1.schema.json: the structural shape the profile's schema check holds a credential to."
+    }
+  ],
+  "proofSuites": [
+    {
+      "id": "ecdsa-rdfc-2019",
+      "support": "issue-and-verify",
+      "keyRule": "A separately authorised P-256 Multikey controlled by the issuer and listed under assertionMethod in its did:web document.",
+      "consumerMustConfirm": false,
+      "notes": "Uses RDFC-1.0 in safe mode. The issuance mapping checks the public fields separately from the RDF proof."
+    }
+  ],
+  "anchoring": {
+    "format": "bsv-attestation-anchor-v1",
+    "bytesCommitted": "The exact UTF-8 bytes of the issued credential including its proof.",
+    "attestationIdRule": "The credential id binds the network, issuer, profile, serial and revision.",
+    "subjectRule": "The exact serial Digital Link in credentialSubject.id",
+    "attestationType": "the credential's first type after VerifiableCredential"
+  },
+  "nativeEvidenceExtension": {
+    "schema": "contracts/native-evidence-extension.schema.json",
+    "version": "1",
+    "carried": "not-applicable",
+    "notes": "This mapping carries the public revision and network only. Original claims stay separate."
+  },
+  "mappings": [
+    {
+      "nativeOperation": "ACTIVATE",
+      "externalEvent": "Public revision",
+      "requires": "Exact serial Digital Link, public revision, product name, issuer and signer grants.",
+      "withoutEvidence": "insufficient-data"
+    },
+    {
+      "nativeOperation": "EDIT",
+      "externalEvent": "Public revision",
+      "requires": "Exact serial Digital Link, public revision, product name, issuer and signer grants.",
+      "withoutEvidence": "insufficient-data"
+    }
+  ],
+  "storage": {
+    "nativeClaim": "The native record remains separate.",
+    "originalSecured": "Exact signed bytes, media type, SHA-256 digest, credential id, issuer, key, profile, serial Digital Link, revision, list URL, status index and mapping losses.",
+    "decoded": "Parsed for inspection only. Preserve the original download.",
+    "projection": "A projection inherits no native signature or anchor."
+  },
+  "unsupported": [
+    {
+      "id": "p384-and-p521-keys",
+      "reason": "The suite can verify them. This profile declares P-256 only and reports other curves as unsupported until profiled."
+    },
+    {
+      "id": "ecdsa-jcs-2019",
+      "reason": "JCS canonicalisation is a different suite with different exact-byte properties. This profile excludes it."
+    },
+    {
+      "id": "ecdsa-sd-2023",
+      "reason": "Selective disclosure is selected only when a real restricted-disclosure use case names it."
+    },
+    {
+      "id": "multiple-credential-subjects",
+      "reason": "One signed subject binds to one passport. A multi-subject credential is reported unsupported, never split."
+    },
+    {
+      "id": "embedded-issuer-objects",
+      "reason": "The issuer must be a DID string. The verifier rejects an issuer object."
+    },
+    {
+      "id": "did-methods-other-than-did-web",
+      "reason": "did:web with pinned documents or an explicitly bounded resolver is the initial method. Others are unsupported until profiled."
+    },
+    {
+      "id": "holder-presentation",
+      "reason": "No presentation protocol, challenge or holder binding is implemented."
+    },
+    {
+      "id": "jwt-securing",
+      "reason": "For compact JWS use the separate untp-0.8.0-jose@1 mapping."
+    },
+    {
+      "id": "inline-contexts",
+      "reason": "An inline context object could redefine signed terms. Only the pinned context sets are accepted."
+    }
+  ],
+  "sourceRefs": [
+    {
+      "id": "w3c-vc-data-model-2",
+      "name": "W3C Verifiable Credentials Data Model 2.0",
+      "reference": "https://www.w3.org/TR/vc-data-model-2.0/",
+      "attribution": "W3C",
+      "use": "The data model and the pinned context."
+    },
+    {
+      "id": "w3c-vc-di-ecdsa",
+      "name": "W3C Data Integrity ECDSA Cryptosuites v1.0",
+      "reference": "https://www.w3.org/TR/2025/REC-vc-di-ecdsa-20250515/",
+      "version": "Recommendation, 15 May 2025",
+      "attribution": "W3C",
+      "use": "The ecdsa-rdfc-2019 suite this profile verifies."
+    },
+    {
+      "id": "w3c-rdf-canon",
+      "name": "W3C RDF Dataset Canonicalization",
+      "reference": "https://www.w3.org/TR/rdf-canon/",
+      "attribution": "W3C",
+      "use": "The canonicalisation under the suite."
+    },
+    {
+      "id": "w3c-bitstring-status-list",
+      "name": "W3C Bitstring Status List v1.0",
+      "reference": "https://www.w3.org/TR/vc-bitstring-status-list/",
+      "attribution": "W3C",
+      "use": "The revocation entry, signed list and index rules."
+    },
+    {
+      "id": "w3c-did-core",
+      "name": "W3C Decentralized Identifiers v1.0",
+      "reference": "https://www.w3.org/TR/did-core/",
+      "attribution": "W3C",
+      "use": "Issuer documents and the assertionMethod relationship."
+    }
+  ]
+}

@@ -59,6 +59,11 @@ cpSync(join(root, 'docs'), join(out, 'docs'), {
 })
 for (const file of ['GOVERNANCE.md', 'SECURITY.md', 'LICENSE', 'NOTICE', 'PATENTS']) copy(file)
 // Preserve the source-relative targets of the normative pages and fixture guide.
+copy('examples/passport-exchange/README.md')
+copy('examples/passport-exchange/evidence-guide.md')
+copy('examples/passport-exchange/fixtures')
+copy('packages/dpp-profiles/manifests/passport/interop-v1.json')
+copy('packages/dpp-profiles/manifests/exchange/untp-0.7.0-jose@1.json')
 copy('packages/dpp-credentials/README.md')
 copy('packages/dpp-credentials/LICENSE')
 copy('packages/dpp-profiles/schemas/passport-projection.schema.json')

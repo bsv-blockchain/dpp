@@ -62,6 +62,20 @@ test('the extracted implementer archive identifies its source bytes, licences an
   }
   const sources = ['LICENSE', 'NOTICE', 'PATENTS', 'SECURITY.md', 'GOVERNANCE.md', 'fixtures/README.md', 'spec/conformance.md', 'spec/vsc-profile.md', 'packages/dpp-credentials/README.md', 'packages/dpp-credentials/LICENSE', schema]
   for (const path of sources) assert.deepEqual(read(path), readFileSync(join(root, path)), path)
+  for (const path of ['examples/passport-exchange/fixtures/r1.jwt', 'examples/passport-exchange/fixtures/r1.vc.json', 'examples/passport-exchange/fixtures/revoked.json',
+    'examples/passport-exchange/fixtures/linked/passport.jwt', 'examples/passport-exchange/fixtures/linked/certificate.jwt',
+    'examples/passport-exchange/fixtures/linked/event.jwt', 'examples/passport-exchange/fixtures/compatibility.json',
+    'examples/passport-exchange/fixtures/discovery.json', 'examples/passport-exchange/evidence-guide.md',
+    'examples/passport-exchange/fixtures/graph-results.json', 'examples/passport-exchange/fixtures/offline-results.json',
+    'examples/passport-exchange/fixtures/claim-evidence.json', 'spec/untp-credentials.md']) {
+    assert.deepEqual(read(path), readFileSync(join(root, path)), path)
+  }
+  const assessments = Object.values(JSON.parse(read('examples/passport-exchange/fixtures/claim-evidence.json')))
+  assert.equal(new Set(assessments).size, 8)
+  for (const name of assessments) {
+    const path = 'examples/passport-exchange/fixtures/assessments/' + name
+    assert.deepEqual(read(path), readFileSync(join(root, path)), path)
+  }
   assert.deepEqual(read(schema), read('profiles/schemas/passport-projection.schema.json'))
   for (const sector of ['eu-battery@1', 'eu-textile@1']) {
     const folder = `profiles/bindings/${sector}/`

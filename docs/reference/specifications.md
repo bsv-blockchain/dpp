@@ -8,7 +8,7 @@ The same passport format and verification rules apply on BSV testnet and mainnet
 
 | Target | Source to use |
 |---|---|
-| Source candidate | [`dpp-release-2026-12-5`](../reference/release-sets.md#the-current-set) retains the published wire formats, profiles and conformance claims. |
+| Source candidate | [`dpp-release-2026-12-6`](../reference/release-sets.md#the-current-set) retains the published native wire formats, frozen profiles and required claims. [Passport exchange](../packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) is optional. |
 | Published beta | `dpp-release-2026-12-4` adds evidence recovery and replica comparison. It retains the wire formats and optional [`did:bsv` issuers](../learn/dids.md) of the earlier `dpp-release-2026-12-3`, published on 13 December 2026. |
 | Installed package | Specification and contract revisions in its [release set and publication receipt](release-sets.md) |
 | Superseded October set | Selects `managed-custody@1` |
@@ -42,8 +42,9 @@ If a fixture disagrees with text, retain the input, both readings and selected r
 | Identity | `spec/did-bsv.md` in this release, [BSVA `did:bsv` lifecycle issuers](../learn/dids.md) | You need to check a mainnet DID document, the signing key and its `assertionMethod` grant. |
 | Profiles | [profiles.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/profiles.md), profiles and identifiers | You choose, check or publish an industry profile, or relate model, batch and item identifiers. |
 | Interoperability | [gs1-discovery.md](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/gs1-discovery.md), the `gs1-digital-link@1` profile | You mint or read GS1 Digital Link identifiers: the DPP identifier rules, citing GS1-Conformant Resolver 1.2.1 and GS1 Digital Link URI Syntax 1.7.0 for resolution, link types and linksets. Status: proposed. |
-| Interoperability | [exchange.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/exchange.md), exchange profiles | You carry passport evidence in a credential format beside the native record. |
-| Interoperability | [external-credential-profile.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/external-credential-profile.md), `vc-di-ecdsa-rdfc-2019@1` | You verify a W3C credential another party issued and committed on chain. |
+| Interoperability | [exchange.md](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/exchange.md), exchange profiles | You carry passport evidence in a credential format beside the native record. |
+| Interoperability | [external-credential-profile.md](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/external-credential-profile.md), `vc-di-ecdsa-rdfc-2019@1` | You verify a W3C credential another party issued and committed on chain. |
+| Interoperability | [passport-exchange.md](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/passport-exchange.md) and [untp-credentials.md](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/untp-credentials.md) | You implement the proposed W3C issuance, revocation and UNTP serial exchange profiles. |
 | Interoperability | [epcis-interoperability.md](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/epcis-interoperability.md), EPCIS source exchange and the parked mapping to SEALs | You take in GS1 EPCIS 2.0.1 event data. |
 | Evidence | [portable-evidence.md](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/portable-evidence.md), complete pages and packages | You page through a history, export a passport or restore it elsewhere. |
 | Conformance | [conformance.md](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/conformance.md), layers, roles, the baseline and the ledger | You declare what an implementation supports or make a conformance claim. |

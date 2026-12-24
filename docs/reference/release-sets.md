@@ -14,7 +14,7 @@ Installers, implementers and reviewers can use this page to select a release set
 
 ## The current set
 
-The source candidate `dpp-release-2026-12-5` adds separate Mainnet and Testnet `did:bsv` helpers, optional transaction checks and wallet and delivery checks. It retains the wire formats, profiles and conformance claims of the [23 December npm release](publication-history/beta-16-publication.md). [Test the local archives](../packages/README.md#test-unreleased-source) and [migrate cached DID results](../migration.md#keep-did-networks-separate) before upgrading.
+The source candidate `dpp-release-2026-12-6` adds [W3C passport issuance, revocation and experimental UNTP exchange](../packages/dpp-credentials.md#passport-exchange-in-the-source-candidate). It carries forward separate Mainnet and Testnet `did:bsv` helpers, optional transaction checks and wallet and delivery checks. It retains the native wire formats, frozen profiles and required conformance claims of the [23 December npm release](publication-history/beta-16-publication.md). [Test the local archives](../packages/README.md#test-unreleased-source) and [migrate cached DID results](../migration.md#keep-did-networks-separate) before upgrading.
 
 The current [npm packages](../packages/README.md#install-from-npm) and starter `0.1.0-beta.8` belong to the earlier `dpp-release-2026-12-4` set. Use its [receipt](publication-history/beta-16-publication.md) to reproduce the published versions.
 
@@ -22,15 +22,15 @@ The current [npm packages](../packages/README.md#install-from-npm) and starter `
 
 The candidate index and validator images are unpublished. [Build from source](../operate/README.md#build-from-source) to test this set. The [15 December images](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) belong to the earlier set and predate the npm overlay change that distinguishes refusals from duplicates. The registry has a separate image pin.
 
-The [source starter](../packages/create-dpp-app.md#create-your-project) `0.1.0-beta.9` pins all four runtime packages below. Its optional 1Color reader is disabled by default.
+The [source starter](../packages/create-dpp-app.md#create-your-project) `0.1.0-beta.10` pins all four runtime packages below. Its optional 1Color reader is disabled by default.
 
 <!-- compatibility:start -->
 
 | Compatibility target | Value |
 |---|---|
-| Current declaration | `release/dpp-release-2026-12-5.json` (candidate). SHA-256 `59055b417f60ebafc775a7c40b6f9cadf4055e601e3537e377234763c822afa5` |
+| Current declaration | `release/dpp-release-2026-12-6.json` (candidate). SHA-256 `12003c0e46fc5941ac5427e522b43fac3e5de53ea79329f75bdb46a0f8f99b92` |
 | Standard at npm publication | No archived publication plan for this set. |
-| Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12-5.json` |
+| Conformance | `native-baseline@2` under `conformance/selections/dpp-release-2026-12-6.json` |
 | Wire formats | Record versions `1`, `2`, report version `2`, `dpp-lifecycle-v1`, `bsv-attestation-anchor-v1`, `dpp-managed-acceptance@2` |
 | Index | HTTP `0.14.0-draft`, core `1` |
 | Validation service | `dpp-validator/1` |
@@ -42,10 +42,10 @@ Each row describes one component. When you run an image with Docker Compose, it 
 | Component | npm package | npm executable | Compose service | Container image |
 |---|---|---|---|---|
 | Protocol library | `@bsv/dpp-protocol@0.3.0-beta.14` | None | None | None |
-| DPP Index | `@bsv/dpp-overlay@0.4.0-beta.18` | `dpp-index` | `overlay` | unpublished |
-| DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.13` | `dpp-validator` | `validator` | unpublished |
-| Credentials library | `@bsv/dpp-credentials@0.2.0-beta.10` | `dpp-gs1-artefacts` | None | None |
-| App starter | `@bsv/create-dpp-app@0.1.0-beta.9` | `create-dpp-app` | None | None |
+| DPP Index | `@bsv/dpp-overlay@0.4.0-beta.19` | `dpp-index` | `overlay` | unpublished |
+| DPP Validator and profile library | `@bsv/dpp-profiles@0.3.0-beta.14` | `dpp-validator` | `validator` | unpublished |
+| Credentials library | `@bsv/dpp-credentials@0.2.0-beta.11` | `dpp-gs1-artefacts` | None | None |
+| App starter | `@bsv/create-dpp-app@0.1.0-beta.10` | `create-dpp-app` | None | None |
 | DPP Registry `0.1.0-dev.2` (developer preview) | None | None | `registry` | `ghcr.io/bsv-blockchain/dpp-registry@sha256:edcd2db51c2a22fd8cddb6b41babb66d88867e96c4fe7ca6f5c49c56ec89bb38` |
 | MongoDB (SSPL-1.0) | None | None | `mongo` | `mongo:7.0.48@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71` |
 

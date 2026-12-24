@@ -1,0 +1,106 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://vocabulary.uncefact.org/untp/0.8.0/context/"
+  ],
+  "type": [
+    "DigitalConformityCredential",
+    "VerifiableCredential"
+  ],
+  "id": "https://credentials.sample-cab.example.com/dcc/battery-efficiency",
+  "name": "Synthetic assessment of battery energy efficiency",
+  "issuer": {
+    "type": [
+      "Party"
+    ],
+    "id": "did:web:sample-cab.example.com",
+    "name": "Synthetic assessment body"
+  },
+  "validFrom": "2025-05-01T00:00:00Z",
+  "credentialSubject": {
+    "type": [
+      "ConformityAttestation"
+    ],
+    "id": "https://credentials.sample-cab.example.com/dcc/battery-efficiency#attestation",
+    "name": "Synthetic assessment of battery energy efficiency",
+    "issuedToParty": {
+      "type": [
+        "Party"
+      ],
+      "id": "did:web:sample-battery.example.com",
+      "name": "Sample Battery Mfg GmbH"
+    },
+    "assessorLevel": "third-party",
+    "assessmentLevel": "unspecified",
+    "evidenceSelection": "cab-controlled",
+    "attestationType": "verification",
+    "conformityAssessment": [
+      {
+        "type": [
+          "ConformityAssessment"
+        ],
+        "id": "https://credentials.sample-cab.example.com/dcc/battery-efficiency#assessment",
+        "name": "Synthetic assessment of battery energy efficiency",
+        "assessmentDate": "2025-05-01",
+        "assessmentCriteria": [
+          {
+            "type": [
+              "Criterion"
+            ],
+            "id": "https://sample-scheme.responsiblebusiness.org/criteria/energy-efficiency/v8",
+            "name": "Energy Efficiency (RBA Code of Conduct Section C.3)",
+            "criteriaType": "scheme-criterion",
+            "conformityTopic": [
+              {
+                "type": [
+                  "ConformityTopic"
+                ],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/energy-optimization",
+                "name": "Energy Optimization"
+              }
+            ]
+          }
+        ],
+        "assessedPerformance": [
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/energy-intensity",
+              "name": "Initial Round Trip Energy Efficiency"
+            },
+            "measure": {
+              "value": 95,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/energy-intensity",
+              "name": "Round Trip Energy Efficiency at 50% Cycle-life"
+            },
+            "measure": {
+              "value": 90,
+              "unit": "P1"
+            }
+          }
+        ],
+        "assessedProduct": [
+          {
+            "product": {
+              "type": [
+                "Product"
+              ],
+              "id": "https://id.sample-battery.example.com/product/bat-75kwh-2025",
+              "name": "75 kWh Li-ion Battery Pack"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

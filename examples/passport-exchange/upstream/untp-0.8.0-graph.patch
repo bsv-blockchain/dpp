@@ -1,0 +1,515 @@
+diff --git a/packages/untp-test-suite/README.md b/packages/untp-test-suite/README.md
+index 3434032..676e92f 100644
+--- a/packages/untp-test-suite/README.md
++++ b/packages/untp-test-suite/README.md
+@@ -12,6 +12,14 @@ Importantly, the same test runner is used in both environments for running the t
+
+ ![Browser Usage](doc/images/browser-tag-schema.png)
+
++## UNTP 0.8.0 product claims
++
++Tier 3 recognises the 0.8.0 context and checks direct third-party assessments of products. Supply decoded passports, the conformity credentials referenced by their evidence links and any identity anchors needed to reach the DIDs configured with `--trust-did`. The graph keeps each document separate. A claim needs a matching recipient, product, criterion identifiers, criteria types, topics and performance results in a single linked assessment. Performance comparison uses RDF term equality and preserves repeated values. An unsupported claim stays visible and fails verification.
++
++The issuer of the passport and each supporting assessment must be trusted directly or through registered DID subjects in identity anchors. These tests check relationships in the supplied graph. Verify credential signatures, dates, status, accreditation scope and the authority of the configured roots separately. Other assessment targets, indirect evidence and inference of equivalent units are outside this check.
++
++After building the package, run `node --test test/graph-080.test.cjs` for the offline graph tests.
++
+ ## Example tier 2 test
+
+ Since the test runner is using mocha and chai, we benefit from simple test language.
+diff --git a/packages/untp-test-suite/src/untp-test/graph-080.ts b/packages/untp-test-suite/src/untp-test/graph-080.ts
+new file mode 100644
+index 0000000..2627054
+--- /dev/null
++++ b/packages/untp-test-suite/src/untp-test/graph-080.ts
+@@ -0,0 +1,194 @@
++import n3 from 'n3';
++import type { Product } from './rdf-utils';
++
++const { namedNode: iri } = n3.DataFactory;
++const vocabulary = 'https://test.uncefact.org/vocabulary/';
++const vc = 'https://www.w3.org/2018/credentials#';
++const specification = 'https://untp.unece.org/docs/specification/';
++const registration = 'https://www.w3.org/TR/vc-recognized-entities-1.0/#registration';
++const rdfType = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
++const name = 'https://schema.org/name';
++
++interface Document {
++  graph: n3.Store;
++  kind: string;
++  id: string;
++  issuer: string;
++  subject: n3.NamedNode;
++}
++
++// Keep provenance even in the default union graph. Another credential can describe
++// the same criterion, product or issuer without supplying facts for this document.
++const documents = new WeakMap<n3.Store, Map<string, Document>>();
++const objects = (g: n3.Store, s: n3.Term, p: string) => g.getObjects(s, iri(p), null);
++const values = (g: n3.Store, s: n3.Term, p: string) => objects(g, s, vocabulary + p);
++function one(g: n3.Store, s: n3.Term, p: string) {
++  const terms = objects(g, s, p);
++  return terms.length === 1 ? terms[0] : undefined;
++}
++
++export function remember080(store: n3.Store, id: string, quads: n3.Quad[]) {
++  const graph = new n3.Store(quads);
++  const root = iri(id);
++  const kinds = ['product-passport', 'conformity-credential', 'identity-anchor'].filter((kind) =>
++    graph.countQuads(root, iri(rdfType), iri(specification + kind), null),
++  );
++  if (!kinds.length) return;
++  const issuer = one(graph, root, vc + 'issuer');
++  const subject = one(graph, root, vc + 'credentialSubject');
++  const docs = documents.get(store) ?? new Map<string, Document>();
++  if (
++    kinds.length !== 1 ||
++    !id ||
++    docs.has(id) ||
++    issuer?.termType !== 'NamedNode' ||
++    subject?.termType !== 'NamedNode'
++  ) {
++    throw new Error('Missing or ambiguous UNTP 0.8.0 graph identity for ' + id);
++  }
++  docs.set(id, { graph, kind: kinds[0], id, issuer: issuer.value, subject });
++  documents.set(store, docs);
++}
++
++// Compare RDF terms including literal datatypes. Sort each level without collapsing
++// repeated measurements or depending on parser-assigned blank node identifiers.
++function valueKey(g: n3.Store, term: n3.Term, depth = 0): unknown {
++  if (term.termType !== 'BlankNode') return [term.termType, term.id];
++  if (depth > 1) throw new Error('Cyclic or deeply nested performance data');
++  return g
++    .getQuads(term, null, null, null)
++    .map((q) => JSON.stringify([q.predicate.value, valueKey(g, q.object, depth + 1)]))
++    .sort();
++}
++
++function results(g: n3.Store, s: n3.Term, predicate: string) {
++  const outcomes = values(g, s, predicate);
++  if (!outcomes.length) return;
++  for (const outcome of outcomes) {
++    if (outcome.termType !== 'BlankNode') return;
++    const measure = one(g, outcome, vocabulary + 'measuredValue');
++    const score = one(g, outcome, vocabulary + 'performanceScore');
++    const determination = one(g, outcome, vocabulary + 'performanceDetermination');
++    const finding = one(g, outcome, vocabulary + 'qualitativeFinding');
++    if (!measure && !score && !determination && !finding) return;
++    if (
++      measure &&
++      (measure.termType !== 'BlankNode' ||
++        !one(g, measure, vocabulary + 'value') ||
++        !one(g, measure, vocabulary + 'unitCode'))
++    )
++      return;
++    if (score && (score.termType !== 'BlankNode' || !one(g, score, vocabulary + 'code'))) return;
++  }
++  return JSON.stringify(outcomes.map((t) => JSON.stringify(valueKey(g, t))).sort());
++}
++
++function criteria(g: n3.Store, s: n3.Term, predicate: string) {
++  const refs = values(g, s, predicate);
++  if (!refs.length) return;
++  const keys: string[] = [];
++  for (const ref of refs) {
++    const topics = values(g, ref, 'conformityTopic');
++    const kind = one(g, ref, vocabulary + 'criteriaType');
++    if (
++      ref.termType !== 'NamedNode' ||
++      !topics.length ||
++      topics.some((t) => t.termType !== 'NamedNode') ||
++      kind?.termType !== 'NamedNode'
++    )
++      return;
++    keys.push(JSON.stringify([ref.value, kind.value, topics.map((t) => t.value).sort()]));
++  }
++  return JSON.stringify(keys.sort());
++}
++
++function attests(dcc: Document, passport: Document, required: string, claimed: string) {
++  const { graph: g, subject } = dcc;
++  if (
++    dcc.kind !== 'conformity-credential' ||
++    dcc.issuer === passport.issuer ||
++    !one(g, subject, vocabulary + 'issuedToParty')?.equals(iri(passport.issuer)) ||
++    !one(g, subject, vocabulary + 'assessorLevel')?.equals(iri(vocabulary + 'assessor-level/third-party'))
++  )
++    return false;
++  return values(g, subject, 'includesAssessment').some(
++    (a) =>
++      values(g, a, 'assessedProduct').some(
++        (p) => one(g, p, vocabulary + 'verifiedProduct')?.equals(passport.subject),
++      ) &&
++      criteria(g, a, 'assessedAgainst') === required &&
++      results(g, a, 'assessedPerformance') === claimed,
++  );
++}
++
++function assess(passport: Document, docs: Map<string, Document>) {
++  const { graph: g, subject } = passport;
++  const issuers = new Set([passport.issuer]);
++  const claims = values(g, subject, 'performanceClaim').map((claim) => {
++    const required = criteria(g, claim, 'referenceCriteria');
++    const claimed = results(g, claim, 'claimedPerformance');
++    const matches: Document[] = [];
++    if (required && claimed && claim.termType === 'NamedNode') {
++      for (const link of values(g, claim, 'evidence')) {
++        const dcc = docs.get(one(g, link, vocabulary + 'linkURL')?.value ?? '');
++        if (dcc && attests(dcc, passport, required, claimed)) {
++          matches.push(dcc);
++          issuers.add(dcc.issuer);
++        }
++      }
++    }
++    const certificate = matches[0];
++    const refs = values(g, claim, 'referenceCriteria');
++    const topics = refs.flatMap((c) => values(g, c, 'conformityTopic').map((t) => t.value));
++    return {
++      id: claim.value,
++      topic: topics.join(', '),
++      conformance: '',
++      verified: Boolean(certificate),
++      criteria: refs.map((c) => ({
++        id: c.value,
++        name: one(g, c, name)?.value ?? c.value,
++        verifiedBy: certificate?.issuer,
++        verifierName:
++          certificate && (one(certificate.graph, iri(certificate.issuer), name)?.value ?? certificate.issuer),
++      })),
++    };
++  });
++  const product: Product = {
++    id: subject.value,
++    name: one(g, subject, name)?.value ?? subject.value,
++    dppId: passport.id,
++    claims,
++  };
++  return { product, issuers };
++}
++
++export function listProducts080(store: n3.Store): Product[] {
++  const docs = documents.get(store);
++  if (!docs) return [];
++  return [...docs.values()].filter((d) => d.kind === 'product-passport').map((d) => assess(d, docs).product);
++}
++
++// Follow registrations only from configured roots. A disconnected cycle or a
++// declaration in another credential cannot make a DID a trust anchor.
++export function untrusted080(id: string, store: n3.Store, roots: string[]) {
++  const docs = documents.get(store);
++  const passport = docs?.get(id);
++  if (!docs || passport?.kind !== 'product-passport') return undefined;
++  const trusted = new Set(roots.filter((root) => root.startsWith('did:')));
++  const anchors = [...docs.values()].filter(
++    (d) =>
++      d.kind === 'identity-anchor' &&
++      d.subject.value.startsWith('did:') &&
++      objects(d.graph, d.subject, registration).some((r) => r.termType === 'NamedNode'),
++  );
++  let previous;
++  do {
++    previous = trusted.size;
++    for (const anchor of anchors) {
++      if (trusted.has(anchor.issuer)) trusted.add(anchor.subject.value);
++    }
++  } while (trusted.size !== previous);
++  const { issuers } = assess(passport, docs);
++  return [...issuers].filter((issuer) => !trusted.has(issuer));
++}
+diff --git a/packages/untp-test-suite/src/untp-test/n3-utils.ts b/packages/untp-test-suite/src/untp-test/n3-utils.ts
+index 06d59ba..ca9f3f5 100644
+--- a/packages/untp-test-suite/src/untp-test/n3-utils.ts
++++ b/packages/untp-test-suite/src/untp-test/n3-utils.ts
+@@ -1,5 +1,6 @@
+ import jsonld from 'jsonld';
+ import n3 from 'n3';
++import { remember080 } from './graph-080';
+
+ /**
+  * Creates an RDF graph from pre-parsed JSON-LD data and stores quads in the provided N3 Store.
+@@ -24,6 +25,10 @@ export async function storeQuads(jsonData: any, filePath: string, n3store: n3.St
+     quads = quads.map((q) => n3.DataFactory.quad(q.subject, q.predicate, q.object, graphName));
+   }
+
++  const context = jsonData['@context'];
++  if (Array.isArray(context) && context.includes('https://vocabulary.uncefact.org/untp/0.8.0/context/')) {
++    remember080(n3store, jsonData.id, quads);
++  }
+   n3store.addQuads(quads);
+ }
+
+diff --git a/packages/untp-test-suite/src/untp-test/rdf-utils.ts b/packages/untp-test-suite/src/untp-test/rdf-utils.ts
+index aa2d898..e714dd8 100644
+--- a/packages/untp-test-suite/src/untp-test/rdf-utils.ts
++++ b/packages/untp-test-suite/src/untp-test/rdf-utils.ts
+@@ -3,6 +3,7 @@ import chalk from 'chalk';
+ import * as querySparql from '@comunica/query-sparql';
+ import n3 from 'n3';
+ import * as n3Utils from './n3-utils';
++import { listProducts080, untrusted080 } from './graph-080';
+
+ // Interfaces for product claim criteria
+ interface Criterion {
+@@ -20,7 +21,7 @@ interface Claim {
+   verified?: boolean;
+ }
+
+-interface Product {
++export interface Product {
+   id: string;
+   name: string;
+   claims: Claim[];
+@@ -42,11 +43,12 @@ export async function listAllProducts(n3store: n3.Store): Promise<Product[]> {
+     const productsMap = new Map<string, Product>();
+     const claimsMap = new Map<string, Claim>();
+
+-    // UNTP has two context schemes that expand to different RDF shapes:
++    // These SPARQL queries cover two earlier RDF shapes. For 0.8.0,
++    // listProducts080 reads each credential graph separately.
+     //  - 0.6.x: per-type vocabulary (test.uncefact.org/vocabulary/untp/{dpp,core}/0/),
+     //    with an intermediate `untp:product` node and `conformityClaim` /
+     //    `assessmentCriteria` predicates.
+-    //  - 0.7.0+: a single unified vocabulary (vocabulary.uncefact.org/untp/), where the
++    //  - 0.7.0: a single unified vocabulary (vocabulary.uncefact.org/untp/), where the
+     //    `credentialSubject` IS the Product and claims use `performanceClaim` /
+     //    `referenceCriteria`.
+     // Query both shapes (version-aware) so a graph in either version yields products.
+@@ -78,7 +80,7 @@ export async function listAllProducts(n3store: n3.Store): Promise<Product[]> {
+         ?criterion schemaorg:name ?criterionName .
+       }
+     `,
+-      // 0.7.0+ unified scheme
++      // 0.7.0 unified scheme
+       `
+       PREFIX untp: <https://vocabulary.uncefact.org/untp/>
+       PREFIX schemaorg: <https://schema.org/>
+@@ -205,7 +207,7 @@ export async function listAllProducts(n3store: n3.Store): Promise<Product[]> {
+     }
+
+     // Get simple claims (claims without criteria), version-aware across both
+-    // the 0.6.x per-type scheme and the 0.7.0+ unified scheme.
++    // the 0.6.x per-type scheme and the 0.7.0 unified scheme.
+     const simpleClaimsQueries = [
+       // 0.6.x scheme
+       `
+@@ -232,7 +234,7 @@ export async function listAllProducts(n3store: n3.Store): Promise<Product[]> {
+         FILTER NOT EXISTS { ?claim untp:assessmentCriteria ?criterion }
+       }
+     `,
+-      // 0.7.0+ unified scheme
++      // 0.7.0 unified scheme
+       `
+       PREFIX untp: <https://vocabulary.uncefact.org/untp/>
+       PREFIX schemaorg: <https://schema.org/>
+@@ -305,7 +307,7 @@ export async function listAllProducts(n3store: n3.Store): Promise<Product[]> {
+       }
+     }
+
+-    return Array.from(productsMap.values());
++    return [...productsMap.values(), ...listProducts080(n3store)];
+   } catch (error) {
+     console.error(`Error listing product claim criteria: ${error instanceof Error ? error.message : String(error)}`);
+     if (error instanceof Error && error.stack) {
+@@ -334,6 +336,8 @@ export async function getUnattestedIssuersForProduct(
+   n3store: n3.Store,
+   trustedDIDs: string[] = [],
+ ): Promise<string[]> {
++  const untrusted = untrusted080(dppId, n3store, trustedDIDs);
++  if (untrusted !== undefined) return untrusted;
+   try {
+     // Create a query engine
+     const mySparqlEngine = new querySparql.QueryEngine();
+diff --git a/packages/untp-test-suite/test/graph-080.test.cjs b/packages/untp-test-suite/test/graph-080.test.cjs
+new file mode 100644
+index 0000000..35cf3af
+--- /dev/null
++++ b/packages/untp-test-suite/test/graph-080.test.cjs
+@@ -0,0 +1,187 @@
++const assert = require('node:assert/strict');
++const test = require('node:test');
++const n3 = require('n3');
++const { remember080, listProducts080, untrusted080 } = require('../dist/untp-test/graph-080');
++
++const prefixes = `
++  @prefix vc: <https://www.w3.org/2018/credentials#> .
++  @prefix spec: <https://untp.unece.org/docs/specification/> .
++  @prefix u: <https://test.uncefact.org/vocabulary/> .
++  @prefix result: <http://example.org/result#> .
++  @prefix ex: <https://example.org/> .
++`;
++const criterion = 'ex:criterion u:conformityTopic ex:carbon; u:criteriaType ex:standard .';
++const measure = '[ u:metric ex:mass; u:measuredValue [ u:value 16; u:unitCode ex:kg ] ]';
++const score = '[ u:performanceScore [ u:code "A"; u:rank 1 ] ]';
++const passport = `
++  ex:passport a spec:product-passport; vc:issuer <did:web:producer>; vc:credentialSubject ex:item .
++  ex:item u:performanceClaim ex:claim .
++  ex:claim u:referenceCriteria ex:criterion; u:evidence [ u:linkURL "https://example.org/dcc" ];
++    u:claimedPerformance ${measure}, ${measure}, ${score} .
++  ${criterion}
++`;
++const certificate = `
++  ex:dcc a spec:conformity-credential; vc:issuer <did:web:lab>; vc:credentialSubject ex:attestation .
++  ex:attestation u:issuedToParty <did:web:producer>; u:assessorLevel <https://test.uncefact.org/vocabulary/assessor-level/third-party>;
++    u:includesAssessment ex:assessment .
++  ex:assessment u:assessedProduct [ u:verifiedProduct ex:item ]; u:assessedAgainst ex:criterion;
++    u:assessedPerformance ${score}, ${measure}, ${measure} .
++  ${criterion}
++`;
++function add(store, id, triples) {
++  const quads = new n3.Parser().parse(prefixes + triples);
++  remember080(store, 'https://example.org/' + id, quads);
++  store.addQuads(quads);
++}
++function graph(dpp = passport, dcc = certificate) {
++  const store = new n3.Store();
++  add(store, 'passport', dpp);
++  if (dcc) add(store, 'dcc', dcc);
++  return store;
++}
++function anchor(store, issuer, subject, registered = true) {
++  const id = issuer + '-' + subject;
++  add(
++    store,
++    id,
++    `ex:${id} a spec:identity-anchor; vc:issuer <did:web:${issuer}>; vc:credentialSubject <did:web:${subject}> .
++    ${
++      registered
++        ? '<did:web:' + subject + '> <https://www.w3.org/TR/vc-recognized-entities-1.0/#registration> ex:entry .'
++        : ''
++    }`,
++  );
++}
++const missing = (store, ...roots) =>
++  untrusted080(
++    'https://example.org/passport',
++    store,
++    roots.map((root) => 'did:web:' + root),
++  );
++const claims = (store) => listProducts080(store)[0].claims;
++
++test('matches a direct assessment with unordered results, including repeated values', () => {
++  const store = graph();
++  assert.equal(claims(store)[0].verified, true);
++  assert.equal(claims(store)[0].criteria[0].verifiedBy, 'did:web:lab');
++  assert.deepEqual(missing(store, 'producer'), ['did:web:lab']);
++  assert.deepEqual(missing(store, 'lab'), ['did:web:producer']);
++  assert.deepEqual(missing(store, 'producer', 'lab'), []);
++});
++
++for (const [field, before, after] of [
++  ['product', 'ex:item', 'ex:other'],
++  ['recipient', 'did:web:producer', 'did:web:other'],
++  ['independence', 'did:web:lab', 'did:web:producer'],
++  ['assessor level', 'third-party', 'first-party'],
++  ['criterion', 'ex:criterion', 'ex:other'],
++  ['topic', 'ex:carbon', 'ex:water'],
++  ['criteria type', 'ex:standard', 'ex:other'],
++  ['metric', 'ex:mass', 'ex:distance'],
++  ['unit', 'ex:kg', 'ex:g'],
++  ['value', '16', '17'],
++  ['datatype', '16', '"16"'],
++  ['score', '"A"', '"B"'],
++  ['multiplicity', ', ' + measure, ''],
++]) {
++  test('rejects mismatched ' + field, () => {
++    assert.equal(claims(graph(passport, certificate.replace(before, after)))[0].verified, false);
++  });
++}
++
++test('keeps unsupported claims visible, even with the same criterion and forged inference triples', () => {
++  const store = graph(
++    passport +
++      `
++    ex:item u:performanceClaim ex:other .
++    ex:other u:referenceCriteria ex:criterion; u:claimedPerformance ${measure};
++      result:allCriteriaVerified true; result:verifiedCriterion ex:criterion .
++  `,
++  );
++  assert.deepEqual(
++    claims(store)
++      .map((c) => c.verified)
++      .sort(),
++    [false, true],
++  );
++  assert.equal(claims(graph(passport.replace(criterion, '')))[0].verified, false);
++  assert.equal(claims(graph(passport, ''))[0].verified, false);
++  assert.equal(claims(graph(passport.replace('/dcc"', '/other"')))[0].verified, false);
++});
++
++test('keeps documents separate, including different passports for one product', () => {
++  const store = graph(passport, certificate.replace(criterion, ''));
++  assert.equal(claims(store)[0].verified, false);
++  add(store, 'second', passport.replace('ex:passport', 'ex:second'));
++  assert.equal(listProducts080(store).length, 2);
++  assert.throws(() => add(store, 'dcc', certificate), /ambiguous/);
++});
++
++test('requires an explicit trust path for each relevant issuer', () => {
++  const store = graph();
++  anchor(store, 'registry', 'producer');
++  anchor(store, 'root', 'unrelated');
++  anchor(store, 'root', 'lab', false);
++  anchor(store, 'body', 'lab');
++  anchor(store, 'lab', 'body');
++  assert.deepEqual(missing(store, 'registry', 'root'), ['did:web:lab']);
++  anchor(store, 'root', 'body');
++  assert.deepEqual(missing(store, 'registry', 'root'), []);
++  assert.deepEqual(missing(store), ['did:web:producer', 'did:web:lab']);
++});
++
++test('does not combine the target of one assessment with the results of another', () => {
++  const split =
++    certificate.replace('u:verifiedProduct ex:item', 'u:verifiedProduct ex:other') +
++    'ex:attestation u:includesAssessment ex:second . ex:second u:assessedProduct [ u:verifiedProduct ex:item ] .';
++  assert.equal(claims(graph(passport, split))[0].verified, false);
++});
++
++test('checks every supporting issuer and ignores unrelated certificates', () => {
++  const extra = certificate.replace('ex:dcc', 'ex:additional').replace('did:web:lab', 'did:web:second');
++  const unrelated = graph();
++  add(unrelated, 'additional', extra);
++  assert.deepEqual(missing(unrelated, 'producer', 'lab'), []);
++  const linked = graph(passport + 'ex:claim u:evidence [ u:linkURL "https://example.org/additional" ] .');
++  add(linked, 'additional', extra);
++  assert.deepEqual(missing(linked, 'producer', 'lab'), ['did:web:second']);
++});
++
++test('routes the 0.8.0 context through the public Tier 3 queries', async () => {
++  const jsonld = require('jsonld');
++  const { storeQuads } = require('../dist/untp-test/n3-utils');
++  const { listAllProducts, getUnattestedIssuersForProduct } = require('../dist/untp-test/rdf-utils');
++  const context = 'https://vocabulary.uncefact.org/untp/0.8.0/context/';
++  const previous = jsonld.documentLoader;
++  jsonld.documentLoader = async (url) => {
++    assert.equal(url, context);
++    return { documentUrl: url, contextUrl: null, document: { '@context': { id: '@id' } } };
++  };
++  try {
++    const store = new n3.Store();
++    const id = 'https://example.org/passport';
++    await storeQuads(
++      {
++        '@context': [context],
++        id,
++        '@type': 'https://untp.unece.org/docs/specification/product-passport',
++        'https://www.w3.org/2018/credentials#issuer': { id: 'did:web:producer' },
++        'https://www.w3.org/2018/credentials#credentialSubject': {
++          id: 'https://example.org/item',
++          'https://test.uncefact.org/vocabulary/performanceClaim': { id: 'https://example.org/unverified' },
++        },
++      },
++      'passport.json',
++      store,
++      true,
++    );
++    const products = await listAllProducts(store);
++    assert.equal(products.length, 1);
++    assert.equal(products[0].dppId, id);
++    assert.equal(products[0].claims[0].verified, false);
++    assert.deepEqual(await getUnattestedIssuersForProduct(id, store), ['did:web:producer']);
++    assert.deepEqual(await getUnattestedIssuersForProduct(id, store, ['did:web:producer']), []);
++  } finally {
++    jsonld.documentLoader = previous;
++  }
++});

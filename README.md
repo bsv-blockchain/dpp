@@ -150,7 +150,9 @@ The 1Color examples use synthetic proofs to demonstrate the token lifecycle. The
 
 **Published on npm.** The [23 December 2026 release](docs/reference/publication-history/beta-16-publication.md) adds evidence recovery and comparison between index replicas. Starter `0.1.0-beta.8` pins the four runtime packages in [`dpp-release-2026-12-4`](docs/packages/README.md#install-from-npm). New passports use record version 2. Readers also support version 1.
 
-**In development.** Starter `0.1.0-beta.9` and [`dpp-release-2026-12-5`](docs/reference/release-sets.md#the-current-set) are source candidates. To try them before publication, [build the local packages](docs/packages/README.md#test-unreleased-source).
+**In development.** Starter `0.1.0-beta.10` and [`dpp-release-2026-12-6`](docs/reference/release-sets.md#the-current-set) are source candidates. To try them before publication, [build the local packages](docs/packages/README.md#test-unreleased-source).
+
+The [passport exchange example](examples/passport-exchange/README.md) shows how to issue and revoke a W3C credential and test [experimental UNTP 0.8.0 exchange](docs/interoperability/README.md#experimental-passport-exchange) for the same synthetic product.
 
 [Release guide](docs/releases.md) · [Changelog](CHANGELOG.md) · [Upgrade guide](docs/migration.md) · [Release history](docs/reference/release-history.md)
 
