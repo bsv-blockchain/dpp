@@ -6,6 +6,7 @@ import { openAdminMainnetPilot, type AdminAccess, type MainnetExpectations, type
 import { minimumFee, unlockBytes, type FeeTerms } from './funding.js'
 import { readGeneralPassport, verifyDirectIssueOrigin, type GeneralExpectations } from './index.js'
 import { signRepair } from './repair.js'
+import { isSampleBranch } from './mainnetSample.js'
 import { directStep, type DirectIntent, type DirectStep } from './direct.js'
 import { generalItem } from './general.js'
 import { verifyAcceptance } from './reader.js'
@@ -170,6 +171,9 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
   async function prepare(input: TransferOrigin, history: readonly TransferEvidence[], request: TransferRequest, now: () => string) {
     request = structuredClone(request)
     const tip = await read(input, history)
+    if (input.network === 'main') {
+      check(isSampleBranch(input.expected, [...history.map(e => e.request), request]), 'mainnet-sample-required')
+    }
     const body = terms(tip, request)
     const current = async () => {
       await guard()
@@ -213,6 +217,7 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
   async function observeRepair(input: TransferOrigin, history: readonly TransferEvidence[], id: string, at: string,
     signer: Parameters<typeof signRepair>[3], artefactsDir?: string) {
     const state = await read(input, history)
+    if (input.network === 'main') check(isSampleBranch(input.expected, history.map(e => e.request)), 'mainnet-sample-required')
     const bytes = await signRepair(state, id, at, {
       async createSignature(args) {
         await guard()

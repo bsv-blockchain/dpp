@@ -1,3 +1,4 @@
+import { mainnetSample } from '../../oneColor/mainnetSample.js'
 import { readDirectEvidence, reviewDirectBundle } from '../../oneColor/directEvidence.js'
 import { readRepair } from '../../oneColor/repair.js'
 import { prepareGs1 } from './inspection.js'
@@ -33,10 +34,11 @@ function access(): AdminAccess {
 
 async function fixture(satoshis = 2000) {
   const { body, funding, trust } = await issueTerms({ format: DIRECT_FORMAT, direct: true, fundingSatoshis: satoshis })
+  const requestId = 'a253d0ff-96b7-454a-863b-cac06963770b'
   const request: MainnetRequest = {
-    network: 'main', requestId: body.requestId, nonce: body.nonce, passportId: body.passportId,
-    issuer: body.issuer, publisher: body.publisher, controller: body.controller, subject: body.subject,
-    publicJSON: body.publicJSON, protectedDigest: body.protectedDigest, timestamp: body.timestamp, expiresAt: body.expiresAt,
+    network: 'main', requestId, nonce: body.nonce, ...mainnetSample(requestId),
+    issuer: body.issuer, publisher: body.publisher, controller: body.controller,
+    timestamp: body.timestamp, expiresAt: body.expiresAt,
   }
   const session = access()
   const pilot = await openAdminMainnetPilot(session)
@@ -88,6 +90,20 @@ describe('private Mainnet v4 direct issuance', () => {
     await expect(pilot.issue({ ...request, subject: 'item:OTHER/01' }, host)).rejects.toThrow('bad-product')
     expect(host.issuer.createSignature).not.toHaveBeenCalled()
     expect(host.quote).not.toHaveBeenCalled()
+  })
+
+  it('refuses edited sample data and substituted identifiers before quoting or signing', async () => {
+    const { request, pilot, host } = await fixture()
+    expect(JSON.parse(request.publicJSON).serialNumber).toMatch(/^DEMO-[A-F0-9]{15}$/)
+    for (const edit of [
+      { publicJSON: request.publicJSON.replace('Example Cycles', 'Another maker') },
+      { publicJSON: request.publicJSON.replace('care@cycles.example', 'person@example.org') },
+      { passportId: 'urn:uuid:728444e6-89c0-400e-9ebc-7f6229a8fe51' },
+      { protectedDigest: '12'.repeat(32) },
+      { ...mainnetSample('728444e6-89c0-400e-9ebc-7f6229a8fe51') },
+    ]) await expect(pilot.issue({ ...request, ...edit }, host)).rejects.toThrow('mainnet-sample-required')
+    expect(host.quote).not.toHaveBeenCalled()
+    expect(host.issuer.createSignature).not.toHaveBeenCalled()
   })
 
   it('checks the real spend, receipt and issuer confirmation, with no settlement claim', async () => {
@@ -233,7 +249,8 @@ describe('private Mainnet v4 direct issuance', () => {
     expect(host.signReserved).not.toHaveBeenCalled()
     session.enabled = true
     await issue()
-    request.requestId = 'another-request'
+    request.requestId = '728444e6-89c0-400e-9ebc-7f6229a8fe51'
+    Object.assign(request, mainnetSample(request.requestId))
     await expect(issue()).rejects.toThrow('reservation-refused')
     expect(host.signReserved).toHaveBeenCalledOnce()
   })
@@ -273,6 +290,8 @@ describe('private v4 transfers', () => {
     const prepare = (change = {}) => pilot.prepare(origin, [], { ...request, ...change }, () => clock)
     await expect(prepare({ controller: identity(receiver) })).rejects.toThrow('wrong-controller')
     await expect(prepare({ miningFee: { satoshis: 1, bytes: 1 } })).rejects.toThrow('insufficient-carrier')
+    await expect(prepare({ change: 'correction', controller: packet.report.body.controller,
+      careNote: 'Unreviewed details' })).rejects.toThrow('mainnet-sample-required')
     const step = await prepare()
     const hex = (bytes: Uint8Array) => Utils.toHex(Array.from(bytes))
     const actorSignature = hex(await sign(receiver, actorProof(step.body)))
@@ -342,7 +361,7 @@ it('keeps a repair separate, corrects under hold, releases only that hold and ve
     const i = history.length + 1
     const request = { change, requestId: 'review-' + i, timestamp: time(i), expiresAt: time(i, '10'),
       nonce: ('a' + i).repeat(32), controller: identity(receiver), destinationScript: change === 'retire' ? '' : destination,
-      ...(change === 'correction' && { careNote: 'Wipe with a dry cloth.' }), miningFee: { satoshis: 1, bytes: 100 } }
+      ...(change === 'correction' && { careNote: 'Dry with a cloth.' }), miningFee: { satoshis: 1, bytes: 100 } }
     const step = await pilot.prepare(origin, history, request, () => time(i, '01'))
     const hex = (bytes: Uint8Array) => Utils.toHex(Array.from(bytes))
     const actorSignature = hex(await sign(change === 'retire' || change === 'correction' ? issuer : receiver, step.actor))

@@ -16,7 +16,7 @@ const { devDependencies } = manifest(root)
 const pilot = process.argv.includes('--admin-mainnet')
 const preview = {
   name: pkg.name,
-  version: pilot ? '0.0.0-1color.12.admin.3' : '0.0.0-1color.11',
+  version: pilot ? '0.0.0-1color.12.admin.4' : '0.0.0-1color.11',
   private: true,
   description: pilot ? 'Private DPP 1Color preview with an admin-only issuance and transfer pilot'
     : 'Local DPP protocol preview with offline General and lot 1Color readers',
@@ -40,6 +40,8 @@ const preview = {
       types: './dist/oneColor/publicRepair.d.ts', node: './dist/oneColor/publicRepair.js',
     }, './one-color/sector': {
       types: './dist/oneColor/sector.d.ts', node: './dist/oneColor/sector.js',
+    }, './one-color/mainnet-sample': {
+      types: './dist/oneColor/mainnetSample.d.ts', default: './dist/oneColor/mainnetSample.js',
     }, './one-color/admin-mainnet': {
       types: './dist/oneColor/adminMainnet.d.ts', node: './dist/oneColor/adminMainnet.js',
     }, './one-color/admin-transfers': {

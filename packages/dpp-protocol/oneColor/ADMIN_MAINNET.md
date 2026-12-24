@@ -2,6 +2,12 @@
 
 This private Node.js entry point issues and reads one experimental `dpp-1color@4` General item on Mainnet. It uses the v4 layout and signs `network: 'main'`. It cannot upgrade Testnet records. The standard reader still requires Testnet. The ordinary protocol package and production PushDrop rules are unchanged.
 
+## Fictional Mainnet records
+
+Use a fresh random UUID v4 as the request ID. Spread `mainnetSample(requestId)` from `@bsv/dpp-protocol/one-color/mainnet-sample` into the request. The wallet must independently derive and compare these fields before accepting. The sample binds the passport ID, subject, generated serial, fictional maker, public General document and empty protected digest. Never pass a customer record or a real product identifier into this exercise.
+
+Only `sampleCorrection(currentCareNote)` may replace the care instructions. The writer checks the origin and previous corrections before preparing another spend or signing a repair. A host must also call `isSampleBranch` on the verified issue and ordered requests before publishing saved bytes, including retries. Keep earlier evidence readable without using it for new writes. Label the review, passport and certificates **Experimental 1Color v4**. A real transaction exposes public keys and the sample permanently.
+
 ## Build the private archive
 
 From the repository root with the locked dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet`. The pilot archive is `packages/dpp-protocol/oneColor/dist/bsv-dpp-protocol-0.0.0-1color.12.admin.3.tgz`. The default preview build excludes the pilot. Keep the archive on the server and pin its digest in the consuming application.

@@ -32,6 +32,7 @@ export function checkConsumer(archive, root, pilot = false) {
       const transfers = '@bsv/dpp-protocol/one-color/admin-transfers'
       if (${pilot}) {
         for (const [entry, names] of Object.entries({
+          'mainnet-sample': ['isSampleBranch', 'mainnetSample', 'sampleCorrection'],
           direct: ['directStep', 'intentFrom'], 'direct-evidence': ['readDirectEvidence', 'reviewDirectBundle'],
           repair: ['readRepair'], sector: ['openSectorProfile'],
         })) assert.deepEqual(Object.keys(await import('@bsv/dpp-protocol/one-color/' + entry)), names)
@@ -46,6 +47,7 @@ export function checkConsumer(archive, root, pilot = false) {
           enabled: true, network: 'main', currentAdmin: async () => undefined,
         }), /admin-required/)
       } else {
+        await assert.rejects(import('@bsv/dpp-protocol/one-color/mainnet-sample'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
         await assert.rejects(import(transfers), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
         await assert.rejects(import(entry), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
       }
