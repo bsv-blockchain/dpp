@@ -8,3 +8,5 @@ declare module '@digitalbazaar/ecdsa-rdfc-2019-cryptosuite' { export const crypt
 declare module '@digitalbazaar/ecdsa-multikey' {
   export const generate: any; export const from: any; export const fromJwk: any; export const fromRaw: any; export const toJwk: any;
 }
+
+declare module 'jsonld' { export function expand(value: object, options: object): Promise<Record<string, unknown>[]>; }

@@ -6,7 +6,15 @@ This file records what a consumer of the `@bsv/dpp-*` packages, the contracts an
 
 ## Unreleased
 
-The [`dpp-release-2026-12-5` candidate](reference/release-sets.md#the-current-set) selects protocol `0.3.0-beta.14`, credentials `0.2.0-beta.10` and overlay `0.4.0-beta.18`. Overlay advances its exact protocol dependency. Profiles stays at `0.3.0-beta.13`. Starter `0.1.0-beta.9` pins this set. The wire formats, frozen profiles and conformance claims are unchanged.
+The [`dpp-release-2026-12-6` candidate](reference/release-sets.md#the-current-set) selects protocol and profiles `0.3.0-beta.14`, credentials `0.2.0-beta.11` and overlay `0.4.0-beta.19`. Starter `0.1.0-beta.10` pins this set. The native wire formats, frozen profiles and required conformance claims are unchanged.
+
+`@bsv/dpp-credentials/exchange` adds [opt-in W3C passport issuance, verification and revocation](packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) and experimental UNTP serial passport, conformity and traceability credentials. Credentials and overlay pin the matching profiles package. The UNTP tests target a 0.8.0 development snapshot. The unmodified upstream suite still fails one graph assertion on each of two inputs.
+
+The [release guide](releases.md) now links the published packages, receipts, changelog and migration steps. The repository README includes a quick start and a walkthrough of passport verification.
+
+The private 1Color v4 pilot adds direct transfers, holds, releases, care corrections and retirement to administrator-only issuance. New Mainnet writes are restricted to fictional samples. A BRC-100 treasury wallet can fund issuance with multiple inputs and return change. The pilot checks the exact transaction and fee before signing with `noSend`. Publication remains a separate host action. Keep the pilot archive on the server. The default preview remains Testnet-only, and the public protocol package and starter keep the existing production record format.
+
+The pilot verifies portable histories against independently supplied identifiers and flags missing recipient acceptances. Issuers can sign a repair report separately from the passport history. The offline checks leave transaction inclusion and spendability unknown. The sector reader checks Testnet v8 battery and textile histories against an approved public projection.
 
 `@bsv/dpp-credentials` adds [isolated testnet resolution](packages/dpp-credentials.md#resolve-a-lifecycle-issuer) through `createTestnetDidBsvResolver` and `testnetDidBsvAuthorisesAssertion`. The existing resolver and assertion helper remain mainnet-only. Requiring a `network` field on `DidBsvResolution` is a **breaking change for stored results and fixtures**. Both assertion helpers reject unlabelled results. [Resolve older evidence again](migration.md#keep-did-networks-separate) before checking a current key.
 

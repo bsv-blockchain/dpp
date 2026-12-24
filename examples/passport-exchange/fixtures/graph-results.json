@@ -1,0 +1,136 @@
+{
+  "upstream": "303573b56df0bf4775941b8d1d6027b00511a005",
+  "patchSha256": "98db339340208399d209423d5e3e5db672f9ad7b52ccc92234a055a7fe3165df",
+  "datasets": {
+    "legacy": {
+      "documents": 2,
+      "suites": 8,
+      "tests": 12,
+      "passes": 12,
+      "pending": 0,
+      "failures": 0,
+      "exceptions": []
+    },
+    "main": {
+      "documents": 3,
+      "suites": 10,
+      "tests": 16,
+      "passes": 16,
+      "pending": 0,
+      "failures": 0,
+      "exceptions": [],
+      "products": 1,
+      "claims": 2,
+      "supported": 2,
+      "untrustedIssuers": []
+    },
+    "recorded": {
+      "documents": 3,
+      "suites": 10,
+      "tests": 16,
+      "passes": 16,
+      "pending": 0,
+      "failures": 0,
+      "exceptions": [],
+      "products": 1,
+      "claims": 2,
+      "supported": 2,
+      "untrustedIssuers": []
+    },
+    "complete": {
+      "documents": 36,
+      "suites": 76,
+      "tests": 148,
+      "passes": 148,
+      "pending": 0,
+      "failures": 0,
+      "exceptions": [],
+      "products": 3,
+      "claims": 8,
+      "supported": 8,
+      "untrustedIssuers": []
+    },
+    "samples": {
+      "documents": 24,
+      "suites": 52,
+      "tests": 100,
+      "passes": 99,
+      "pending": 0,
+      "failures": 1,
+      "exceptions": [
+        {
+          "type": "fail",
+          "name": "Tier 3 - UNTP RDF Validation tag:tier3 tag:untp Verifications should verify all product claims and issuer trust chains",
+          "error": "Product \"75 kWh Li-ion Battery Pack\": all issuers should be attested: expected [ Array(1) ] to be empty"
+        }
+      ],
+      "products": 3,
+      "claims": 8,
+      "supported": 0,
+      "untrustedIssuers": [
+        "did:web:sample-battery.example.com",
+        "did:web:sample-mine.example.com",
+        "did:web:sample-refinery.example.com"
+      ]
+    },
+    "missing": {
+      "documents": 28,
+      "suites": 60,
+      "tests": 116,
+      "passes": 115,
+      "pending": 0,
+      "failures": 1,
+      "exceptions": [
+        {
+          "type": "fail",
+          "name": "Tier 3 - UNTP RDF Validation tag:tier3 tag:untp Verifications should verify all product claims and issuer trust chains",
+          "error": "Product \"75 kWh Li-ion Battery Pack\", Claim \"greenhouse-gas-emissions\": should be verified: expected false to be true"
+        }
+      ],
+      "products": 3,
+      "claims": 8,
+      "supported": 0,
+      "untrustedIssuers": []
+    },
+    "untrusted": {
+      "documents": 36,
+      "suites": 76,
+      "tests": 148,
+      "passes": 147,
+      "pending": 0,
+      "failures": 1,
+      "exceptions": [
+        {
+          "type": "fail",
+          "name": "Tier 3 - UNTP RDF Validation tag:tier3 tag:untp Verifications should verify all product claims and issuer trust chains",
+          "error": "Product \"75 kWh Li-ion Battery Pack\": all issuers should be attested: expected [ 'did:web:sample-cab.example.com' ] to be empty"
+        }
+      ],
+      "products": 3,
+      "claims": 8,
+      "supported": 8,
+      "untrustedIssuers": [
+        "did:web:sample-cab.example.com"
+      ]
+    },
+    "mismatch": {
+      "documents": 36,
+      "suites": 76,
+      "tests": 148,
+      "passes": 147,
+      "pending": 0,
+      "failures": 1,
+      "exceptions": [
+        {
+          "type": "fail",
+          "name": "Tier 3 - UNTP RDF Validation tag:tier3 tag:untp Verifications should verify all product claims and issuer trust chains",
+          "error": "Product \"Copper Concentrate (Cu 30%)\", Claim \"greenhouse-gas-emissions\": should be verified: expected false to be true"
+        }
+      ],
+      "products": 3,
+      "claims": 8,
+      "supported": 7,
+      "untrustedIssuers": []
+    }
+  }
+}

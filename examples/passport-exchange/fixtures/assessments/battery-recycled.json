@@ -1,0 +1,132 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://vocabulary.uncefact.org/untp/0.8.0/context/"
+  ],
+  "type": [
+    "DigitalConformityCredential",
+    "VerifiableCredential"
+  ],
+  "id": "https://credentials.sample-cab.example.com/dcc/battery-recycled",
+  "name": "Synthetic assessment of battery recycled content",
+  "issuer": {
+    "type": [
+      "Party"
+    ],
+    "id": "did:web:sample-cab.example.com",
+    "name": "Synthetic assessment body"
+  },
+  "validFrom": "2025-05-01T00:00:00Z",
+  "credentialSubject": {
+    "type": [
+      "ConformityAttestation"
+    ],
+    "id": "https://credentials.sample-cab.example.com/dcc/battery-recycled#attestation",
+    "name": "Synthetic assessment of battery recycled content",
+    "issuedToParty": {
+      "type": [
+        "Party"
+      ],
+      "id": "did:web:sample-battery.example.com",
+      "name": "Sample Battery Mfg GmbH"
+    },
+    "assessorLevel": "third-party",
+    "assessmentLevel": "unspecified",
+    "evidenceSelection": "cab-controlled",
+    "attestationType": "verification",
+    "conformityAssessment": [
+      {
+        "type": [
+          "ConformityAssessment"
+        ],
+        "id": "https://credentials.sample-cab.example.com/dcc/battery-recycled#assessment",
+        "name": "Synthetic assessment of battery recycled content",
+        "assessmentDate": "2025-05-01",
+        "assessmentCriteria": [
+          {
+            "type": [
+              "Criterion"
+            ],
+            "id": "https://sample-scheme.responsiblebusiness.org/criteria/recycled-content/v8",
+            "name": "Recycled Content Requirements (RBA Code of Conduct Section C.5)",
+            "criteriaType": "scheme-criterion",
+            "conformityTopic": [
+              {
+                "type": [
+                  "ConformityTopic"
+                ],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/recycled-material-integration",
+                "name": "Recycled Material Integration"
+              }
+            ]
+          }
+        ],
+        "assessedPerformance": [
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Recycled Content Percentage"
+            },
+            "measure": {
+              "value": 16,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Cobalt Recycled Content"
+            },
+            "measure": {
+              "value": 16,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Lithium Recycled Content"
+            },
+            "measure": {
+              "value": 6,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Nickel Recycled Content"
+            },
+            "measure": {
+              "value": 8,
+              "unit": "P1"
+            }
+          }
+        ],
+        "assessedProduct": [
+          {
+            "product": {
+              "type": [
+                "Product"
+              ],
+              "id": "https://id.sample-battery.example.com/product/bat-75kwh-2025",
+              "name": "75 kWh Li-ion Battery Pack"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

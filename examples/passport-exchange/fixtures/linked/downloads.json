@@ -1,0 +1,23 @@
+{
+  "passport": {
+    "credentialId": "urn:bsv:dpp:passport:42183763f1d3e8e22443ff8d0295b5f0da8e032d19976c935c41d37a930d4ad6",
+    "sha256": "2f2d4b658f207e1b3bf49637d1649fee49fc0ba835a1af18edb49d529d53743b",
+    "issuer": "did:web:issuer.example",
+    "mediaType": "application/vc+jwt",
+    "keyId": "did:web:issuer.example#jose"
+  },
+  "certificate": {
+    "credentialId": "urn:bsv:dpp:passport:3df57cf064a049d6eea4b528d61e1e83bfceb47e9d2800f9574107a4dd917e1b",
+    "sha256": "41c878f101b4df746869c62247bef37ea8fa5547f34f514981b3468e8790a4a7",
+    "issuer": "did:webvh:QmVRLjBVREiHgtWKWzhwtey5ArHqiMqU7ekrDkr4X18g9C:assessor.example",
+    "mediaType": "application/vc+jwt",
+    "keyId": "did:webvh:QmVRLjBVREiHgtWKWzhwtey5ArHqiMqU7ekrDkr4X18g9C:assessor.example#jose"
+  },
+  "event": {
+    "credentialId": "urn:bsv:dpp:passport:e40f0f18e72e48003097927e7fb44915a705871c12fb309ecf36f5225fc6d878",
+    "sha256": "6a40481bbc5fa3f1fcaab71f528d4b08db7e50062f8d95c621bed44b7c99051c",
+    "issuer": "did:web:issuer.example",
+    "mediaType": "application/vc+jwt",
+    "keyId": "did:web:issuer.example#jose"
+  }
+}

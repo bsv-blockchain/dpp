@@ -1,0 +1,21 @@
+{
+  "version": "0.8.0",
+  "productId": "https://id.example.org/01/09520123456788/21/SERIAL-0001",
+  "revision": "r3",
+  "evaluationTime": "2026-12-01T12:15:00Z",
+  "archiveSha256": "64962c9b875e6edbfaa5391214ae2c65a2c9266b2ddf0a5cae02f42bd3c7ed55",
+  "snapshots": {
+    "active": {
+      "passport": "active",
+      "assessment": "active",
+      "event": "active",
+      "supportedClaims": 2
+    },
+    "revoked": {
+      "passport": "active",
+      "assessment": "revoked",
+      "event": "revoked",
+      "supportedClaims": 0
+    }
+  }
+}

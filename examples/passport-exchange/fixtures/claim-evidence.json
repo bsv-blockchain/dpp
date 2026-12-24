@@ -1,0 +1,10 @@
+{
+  "https://sample-battery.example.com/claims/battery-carbon-2025": "carbon-verification-bat-75kwh.json",
+  "https://sample-battery.example.com/claims/battery-recycled-2025": "battery-recycled.json",
+  "https://sample-battery.example.com/claims/battery-efficiency-2025": "battery-efficiency.json",
+  "https://sample-battery.example.com/claims/battery-due-diligence-2025": "due-diligence-bat-2025.json",
+  "https://sample-refinery.example.com/claims/product-carbon-2025": "cathode-carbon.json",
+  "https://sample-refinery.example.com/claims/product-recycled-2025": "cathode-recycled.json",
+  "https://sample-mine.example.com/claims/product-carbon-2025": "concentrate-carbon.json",
+  "https://sample-mine.example.com/claims/product-water-2025": "concentrate-water.json"
+}

@@ -453,8 +453,10 @@ describe('where the claim sits in the package', () => {
 
   it('is the only code that imports the protocol package or the SDK, so every other entry point loads neither', () => {
     const files = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.split('\\').join('/')).filter((f) => f.endsWith('.ts')).sort()
-    const importing = files.filter((file) => specifiers(file).some((s) => s.startsWith('@bsv/')))
+    const importing = files.filter((file) => specifiers(file).some((s) => s.startsWith('@bsv/') && s !== '@bsv/dpp-profiles'))
     expect(importing).toEqual(['epcis-lifecycle/claim.ts', 'epcis-lifecycle/jcs.ts', 'epcis-lifecycle/shared.ts', 'parked/epcis-event.ts'])
+    const profiles = files.filter((file) => specifiers(file).includes('@bsv/dpp-profiles'))
+    expect(profiles).toEqual(['passport/model.ts', 'passport/untp-resolution.ts'])
     // Nothing outside the claim's own folder and the parked module imports from either.
     const reaching = files.filter((file) => !/^(epcis-lifecycle|parked)\//.test(file) && specifiers(file).some((s) => /epcis-lifecycle|parked\//.test(s)))
     expect(reaching).toEqual(['epcis-lifecycle.ts'])

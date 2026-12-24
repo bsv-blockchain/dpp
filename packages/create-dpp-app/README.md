@@ -51,7 +51,7 @@ Save a draft, publish it, register one unit and publish a revision. Check that t
 
 ## Versions
 
-Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This starter, `0.1.0-beta.9`, uses `dpp-release-2026-12-5` with protocol `0.3.0-beta.14`, profiles `0.3.0-beta.13`, overlay `0.4.0-beta.18`, credentials `0.2.0-beta.10`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
+Each release of this package scaffolds one DPP release set, named under `dpp` in `package.json`, with the exact package versions it pins. This starter, `0.1.0-beta.10`, uses `dpp-release-2026-12-6` with protocol `0.3.0-beta.14`, profiles `0.3.0-beta.14`, overlay `0.4.0-beta.19`, credentials `0.2.0-beta.11`, SDK `4.1.2` and Vitest `5.1.2`. The generated app imports `@bsv/dpp-protocol` directly. A new release set requires a new starter version.
 
 ## Development
 

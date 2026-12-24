@@ -223,6 +223,15 @@ out.push(['dpp-credentials: both resolvers accept transaction checks and the Tes
   typeof credentials.createTestnetDidBsvResolver({ origin: 'https://test.example', requireTransaction: { sdk } }) === 'function' &&
   typeof credentials.testnetDidBsvAuthorisesAssertion === 'function'])
 out.push(['dpp-credentials/exchange: verifies the external representation', typeof exchange.verifyExternalCredential === 'function' && exchange.EXTERNAL_REPRESENTATIONS.includes('vc-di-ecdsa-rdfc-2019@1')])
+const passport = await exchange.loadPassportExchange()
+const untp = await exchange.loadUntpExchange()
+out.push(['dpp-credentials/exchange: the passport loader supplies issuance, verification, downloads and revocation', ['issuePassport', 'verifyPassport', 'readPassport', 'publishStatusList', 'readStatusList', 'revokePassport', 'SqlitePassportStore'].every(name => typeof passport[name] === 'function')])
+out.push(['dpp-credentials/exchange: the UNTP loader supplies serial exchange, linked evidence and discovery', ['importUntp', 'exportUntp', 'inspectUntpDocument', 'verifyUntpCredential', 'exportConformityCredential', 'exportTraceabilityEvent', 'verifyClaimEvidence', 'resolveUntpLinks'].every(name => typeof untp[name] === 'function')])
+for (const profile of [passport.PASSPORT_PROFILE, untp.UNTP_PROFILE, untp.DCC_PROFILE, untp.DTE_PROFILE]) {
+  const manifest = require('@bsv/dpp-profiles/manifests/exchange/' + profile + '.json')
+  out.push(['dpp-profiles: the installed exchange manifest matches ' + profile, manifest.profile === profile])
+}
+out.push(['dpp-profiles: the pinned interoperability inputs match the UNTP loader', require('@bsv/dpp-profiles/manifests/passport/interop-v1.json').profile === untp.UNTP_PROFILE])
 const parsed = epcisSource.parseEpcisSource(new TextEncoder().encode(JSON.stringify({ '@context': ['https://ref.gs1.org/standards/epcis/2.0.1/epcis-context.jsonld'], type: 'EPCISDocument', schemaVersion: '2.0', creationDate: '2026-09-06T00:00:00Z', epcisBody: { eventList: [] } })), { mediaType: 'application/json' })
 out.push(['dpp-credentials/epcis-source: parses an empty document', parsed.ok === true])
 // GS1 publishes its files under its own terms, so no installed package contains one, and validation refuses by name until the consumer provisions them.
@@ -291,7 +300,7 @@ import { DppTopicManager, type DppRecordStore, type EvidenceExportPart } from '@
 import { startOverlayService, type OverlayHttpOptions } from '@bsv/dpp-overlay/server'
 import { readManifest, type ProfileManifest, type InteroperabilityProfileId, type ProfileStatus, type RetiredProfileId } from '@bsv/dpp-profiles'
 import { createDidBsvResolver, createTestnetDidBsvResolver, didBsvAuthorisesAssertion, testnetDidBsvAuthorisesAssertion, parseStrictJsonBytes, type Credential, type DidBsvResolution } from '@bsv/dpp-credentials'
-import { verifyExternalCredential, type ExternalVerification, type ExternalVerificationPolicy } from '@bsv/dpp-credentials/exchange'
+import { loadPassportExchange, loadUntpExchange, verifyExternalCredential, type ExternalVerification, type ExternalVerificationPolicy, type PassportReader, type PassportInspection, type UntpArtefacts, type UntpInspection } from '@bsv/dpp-credentials/exchange'
 import { parseEpcisSource, type EpcisParseResult, type EpcisLimits } from '@bsv/dpp-credentials/epcis-source'
 import { exportEpcisRecovery, importEpcisSource, pullEpcisEvents, restoreEpcisRecovery, type EpcisExchangeStorage, type EpcisFetch, type EpcisImportRecord, type EpcisImportOutcome, type EpcisPullOutcome, type EpcisPullSource, type EpcisRecoveryExportRefusal, type EpcisRecoveryRefusal, type EpcisRecoverySource, type ExportedEpcisRecovery, type RestoredEpcisRecovery } from '@bsv/dpp-credentials/epcis-exchange'
 import { verifyEpcisLifecycleClaim, epcisLifecycleCredentialVerifierFor, type EpcisLifecycleVerification, type SignedEpcisLifecycleClaim } from '@bsv/dpp-credentials/epcis-lifecycle'
@@ -333,6 +342,11 @@ export async function destination(tx: string, request: HolderDestinationRequest,
     ? await proveHolderDestination(tx, request, at, wallet, {})
     : await proveHolderDestination(tx, request, at, wallet)
   return verifyDeliverySignature(tx, request, at, signature)
+}
+export async function readPassports(reader: PassportReader, original: Uint8Array, jwt: Uint8Array, artefacts: UntpArtefacts): Promise<[PassportInspection, UntpInspection]> {
+  const passport = await loadPassportExchange()
+  const untp = await loadUntpExchange()
+  return [await passport.verifyPassport(reader, original), await untp.importUntp(reader, jwt, artefacts)]
 }
 export async function credentials(credential: Credential, bytes: Uint8Array, policy: ExternalVerificationPolicy, limits: Partial<EpcisLimits>): Promise<[ExternalVerification, EpcisParseResult]> {
   void parseStrictJsonBytes

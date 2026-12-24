@@ -82,3 +82,9 @@ describe('profile combinations (conformance.md §4)', () => {
     expect(codes({ baseline: 'native-baseline@9', industry: 'battery@9', exchange: ['x@1'], operator: 'solo@1', purpose: 'read' })).toEqual(['baseline-unknown', 'industry-unknown', 'exchange-unknown', 'operator-unknown'])
   })
 })
+
+it.each(['dpp-passport-di@1', 'untp-0.8.0-jose@1', 'untp-dcc-0.8.0-jose@1', 'untp-dte-0.8.0-jose@1'])('permits a %s pilot without selecting a release claim', profile => {
+  const selection = { baseline: 'native-baseline@2' as const, exchange: [profile] }
+  expect(checkSelection({ ...selection, purpose: 'write' }).ok).toBe(true)
+  expect(codes({ ...selection, purpose: 'claim' })).toEqual(['exchange-proposed'])
+})

@@ -67,3 +67,31 @@ describe('the exchange and operator profile catalogue', () => {
     expect(validateExtension(withoutProfile)).toBe(false)
   })
 })
+
+it('keeps W3C intake separate from issuance and binds each UNTP version to its own artefacts', () => {
+  const existing = readExchangeProfile('vc-di-ecdsa-rdfc-2019@1')
+  const issuance = readExchangeProfile('dpp-passport-di@1')
+  expect(issuance.representation).toBe(existing.representation)
+  expect(issuance.proofSuites).toMatchObject([{ support: 'issue-and-verify' }])
+  expect(existing.proofSuites).toMatchObject([{ support: 'verify-only' }])
+  const pins = read('manifests/passport/interop-v1.json') as { files: Record<string, { sha256: string }> }
+  for (const profile of ['untp-0.7.0-jose@1', 'untp-0.8.0-jose@1'] as const) {
+    const manifest = readExchangeProfile(profile)
+    expect(manifest.representation).toBe(profile)
+    const files = manifest.artefacts as { id: string; version: string; digest: string }[]
+    for (const kind of ['schema', 'context']) {
+      const file = files.find(f => f.id === 'untp-dpp-' + kind)!
+      expect(pins.files[file.version + '.' + kind + '.json'].sha256).toBe(file.digest)
+    }
+  }
+})
+
+it.each(['dcc', 'dte'] as const)('binds the %s profile to every external dependency', kind => {
+  const pins = read('manifests/passport/interop-v1.json') as { files: Record<string, { sha256: string }> }
+  const profile = readExchangeProfile(`untp-${kind}-0.8.0-jose@1`)
+  const names = ['0.8.0.' + kind + '.json', '0.8.0.context.json']
+  if (kind === 'dte') names.push('epcis-json-schema.json', 'epcis-context.jsonld')
+  const entries = profile.artefacts as { digest: string }[]
+  expect(entries.map(a => a.digest)).toEqual(names.map(name => pins.files[name].sha256))
+  expect(profile.specification).toBe('spec/untp-credentials.md')
+})

@@ -2,7 +2,7 @@
 
 For a new installation, use the [current npm packages](../packages/README.md#install-from-npm). To check an existing installation, compare the versions in your lockfile with the [current set](release-sets.md#the-current-set) or an earlier set below. Each publication receipt identifies the source revision and the approved package archives.
 
-The current source candidate is [`dpp-release-2026-12-5`](release-sets.md#the-current-set). The latest published packages are listed in the first row below.
+The current source candidate is [`dpp-release-2026-12-6`](release-sets.md#the-current-set). The latest published packages are listed in the first row below.
 
 ## Where the records are kept
 

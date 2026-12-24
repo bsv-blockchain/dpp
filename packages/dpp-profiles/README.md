@@ -4,17 +4,23 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-profiles@0.3.0-beta.13`, selected by `dpp-release-2026-12-4`. See [release history](../../docs/reference/release-history.md). Install it from npm:
+This is a pre-1.0 prerelease. This is `@bsv/dpp-profiles@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](../../docs/reference/release-history.md). After publication, install the exact package from npm.
 
 ```sh
-npm install --save-exact @bsv/dpp-profiles@0.3.0-beta.13
+npm install --save-exact @bsv/dpp-profiles@0.3.0-beta.14
 ```
+
+The proposed passport exchange profiles live under `manifests/exchange/`. Their [interoperability inputs](manifests/passport/interop-v1.json) pin the tested schemas, contexts and tools. Use them with `@bsv/dpp-credentials@0.2.0-beta.11` from the same [local build](../../docs/packages/README.md#test-unreleased-source).
 
 The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
 
 The runtime requires Node >=22 and ECMAScript modules. The JSON data exports can be read in other runtimes. No repository checkout or package build is needed after installation.
 
 The canonical industry data profiles of the DPP standard, as `spec/profiles.md` defines them: immutable manifests, the artefacts generated from them, the digests they are frozen at, and the GS1 identifier helpers a writer uses to mint an identifier it can stand behind. Data first: the manifests, schemas and generated documents are plain files any language reads, and the one runtime dependency of the code beside them is the RFC 8785 canonicaliser (`canonicalize`) the projection digest uses. The code reads its data files through the Node file system, so the root entry point is a Node module; a browser or another language reads the data files directly through the `./manifests/*`, `./schemas/*`, `./generated/*` and `./frozen.json` entry points.
+
+## Public passport exchange profiles
+
+The source checkout adds the proposed `dpp-passport-di@1`, `untp-0.8.0-jose@1`, `untp-dcc-0.8.0-jose@1` and `untp-dte-0.8.0-jose@1` manifests to `readExchangeProfile`. The [profile rules](../../spec/passport-exchange.md) and [clean consumer](../../examples/passport-exchange/README.md) describe the separate signing requirements. The [tool and artefact pins](manifests/passport/interop-v1.json) are available as `@bsv/dpp-profiles/manifests/passport/interop-v1.json`. Provision the UN/CEFACT schema and context separately and check their digests. The package distributes the pins and notices only. Use the matching local builds until these additions ship. See the [UNTP evidence rules](../../spec/untp-credentials.md) for independent verification and linked credentials.
 
 ## What is in it
 

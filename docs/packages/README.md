@@ -60,7 +60,7 @@ A trial consumer builds a second index, registry and application from these docs
 
 ## Test unreleased source
 
-The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/gasp@1.3.11`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The `dpp-release-2026-12-5` candidate adds [separate Mainnet and Testnet resolvers](dpp-credentials.md#resolve-a-lifecycle-issuer) and [wallet and delivery checks](dpp-protocol.md). Use the archive digests in `release/candidates.json` to identify a source build.
+The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/gasp@1.3.11`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The `dpp-release-2026-12-6` candidate adds [separate Mainnet and Testnet resolvers](dpp-credentials.md#resolve-a-lifecycle-issuer), [wallet and delivery checks](dpp-protocol.md) and [opt-in passport exchange](dpp-credentials.md#passport-exchange-in-the-source-candidate). Use the archive digests in `release/candidates.json` to identify a source build.
 
 1. From the checkout root, build, pack and check:
 
@@ -75,10 +75,10 @@ The commands publish nothing. Expect archives in `release/candidates/`, source r
 2. In your application directory, install the selected archives together so npm resolves dependencies from the selected archives. Replace `/absolute/path/to/dpp` with the checkout path:
 
 ```sh
-npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.14.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.13.tgz @bsv/sdk@4.1.2
+npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protocol-0.3.0-beta.14.tgz /absolute/path/to/dpp/release/candidates/bsv-dpp-profiles-0.3.0-beta.14.tgz @bsv/sdk@4.1.2
 ```
 
-3. To resolve a `did:bsv` lifecycle issuer, include `bsv-dpp-credentials-0.2.0-beta.10.tgz` from the same directory. To embed an index, include `bsv-dpp-overlay-0.4.0-beta.18.tgz` from the same directory. HTTP-only clients need no index package. Retain the selected archives and resulting lockfile.
+3. To resolve a `did:bsv` lifecycle issuer or to use the exchange loaders, include `bsv-dpp-credentials-0.2.0-beta.11.tgz` from the same directory. To embed an index, include `bsv-dpp-overlay-0.4.0-beta.19.tgz` from the same directory. HTTP-only clients need no index package. Retain the selected archives and resulting lockfile.
 
 Archive names follow the versions in the checkout's package manifests. Use the exact npm versions above for published installations.
 

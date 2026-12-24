@@ -12,6 +12,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { currentReleaseSet } from '../../scripts/lib/candidates.mjs'
 import { assessClaims, assessSelection, readRows, readSources, rowCarriesProfile } from '../assess.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -251,6 +252,15 @@ test('rowCarriesProfile reads a profile among several and ignores a parenthetica
   assert.equal(rowCarriesProfile({ profileId: 'core' }, ''), false)
 })
 
+test('the ledger points to the current qualification selection and image declaration', () => {
+  const { path, set } = currentReleaseSet(root)
+  const ledger = JSON.parse(readFileSync(join(root, 'conformance', 'manifest.json'), 'utf8'))
+  const qualification = ledger.requirements.find(row => row.id === 'CONF-6-selected-claim-qualification')
+  const delivery = ledger.requirements.find(row => row.id === 'OVL-1-delivery-parity')
+  assert.ok(qualification.evidenceRefs.includes(set.selection), `Missing qualification evidence for ${set.selection}`)
+  assert.ok(delivery.implementationRefs.includes(`${path} (images)`), `Missing image declaration for ${path}`)
+})
+
 test('over the real ledger, the qualification and the checker give every claim the same verdict, and the committed selections read as they should', () => {
   const diagnostic = run([check])
   assert.equal(diagnostic.status, 0, diagnostic.out)
@@ -273,7 +283,8 @@ test('over the real ledger, the qualification and the checker give every claim t
   }
 
   // The candidate set's selection is qualified; a superseded set's selection is retained as history in the archive.
-  const release = run([qualify, 'conformance/selections/dpp-release-2026-12-5.json'])
+  const { set } = currentReleaseSet(root)
+  const release = run([qualify, set.selection])
   assert.equal(release.status, 0, release.out)
   const historical = run([qualify, 'release/archive/selections/dpp-release-2026-09-4.json'])
   assert.equal(historical.status, 1, historical.out)
@@ -281,7 +292,7 @@ test('over the real ledger, the qualification and the checker give every claim t
   assert.match(run([check]).out, /selection dpp-release-2026-09-4 is retained as history/)
 
   // The candidate's required claims are the native-baseline@2 claims, one per role, and the two that guard live records.
-  const releaseSelection = JSON.parse(readFileSync(join(root, 'conformance', 'selections', 'dpp-release-2026-12-5.json'), 'utf8'))
+  const releaseSelection = JSON.parse(readFileSync(join(root, set.selection), 'utf8'))
   const required = releaseSelection.claims.filter((c) => c.disposition === 'required').map((c) => c.id).sort()
   const baselineClaims = ledger.claims.filter((c) => c.profileId === 'native-baseline@2').map((c) => c.id)
   assert.equal(baselineClaims.length, 6)
