@@ -4,13 +4,17 @@ import { Utils } from '@bsv/sdk'
 import { decodeStrictCbor, encodeStrictCbor } from '@bsv/templates'
 import { canonicalJson } from '../src/canonicalJson.js'
 import { directStep, intentFrom, type DirectStep, type Previous } from './direct.js'
+import { isSampleBranch } from './mainnetSample.js'
 import { generalItem } from './general.js'
 import { verifyAcceptance } from './reader.js'
 import { type Acceptance, requiresAcceptance, actorProof, check, digest, isMap, pilotBody, PROCESSOR, publisherProof, verifies } from './record.js'
 import { candidate, livePayload, parseTransaction, plainLock, terminalScript, verifySpend, type Source } from './transaction.js'
 
-export type DirectPins = { network: 'main' | 'test', genesis: string, passportId: string, issuer: string, publisher: string }
-export type PublicBranch = { funding: Source, transactions: string[] }
+export type DirectPins = { network: 'main' | 'test', genesis: string, passportId: string, issuer: string, publisher: string, fundingMode?: 'brc100' }
+export type PublicBranch = {
+  funding: Source, transactions: string[]
+  additionalInputs?: Source[]
+}
 
 // Callers authenticate the pins and funding output independently. An internally
 // consistent branch is neither proof of inclusion nor a claim to be the sole tip.
@@ -25,6 +29,11 @@ export function readDirectEvidence(pins: DirectPins, evidence: PublicBranch,
   const undisclosed: string[] = []
   const checked = new Set<string>()
   let receivingKey: { assetId: string, senderIdentityKey: string, derivationPrefix: string, derivationSuffix: string } | undefined
+  // The authenticated genesis ID commits to the complete wallet layout.
+  // The private issuer confirmation and holder receipts stay off the public path.
+  const walletIssue = pins.fundingMode === 'brc100'
+  check(walletIssue ? network === 'main' && Array.isArray(evidence.additionalInputs)
+    : pins.fundingMode === undefined && evidence.additionalInputs === undefined, 'wrong-funding-mode')
   let source = evidence.funding
   check(plainLock(source.lockingScript) && evidence.transactions.length > 0, 'missing-origin')
   for (const hex of evidence.transactions) {
@@ -32,7 +41,8 @@ export function readDirectEvidence(pins: DirectPins, evidence: PublicBranch,
     const tx = parseTransaction(hex)
     const id = tx.id('hex')
     const recordId = id + ':0'
-    const effect = candidate(tx, prev?.assetId)
+    const treasury = !prev && walletIssue
+    const effect = candidate(tx, prev?.assetId, treasury)
     const { receipt, token } = effect
     const data = receipt ? decodeStrictCbor(receipt.bytes) : decodeStrictCbor(token!.payload!)
     const envelope = receipt ? data : isMap(data) && isMap(data.ext) ? data.ext[PROCESSOR] : undefined
@@ -49,8 +59,17 @@ export function readDirectEvidence(pins: DirectPins, evidence: PublicBranch,
       : body.op !== 'RETIRE' && Utils.toHex(token!.payload!) === Utils.toHex(livePayload(record)), 'bad-payload')
     check(verifies(body.actor, actorProof(body), actorSignature) &&
       verifies(publisher, publisherProof(body, actorSignature), publisherSignature), 'bad-signature')
-    const fee = verifySpend(tx, [source])
-    check(fee > 0 && fee === body.feeLimitSatoshis && fee <= (prev ? 500 : 1000), 'wrong-fee')
+    const sources = treasury ? [source, ...evidence.additionalInputs!] : [source]
+    if (treasury) {
+      check(network === 'main' && body.op === 'ISSUE' && isSampleBranch(body) &&
+        body.feeLimitSatoshis === 1000, 'wrong-origin')
+      check(sources.every(s => plainLock(s.lockingScript) && s.lockingScript !== body.destinationScript) &&
+        new Set(sources.map(s => s.outpoint)).size === sources.length, 'bad-funding')
+      check(tx.outputs.slice(1).every(o => o.lockingScript.toHex() !== body.destinationScript), 'unexpected-change')
+    }
+    const fee = verifySpend(tx, sources)
+    check(fee > 0 && (treasury ? fee <= body.feeLimitSatoshis : fee === body.feeLimitSatoshis) &&
+      fee <= (prev ? 500 : 1000), 'wrong-fee')
     check(!requests.has(body.requestId) && !nonces.has(body.nonce), 'replayed-request')
     check(Date.parse(body.expiresAt) - Date.parse(body.timestamp) <= 600000, 'bad-time')
     requests.add(body.requestId)
@@ -61,7 +80,7 @@ export function readDirectEvidence(pins: DirectPins, evidence: PublicBranch,
         body.status === 'active' && body.carrierSatoshis === 500, 'wrong-origin')
       const keys = [issuer, publisher, body.controller]
       check(new Set(keys).size === 3 && keys.every(k => /^0[23][a-f0-9]{64}$/.test(k)), 'bad-identities')
-      check(!tx.outputs[1] || tx.outputs[1].lockingScript.toHex() === source.lockingScript, 'unexpected-change')
+      check(treasury || !tx.outputs[1] || tx.outputs[1].lockingScript.toHex() === source.lockingScript, 'unexpected-change')
       const product = JSON.parse(body.publicJSON)
       check(body.profile === generalItem.edition && body.profileDigest === generalItem.manifestDigest &&
         canonicalJson(product) === body.publicJSON && generalItem.subjectOf(product) === body.subject, 'wrong-subject')
@@ -81,7 +100,7 @@ export function readDirectEvidence(pins: DirectPins, evidence: PublicBranch,
     }
     if (requiresAcceptance(body)) {
       if (Object.hasOwn(receipts, body.requestId)) {
-        verifyAcceptance(tx, [source], body, receipts[body.requestId])
+        verifyAcceptance(tx, sources, body, receipts[body.requestId])
         checked.add(body.requestId)
       } else undisclosed.push(body.requestId)
     }

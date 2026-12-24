@@ -107,12 +107,12 @@ export type Candidate = {
 
 /** Classify the native effect independently of the signed application data.
  * A sole missing successor might be an accidental burn. */
-export function candidate(tx: Transaction, assetId: string | undefined): Candidate {
+export function candidate(tx: Transaction, assetId: string | undefined, treasuryIssue = false): Candidate {
   const positions = tx.outputs.flatMap((o, i) => plainLock(o.lockingScript.toHex()) ? [] : [i])
   check(positions.length !== 0, assetId ? 'unexpected-spend' : 'missing-deploy')
   check(positions.length === 1, 'competing-outputs')
   const [index] = positions
-  check(tx.outputs.length <= 2 && tx.outputs.every((o, i) => i === index || o.satoshis! > 0), 'unexpected-change')
+  check((tx.outputs.length <= 2 || (treasuryIssue && !assetId)) && tx.outputs.every((o, i) => i === index || o.satoshis! > 0), 'unexpected-change')
   const output = tx.outputs[index]
   const script = output.lockingScript
   if (script.toHex().startsWith('006a')) {
