@@ -2,6 +2,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { createExternalDocumentLoader, loadUntpExchange, type PassportReader, type UntpReader } from '../src/exchange.js';
+import { resolveIssuer } from '../src/passport/issuer.js';
 import type { JsonObject } from '../src/types.js';
 
 const { importUntp } = await loadUntpExchange();
@@ -124,6 +125,21 @@ it('requires all schema pins in addition to issuer proof, authority, subject and
   expect(denied.checks.authority.outcome).toBe('invalid');
   const revoked = await verifyUntpCredential({ ...external, statusLists: [{ ...external.statusLists[0], read: async () => fixture('revoked.json') }] }, original, {});
   expect(revoked.status).toBe('revoked');
+});
+
+it('checks did:webvh components before requesting history and preserves the complete issuer', async () => {
+  const resolveHistory = vi.fn(async (id: string) => ({ document: { id }, versionId: 'v1' }));
+  const resolve = (issuer: string) => resolveIssuer({ ...reader, issuer, resolveHistory, requireHistory: true });
+  for (const suffix of ['scid', ':issuer.example:team', 'scid::team', 'scid:issuer.example:', 'scid:issuer.example#key',
+    'scid:issuer.example?key', 'scid:issuer.example/branch', 'scid:bad host']) {
+    await expect(resolve('did:webvh:' + suffix)).rejects.toThrow('Missing issuer history');
+  }
+  expect(resolveHistory).not.toHaveBeenCalled();
+  for (const issuer of ['did:webvh:scid:issuer.example', 'did:webvh:scid:issuer.example%3A443:team:branch']) {
+    const policy = await resolve(issuer);
+    expect(resolveHistory).toHaveBeenLastCalledWith(issuer);
+    expect(await policy.documentLoader(issuer)).toEqual({ document: { id: issuer } });
+  }
 });
 
 it('never follows a credential URL and never treats history as an optional fallback', async () => {
