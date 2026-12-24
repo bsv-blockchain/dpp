@@ -1,0 +1,31 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/multikey/v1"
+  ],
+  "id": "did:web:issuer.example",
+  "verificationMethod": [
+    {
+      "@context": "https://w3id.org/security/multikey/v1",
+      "id": "did:web:issuer.example#di",
+      "type": "Multikey",
+      "controller": "did:web:issuer.example",
+      "publicKeyMultibase": "zDnaekXomuYaNqc4sPoM53m4Ya941Sb379bRQyWaDX7WwsxTY"
+    },
+    {
+      "id": "did:web:issuer.example#jose",
+      "type": "JsonWebKey",
+      "controller": "did:web:issuer.example",
+      "publicKeyJwk": {
+        "kty": "EC",
+        "x": "O6TMitQjSkfGfelY9_xvjN9rE3ZI6uwe5jIzmmsCO7k",
+        "y": "1JC5SvyqOQovzoCxSGDAwTRag2_Wvt-LdEJ1ffvOeQw",
+        "crv": "secp256k1"
+      }
+    }
+  ],
+  "assertionMethod": [
+    "did:web:issuer.example#di",
+    "did:web:issuer.example#jose"
+  ]
+}

@@ -4,7 +4,7 @@
   "generatedBy": "scripts/deployment-inventory.mjs",
   "releaseSet": "dpp-release-2026-12-4",
   "releaseSetPath": "release/dpp-release-2026-12-4.json",
-  "lockfileSha256": "2fc6d642dc1e4d46883b0270c75386ae3184ec6bbb374941830a39716bd08b49",
+  "lockfileSha256": "23f07951b5109f7ec9fe8ae0a25f7ba730328182ee58d44063f8973e8beab2d2",
   "npmPackages": [
     {
       "name": "@bsv/dpp-protocol",
@@ -483,16 +483,24 @@
         "artifacts"
       ],
       "installs": {
-        "packageCount": 32,
+        "packageCount": 34,
         "licences": {
           "BSD-3-Clause": 13,
           "MIT": 11,
-          "Apache-2.0": 3,
+          "Apache-2.0": 5,
           "BSD-3-Clause for the package, and the W3C Software and Document License for the context files it carries": 2,
           "ISC": 2,
           "(MIT OR CC0-1.0)": 1
         },
         "packages": [
+          {
+            "name": "@bsv/dpp-profiles",
+            "version": "0.3.0-beta.13",
+            "relation": "direct",
+            "licence": "Apache-2.0",
+            "own": true,
+            "disposition": "own-code"
+          },
           {
             "name": "@bsv/dpp-protocol",
             "version": "0.3.0-beta.13",
@@ -626,6 +634,14 @@
             "integrity": "sha512-F705O3xrsUtgt98j7leetNhTWPe+5S72rlL5O4jA1pKqBVQ/dT1O1D6PFxmSXvc0SUOinWS57DKx0I3CHrXJHQ=="
           },
           {
+            "name": "canonicalize",
+            "version": "5.1.0",
+            "relation": "transitive",
+            "licence": "Apache-2.0",
+            "disposition": "npm-permissive",
+            "integrity": "sha512-bab9+WefZljqQ8jT0qRwVmTyzAUU63K97QIQD3agynIBrb6sa5M2eAy8Hv8K3p4V9+ONVYZKtGYl4Dg+/5Gumw=="
+          },
+          {
             "name": "did-context",
             "version": "3.1.1",
             "relation": "direct",
@@ -662,7 +678,7 @@
           {
             "name": "jsonld",
             "version": "9.0.0",
-            "relation": "transitive",
+            "relation": "direct",
             "licence": "BSD-3-Clause",
             "disposition": "npm-permissive",
             "integrity": "sha512-pjMIdkXfC1T2wrX9B9i2uXhGdyCmgec3qgMht+TDj+S0qX3bjWMQUfL7NeqEhuRTi8G5ESzmL9uGlST7nzSEWg=="

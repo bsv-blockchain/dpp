@@ -1,0 +1,93 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://vocabulary.uncefact.org/untp/0.8.0/context/"
+  ],
+  "type": [
+    "DigitalConformityCredential",
+    "VerifiableCredential"
+  ],
+  "id": "https://credentials.sample-cab.example.com/dcc/cathode-carbon",
+  "name": "Synthetic assessment of cathode carbon footprint",
+  "issuer": {
+    "type": [
+      "Party"
+    ],
+    "id": "did:web:sample-cab.example.com",
+    "name": "Synthetic assessment body"
+  },
+  "validFrom": "2025-05-01T00:00:00Z",
+  "credentialSubject": {
+    "type": [
+      "ConformityAttestation"
+    ],
+    "id": "https://credentials.sample-cab.example.com/dcc/cathode-carbon#attestation",
+    "name": "Synthetic assessment of cathode carbon footprint",
+    "issuedToParty": {
+      "type": [
+        "Party"
+      ],
+      "id": "did:web:sample-refinery.example.com",
+      "name": "Sample Copper Refinery Co. Ltd"
+    },
+    "assessorLevel": "third-party",
+    "assessmentLevel": "unspecified",
+    "evidenceSelection": "cab-controlled",
+    "attestationType": "verification",
+    "conformityAssessment": [
+      {
+        "type": [
+          "ConformityAssessment"
+        ],
+        "id": "https://credentials.sample-cab.example.com/dcc/cathode-carbon#assessment",
+        "name": "Synthetic assessment of cathode carbon footprint",
+        "assessmentDate": "2025-05-01",
+        "assessmentCriteria": [
+          {
+            "type": [
+              "Criterion"
+            ],
+            "id": "https://sample-scheme.coppermark.org/criteria/ghg-management/v3",
+            "name": "GHG Emissions Management (Coppermark RRA Criterion 26)",
+            "criteriaType": "scheme-criterion",
+            "conformityTopic": [
+              {
+                "type": [
+                  "ConformityTopic"
+                ],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/greenhouse-gas-emissions",
+                "name": "Greenhouse Gas Emissions"
+              }
+            ]
+          }
+        ],
+        "assessedPerformance": [
+          {
+            "metric": {
+              "type": [
+                "PerformanceMetric"
+              ],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/product-carbon-footprint",
+              "name": "Product Carbon Footprint"
+            },
+            "measure": {
+              "value": 3.8,
+              "unit": "KGM"
+            }
+          }
+        ],
+        "assessedProduct": [
+          {
+            "product": {
+              "type": [
+                "Product"
+              ],
+              "id": "https://id.sample-refinery.example.com/product/cu-cathode-2025/batch/2025-Q1-0812",
+              "name": "LME Grade A Copper Cathode"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

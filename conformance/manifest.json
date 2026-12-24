@@ -1,6 +1,6 @@
 {
   "ledgerVersion": "1",
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2026-12-24",
   "sources": [
     {
       "id": "spec-record-model",
@@ -216,7 +216,7 @@
       "version": "working draft",
       "kind": "local",
       "path": "spec/exchange.md",
-      "digest": "fdf87f4177031e4b6867e817b6b36add2a00308bb409789fd2ed25b5e62fffb3"
+      "digest": "98f90394e0792d4de61b7218cc59df2e9827571419601a18e75cda6e2b24befc"
     },
     {
       "id": "contract-native-evidence-extension",
@@ -320,7 +320,7 @@
       "version": "vc-di-ecdsa-rdfc-2019@1",
       "kind": "local",
       "path": "spec/external-credential-profile.md",
-      "digest": "cea3986769a49df53176e69415736927784e92550e34662500ef2893b135a3f1"
+      "digest": "057e2c50807968cc029bfccc8f3c22a1f32837f1936f1b4d320ba21d295adeca"
     },
     {
       "id": "contract-epcis-import",
@@ -393,6 +393,32 @@
       "kind": "local",
       "path": "spec/epcis-lifecycle-claim.md",
       "digest": "ff7cda77eca054c6bc35c0a69b87273241a0aab595021cd6cf5a2f35bbc841b5"
+    },
+    {
+      "id": "spec-passport-exchange",
+      "uri": "spec/passport-exchange.md",
+      "version": "1",
+      "kind": "local",
+      "path": "spec/passport-exchange.md",
+      "digest": "d49b0ee92472024bca4e31cec22e2ebd71c8196abb22962692a9ec642dec49ea"
+    },
+    {
+      "id": "untp-0.8.0",
+      "uri": "https://opensource.unicc.org/un/unece/uncefact/spec-untp/-/tree/37eac50dbf850dec6facd93e65077308320743a4",
+      "version": "37eac50dbf850dec6facd93e65077308320743a4",
+      "kind": "public",
+      "attribution": "UN/CEFACT",
+      "retrievedAt": "2026-12-24",
+      "licence": "CC-BY-4.0",
+      "notes": "Development snapshot. The product, conformity, event and identity anchor schemas, contexts, samples, source revisions and tool pins are recorded in packages/dpp-profiles/manifests/passport/interop-v1.json."
+    },
+    {
+      "id": "spec-untp-credentials",
+      "uri": "spec/untp-credentials.md",
+      "version": "1",
+      "kind": "local",
+      "path": "spec/untp-credentials.md",
+      "digest": "b73c441e1a56b919beb545ee4e77022e04fca3650cf8a5e161f473cd01639598"
     }
   ],
   "requirements": [
@@ -2809,7 +2835,7 @@
       "reviewedAt": "2026-11-24",
       "reviewOwner": "dpp maintainers",
       "notes": "The default transport checks every DNS answer at connection time and limits the wire and decoded response bodies. Offline tests cover address selection, redirects, deadlines during headers and body, byte limits and the signed credential fixture through the exchange entry point. A custom fetcher is operator-supplied.",
-      "sourceDigest": "cea3986769a49df53176e69415736927784e92550e34662500ef2893b135a3f1"
+      "sourceDigest": "057e2c50807968cc029bfccc8f3c22a1f32837f1936f1b4d320ba21d295adeca"
     },
     {
       "id": "W3C-VC-JOSE-ES256K",
@@ -2854,13 +2880,304 @@
         "the reference application (not published)"
       ],
       "testRefs": [
-        "the reference application (not published)"
+        "the reference application (not published)",
+        "examples/passport-exchange/tooling.mjs#compare",
+        "examples/passport-exchange/peer.mjs",
+        "examples/passport-exchange/suite.mjs"
       ],
-      "evidenceRefs": [],
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/compatibility.json"
+      ],
       "status": "gap",
-      "reviewedAt": "2026-11-05",
+      "reviewedAt": "2026-12-24",
       "reviewOwner": "dpp maintainers",
-      "notes": "A function-level pilot exists in the reference application: a VC Data Model 2.0 credential of type DigitalProductPassport that names the pinned 0.7.0 context as its second context entry, the UNTP types, a CredentialIssuer and, when the deployment names one, the issuingSoftware block, secured as compact JWS ES256K with the native evidence extension, with round trip and refusals tested. Validation against the pinned DigitalProductPassport schema is conditional: it runs only when the caller supplies the artefact bytes and they hash to the digest the exchange manifest pins, because the repository carries no copy of the GPL-licensed artefacts pending the licence review; no route exposes the credential. The row stays a gap because none of this is public evidence: the implementation and its tests are not published, and the validation depends on artefacts the standard does not ship. Independently of this row, UNTP's own test tooling verifies Ed25519 under did:web only, so ES256K passing it is a separate claim."
+      "notes": "The pinned 0.7.0 schema requires a numeric statusListIndex. The W3C string fails that schema and the unsigned numeric control passes. The proposed 0.7.0 pilot remains a gap. The separate 0.8.0 experiment uses a different issuer type, classification, context and status schema. Its evidence cannot establish 0.7.0 interoperability."
+    },
+    {
+      "id": "EXCH-passport-di-issuance",
+      "sourceId": "spec-passport-exchange",
+      "sourceUri": "spec/passport-exchange.md",
+      "sourceVersion": "1",
+      "sourceDigest": "d49b0ee92472024bca4e31cec22e2ebd71c8196abb22962692a9ec642dec49ea",
+      "clause": "§§1 to 3, 5 and 6",
+      "summary": "Issue one original per serial revision, authenticate revocation and verify the unchanged download against signed status lists.",
+      "layer": "profile",
+      "roles": [
+        "attestation-issuer",
+        "attestation-verifier"
+      ],
+      "status": "tested",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/results.json",
+        "examples/passport-exchange/fixtures/issuer.json",
+        "examples/passport-exchange/fixtures/active.json",
+        "examples/passport-exchange/fixtures/revoked.json"
+      ],
+      "applicability": "when public serial passport issuance is enabled",
+      "profileId": "dpp-passport-di@1 (proposed)",
+      "implementationRefs": [
+        "packages/dpp-credentials/src/passport.ts",
+        "packages/dpp-credentials/src/passport/issuance.ts",
+        "packages/dpp-credentials/src/passport/status.ts",
+        "packages/dpp-credentials/src/passport-sqlite.ts"
+      ],
+      "testRefs": [
+        "packages/dpp-credentials/test/passport.test.ts",
+        "examples/passport-exchange/independent.mjs",
+        "examples/passport-exchange/run.mjs"
+      ],
+      "notes": "Offline synthetic serial with two revisions. The tests use a local authority policy and an independent signature check. No deployed status service, native issuer review or external implementing organisation is claimed."
+    },
+    {
+      "id": "UNTP-0.8.0-serial-dpp",
+      "sourceId": "untp-0.8.0",
+      "sourceUri": "https://opensource.unicc.org/un/unece/uncefact/spec-untp/-/tree/37eac50dbf850dec6facd93e65077308320743a4",
+      "sourceVersion": "37eac50dbf850dec6facd93e65077308320743a4",
+      "clause": "Digital Product Passport, 0.8.0 development schema and context",
+      "summary": "Export and reimport a serialised public product revision as a compact ES256K credential, with exact bytes, mapping losses and revocation checks.",
+      "layer": "profile",
+      "roles": [
+        "attestation-issuer",
+        "attestation-verifier"
+      ],
+      "status": "tested",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/results.json",
+        "examples/passport-exchange/fixtures/issuer.json",
+        "examples/passport-exchange/fixtures/active.json",
+        "examples/passport-exchange/fixtures/revoked.json",
+        "examples/passport-exchange/fixtures/offline-results.json"
+      ],
+      "applicability": "when the 0.8.0 serial mapping is enabled",
+      "profileId": "untp-0.8.0-jose@1 (proposed)",
+      "implementationRefs": [
+        "packages/dpp-credentials/src/untp.ts",
+        "packages/dpp-credentials/src/passport/jose.ts",
+        "packages/dpp-profiles/manifests/exchange/untp-0.8.0-jose@1.json",
+        "packages/dpp-credentials/src/passport/untp-claims.ts"
+      ],
+      "testRefs": [
+        "packages/dpp-credentials/test/untp.test.ts",
+        "examples/passport-exchange/tooling.mjs",
+        "examples/passport-exchange/exercise.mjs",
+        "examples/passport-exchange/run.mjs",
+        "examples/passport-exchange/extended.mjs",
+        "examples/passport-exchange/peer.mjs",
+        "examples/passport-exchange/offline-verifier.mjs",
+        "examples/passport-exchange/offline.test.mjs"
+      ],
+      "notes": "The VCKit verifier and jose 5.8.0 accept the fixture. jose 6.3.1 rejects the ES256K key. The separate full suite reports a Tier 3 graph failure for 0.8.0. This row covers the serial mapping only."
+    },
+    {
+      "id": "UNTP-0.8.0-external",
+      "sourceId": "spec-untp-credentials",
+      "sourceUri": "spec/untp-credentials.md",
+      "sourceVersion": "1",
+      "sourceDigest": "b73c441e1a56b919beb545ee4e77022e04fca3650cf8a5e161f473cd01639598",
+      "clause": "§§1, 2 and 5",
+      "summary": "Inspect 24 unsigned examples and verify separate JOSE and COSE external deliveries with independent authority and signed list checks.",
+      "layer": "profile",
+      "roles": [
+        "attestation-verifier"
+      ],
+      "applicability": "when the proposed UNTP untp-0.8.0-jose@1 profile is enabled",
+      "profileId": "untp-0.8.0-jose@1 (proposed)",
+      "implementationRefs": [
+        "packages/dpp-credentials/src/passport/untp-documents.ts",
+        "packages/dpp-credentials/src/passport/untp-reader.ts",
+        "packages/dpp-credentials/src/passport/issuer.ts",
+        "packages/dpp-credentials/src/passport/jose.ts",
+        "packages/dpp-credentials/src/passport/cose.ts",
+        "packages/dpp-credentials/src/passport/untp-claims.ts"
+      ],
+      "testRefs": [
+        "examples/passport-exchange/extended.mjs",
+        "examples/passport-exchange/peer.mjs",
+        "examples/passport-exchange/tooling.mjs",
+        "examples/passport-exchange/suite.mjs",
+        "packages/dpp-credentials/test/untp-wire.test.ts"
+      ],
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/compatibility.json",
+        "examples/passport-exchange/fixtures/linked/downloads.json"
+      ],
+      "status": "tested",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "notes": "Reference provider and bridge components run locally in both directions. No live partner discovery, trust registry or accreditation is asserted."
+    },
+    {
+      "id": "UNTP-0.8.0-serial-discovery",
+      "sourceId": "spec-untp-credentials",
+      "sourceUri": "spec/untp-credentials.md",
+      "sourceVersion": "1",
+      "sourceDigest": "b73c441e1a56b919beb545ee4e77022e04fca3650cf8a5e161f473cd01639598",
+      "clause": "§§2 and 7",
+      "summary": "Resolve an exact serial to approved public downloads, retain passport history and verify the expected software build on all three signed credentials.",
+      "layer": "profile",
+      "roles": [
+        "passport-reader",
+        "attestation-verifier"
+      ],
+      "applicability": "when the proposed UNTP untp-0.8.0-jose@1 profile is enabled",
+      "profileId": "untp-0.8.0-jose@1 (proposed)",
+      "implementationRefs": [
+        "packages/dpp-credentials/src/passport/untp-resolution.ts",
+        "packages/dpp-credentials/src/passport/untp-claims.ts",
+        "packages/dpp-credentials/src/passport/untp-reader.ts"
+      ],
+      "testRefs": [
+        "packages/dpp-credentials/test/untp-resolution.test.ts",
+        "packages/dpp-credentials/test/untp-wire.test.ts",
+        "examples/passport-exchange/extended.mjs"
+      ],
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/discovery.json",
+        "packages/dpp-profiles/manifests/passport/interop-v1.json"
+      ],
+      "status": "tested",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "notes": "The in-memory GET exercise uses pinned IDR artefacts, synthetic software metadata and fresh public credentials. It does not operate a hosted resolver or establish a UNECE registration."
+    },
+    {
+      "id": "UNTP-0.8.0-dcc",
+      "sourceId": "spec-untp-credentials",
+      "sourceUri": "spec/untp-credentials.md",
+      "sourceVersion": "1",
+      "sourceDigest": "b73c441e1a56b919beb545ee4e77022e04fca3650cf8a5e161f473cd01639598",
+      "clause": "§§2 to 5",
+      "summary": "Issue an independent product conformity assessment, match direct evidence to a claim, and reject a revoked or inconsistent assessment.",
+      "layer": "profile",
+      "roles": [
+        "attestation-issuer",
+        "attestation-verifier"
+      ],
+      "applicability": "when the proposed UNTP untp-dcc-0.8.0-jose@1 profile is enabled",
+      "profileId": "untp-dcc-0.8.0-jose@1 (proposed)",
+      "implementationRefs": [
+        "packages/dpp-credentials/src/passport/untp-evidence.ts",
+        "packages/dpp-credentials/src/passport/untp-claims.ts",
+        "packages/dpp-credentials/src/passport/untp-reader.ts"
+      ],
+      "testRefs": [
+        "examples/passport-exchange/extended.mjs",
+        "examples/passport-exchange/peer.mjs",
+        "examples/passport-exchange/offline-verifier.mjs",
+        "examples/passport-exchange/offline.test.mjs"
+      ],
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/linked/passport.jwt",
+        "examples/passport-exchange/fixtures/linked/certificate.jwt",
+        "examples/passport-exchange/fixtures/linked/assessor.jsonl",
+        "examples/passport-exchange/fixtures/linked/assessor-active.json",
+        "examples/passport-exchange/fixtures/linked/assessor-revoked.json",
+        "examples/passport-exchange/fixtures/offline-results.json"
+      ],
+      "status": "tested",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "notes": "Product assessment, exact matching and synthetic third-party authority only."
+    },
+    {
+      "id": "UNTP-0.8.0-dte",
+      "sourceId": "spec-untp-credentials",
+      "sourceUri": "spec/untp-credentials.md",
+      "sourceVersion": "1",
+      "sourceDigest": "b73c441e1a56b919beb545ee4e77022e04fca3650cf8a5e161f473cd01639598",
+      "clause": "§§2, 4 and 5",
+      "summary": "Issue and verify an EPCIS ObjectEvent with a serial product reference and a separately revocable event identifier.",
+      "layer": "profile",
+      "roles": [
+        "attestation-issuer",
+        "attestation-verifier"
+      ],
+      "applicability": "when the proposed UNTP untp-dte-0.8.0-jose@1 profile is enabled",
+      "profileId": "untp-dte-0.8.0-jose@1 (proposed)",
+      "implementationRefs": [
+        "packages/dpp-credentials/src/passport/untp-evidence.ts",
+        "packages/dpp-credentials/src/passport/issuance.ts",
+        "packages/dpp-credentials/src/passport/untp-reader.ts"
+      ],
+      "testRefs": [
+        "examples/passport-exchange/extended.mjs",
+        "examples/passport-exchange/suite.mjs",
+        "examples/passport-exchange/offline-verifier.mjs",
+        "examples/passport-exchange/offline.test.mjs"
+      ],
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/linked/event.jwt",
+        "examples/passport-exchange/fixtures/linked/issuer.json",
+        "examples/passport-exchange/fixtures/linked/issuer-active.json",
+        "examples/passport-exchange/fixtures/linked/issuer-revoked.json",
+        "examples/passport-exchange/fixtures/offline-results.json"
+      ],
+      "status": "tested",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "notes": "One event per issued credential. No event is inferred from a native operation."
+    },
+    {
+      "id": "UNTP-0.8.0-graph",
+      "sourceId": "spec-untp-credentials",
+      "sourceUri": "spec/untp-credentials.md",
+      "sourceVersion": "1",
+      "sourceDigest": "b73c441e1a56b919beb545ee4e77022e04fca3650cf8a5e161f473cd01639598",
+      "clause": "§6",
+      "summary": "Verify product claims and issuer trust chains using the UN/CEFACT Tier 3 inference rules.",
+      "layer": "profile",
+      "roles": [
+        "attestation-verifier"
+      ],
+      "applicability": "when the proposed UNTP untp-0.8.0-jose@1 profile is enabled",
+      "profileId": "untp-0.8.0-jose@1 (proposed)",
+      "implementationRefs": [],
+      "testRefs": [
+        "examples/passport-exchange/suite.mjs",
+        "examples/passport-exchange/compatibility.mjs"
+      ],
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/compatibility.json"
+      ],
+      "status": "gap",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "notes": "The pinned, unmodified suite passes the 0.7.0 control. Product discovery fails on the linked 0.8.0 exchange and official samples. The local graph proposal is tracked separately."
+    },
+    {
+      "id": "UNTP-0.8.0-graph-proposal",
+      "sourceId": "spec-untp-credentials",
+      "sourceUri": "spec/untp-credentials.md",
+      "sourceVersion": "1",
+      "sourceDigest": "b73c441e1a56b919beb545ee4e77022e04fca3650cf8a5e161f473cd01639598",
+      "clause": "§6",
+      "summary": "Verify direct assessment links, complete product claim results and issuer trust paths under the proposed 0.8.0 graph rules.",
+      "layer": "profile",
+      "roles": [
+        "attestation-verifier"
+      ],
+      "applicability": "when testing the proposed UNTP 0.8.0 product assessment rules in the exchange example",
+      "profileId": "untp-0.8.0-jose@1 (proposed)",
+      "implementationRefs": [
+        "examples/passport-exchange/upstream/untp-0.8.0-graph.patch"
+      ],
+      "testRefs": [
+        "examples/passport-exchange/compatibility.mjs",
+        "examples/passport-exchange/evidence.mjs",
+        "examples/passport-exchange/suite.mjs"
+      ],
+      "evidenceRefs": [
+        "examples/passport-exchange/fixtures/graph-results.json",
+        "examples/passport-exchange/fixtures/claim-evidence.json"
+      ],
+      "status": "tested",
+      "reviewedAt": "2026-12-24",
+      "reviewOwner": "dpp maintainers",
+      "notes": "Local proposal on the pinned suite. The fresh and recorded exchanges pass separately. The unsigned example graph uses eight synthetic assessments, six extra links and four identity anchors. Four controls check missing or inconsistent evidence and untrusted issuers. The unmodified suite gap remains open."
     },
     {
       "id": "UNTP-0.7.0-dte",
@@ -2881,7 +3198,7 @@
       "status": "gap",
       "reviewedAt": "2026-09-07",
       "reviewOwner": "dpp maintainers",
-      "notes": "The DigitalTraceabilityEvent schema is pinned by digest from the v0.7.0 tag in the exchange manifest; nothing exports a traceability event yet, and the conditional mapping already refuses one without actual event evidence."
+      "notes": "The 0.7.0 schema is pinned. The separate 0.8.0 EPCIS event issuer does not implement the 0.7.0 lifecycle event mapping."
     },
     {
       "id": "GS1-digital-link-syntax",
@@ -4722,7 +5039,7 @@
       "status": "tested",
       "reviewedAt": "2026-11-12",
       "reviewOwner": "dpp maintainers",
-      "sourceDigest": "cea3986769a49df53176e69415736927784e92550e34662500ef2893b135a3f1"
+      "sourceDigest": "057e2c50807968cc029bfccc8f3c22a1f32837f1936f1b4d320ba21d295adeca"
     },
     {
       "id": "EXTC-2-proof-and-binding",
@@ -4777,7 +5094,7 @@
       "status": "tested",
       "reviewedAt": "2026-11-12",
       "reviewOwner": "dpp maintainers",
-      "sourceDigest": "cea3986769a49df53176e69415736927784e92550e34662500ef2893b135a3f1"
+      "sourceDigest": "057e2c50807968cc029bfccc8f3c22a1f32837f1936f1b4d320ba21d295adeca"
     },
     {
       "id": "EXTC-4-reformat-vs-bytes",
@@ -4806,7 +5123,7 @@
       "status": "tested",
       "reviewedAt": "2026-11-12",
       "reviewOwner": "dpp maintainers",
-      "sourceDigest": "cea3986769a49df53176e69415736927784e92550e34662500ef2893b135a3f1"
+      "sourceDigest": "057e2c50807968cc029bfccc8f3c22a1f32837f1936f1b4d320ba21d295adeca"
     },
     {
       "id": "EXTC-5-registry-intake",

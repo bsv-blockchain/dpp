@@ -1,0 +1,41 @@
+{
+  "legacy": {
+    "documents": 2,
+    "suites": 8,
+    "tests": 12,
+    "passes": 12,
+    "pending": 0,
+    "failures": 0,
+    "exceptions": []
+  },
+  "main": {
+    "documents": 3,
+    "suites": 10,
+    "tests": 16,
+    "passes": 15,
+    "pending": 0,
+    "failures": 1,
+    "exceptions": [
+      {
+        "type": "fail",
+        "name": "Tier 3 - UNTP RDF Validation tag:tier3 tag:untp Verifications should verify all product claims and issuer trust chains",
+        "error": "Should find products to verify: expected [] not to be empty"
+      }
+    ]
+  },
+  "samples": {
+    "documents": 24,
+    "suites": 52,
+    "tests": 100,
+    "passes": 99,
+    "pending": 0,
+    "failures": 1,
+    "exceptions": [
+      {
+        "type": "fail",
+        "name": "Tier 3 - UNTP RDF Validation tag:tier3 tag:untp Verifications should verify all product claims and issuer trust chains",
+        "error": "Should find products to verify: expected [] not to be empty"
+      }
+    ]
+  }
+}

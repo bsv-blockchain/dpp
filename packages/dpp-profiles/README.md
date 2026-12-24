@@ -16,6 +16,10 @@ The runtime requires Node >=22 and ECMAScript modules. The JSON data exports can
 
 The canonical industry data profiles of the DPP standard, as `spec/profiles.md` defines them: immutable manifests, the artefacts generated from them, the digests they are frozen at, and the GS1 identifier helpers a writer uses to mint an identifier it can stand behind. Data first: the manifests, schemas and generated documents are plain files any language reads, and the one runtime dependency of the code beside them is the RFC 8785 canonicaliser (`canonicalize`) the projection digest uses. The code reads its data files through the Node file system, so the root entry point is a Node module; a browser or another language reads the data files directly through the `./manifests/*`, `./schemas/*`, `./generated/*` and `./frozen.json` entry points.
 
+## Public passport exchange profiles
+
+The source checkout adds the proposed `dpp-passport-di@1`, `untp-0.8.0-jose@1`, `untp-dcc-0.8.0-jose@1` and `untp-dte-0.8.0-jose@1` manifests to `readExchangeProfile`. The [profile rules](../../spec/passport-exchange.md) and [clean consumer](../../examples/passport-exchange/README.md) describe the separate signing requirements. The [tool and artefact pins](manifests/passport/interop-v1.json) are available as `@bsv/dpp-profiles/manifests/passport/interop-v1.json`. Provision the UN/CEFACT schema and context separately and check their digests. The package distributes the pins and notices only. Use the matching local builds until these additions ship. See the [UNTP evidence rules](../../spec/untp-credentials.md) for independent verification and linked credentials.
+
 ## What is in it
 
 | Path | What it is |

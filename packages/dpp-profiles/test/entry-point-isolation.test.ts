@@ -153,7 +153,10 @@ describe('the index image does not gain the validation libraries', () => {
   // The tests need the libraries installed, so some workspace must declare them. It is one the image does not
   // select: declared by this package, even for development only, they would come within npm's reach again.
   it('pins the libraries the tests use at the versions the adapter names', () => {
-    const manifest = JSON.parse(readFileSync(join(repo, 'packages', 'dpp-credentials', 'package.json'), 'utf8')) as { devDependencies: Record<string, string> }
-    for (const [library, version] of Object.entries(VALIDATION_ENGINE_LIBRARIES)) expect(manifest.devDependencies[library], library).toBe(version)
+    const manifest = JSON.parse(readFileSync(join(repo, 'packages', 'dpp-credentials', 'package.json'), 'utf8')) as Record<'dependencies' | 'devDependencies', Record<string, string>>
+    for (const [library, version] of Object.entries(VALIDATION_ENGINE_LIBRARIES)) {
+      const group = library === 'jsonld' ? 'dependencies' : 'devDependencies'
+      expect(manifest[group][library], library).toBe(version)
+    }
   })
 })

@@ -1,0 +1,3 @@
+# Preserve the exact bytes pinned by the standalone replay on every checkout.
+fixtures/linked/* -text
+offline-verifier.mjs text eol=lf

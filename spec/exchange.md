@@ -11,8 +11,13 @@ A representation is one exact byte contract for one credential format, identifie
 | `dpp-lifecycle-json-v1` | `application/json` | Restricted canonical JSON of the complete signed native claim | Native secp256k1 under `[1, 'dpp attestation v1']` | [`rules.md`](rules.md) §3, §4 |
 | `vsc-seal-json-v1` | `application/vc+ld+json` | Exact UTF-8 bytes of the issued credential including its Data Integrity proof | Ed25519Signature2020 or bbs-2023 | [`vsc-profile.md`](vsc-profile.md) |
 | `untp-0.7.0-jose@1` (proposed) | `application/vc+jwt` | Exact compact JWS bytes as issued | ES256K, and where a consumer requires it a separately keyed ES256 | §5 and the exchange profile manifest |
+| `untp-0.8.0-jose@1` (proposed) | `application/vc+jwt` | Exact compact JWS bytes as issued | ES256K for the serial product passport, signed Data Integrity revocation list | [Public passport exchange](passport-exchange.md) |
+| `untp-dcc-0.8.0-jose@1` (proposed) | `application/vc+jwt` | Exact compact JWS bytes as issued | ES256K by the assessor | [Independent conformity evidence](untp-credentials.md) |
+| `untp-dte-0.8.0-jose@1` (proposed) | `application/vc+jwt` | Exact compact JWS bytes as issued | ES256K by the event publisher | [Traceability events](untp-credentials.md) |
 | `vc-di-ecdsa-rdfc-2019@1` | `application/vc+ld+json` | Exact UTF-8 bytes of the issued credential including its proof | DataIntegrityProof `ecdsa-rdfc-2019` over a P-256 Multikey, verify only | [`external-credential-profile.md`](external-credential-profile.md) |
 | `epcis-event-vc@1` (parked) | `application/vc+jwt` | Exact compact JWS bytes as issued | ES256K by the party's one published credential key; the credential `id` is the event's CBV 2.0 Event Hash ID | [`epcis-event-profile.md`](epcis-event-profile.md) |
+
+The opt-in [`dpp-passport-di@1` issuance profile](passport-exchange.md) uses the existing `vc-di-ecdsa-rdfc-2019@1` representation. Its product and revision checks supplement the external verifier. UNTP uses its own representation and independent verification.
 
 `vsc-seal-json-v1` is parked with its profile: it stays registered, but no release requires it, an implementer need not implement it, and from `@bsv/dpp-credentials` 0.2.0-beta.6 the reference packages no longer implement it.
 

@@ -174,7 +174,12 @@ const good = (evidence?: string[]): Check => ({ outcome: 'verified', issues: [],
 const fail = (code: string, message: string, outcome: Check['outcome'] = 'invalid', path = ''): Check => ({ outcome, issues: [{ code, path, message }] });
 const notEvaluated = (): Check => fail('not_evaluated', 'Earlier validation did not permit this check', 'indeterminate');
 const isUri = (value: unknown): value is string => typeof value === 'string' && /^[a-z][a-z0-9+.-]*:\S+$/i.test(value);
-const proofArray = (credential: JsonObject): Proof[] => Array.isArray(credential.proof) ? credential.proof as Proof[] : credential.proof != null && typeof credential.proof === 'object' ? [credential.proof as Proof] : [];
+function proofArray(credential: JsonObject): Proof[] {
+  const proof = credential.proof;
+  // Keep a malformed member visible to the verifier, even beside another valid proof.
+  if (Array.isArray(proof)) return proof.map(item => (item ?? {}) as Proof);
+  return proof != null && typeof proof === 'object' ? [proof as Proof] : [];
+}
 const sameList = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
 function contextsCheck(credential: JsonObject, policy: ExternalContextPolicy): Check {
@@ -269,6 +274,9 @@ async function issuerBindingCheck(credential: JsonObject, proofs: Proof[], polic
 async function proofCheck(credential: JsonObject, proofs: Proof[], policy: ExternalVerificationPolicy, resolved: Resolved): Promise<Check> {
   if (proofs.length === 0) return fail('proof_missing', 'A secured credential is required', 'invalid', '/proof');
   for (const proof of proofs) {
+    if (typeof proof.type !== 'string' || (proof.cryptosuite != null && typeof proof.cryptosuite !== 'string')) {
+      return fail('suite_unsupported', 'A proof names its type and cryptosuite using strings', 'unsupported', '/proof');
+    }
     if (proof.type !== 'DataIntegrityProof' || proof.cryptosuite !== EXTERNAL_CRYPTOSUITE) {
       return fail('suite_unsupported', `Proof suite ${String(proof.type)}/${String(proof.cryptosuite ?? '')} is not ${EXTERNAL_CRYPTOSUITE}`, 'unsupported', '/proof');
     }
@@ -396,7 +404,9 @@ export async function verifyExternalCredential({ bytes, representation, policy }
       ? { outcome: issuerBinding.outcome, issues: issuerBinding.issues.map(i => ({ ...i, path: '/proof' })) }
       : await proofCheck(credential, proofs, policy, resolved);
   const { check: subjectBinding, subjects } = subjectBindingCheck(credential, policy);
-  const temporal = typeof credential.validFrom === 'string' ? verifyTemporal(credential as unknown as Credential, policy.evaluationTime) : fail('invalid_time', 'A credential states validFrom', 'invalid', '/validFrom');
+  const temporal = typeof credential.validFrom === 'string' && (credential.validUntil === undefined || typeof credential.validUntil === 'string')
+    ? verifyTemporal(credential as unknown as Credential, policy.evaluationTime)
+    : fail('invalid_time', 'A credential states a validity interval using date-time strings', 'invalid', typeof credential.validFrom === 'string' ? '/validUntil' : '/validFrom');
   const statusVerifier = async (list: JsonObject): Promise<Check> => {
     const listProofs = proofArray(list);
     const listResolved: Resolved = { unavailable: [], available: [] };
@@ -524,3 +534,9 @@ export function externalCredentialVerifierFor(policy: Omit<ExternalVerificationP
     };
   };
 }
+
+/** Explicit opt-in. Reading external credentials loads neither issuance nor the UNTP artefacts. */
+export const loadPassportExchange = () => import('./passport.js');
+export const loadUntpExchange = () => import('./untp.js');
+export type * from './passport.js';
+export type * from './untp.js';
