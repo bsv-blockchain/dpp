@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { COLOR_KEY_ID, colorProtocolID } from '@bsv/color-permission-module'
-import { CachedKeyDeriver, P2PKH, ProtoWallet, Transaction, type PrivateKey } from '@bsv/sdk'
+import { CachedKeyDeriver, P2PKH, ProtoWallet, Transaction, Utils, type PrivateKey } from '@bsv/sdk'
 import { describe, expect, it, vi } from 'vitest'
 import {
   openAdminMainnetPilot, type AdminAccess, type MainnetHost, type MainnetRequest, type MainnetReview,
 } from '../../oneColor/adminMainnet.js'
 import { readGeneralPassport } from '../../oneColor/index.js'
-import { DIRECT_FORMAT } from '../../oneColor/record.js'
+import { openAdminTransfers } from '../../oneColor/adminTransfers.js'
+import { evidenceDigest } from '../../oneColor/reader.js'
+import { actorProof, recipientProof, DIRECT_FORMAT } from '../../oneColor/record.js'
 import { verifySpend } from '../../oneColor/transaction.js'
-import { issuer, proposedSpend, publisher, receiver, senderSpend, sourceOf } from './bicycle.js'
+import { identity, receiverSpend, sign, issuer, proposedSpend, publisher, receiver, senderSpend, sourceOf } from './bicycle.js'
 import { issueTerms, time } from './walletJourney.js'
 
 // Test keys, a synthetic parent and in-process wallets only. Nothing is sent.
@@ -240,5 +242,64 @@ describe('private Mainnet v4 direct issuance', () => {
       return sign(new Transaction(tx.version, tx.inputs, tx.outputs, tx.lockTime).toHex())
     })
     await expect(issue()).rejects.toThrow('review-changed')
+  })
+})
+
+describe('private v4 transfers', () => {
+  it('accepts the existing direct Testnet origin only with the private acceptance and confirmation', async () => {
+    const d = JSON.parse(readFileSync(new URL('./direct.json', import.meta.url), 'utf8'))
+    const origin = { network: 'test' as const, expected: d.trust, evidence: {
+      signed: d.transactions[0], acceptance: d.acceptances['wallet-0'], confirmation: d.confirmation,
+    } }
+    const pilot = await openAdminTransfers({ ...access(), network: 'test' })
+    expect((await pilot.read(origin, [])).assetId).toBe(d.trust.assetId)
+    origin.evidence.acceptance = d.acceptances['wallet-3']
+    await expect(pilot.read(origin, [])).rejects.toThrow()
+  })
+
+  it('checks the complete handover and rejects changed evidence, fees, network and session', async () => {
+    const { issue, session } = await fixture()
+    const packet = await issue()
+    const origin = { network: 'main' as const, expected: packet.expected, evidence: packet.evidence }
+    const pilot = await openAdminTransfers(session)
+    const request = { requestId: 'hand-over', nonce: '45'.repeat(32), timestamp: time(1), expiresAt: time(1, '10'),
+      controller: identity(receiverSpend), destinationScript: new P2PKH().lock(receiverSpend.toPublicKey().toHash()).toHex(),
+      miningFee: { satoshis: 1, bytes: 100 } }
+    let clock = time(1, '01')
+    const prepare = (change = {}) => pilot.prepare(origin, [], { ...request, ...change }, () => clock)
+    await expect(prepare({ controller: identity(receiver) })).rejects.toThrow('wrong-controller')
+    await expect(prepare({ miningFee: { satoshis: 1, bytes: 1 } })).rejects.toThrow('insufficient-carrier')
+    const step = await prepare()
+    const hex = (bytes: Uint8Array) => Utils.toHex(Array.from(bytes))
+    const actorSignature = hex(await sign(receiver, actorProof(step.body)))
+    await expect(step.verifyActor('00')).rejects.toThrow('bad-actor-signature')
+    const publisherSignature = hex(await sign(publisher, await step.verifyActor(actorSignature)))
+    const proof = { actorSignature, publisherSignature }
+    const unsigned = Transaction.fromHex(await step.offer(proof))
+    const decision = { slot: 'recipient' as const, decision: 'accept' as const, decisionAt: clock,
+      evidenceDigest: evidenceDigest(step.body) }
+    const accepted = { decision, signature: hex(await sign(receiverSpend, recipientProof(unsigned, [500], step.body, decision))) }
+    await expect(step.offer(proof, { ...accepted, signature: '00' })).rejects.toThrow('bad-acceptance')
+    const { assetId, derivationPrefix, derivationSuffix, senderIdentityKey } = packet.report.custody
+    const key = new CachedKeyDeriver(receiver).derivePrivateKey(
+      colorProtocolID(assetId, derivationPrefix, derivationSuffix), COLOR_KEY_ID, senderIdentityKey)
+    const point = { tx: Transaction.fromHex(packet.evidence.signed), index: 0 }
+    const spend = proposedSpend(point, key, unsigned.outputs.map(o => ({ satoshis: o.satoshis!, lockingScript: o.lockingScript })))
+    await spend.sign()
+    const unlock = spend.inputs[0].unlockingScript!.toHex()
+    await expect(step.complete(proof, accepted, '00')).rejects.toThrow('bad-spend')
+    const { evidence, report } = await step.complete(proof, accepted, unlock)
+    expect(report.recordId).toBe(spend.id('hex') + ':0')
+    expect(report.body.controller).toBe(request.controller)
+    expect(report.body.previousDigest).toBe(packet.report.recordDigest)
+    expect(report.body.carrierSatoshis + report.body.feeLimitSatoshis).toBe(500)
+    await expect(pilot.read(origin, [{ ...evidence, signed: packet.evidence.signed }])).rejects.toThrow('review-changed')
+    await expect(pilot.read(origin, [{ ...evidence, publisherSignature: '00' }])).rejects.toThrow('bad-publisher-signature')
+    const test = await openAdminTransfers({ ...session, network: 'test' })
+    await expect(test.read(origin, [])).rejects.toThrow('wrong-network')
+    clock = request.expiresAt
+    await expect(step.complete(proof, accepted, unlock)).rejects.toThrow('outside-window')
+    session.currentAdmin = async () => 'changed'
+    await expect(pilot.read(origin, [])).rejects.toThrow('admin-required')
   })
 })

@@ -1,10 +1,10 @@
-# Admin Mainnet pilot for direct 1Color issuance
+# Admin Mainnet pilot for direct 1Color issuance and transfers
 
 This private Node.js entry point issues and reads one experimental `dpp-1color@4` General item on Mainnet. It uses the v4 layout and signs `network: 'main'`. It cannot upgrade Testnet records. The standard reader still requires Testnet. The ordinary protocol package and production PushDrop rules are unchanged.
 
 ## Build the private archive
 
-From the repository root with the locked dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet`. The pilot archive is `packages/dpp-protocol/oneColor/dist/bsv-dpp-protocol-0.0.0-1color.12.admin.1.tgz`. The default preview build excludes the pilot. Keep the archive on the server and pin its digest in the consuming application.
+From the repository root with the locked dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet`. The pilot archive is `packages/dpp-protocol/oneColor/dist/bsv-dpp-protocol-0.0.0-1color.12.admin.2.tgz`. The default preview build excludes the pilot. Keep the archive on the server and pin its digest in the consuming application.
 
 ## Access and review
 
@@ -21,6 +21,14 @@ Pass an `AdminAccess` with explicit `enabled: true`, `network: 'main'` and a liv
 
 ## Deployment boundary
 
-The host controls the funding wallet and the code that presents the review. A compromised host could abuse its own keys or misstate a review. Protect the keys, authorisation policy and journal independently. The host cannot produce the holder’s acceptance without its signing authority. The pilot has no broadcaster, public resolver, transfer or recovery workflow. It does not grant permission to publish a production passport.
+The host controls the funding wallet and the code that presents the review. A compromised host could abuse its own keys or misstate a review. Protect the keys, authorisation policy and journal independently. The host cannot produce the holder’s acceptance without its signing authority. The pilot has no broadcaster, public resolver or recovery workflow. It does not grant permission to publish a production passport.
 
 Before a separate live trial, validate the receiving wallet on Testnet, verify Mainnet funding and recovery, and obtain explicit approval for each broadcast. Persist the exact signed transaction before submission. Only report acceptance after independent BSV Broadcaster status reaches SEEN_ON_NETWORK or later with no competing spend. This assumes first-seen processing and does not model miner collusion.
+
+## Direct transfers
+
+The private archive also exports `openAdminTransfers` from `@bsv/dpp-protocol/one-color/admin-transfers`. Install this on authenticated server routes only. Pin the network and pass a live admin session check. Each operation must start from the original independent expectations, signed issue, issuer confirmation, private acceptance and ordered transfer evidence from the host journal.
+
+Use `read` to replay a single direct General v4 branch. Check the current output independently before spending. Request the receiving identity and derive the new BRC-207 destination with the original asset ID, the network's issuance prefix and a fresh request ID. Both wallets must check the chain and destination. Use `prepare` with a fresh nonce, a ten-minute window, the current mining policy and a trusted clock. A single successor retains the unit and the remaining satoshis. There is no extra funding, change or fee fallback. A recipient can receive at most one transfer in the branch.
+
+The holder reviews and signs the actor proof. Pass it to `verifyActor` before asking the original publisher to sign the returned proof. Use `offer` to obtain the exact unsigned transaction and again with the recipient's private acceptance before the holder approves spending the previous output. Use `complete` with that input's unlocking script. It checks the spend, signatures, receipt and full history. Persist the evidence atomically against the previous output before any explicit broadcast. Reconcile uncertain results using only the saved bytes. A successful replay establishes neither settlement nor spendability. Keep private receipts out of public views.

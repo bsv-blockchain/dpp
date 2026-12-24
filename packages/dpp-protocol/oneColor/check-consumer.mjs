@@ -19,7 +19,8 @@ export function checkConsumer(archive, root, pilot = false) {
       'example/delivery/grant.json', 'example/delivery/public/grant.json', 'example/recipient.mjs']) {
       assert(!existsSync(join(pkg, path)), path)
     }
-    for (const path of ['dist/oneColor/adminMainnet.js', 'dist/oneColor/adminMainnet.d.ts', 'ADMIN_MAINNET.md']) {
+    for (const path of ['dist/oneColor/adminMainnet.js', 'dist/oneColor/adminMainnet.d.ts',
+      'dist/oneColor/adminTransfers.js', 'dist/oneColor/adminTransfers.d.ts', 'ADMIN_MAINNET.md']) {
       assert.equal(existsSync(join(pkg, path)), pilot, path)
     }
     run('node', ['--input-type=module', '-e', `
@@ -28,13 +29,20 @@ export function checkConsumer(archive, root, pilot = false) {
         assert.equal((await import(name)).openAdminMainnetPilot, undefined)
       }
       const entry = '@bsv/dpp-protocol/one-color/admin-mainnet'
+      const transfers = '@bsv/dpp-protocol/one-color/admin-transfers'
       if (${pilot}) {
+        const transfer = await import(transfers)
+        assert.deepEqual(Object.keys(transfer), ['openAdminTransfers'])
+        await assert.rejects(transfer.openAdminTransfers({
+          enabled: true, network: 'test', currentAdmin: async () => undefined,
+        }), /admin-required/)
         const api = await import(entry)
         assert.deepEqual(Object.keys(api), ['openAdminMainnetPilot'])
         await assert.rejects(api.openAdminMainnetPilot({
           enabled: true, network: 'main', currentAdmin: async () => undefined,
         }), /admin-required/)
       } else {
+        await assert.rejects(import(transfers), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
         await assert.rejects(import(entry), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
       }
     `])

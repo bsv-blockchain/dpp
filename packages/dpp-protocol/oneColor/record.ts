@@ -88,7 +88,8 @@ export type Body = {
 export type MainnetIssue = Omit<Body, 'network'> & {
   network: 'main', format: typeof DIRECT_FORMAT, op: 'ISSUE', status: 'active', units: 1, outputIndex: 0
 }
-export type ProofBody = Body | MainnetIssue
+export type MainnetTransfer = Omit<MainnetIssue, 'op'> & { op: 'TRANSFER' }
+export type ProofBody = Body | MainnetIssue | MainnetTransfer
 
 export type RecordEnvelope<B extends ProofBody = Body> = {
   body: B, actorSignature: Uint8Array, publisherSignature: Uint8Array, recoverySignature?: Uint8Array,
