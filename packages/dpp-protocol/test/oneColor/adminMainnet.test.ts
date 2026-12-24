@@ -5,7 +5,7 @@ import { prepareGs1 } from './inspection.js'
 import type { TransferEvidence } from '../../oneColor/adminTransfers.js'
 import { readFileSync } from 'node:fs'
 import { COLOR_KEY_ID, colorProtocolID } from '@bsv/color-permission-module'
-import { CachedKeyDeriver, P2PKH, ProtoWallet, Transaction, Utils, type PrivateKey } from '@bsv/sdk'
+import { Beef, LockingScript, UnlockingScript, type CreateActionArgs, CachedKeyDeriver, P2PKH, ProtoWallet, Transaction, Utils, type PrivateKey } from '@bsv/sdk'
 import { describe, expect, it, vi } from 'vitest'
 import {
   openAdminMainnetPilot, type AdminAccess, type MainnetHost, type MainnetRequest, type MainnetReview,
@@ -391,3 +391,91 @@ it('keeps a repair separate, corrects under hold, releases only that hold and ve
   evidence.transactions.splice(1, 1)
   expect(publicRead).toThrow()
 }, 30000)
+
+async function treasuryFixture() {
+  const { request, host, pilot, quote } = await fixture()
+  const source = new P2PKH().lock(senderSpend.toPublicKey().toHash())
+  const parent = new Transaction(1, [], [{ satoshis: 400, lockingScript: source }, { satoshis: 600, lockingScript: source }])
+  parent.addInput({ sourceTXID: 'aa'.repeat(32), sourceOutputIndex: 0, sequence: 0xffffffff, unlockingScript: UnlockingScript.fromHex('00') })
+  const beef = (tx: Transaction) => {
+    const packet = new Beef()
+    packet.mergeRawTx(parent.toBinary())
+    packet.mergeRawTx(tx.toBinary())
+    return packet.toBinaryAtomic(tx.id('hex'))
+  }
+  let proposal: Transaction
+  const walletApi = {
+    ...wallet(senderSpend),
+    async abortAction() { return { aborted: true } },
+    createAction: vi.fn(async (args: CreateActionArgs) => {
+      const token = args.outputs![0]
+      proposal = new Transaction()
+      for (const sourceOutputIndex of [0, 1]) proposal.addInput({
+        sourceTXID: parent.id('hex'), sourceOutputIndex, sequence: 0xffffffff, unlockingScript: new UnlockingScript(),
+      })
+      proposal.addOutput({ satoshis: token.satoshis, lockingScript: LockingScript.fromHex(token.lockingScript) })
+      for (const satoshis of [200, 250]) proposal.addOutput({
+        satoshis, lockingScript: new P2PKH().lock(receiverSpend.toPublicKey().toHash()),
+      })
+      return { signableTransaction: { tx: beef(proposal), reference: 'private-reference' },
+        noSendChange: [1, 2].map(i => proposal.id('hex') + '.' + i) }
+    }),
+    signAction: vi.fn(async () => {
+      expect(host.reserve).toHaveBeenCalledOnce()
+      const tx = Transaction.fromHex(proposal.toHex())
+      for (const input of tx.inputs) {
+        input.sourceTransaction = parent
+        input.unlockingScriptTemplate = new P2PKH().unlock(senderSpend, 'all', false)
+      }
+      await tx.sign()
+      return { tx: beef(tx), txid: tx.id('hex') }
+    }),
+  }
+  const treasury = { wallet: walletApi, identity: identity(senderSpend), miningFee: quote.miningFee,
+    retain: vi.fn(), checkFunding: vi.fn(async () => {}), beforeSign: vi.fn(async () => {}) }
+  const issue = () => pilot.issue(request, { ...host, treasury })
+  return { issue, host, walletApi, treasury, pilot }
+}
+
+describe('Mainnet BRC-100 treasury', () => {
+  it('binds all payments and wallet change to the approved action and verifies the public branch', async () => {
+    const { issue, host, walletApi, pilot } = await treasuryFixture()
+    const { expected, evidence, report } = await issue()
+    expect(walletApi.createAction).toHaveBeenCalledWith(expect.objectContaining({
+      options: { noSend: true, acceptDelayedBroadcast: false, signAndProcess: false, randomizeOutputs: false },
+    }))
+    expect(walletApi.signAction).toHaveBeenCalledWith({ reference: 'private-reference', spends: {},
+      options: { noSend: true, acceptDelayedBroadcast: false } })
+    expect(host.signReserved).not.toHaveBeenCalled()
+    expect(host.confirm.mock.calls[0][0]).toMatchObject({ feeSatoshis: 50, totalSatoshis: 550, changeSatoshis: 450 })
+    expect(JSON.stringify({ expected, evidence, report })).not.toContain('private-reference')
+    const pins = { ...expected, fundingMode: 'brc100' as const, genesis: report.recordId.split(':')[0] }
+    const branch = { funding: expected.funding, transactions: [evidence.signed],
+      additionalInputs: expected.treasury!.additionalInputs }
+    expect(readDirectEvidence(pins, branch, { [expected.requestId]: evidence.acceptance }).continuity).toBe('verified')
+    expect(() => readDirectEvidence(pins, { ...branch, additionalInputs: [] })).toThrow()
+    expect(() => readDirectEvidence({ ...pins, fundingMode: undefined }, branch)).toThrow('wrong-funding-mode')
+    await expect(pilot.read(expected, { ...evidence, confirmation: '00' })).rejects.toThrow('bad-origin-confirmation')
+    expected.treasury!.change.reverse()
+    await expect(pilot.read(expected, evidence)).rejects.toThrow('review-changed')
+  })
+
+  it('rejects unrecognised change and never asks the wallet to sign', async () => {
+    const { issue, walletApi, host } = await treasuryFixture()
+    const create = walletApi.createAction.getMockImplementation()!
+    walletApi.createAction.mockImplementationOnce(async args => ({ ...await create(args), noSendChange: [] }))
+    await expect(issue()).rejects.toThrow('unexpected-change')
+    expect(host.reserve).not.toHaveBeenCalled()
+    expect(walletApi.signAction).not.toHaveBeenCalled()
+  })
+
+  it('refuses a network change while the admin reviews the action', async () => {
+    const { issue, walletApi, host } = await treasuryFixture()
+    host.confirm.mockImplementationOnce(async () => {
+      walletApi.getNetwork.mockResolvedValue({ network: 'testnet' })
+      return 'approve-mainnet-issue'
+    })
+    await expect(issue()).rejects.toThrow('wrong-network')
+    expect(walletApi.signAction).not.toHaveBeenCalled()
+  })
+})

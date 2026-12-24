@@ -13,6 +13,8 @@ import {
   publisherProof, recipientProof, utc, verifies, type Acceptance, type Decision, type MainnetIssue,
   type Proof, type RecordEnvelope,
 } from './record.js'
+import { prepareTreasury, priceTreasury, signTreasury, treasuryLayout, type Treasury, type TreasuryPlan } from './treasury.js'
+export type { TreasuryDraft } from './treasury.js'
 import { candidate, livePayload, parseTransaction, plainLock, verifySpend, type Source } from './transaction.js'
 
 const carrier = 500
@@ -25,7 +27,7 @@ type Envelope = RecordEnvelope<MainnetIssue>
 const requestFields = ['network', 'passportId', 'subject', 'publicJSON', 'protectedDigest', 'issuer',
   'publisher', 'controller', 'requestId', 'nonce', 'timestamp', 'expiresAt'] as const
 export type MainnetRequest = Pick<MainnetIssue, typeof requestFields[number]>
-export type MainnetExpectations = MainnetRequest & Quote & { destinationScript: string }
+export type MainnetExpectations = MainnetRequest & Quote & { destinationScript: string, treasury?: TreasuryPlan }
 export type MainnetEvidence = { signed: string, acceptance: Acceptance, confirmation: string }
 export type MainnetReview = Readonly<MainnetExpectations & {
   format: typeof DIRECT_FORMAT, carrierSatoshis: number, feeSatoshis: number, totalSatoshis: number,
@@ -58,6 +60,8 @@ export type MainnetHost = {
   signReserved(requestId: string, unsigned: string): Promise<string>
 }
 
+export type MainnetTreasuryHost = Omit<MainnetHost, 'quote' | 'signReserved'> & { treasury: Treasury }
+
 function custody({ issuer, requestId }: MainnetRequest) {
   return { version: 1, assetId: ISSUE, senderIdentityKey: issuer,
     derivationPrefix: 'dpp4-mainnet-pilot', derivationSuffix: requestId } as const
@@ -89,25 +93,27 @@ function validateQuote(q: Quote) {
     Number.isSafeInteger(satoshis) && satoshis > carrier, 'bad-funding')
 }
 
+function deployOutput(record: Envelope) {
+  const script = OneColor.lockRemainder(null, 1n, LockingScript.fromHex(record.body.destinationScript), livePayload(record))
+  return { satoshis: carrier, lockingScript: script.toHex() }
+}
+
 function layout(source: Source, record: Envelope, change: number) {
   const tx = new Transaction()
   const [sourceTXID, index] = source.outpoint.split(':')
   tx.addInput({ sourceTXID, sourceOutputIndex: Number(index), sequence: 0xffffffff, unlockingScript: new UnlockingScript() })
-  tx.addOutput({ satoshis: carrier, lockingScript: OneColor.lockRemainder(null, 1n,
-    LockingScript.fromHex(record.body.destinationScript), livePayload(record)) })
+  tx.addOutput({ satoshis: carrier, lockingScript: LockingScript.fromHex(deployOutput(record).lockingScript) })
   if (change) tx.addOutput({ satoshis: change, lockingScript: LockingScript.fromHex(source.lockingScript) })
   return tx
 }
 
 // Reconstruct the only admissible record from independent expectations.
 // Bound both DER signatures before signing, so their lengths cannot change the quote.
-function terms(expected: MainnetExpectations) {
+function issueBody(expected: MainnetRequest & { destinationScript: string }) {
   checkRequest(expected)
-  validateQuote(expected)
   const { passportId, subject, publicJSON, protectedDigest, issuer, publisher, controller, requestId,
-    nonce, timestamp, expiresAt, funding, destinationScript, miningFee } = expected
-  check(typeof destinationScript === 'string' && plainLock(destinationScript) &&
-    destinationScript !== funding.lockingScript, 'wrong-destination')
+    nonce, timestamp, expiresAt, destinationScript } = expected
+  check(typeof destinationScript === 'string' && plainLock(destinationScript), 'wrong-destination')
   const body: MainnetIssue = {
     format: DIRECT_FORMAT, network: 'main', op: 'ISSUE', status: 'active',
     passportId, subject, publicJSON, protectedDigest,
@@ -116,6 +122,14 @@ function terms(expected: MainnetExpectations) {
     requestId, nonce, timestamp, expiresAt, destinationScript, units: 1, outputIndex: 0,
     carrierSatoshis: carrier, feeLimitSatoshis: feeCeiling,
   }
+  return body
+}
+
+function terms(expected: MainnetExpectations) {
+  const body = issueBody(expected)
+  validateQuote(expected)
+  const { funding, miningFee } = expected
+  check(expected.destinationScript !== funding.lockingScript, 'wrong-destination')
   const placeholder = new Uint8Array(72)
   const draft = layout(funding, { body, actorSignature: placeholder, publisherSignature: placeholder }, 0)
   const price = priceDirectIssue(draft, funding, miningFee, feeCeiling)
@@ -123,11 +137,25 @@ function terms(expected: MainnetExpectations) {
   return { body, ...price }
 }
 
+function directTerms(expected: MainnetExpectations, record: Envelope) {
+  const price = terms(expected)
+  return { ...price, tx: layout(expected.funding, record, price.changeSatoshis), sources: [expected.funding] }
+}
+
+function walletTerms(expected: MainnetExpectations, record: Envelope) {
+  check(expected.treasury && isSampleBranch(expected), 'mainnet-sample-required')
+  const output = deployOutput(record)
+  const layout = treasuryLayout(expected.funding, expected.treasury, output)
+  check([...layout.sources, ...expected.treasury.change].every(o =>
+    o.lockingScript !== expected.destinationScript), 'wrong-destination')
+  return priceTreasury(layout, expected.miningFee, feeCeiling)
+}
+
 function inspect(expected: MainnetExpectations, signed: string, acceptance: Acceptance) {
-  const { body, draftBytes, feeSatoshis, changeSatoshis } = terms(expected)
+  const body = expected.treasury ? issueBody(expected) : terms(expected).body
   const tx = parseTransaction(signed)
-  check(tx.inputs.length === 1 && tx.inputs[0].unlockingScript!.toBinary().length <= unlockBytes, 'unsupported-layout')
-  const payload = candidate(tx, undefined).token?.payload
+  check(tx.inputs.every(i => i.unlockingScript!.toBinary().length <= unlockBytes), 'unsupported-layout')
+  const payload = candidate(tx, undefined, !!expected.treasury).token?.payload
   check(payload, 'missing-record')
   const fields = decodeStrictCbor(payload)
   check(isMap(fields) && isMap(fields.ext), 'bad-envelope')
@@ -137,15 +165,16 @@ function inspect(expected: MainnetExpectations, signed: string, acceptance: Acce
   const { actorSignature, publisherSignature } = envelope
   check(actorSignature instanceof Uint8Array && publisherSignature instanceof Uint8Array, 'bad-envelope')
   const record = { body, actorSignature, publisherSignature }
-  const unsigned = layout(expected.funding, record, changeSatoshis)
+  const { tx: unsigned, draftBytes, feeSatoshis, sources } = expected.treasury
+    ? walletTerms(expected, record) : directTerms(expected, record)
   const actual = new Transaction(tx.version, tx.inputs.map(input => ({
     ...input, unlockingScript: new UnlockingScript(),
   })), tx.outputs, tx.lockTime)
   check(actual.toHex() === unsigned.toHex(), 'review-changed')
-  check(tx.toBinary().length <= draftBytes && verifySpend(tx, [expected.funding]) === feeSatoshis, 'wrong-fee')
+  check(tx.toBinary().length <= draftBytes && verifySpend(tx, sources) === feeSatoshis, 'wrong-fee')
   check(verifies(body.issuer, actorProof(body), actorSignature), 'bad-actor-signature')
   check(verifies(body.publisher, publisherProof(body, actorSignature), publisherSignature), 'bad-publisher-signature')
-  verifyAcceptance(tx, [expected.funding], body, acceptance)
+  verifyAcceptance(tx, sources, body, acceptance)
   const txid = tx.id('hex')
   const recordId = txid + ':0'
   const recordDigest = digest(encodeStrictCbor(record))
@@ -162,7 +191,7 @@ async function destination(wallet: Wallet, r: MainnetRequest, forSelf: boolean) 
   return new P2PKH().lock(PublicKey.fromString(publicKey).toHash()).toHex()
 }
 
-async function walletCheck(wallet: Wallet, identity: string) {
+async function walletCheck(wallet: Pick<Wallet, 'getNetwork' | 'getPublicKey'>, identity: string) {
   check((await wallet.getNetwork({})).network === 'mainnet', 'wrong-network')
   check((await wallet.getPublicKey({ identityKey: true })).publicKey === identity, 'wrong-wallet')
 }
@@ -190,7 +219,7 @@ export async function openAdminMainnetPilot(access: AdminAccess) {
     return report
   }
 
-  async function issue(request: MainnetRequest, host: MainnetHost) {
+  async function issue(request: MainnetRequest, host: MainnetHost | MainnetTreasuryHost) {
     await guard()
     const r = structuredClone(request)
     check(r && Object.keys(r).length === requestFields.length &&
@@ -213,40 +242,66 @@ export async function openAdminMainnetPilot(access: AdminAccess) {
       check(verifies(identity, proof, bytes), 'bad-wallet-signature')
       return bytes
     }
-    async function reviewTerms() {
+    async function checkParties() {
       await current()
       await walletCheck(issuer, r.issuer)
       await walletCheck(publisher, r.publisher)
       await walletCheck(holder, r.controller)
-      const destinationScript = await destination(issuer, r, false)
-      check(destinationScript === await destination(holder, r, true), 'uncontrolled-destination')
+      if ('treasury' in host) {
+        const { wallet, identity } = host.treasury
+        check(![r.issuer, r.publisher, r.controller].includes(identity), 'bad-identities')
+        await walletCheck(wallet, identity)
+      }
+      const script = await destination(issuer, r, false)
+      check(script === await destination(holder, r, true), 'uncontrolled-destination')
+      return script
+    }
+    const destinationScript = await checkParties()
+    const base = { ...r, destinationScript }
+    async function directQuote(host: MainnetHost): Promise<MainnetExpectations> {
       const quote = await host.quote(r.requestId)
       validateQuote(quote)
-      // Never forward unrelated wallet metadata to the review or evidence.
       const { outpoint, lockingScript, satoshis } = quote.funding
-      const expected = { ...r, funding: { outpoint, lockingScript, satoshis }, destinationScript,
+      return { ...base, funding: { outpoint, lockingScript, satoshis },
         miningFee: { satoshis: quote.miningFee.satoshis, bytes: quote.miningFee.bytes } }
-      const priced = terms(expected)
-      const totalSatoshis = carrier + priced.feeSatoshis
-      check(Number.isSafeInteger(host.maxFeeSatoshis) && priced.feeSatoshis <= host.maxFeeSatoshis &&
-        Number.isSafeInteger(host.maxSpendSatoshis) && totalSatoshis <= host.maxSpendSatoshis, 'spending-limit')
-      return { expected, ...priced, totalSatoshis }
     }
-
-    const { expected, body, feeSatoshis, changeSatoshis, totalSatoshis } = await reviewTerms()
+    // Wallet coin selection needs the final token script. Sign a fee ceiling
+    // in the record, then bind the exact fee through both layout approvals.
+    const direct = 'treasury' in host ? undefined : await directQuote(host)
+    const checkLimits = (fee: number) => {
+      check(Number.isSafeInteger(host.maxFeeSatoshis) && fee <= host.maxFeeSatoshis &&
+        Number.isSafeInteger(host.maxSpendSatoshis) && carrier + fee <= host.maxSpendSatoshis, 'spending-limit')
+    }
+    const body = direct ? terms(direct).body : issueBody(base)
+    checkLimits(direct ? body.feeLimitSatoshis : 1)
     const actorSignature = await sign(issuer, body.issuer, actorProof(body))
     const publisherSignature = await sign(publisher, body.publisher, publisherProof(body, actorSignature))
-    const tx = layout(expected.funding, { body, actorSignature, publisherSignature }, changeSatoshis)
+    const record = { body, actorSignature, publisherSignature }
+    const draft = 'treasury' in host ? await prepareTreasury(host.treasury, deployOutput(record)) : undefined
+    const expected: MainnetExpectations = draft && 'treasury' in host
+      ? { ...base, funding: draft.funding, treasury: draft.treasury, miningFee: structuredClone(host.treasury.miningFee) }
+      : direct!
+    const { tx, feeSatoshis, changeSatoshis, sources } = draft
+      ? walletTerms(expected, record) : directTerms(expected, record)
+    const totalSatoshis = carrier + feeSatoshis
+    checkLimits(feeSatoshis)
     const unsigned = tx.toHex()
+    check(!draft || draft.unsigned === unsigned, 'review-changed')
     const review: MainnetReview = {
       ...expected, format: DIRECT_FORMAT, carrierSatoshis: carrier, feeSatoshis, totalSatoshis, changeSatoshis,
-      changeScript: changeSatoshis ? expected.funding.lockingScript : null, layoutDigest: digest(tx.toBinary()),
+      changeScript: expected.treasury ? expected.treasury.change[0]?.lockingScript ?? null
+        : changeSatoshis ? expected.funding.lockingScript : null, layoutDigest: digest(tx.toBinary()),
     }
     const recheck = async () => {
-      const fresh = await reviewTerms()
-      check(canonicalJson(fresh.expected) === canonicalJson(expected), 'review-changed')
+      checkLimits(feeSatoshis)
+      check(await checkParties() === destinationScript, 'review-changed')
+      if ('treasury' in host) {
+        check(canonicalJson(host.treasury.miningFee) === canonicalJson(expected.miningFee), 'review-changed')
+        await host.treasury.checkFunding(structuredClone(sources))
+      } else check(canonicalJson(await directQuote(host)) === canonicalJson(expected), 'review-changed')
       await current()
     }
+    if ('treasury' in host) await recheck()
     await current()
     check(await host.confirm(structuredClone(review)) === 'approve-mainnet-issue', 'declined')
     await recheck()
@@ -255,13 +310,19 @@ export async function openAdminMainnetPilot(access: AdminAccess) {
     const decision: Decision = {
       slot: 'recipient', decision: 'accept', decisionAt: await current(), evidenceDigest: evidenceDigest(body),
     }
-    const proof = recipientProof(tx, [expected.funding.satoshis], body, decision)
+    const proof = recipientProof(tx, sources.map(s => s.satoshis), body, decision)
     const acceptance = { decision, signature: hex(await sign(holder, r.controller, proof)) }
-    verifyAcceptance(tx, [expected.funding], body, acceptance)
+    verifyAcceptance(tx, sources, body, acceptance)
     await recheck()
     check(await host.reserve(structuredClone(review), structuredClone(acceptance), unsigned) === true, 'reservation-refused')
     await recheck()
-    const signed = await host.signReserved(r.requestId, unsigned)
+    let signed: string
+    if ('treasury' in host) {
+      await host.treasury.beforeSign(structuredClone(draft!))
+      await current()
+      await walletCheck(host.treasury.wallet, host.treasury.identity)
+      signed = await signTreasury(host.treasury, draft!)
+    } else signed = await host.signReserved(r.requestId, unsigned)
     await current()
     const result = inspect(expected, signed, acceptance)
     const confirmation = hex(await sign(issuer, r.issuer, originProof(body, result.recordId, result.recordDigest)))

@@ -10,7 +10,7 @@ Only `sampleCorrection(currentCareNote)` may replace the care instructions. The 
 
 ## Build the private archive
 
-From the repository root with the locked dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet`. The pilot archive is `packages/dpp-protocol/oneColor/dist/bsv-dpp-protocol-0.0.0-1color.12.admin.3.tgz`. The default preview build excludes the pilot. Keep the archive on the server and pin its digest in the consuming application.
+From the repository root with the locked dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet`. The pilot archive is `packages/dpp-protocol/oneColor/dist/bsv-dpp-protocol-0.0.0-1color.12.admin.5.tgz`. The default preview build excludes the pilot. Keep the archive on the server and pin its digest in the consuming application.
 
 ## Access and review
 
@@ -20,10 +20,16 @@ Pass an `AdminAccess` with explicit `enabled: true`, `network: 'main'` and a liv
 
 1. Supply `issue(request, host)` with the intended item, pinned issuer, publisher and first holder, a fresh request ID and nonce, and a UTC time window of at most ten minutes. Use canonical public JSON for a General v2 item. Keep private data out of the public record.
 2. Install separate issuer, publisher and receiving wallet adapters. Each must identify its network and key. Both parties derive the same BRC-207 ISSUE destination with the prefix `dpp4-mainnet-pilot` and the request ID as suffix. The receiving wallet retains the spending key. The host must verify the specific BSV chain and the wallet's ability to recover the output before use.
-3. Resolve `quote(requestId)` from a dedicated Mainnet issuer wallet. Use one independently checked unspent ordinary P2PKH output and the BSV Broadcaster mining policy. Keep this quote stable while the reservation belongs to this request. The host sets per-issue fee and total spending limits. The pilot reserves 500 sats for the holder and caps the fee at 1,000 sats. It prices a serialised draft with bounded signatures and returns change only to the funding script.
+3. Use a server BRC-100 wallet through `MainnetTreasuryHost.treasury`. Pin its Mainnet identity separately from the issuer, publisher and holder. Supply the Broadcaster mining policy and independently check the wallet's source outputs. The host sets per-issue fee and total spending limits. The record specifies a 1,000 sat fee ceiling and a 500 sat carrier. Both approvals bind the exact cost, all ordered inputs and all wallet change. Earlier direct-funding evidence retains its original single-input, exact-fee checks.
 4. Show the complete `MainnetReview` to the admin, including network, public fields, destination, input, change, fee and total. The issuer and publisher have signed the record at this point. Funding is still unsigned. Only `approve-mainnet-issue` continues to the holder's separate `confirmReceipt(review, unsigned)` prompt. The wallet must independently check the intended item, terms and destination before returning `accept-mainnet-issue`. Both decisions are mandatory. Access, network, destination, funding and expiry are checked again before signing.
-5. Implement `reserve(review, acceptance, unsigned)` in durable storage. Atomically enforce request and outpoint uniqueness, the approved layout, account limits and the aggregate budget. Persist the reservation before returning true. Restrict `signReserved` to these exact bytes, sign once without broadcasting and persist the result before returning it. On interruption reconcile the journal before retrying. Never release a possibly spent coin based on a timeout.
+5. Implement `reserve(review, acceptance, unsigned)` in durable storage. Atomically enforce request and outpoint uniqueness, the approved layout, account limits and the aggregate budget. Persist the reservation before returning true. Restore the reserved action in `beforeSign` only for the approved bytes. Persist the returned signed evidence before offering publication. On interruption reconcile the journal before retrying. Never release a possibly spent coin based on a timeout.
 6. Save the returned evidence privately. Authenticate the expected details separately. Use `read(expected, evidence)` to check the exact layout, funding signature, issuer and publisher signatures, private receipt and issuer confirmation. This offline check cannot establish chain membership, settlement, spendability or wallet inventory.
+
+## Wallet reservations
+
+The pilot requests a single unsigned `createAction` with fixed output order and `noSend`. Only the token is requested. Additional outputs must be ordinary change identified by the wallet in `noSendChange`. Keep the draft, reference and any wallet-specific pending state server-side. Use `retain` to capture this state before pausing for approval and pass the same draft on resumption. Abort abandoned unsigned actions through the wallet. Never abort a reservation once signing could have started.
+
+The pilot calls `signAction` with `noSend` only after reservation. The host must verify the returned evidence and seek separate approval to release the saved transaction by ID. For public verification, pin `fundingMode: 'brc100'` alongside the independently authenticated genesis ID and supply `additionalInputs` in order, even if empty. Never include the pending action, wallet reference, issuer confirmation or private holder acceptance.
 
 ## Deployment boundary
 

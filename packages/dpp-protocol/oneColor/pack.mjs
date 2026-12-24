@@ -16,7 +16,7 @@ const { devDependencies } = manifest(root)
 const pilot = process.argv.includes('--admin-mainnet')
 const preview = {
   name: pkg.name,
-  version: pilot ? '0.0.0-1color.12.admin.4' : '0.0.0-1color.11',
+  version: pilot ? '0.0.0-1color.12.admin.5' : '0.0.0-1color.11',
   private: true,
   description: pilot ? 'Private DPP 1Color preview with an admin-only issuance and transfer pilot'
     : 'Local DPP protocol preview with offline General and lot 1Color readers',
