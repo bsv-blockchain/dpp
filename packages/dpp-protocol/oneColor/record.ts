@@ -83,20 +83,27 @@ export type Body = {
   previousDigest?: string
 }
 
-export type RecordEnvelope = {
-  body: Body, actorSignature: Uint8Array, publisherSignature: Uint8Array, recoverySignature?: Uint8Array,
+// Only framing and proof verification are shared with the private Mainnet
+// issuer. The ordinary decoder, history and wallet APIs remain test-only.
+export type MainnetIssue = Omit<Body, 'network'> & {
+  network: 'main', format: typeof DIRECT_FORMAT, op: 'ISSUE', status: 'active', units: 1, outputIndex: 0
+}
+export type ProofBody = Body | MainnetIssue
+
+export type RecordEnvelope<B extends ProofBody = Body> = {
+  body: B, actorSignature: Uint8Array, publisherSignature: Uint8Array, recoverySignature?: Uint8Array,
 }
 export type Decision = { slot: 'recipient', decision: 'accept', decisionAt: string, evidenceDigest: string }
 export type Acceptance = { decision: Decision, signature: string }
 export type Proof = { data: number[], keyID: string }
 
-export function requiresAcceptance(body: Body) {
+export function requiresAcceptance(body: ProofBody) {
   return body.op === 'TRANSFER' || (body.op === 'ISSUE' && body.controller !== body.issuer)
 }
 
 // The recipient of a unit can spend it. A managed recipient cannot use
 // that fact as the controller's instruction to change the passport.
-export const spendingIdentity = (body: Body) => body.custodian ?? body.controller
+export const spendingIdentity = (body: ProofBody) => body.custodian ?? body.controller
 
 export class Refusal extends Error {
   constructor(reason: string, readonly missingFields?: string[]) {
@@ -115,7 +122,7 @@ export function signedMessage(format: Format, role: string, keyID: string, ...fi
   return { keyID, data: frameFields([Utils.toArray(format + '/' + role, 'utf8'), ...fields]) }
 }
 
-export function actorProof(body: Body): Proof {
+export function actorProof(body: ProofBody): Proof {
   return signedMessage(body.format, 'actor', 'actor ' + body.requestId, encodeStrictCbor(body))
 }
 
@@ -123,13 +130,13 @@ export function recoveryProof(body: Body, actorSignature: Uint8Array): Proof {
   return signedMessage(body.format, 'recovery', 'recovery ' + body.requestId, encodeStrictCbor(body), Array.from(actorSignature))
 }
 
-export function publisherProof(body: Body, actorSignature: Uint8Array, recoverySignature?: Uint8Array): Proof {
+export function publisherProof(body: ProofBody, actorSignature: Uint8Array, recoverySignature?: Uint8Array): Proof {
   return signedMessage(body.format, 'publisher', body.passportId, encodeStrictCbor(body), Array.from(actorSignature),
     ...(recoverySignature ? [Array.from(recoverySignature)] : []))
 }
 
 // Only after funding can the issuer confirm this particular deployment.
-export function originProof(body: Body, recordId: string, recordDigest: string): Proof {
+export function originProof(body: ProofBody, recordId: string, recordDigest: string): Proof {
   check((body.format === DIRECT_FORMAT || supportsCustody(body.format)) &&
     body.op === 'ISSUE' && requiresAcceptance(body), 'expected-direct-issue')
   const { network, passportId, issuer, requestId } = body
@@ -139,7 +146,7 @@ export function originProof(body: Body, recordId: string, recordDigest: string):
 
 // The decision lives outside the transaction. Including it in the reviewed
 // outputs would change the very bytes the recipient had agreed to accept.
-export function recipientProof(tx: Transaction, inputSatoshis: readonly number[], body: Body, decision: Decision): Proof {
+export function recipientProof(tx: Transaction, inputSatoshis: readonly number[], body: ProofBody, decision: Decision): Proof {
   check(inputSatoshis.length === tx.inputs.length, 'missing-source')
   const review = {
     version: tx.version, lockTime: tx.lockTime,

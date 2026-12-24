@@ -4,7 +4,7 @@ import { canonicalJson } from '../src/canonicalJson.js'
 import {
   actorProof, check, DIRECT_FORMAT, FORMAT, digest, publisherProof, recipientProof, Refusal, requiresAcceptance,
   MANAGED_FORMAT, FUNDED_FORMAT, supportsRecovery, recoveryProof, sameMap, spendingIdentity, supportsDelegation, utc, verifies,
-  type Acceptance, type Body, type RecordEnvelope,
+  type Acceptance, type Body, type ProofBody, type RecordEnvelope,
 } from './record.js'
 import { candidate, inputPoint, parseTransaction, plainLock, recordFrom, resolveSources, verifyLayout, verifySpend, type Source } from './transaction.js'
 import { checkFunding, type FeeTerms, type FundingTransactions } from './funding.js'
@@ -168,7 +168,7 @@ export function evidenceDigest(body: Pick<Body, 'publicJSON' | 'protectedDigest'
   return digest(encodeStrictCbor({ publicJSON: body.publicJSON, protectedDigest: body.protectedDigest }))
 }
 
-function verifyAcceptance(tx: Transaction, sources: readonly Source[], body: Body, proof: Acceptance): void {
+export function verifyAcceptance(tx: Transaction, sources: readonly Source[], body: ProofBody, proof: Acceptance): void {
   check(proof && Object.keys(proof).length === 2 && Object.hasOwn(proof, 'decision') &&
     Object.hasOwn(proof, 'signature'), 'bad-acceptance')
   const { decision, signature } = proof

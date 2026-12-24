@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 /** Install the tarball into a new project, leaving the workspace and its dependencies behind. */
-export function checkConsumer(archive, root) {
+export function checkConsumer(archive, root, pilot = false) {
   const dir = mkdtempSync(join(tmpdir(), 'dpp-general-consumer-'))
   const artefacts = process.env.DPP_GS1_ARTEFACTS_DIR || join(root, 'node_modules/.cache/dpp-gs1')
   const env = { ...process.env, NODE_PATH: '', DPP_GS1_ARTEFACTS_DIR: artefacts }
@@ -19,6 +19,25 @@ export function checkConsumer(archive, root) {
       'example/delivery/grant.json', 'example/delivery/public/grant.json', 'example/recipient.mjs']) {
       assert(!existsSync(join(pkg, path)), path)
     }
+    for (const path of ['dist/oneColor/adminMainnet.js', 'dist/oneColor/adminMainnet.d.ts', 'ADMIN_MAINNET.md']) {
+      assert.equal(existsSync(join(pkg, path)), pilot, path)
+    }
+    run('node', ['--input-type=module', '-e', `
+      import assert from 'node:assert/strict'
+      for (const name of ['@bsv/dpp-protocol', '@bsv/dpp-protocol/one-color']) {
+        assert.equal((await import(name)).openAdminMainnetPilot, undefined)
+      }
+      const entry = '@bsv/dpp-protocol/one-color/admin-mainnet'
+      if (${pilot}) {
+        const api = await import(entry)
+        assert.deepEqual(Object.keys(api), ['openAdminMainnetPilot'])
+        await assert.rejects(api.openAdminMainnetPilot({
+          enabled: true, network: 'main', currentAdmin: async () => undefined,
+        }), /admin-required/)
+      } else {
+        await assert.rejects(import(entry), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
+      }
+    `])
     // Run outside the package to test normal consumer resolution of the subpath.
     cpSync(join(pkg, 'example'), join(dir, 'example'), { recursive: true })
     run('node', ['node_modules/.bin/dpp-gs1-artefacts', 'fetch'])
