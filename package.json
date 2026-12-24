@@ -20,7 +20,7 @@
     "conformance:qualify": "node conformance/qualify.mjs",
     "conformance:pin": "node conformance/pin-sources.mjs",
     "docs:check": "node scripts/docs-check.mjs",
-    "docs:render": "node scripts/render-support-table.mjs",
+    "docs:render": "node scripts/render-support-table.mjs && node scripts/render-changelog.mjs",
     "release:candidates": "node scripts/release-candidates.mjs",
     "release:consumer": "node scripts/consumer-check.mjs",
     "release:registry": "node scripts/consumer-check.mjs --registry",
