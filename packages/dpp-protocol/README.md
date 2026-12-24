@@ -28,7 +28,7 @@ Production issuance policy and the current release set remain unchanged.
 
 ## Install and consume
 
-This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.14`, selected by `dpp-release-2026-12-5`. See [release history](../../docs/reference/release-history.md). Install these exact versions:
+This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](../../docs/reference/release-history.md). After publication, install the exact versions below.
 
 ```sh
 npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.14 @bsv/sdk@4.1.2

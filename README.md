@@ -152,6 +152,8 @@ The 1Color examples use synthetic proofs to demonstrate the token lifecycle. The
 
 **In development.** Starter `0.1.0-beta.10` and [`dpp-release-2026-12-6`](docs/reference/release-sets.md#the-current-set) are source candidates. To try them before publication, [build the local packages](docs/packages/README.md#test-unreleased-source).
 
+The [passport exchange example](examples/passport-exchange/README.md) shows how to issue and revoke a W3C credential and test [experimental UNTP 0.8.0 exchange](docs/interoperability/README.md#experimental-passport-exchange) for the same synthetic product.
+
 [Release guide](docs/releases.md) · [Changelog](CHANGELOG.md) · [Upgrade guide](docs/migration.md) · [Release history](docs/reference/release-history.md)
 
 <details>
