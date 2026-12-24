@@ -45,6 +45,8 @@ jobs:
       - run: npm test
       # Install the read-only General preview outside the workspace and replay all three formats.
       - run: npm run check:1color -w @bsv/dpp-protocol
+      # Check the separate server-only pilot with synthetic data and no live wallet.
+      - run: npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet
       - run: node packages/dpp-credentials/dist/gs1-artefacts-cli.js verify
       - run: node examples/verify-passport.mjs --fixture
       - run: node examples/verify-passport.mjs --fixture --report

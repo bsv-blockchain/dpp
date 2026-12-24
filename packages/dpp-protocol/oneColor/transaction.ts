@@ -2,7 +2,7 @@ import { LockingScript, OP, P2PKH, Spend, Transaction, Utils } from '@bsv/sdk'
 import {
   decodeStrictCbor, encodeStrictCbor, OneColor, readOneColorAttributes, type OneColorDecoded,
 } from '@bsv/templates'
-import { check, FORMAT, PROCESSOR, readEnvelope, Refusal, type Format, type RecordEnvelope } from './record.js'
+import { check, FORMAT, PROCESSOR, readEnvelope, Refusal, type Format, type ProofBody, type RecordEnvelope } from './record.js'
 
 export type Source = { outpoint: string, lockingScript: string, satoshis: number }
 export const plainLock = (script: string) => /^76a914[0-9a-f]{40}88ac$/.test(script)
@@ -88,7 +88,7 @@ export function verifySpend(tx: Transaction, sources: readonly Source[]): number
   return fee
 }
 
-export function livePayload(record: RecordEnvelope): number[] {
+export function livePayload(record: RecordEnvelope<ProofBody>): number[] {
   const ext = { [PROCESSOR]: record }
   return encodeStrictCbor(record.body.op === 'ISSUE' ? { dec: 0, req: record.body.req, ext } : { ext })
 }
