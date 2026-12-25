@@ -4,6 +4,8 @@ A repairer can keep the same issuer identifier when its signing key changes. For
 
 ## Choose an identifier
 
+Suppose a workshop replaces the key it uses to sign records. A customer checking an old repair needs to know which key applied then. Check whether the chosen identifier can supply that history. [Check authority](identity-and-authority.md) separately, including what the shop was allowed to do at the time.
+
 | Identifier | When to use it |
 |---|---|
 | `did:key` | Sign a lifecycle claim with one identity key. The reader can recover the key offline. Changing the key changes the identifier. |

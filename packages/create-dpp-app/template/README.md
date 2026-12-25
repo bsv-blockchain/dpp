@@ -49,16 +49,15 @@ The web app is on http://localhost:5173 and the API on http://localhost:3000. Wi
 
 ## How a write works
 
-Every state goes through six steps, in order, and the journal records each before it is acted on, so a retry continues and never builds a second transaction:
+The app keeps a journal of each write. If an answer is lost, use the saved operation ID to check the original transaction before trying again.
 
-1. Build the state's transaction unsent, signed by the acting party and countersigned by the platform wallet.
-2. Check it with the reader's own rules.
-3. Announce it to the index. Send only if the index admits it; abort if it refuses. An unreachable index is not a refusal.
-4. Send it, and report only the network's answer.
-5. Push the merkle proof to the index once the wallet has it.
-6. Keep the transaction, its BEEF and its proof for the passport's life.
+1. Build and sign the draft. Check it with the same rules a reader uses.
+2. Check how the index handles drafts. The in-process index and the two reference base URLs allow the app to ask for admission first. If the index explicitly refuses, the app aborts before paying. If the index is unreachable, sending may still proceed.
+3. **Other indexes default to sending first.** A fee may already have been paid when the index refuses the record. Only enable draft admission on a custom index after its operator confirms `POST /retract` support. Set `INDEX_RETRACTION_URL` to exactly `INDEX_URL`.
+4. Keep the network response, transaction and its supporting data (BEEF). If sending failed after draft admission, the app requests withdrawal. If the outcome is unknown, resolve that transaction before creating another one.
+5. The worker retries pending announcements with the original data and pushes the proof after mining. Keep the transaction and proof for the passport’s lifetime.
 
-Steps 3 and 5 can come later than the screen that caused them. The worker loop in the API does them from the journal; `npm run operations` shows what is still owed and runs one pass. Inside the container the same commands are `node apps/api/dist/cli.js operations` and `node apps/api/dist/cli.js wallet`.
+`npm run operations` shows outstanding work and runs one pass. In a container use `node apps/api/dist/cli.js operations`. To inspect the wallet use `npm run wallet` or `node apps/api/dist/cli.js wallet`.
 
 ### Recover an interrupted registration
 
@@ -378,7 +377,7 @@ One command checks everything a real write needs and names the fix for each fail
 5. **Funds.** The wallet holds enough for a few states. If not, the command prints a funding address and the `wallet fund` command that takes the payment in. A state costs a little over a hundred satoshis and leaves one satoshi in the passport output.
 6. **Admission.** The index now names the key.
 
-Then `LIVE_PUBLISHING=true` is written and the next write spends real satoshis. With a funded wallet and live publishing off, the writer checks the draft and aborts it before sending. It requests draft admission only at an index that supports retraction. `SPEND_CAP_SATOSHIS` refuses writes once the platform has spent that much in a day.
+Then `LIVE_PUBLISHING=true` is written. The next write uses coins on the selected network. Check `NETWORK` explicitly. A generated project specifies `test`, but the loader selects `main` if it is missing. With a funded wallet and live publishing off, the writer checks the draft and aborts it before sending. It requests draft admission only at an index that supports retraction. `SPEND_CAP_SATOSHIS` refuses writes once the platform has spent that much in a day.
 
 Mainnet needs MongoDB (`docker compose -f deploy/compose.yml --env-file .env up -d mongo`, or a hosted one, in `MONGO_URL`) for sign-in and persistence, a WhatsOnChain API key in `WOC_API_KEY` for the wallet's monitor and the reader, `NETWORK=main` with `INDEX_URL=https://dpp-overlay.bsvb.net`, and your own `PASSPORT_HOST` with verified brand allocations or a licensed single-issuer prefix. Changing an identity secret changes every key derived from it, so decide `BRAND_ROOT_SECRET` and `MANAGED_IDENTITY_SECRET` once.
 

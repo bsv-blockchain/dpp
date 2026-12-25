@@ -4,7 +4,7 @@ Anyone copying, modifying or redistributing DPP code, specifications or document
 
 ## The repository and its packages
 
-The repository's software, specifications, schemas, fixtures, examples and documentation, its packages included, use the Apache License, Version 2.0 (`Apache-2.0`), copyright BSV Association. The full text is in the root [`LICENSE`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/LICENSE), and each package carries the same text in its own `LICENSE`, for example [the protocol library's licence at the recorded revision](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-core/LICENSE).
+The repository's software, specifications, schemas, fixtures, examples and documentation, its packages included, use the Apache License, Version 2.0 (`Apache-2.0`), copyright BSV Association. The full text is in the root [`LICENSE`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/LICENSE), and each package carries the same text in its own `LICENSE`, for example [the protocol library's licence at the recorded revision](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-core/LICENSE).
 
 The licence text governs. This table summarises Apache 2.0:
 
@@ -38,7 +38,7 @@ Third-party dependencies and artefacts keep their own terms and notices; the rep
 
 | Material | Terms and notices |
 |---|---|
-| Package dependencies | The [licence ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/licences.json) records the licence each direct dependency declares, and `conformance/check.mjs` notices when one changes |
+| Package dependencies | The [licence ledger](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/licences.json) records the licence each direct dependency declares, and `conformance/check.mjs` notices when one changes |
 | Credential artefacts | The [notices beside the retained artefacts](https://github.com/bsv-blockchain/dpp/tree/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/packages/dpp-credentials/artifacts) |
 | Bundled profile bindings | The contexts and shapes under `packages/dpp-profiles/bindings/`, and the example documents under `packages/dpp-profiles/test/fixtures/sector-bindings/`, are unmodified files published by the OpenEPCIS DPP-Ready project under `Apache-2.0`. The `NOTICE.md` beside each binding names the source revision, lists every file with its SHA-256 and reproduces the GS1 Web Vocabulary notice that one context carries |
 | Validator image | The `dpp-validator` image installs the three engine libraries and what they depend on, 413 packages, all under permissive licences. `packages/dpp-profiles/validator-image/licence-inventory.json` lists each with its version and licence, and the image carries the text of every licence and notice file those packages publish in `/app/THIRD-PARTY-NOTICES.txt`, beside this repository's `LICENSE`, `NOTICE` and `PATENTS`. No npm package of this repository depends on those libraries ([run the engines as a service](../packages/dpp-profiles.md#run-the-engines-as-a-service)) |

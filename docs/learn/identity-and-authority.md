@@ -1,6 +1,6 @@
 # Identity and authority
 
-Platform designers and reader implementers can use this page to distinguish passport roles, signature evidence and authority. Use the result to name brands accurately and choose which signers your reader accepts at Ring 0.
+A workshop signs a record. Does that make it an authorised repairer? First check the record’s signature. Next, connect the signing key to the workshop using evidence you trust. Finally, check the maker’s permission for that product, job and date. A login alone answers none of those questions. [Read a report where the expected issuer differs](evidence-and-freshness.md#which-signature-result-should-i-read).
 
 ## Before you start
 
@@ -97,11 +97,11 @@ A repairer's signature establishes the signing key. Your policy decides whether 
 
 | Question | Source |
 |---|---|
-| How are subjects, keys and roles separated? | [Identity](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/identity.md) |
-| Which key signs a passport state? | [Record signatures](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model.md), [version 2 signatures](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model-v2.md) |
-| How is a native claim attributed? | [Claim verification](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/rules.md) |
-| Which publisher keys apply? | [Publisher keys](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/services.md), the flat list a capability document names; the signed chain of their windows is the overlay package's [publisher key policy](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#the-publisher-key-policy) |
-| Which authority evidence does the verifier need? | [Verification report](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/verification.md) |
+| How are subjects, keys and roles separated? | [Identity](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/identity.md) |
+| Which key signs a passport state? | [Record signatures](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md), [version 2 signatures](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model-v2.md) |
+| How is a native claim attributed? | [Claim verification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md) |
+| Which publisher keys apply? | [Publisher keys](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/services.md), the flat list a capability document names; the signed chain of their windows is the overlay package's [publisher key policy](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#the-publisher-key-policy) |
+| Which authority evidence does the verifier need? | [Verification report](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/verification.md) |
 
 ## Next
 

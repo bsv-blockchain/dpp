@@ -1,6 +1,23 @@
-# What the ledger adds
+# Why use a blockchain?
 
-Platform planners deciding whether a passport needs a public ledger at all can use this page to compare the standard with a signed, audited database, see which threats each answers, estimate what the ledger costs and find where supply-chain event data lives. It makes no case that every passport needs one.
+You bought a second-hand jersey in June. Its seller says a workshop recorded a repair in March. The listing went up yesterday. Could the seller have added the repair date yesterday?
+
+A digital signature lets your app detect a change to a signed record. Connecting the signature to a particular workshop takes [separate evidence](../learn/identity-and-authority.md). A date written into the record is still the signer’s statement.
+
+If the workshop published evidence on the blockchain in March, you can compare the signed record with that public entry. The entry contains a number calculated from the exact signed record, called a **hash**. A change to the record changes that number. Your app can also check that the entry was [included in a block](architecture.md#how-a-reader-checks-publication) by then. That lets a buyer check the earlier record without depending on the current listing.
+
+**What remains uncertain?** A record can be accurate about when it was written and wrong about the work. Check what the workshop actually said. Keep the original signed record and supporting files. Nobody can recover the original from its hash. [See a repair where the publication date is unknown](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair).
+
+## Who benefits from keeping the evidence?
+
+| Who | What they can do | What they need to keep |
+|---|---|---|
+| Buyer | Check that the workshop’s statement existed before the sale, even if the listing disappears | The signed record and [evidence that it was published](architecture.md#how-a-reader-checks-publication) |
+| Workshop | Show exactly what it recorded without taking over the maker’s passport | Its [signed statement](../packages/add-a-claim.md#follow-a-repair) and any records supporting the work |
+| Seller | Give the next buyer a history they can check themselves | The product identifier, earlier records and supporting evidence |
+| Business changing providers | Check old entries through the new provider and test whether it can approve the next change | [An export, the ability to sign and control of the label address](../operate/export-import-recovery.md#move-an-application-to-another-provider) |
+
+If customers only need washing instructions, a normal web page may be enough. A public record helps when someone needs to check a past statement independently. Compare [the costs](#what-it-costs) and [which records stay with each business](#where-supply-chain-events-live).
 
 ## Before you start
 
@@ -59,7 +76,9 @@ A valid history says who signed what, in which order, and by when. It does not s
 
 ## What it costs
 
-The ledger's own cost is the miner fee, which is a rate times the size of each transaction. Sizes below are from this repository's pinned fixtures, so you can reproduce them; the rate is the `@bsv/wallet-toolbox` default of 100 satoshis per kilobyte, and your wallet's rate may differ.
+For one jersey, count the first passport entry, a correction and a separate public reference to the workshop’s repair. That makes three transactions. At the example rate below, two entries at about 70 to 100 satoshis each plus one repair reference at about 70 come to roughly **210 to 270 satoshis**. A satoshi is one hundred millionth of a BSV. Scanning the label to read the history adds no transaction.
+
+The network fee depends on the size of each transaction and the rate the wallet uses. The table uses the project’s test records and an illustrative rate of 100 satoshis per kilobyte. Ask your provider for its current rate and any service charges before budgeting.
 
 | Item | Size | Fee at 100 satoshis per kilobyte |
 |---|---|---|
@@ -72,7 +91,7 @@ To estimate a product line, count transactions: one per state (issue, each updat
 | Example over a product's life | Transactions | Fees at 100 satoshis per kilobyte |
 |---|---|---|
 | One passport: issued, updated twice, transferred once, three anchored claims | 7 | About 600 satoshis |
-| One million such passports | 7,000,000 | About 6 BSV, since a million one-kilobyte transactions cost about one BSV |
+| One million such passports | 7,000,000 | About 6 BSV, using 600 satoshis per item and 100 million satoshis per BSV |
 
 These are miner fees only. Development, hosting, storage, recovery, support and identifier licences are usually the larger part ([plan your platform](plan-your-platform.md)). Three points decide whether the fee model fits your volume:
 
@@ -102,4 +121,4 @@ So a reader follows a supply chain by asking each party's repository, as with an
 | Read what a verification report establishes | [Evidence and its limits](../learn/evidence-and-freshness.md) |
 | Know what is not settled | [Known limitations](../operate/limitations.md) |
 
-Sources: [design rationale](https://github.com/bsv-blockchain/dpp/blob/e727a3602857cb084c7358a8f500489553642bf6/spec/design-rationale.md), [record model version 2](https://github.com/bsv-blockchain/dpp/blob/e727a3602857cb084c7358a8f500489553642bf6/spec/record-model-v2.md), [verification](https://github.com/bsv-blockchain/dpp/blob/e727a3602857cb084c7358a8f500489553642bf6/spec/verification.md), [writing](https://github.com/bsv-blockchain/dpp/blob/e727a3602857cb084c7358a8f500489553642bf6/spec/writing.md), [EPCIS lifecycle claims](https://github.com/bsv-blockchain/dpp/blob/e727a3602857cb084c7358a8f500489553642bf6/spec/epcis-lifecycle-claim.md).
+Sources: [design rationale](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/design-rationale.md), [record model version 2](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model-v2.md), [verification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/verification.md), [writing](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/writing.md), [EPCIS lifecycle claims](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/epcis-lifecycle-claim.md).

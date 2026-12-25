@@ -10,6 +10,17 @@ Read [limitations](limitations.md) and [the hosted reference](../deployment.md) 
 
 ## Choose services
 
+For a first local passport, [the generated app](../start/app-quick-start.md) already has a development index. To test one service separately, [prepare its configuration](#what-to-prepare) before running the commands below.
+
+| What do you need to test? | Start here | Check the result |
+|---|---|---|
+| Can the app find product history? | [Index and its database](#start-and-inspect) | The health response says `ok`. Compare the reported network and topics with the application. |
+| Can the app check the product document? | [Validator connection](#give-an-application-the-validator) | Check its capabilities and test a known document under the selected profile. |
+| Can another party retrieve a signed statement? | [Local registry demo](#local-registry-demo) | Check its health and [validate the capabilities](../reference/contracts.md#validate-a-registry-response). Demo data disappears on restart. |
+
+For a temporary local exercise use the development settings. Stop detached services with `docker compose` using the same project name, files and environment as the start command, replacing `up -d --wait` and the service selection with `down`. Leave volumes intact. The [persistent registry](#persistent-registry) has its own configuration and storage.
+
+
 Use `overlay` in Compose commands for the index. This existing service name and the project name `dpp-overlay` preserve the original networks and database volume. The published image is `dpp-index`. No separate npm installation is required.
 
 Run commands from the checkout root. The [standalone registry demo](#local-registry-demo) needs only `deploy/compose.registry.yml` and Docker Compose. When using the base preset, [prepare the operator configuration](#what-to-prepare) for the index or use `--env-file deploy/operator.env.example` if you only need the validator. Compose reads the index and validator pins before filtering services. To add the registry to either selection, include `-f deploy/compose.registry.yml` before `up`.
@@ -139,11 +150,11 @@ docker compose -f deploy/compose.yml --env-file deploy/operator.env logs --tail=
 docker compose -f deploy/compose.yml --env-file deploy/operator.env down
 ```
 
-The [Compose source](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/compose.yml) fixes the local arrangement. The [host configuration](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/packages/dpp-overlay/src/index.ts) defines the remaining options. Use the returned capability document when selecting clients; [contracts](../reference/contracts.md) identify its schema and the service interface.
+The [Compose source](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/deploy/compose.yml) fixes the local arrangement. The [host configuration](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/index.ts) defines the remaining options. Use the returned capability document when selecting clients; [contracts](../reference/contracts.md) identify its schema and the service interface.
 
 Follow [broadcast and proofs](wallet-broadcast-proofs.md), [export and recovery](export-import-recovery.md), and [peer synchronisation](federation.md) for exchange or replication. Overlay beta.10 onwards can also discover peers and advertise when configured, options parked outside the standard; see the federation guide.
 
-Stored records and cursors have different lifetimes: per-process cursor secrets invalidate existing resumable cursors on restart. The [export ledger entries](https://github.com/bsv-blockchain/dpp/blob/e65498a9570fbb5e859021225875fe7197a06f34/conformance/manifest.json) describe the tested scope.
+Stored records and cursors have different lifetimes: per-process cursor secrets invalidate existing resumable cursors on restart. The [export ledger entries](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json) describe the tested scope.
 
 ### Build from source
 
@@ -287,11 +298,11 @@ Keep these roles separate in deployment configuration.
 
 | Configure | Source |
 |---|---|
-| Index, database and validator containers | [Compose preset](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/compose.yml), with `deploy/compose.build.yml` and `deploy/compose.validator-port.yml` beside it |
+| Index, database and validator containers | [Compose preset](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/deploy/compose.yml), with `deploy/compose.build.yml` and `deploy/compose.validator-port.yml` beside it |
 | Image names and digests | [Compatibility matrix](../reference/release-sets.md#compatibility-matrix). The release set supplies the default preset and `release/registry-image.json` supplies `deploy/compose.registry.yml`. |
-| Environment and policy files | [Environment example](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/operator.env.example), [host configuration](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/packages/dpp-overlay/src/index.ts) |
+| Environment and policy files | [Environment example](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/deploy/operator.env.example), [host configuration](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/index.ts) |
 | Wallet, broadcast and proof retrieval | [Integration guide](wallet-broadcast-proofs.md) |
 | Another operator | [Federation](federation.md) |
 | Retention and replacement provider | [Recovery](export-import-recovery.md) |
 
-Header-storage size, mining delay and synchronisation latency are unmeasured here. The [ledger](https://github.com/bsv-blockchain/dpp/blob/e65498a9570fbb5e859021225875fe7197a06f34/conformance/manifest.json) records local tests and the remaining deployment evidence gaps. [Durable publication](https://github.com/bsv-blockchain/dpp/blob/e65498a9570fbb5e859021225875fe7197a06f34/conformance/manifest.json#L3794) has ledger status `gap`.
+Header-storage size, mining delay and synchronisation latency are unmeasured here. The [ledger](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json) records local tests and the remaining deployment evidence gaps. [Durable publication](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json#L4126-L4149) has ledger status `gap`.

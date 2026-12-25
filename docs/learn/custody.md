@@ -1,29 +1,29 @@
 # Custody
 
-Platform designers and operators can use this page to choose who holds passport keys: the brand, platform, holder or custodian. That choice determines who can transfer a passport, what outsiders can verify and what wallet loss removes.
+If you switch providers tomorrow, who can approve the next change to your passport? **Custody** describes who manages the keys used to make those changes and on whose behalf. Saving a copy of the history lets you read it again. You also need to test that you can still update it. [See a handover](../start/follow-a-product.md#the-bag-changes-hands) or [plan a move](../operate/export-import-recovery.md#move-an-application-to-another-provider).
 
 ## Before you start
 
-The transfer walkthrough uses the November runtime packages published on 27 November 2026. Before configuring a writer, check the custody profile declared by your index. [Release sets](../reference/release-sets.md)
+The [current beta](../reference/release-sets.md#the-current-set) and the [hosted testnet and mainnet indexes](../deployment.md#services) use `managed-custody@2`. Before configuring a writer, check the profile in your own index’s `GET /capabilities` response. The transfer walkthrough below uses the same acceptance rules introduced in November.
 
 | Release or deployment | Custody profile | Acceptance signature and format |
 |---|---|---|
-| Published October set | `managed-custody@1` | Custodian signs `dpp-managed-acceptance@1` with its identity key |
-| Published November runtime packages and the [hosted testnet and mainnet indexes](../deployment.md#services), `dpp-overlay.bsvb.net` since 11 December 2026 | `managed-custody@2` | Custodian signs `dpp-managed-acceptance@2` with a BRC-42 derived key through a BRC-100 wallet |
+| Current beta, including starter `0.1.0-beta.10` | `managed-custody@2` | Custodian signs `dpp-managed-acceptance@2` with a BRC-42 derived key through a BRC-100 wallet |
+| Historical October release | `managed-custody@1` | Custodian signed `dpp-managed-acceptance@1` with its identity key |
 
 | Task | Required input and source |
 |---|---|
-| Connect or change writers | Index `GET /capabilities`; follow the [November migration](../migration.md#move-to-the-november-release) |
+| Connect or change writers | Check [the current upgrade steps](../migration.md#upgrade-to-the-current-beta). For the change from custody version 1, see the [November migration](../migration.md#move-to-the-november-release). |
 | Follow the managed transfer | Custodian's BRC-100 wallet, holder's request, recipient acceptance and retained acceptance record |
 | Check acceptance authority | Reader's own `acceptanceCustodians` list and the retained record |
 | Run the optional offline exercise | Node.js 22 or later; checkout prepared with `npm ci` and `npm run build` |
 | Plan an exit | The current spending key, recipient's own wallet and the [provider arrangements below](#leave-managed-custody). Confirm the application offers this path before relying on it. |
 
-Record version 2 checks control on every state after the first. Both custody versions require a transfer acceptance commitment. The November reader verifies older records using their own signature rule; its writer produces only version 2 acceptance records. Custody and passport record versions are separate. Both implementing parties accepted the version 2 signed shape in writing on 10 December 2026 ([wire acceptances](../contribute/wire-acceptances.md)).
+Record version 2 checks control on every state after the first. Both custody versions require a transfer acceptance commitment. The current reader verifies older records using their own signature rule; its writer produces only version 2 acceptance records. Custody and passport record versions are separate. Both implementing parties accepted the version 2 signed shape in writing on 10 December 2026 ([wire acceptances](../contribute/wire-acceptances.md)).
 
 ## The four keys
 
-Each state involves four keys with separate roles ([custody specification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#1-four-keys-four-roles) section 1):
+Each state involves four keys with separate roles ([custody specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/custody.md#1-four-keys-four-roles) section 1):
 
 | Key | Location | Role |
 |---|---|---|
@@ -53,7 +53,7 @@ The custody specification describes three arrangements; record version 2 adds `m
 | Outsider can check transfer | Network-enforced owner spend | Owner linkage proof where profile requires | Operator's word only | Custodian signed and retained recipient acceptance; transfer commits to it |
 | Lost sole signing key with no backup | Passport freezes at its tip | If only the controller is lost, recovery requires both a permitted authority and the lock holder | Losing the operator's sole lock key freezes the tip | Losing the sole lock key freezes the tip, even for a named authority |
 
-An operator cannot spend an independently held lock. With split custody, an operator holding the lock still needs controller evidence or an authorised recovery route. With managed custody it may hold every relevant key ([section 5](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#5-three-arrangements)). Managed acceptance records only the custodian's statement. It supplies no recipient signature.
+An operator cannot spend an independently held lock. With split custody, an operator holding the lock still needs controller evidence or an authorised recovery route. With managed custody it may hold every relevant key ([section 5](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/custody.md#5-three-arrangements)). Managed acceptance records only the custodian's statement. It supplies no recipient signature.
 
 Version 1 passports still verify, but version 1 proves no control: a version 1 transfer that spends the tip is valid whoever signs it. One `UPDATE` continues them as version 2, retaining the controller key without acceptance ([migration](../migration.md#start-writing-version-2)).
 
@@ -72,7 +72,7 @@ Neither route hands a private key to the recipient. The signed transfer can lock
 
 ## How a managed transfer works
 
-A transfer, also called a hand on, has three steps under `managed-custody@2`. Only step 3 touches the chain ([managed custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/managed-custody.md#4-the-transfer) section 4).
+A transfer, also called a hand on, has three steps under `managed-custody@2`. Only step 3 touches the chain ([managed custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/managed-custody.md#4-the-transfer) section 4).
 
 1. **Offer.** The holder requests an offer to a named recipient identity key or through a claim code. The custodian fixes the current tip, expiry and digest of the exact terms shown to the recipient.
 2. **Acceptance.** The recipient reads and accepts the terms by redeeming the code or answering as the named identity. The custodian derives or receives the destination controller key, records acceptance and time, signs through its wallet and retains the record.
@@ -86,7 +86,7 @@ A transfer, also called a hand on, has three steps under `managed-custody@2`. On
 | Key identifier | Record's `requestId` |
 | Counterparty | `anyone` |
 
-Retain the record for the passport's life so readers can check the transfer. The November runtime packages carry acceptance records in evidence packages under `authority`; `acceptanceRecordsInPackage` retrieves them for the reader. Retain and share packages under deployment access policy. No dedicated index or registry route serves acceptance records alone.
+Retain the record for the passport's life so readers can check the transfer. The current runtime packages carry acceptance records in evidence packages under `authority`; `acceptanceRecordsInPackage` retrieves them for the reader. Retain and share packages under deployment access policy. No dedicated index or registry route serves acceptance records alone.
 
 | Condition | Outcome or stop point |
 |---|---|
@@ -126,7 +126,7 @@ This is an integration procedure. The ordinary hosted account handover leaves th
 1. Verify the exact identifier, genesis and current unspent output. Use `findDppOutputs` on the transaction, require one result and check `lockingPublicKey`. Some earlier outputs use a treasury lock different from field 6. The treasury must sign that spend.
 2. Derive the destination with `ownerKeyFor(passportId, wallet)` in a BRC-100 wallet you can restore independently. Provide the public keys privately. Check the terms, expiry, recipient, actor, publisher, previous output and signed receipt against the agreed offer.
 3. Check the candidate and the delivered transaction. Require the actual lock, field 6 and accepted destination to equal your wallet's key. A receipt can pass `bindAcceptanceToState` even when the transaction pays a different key. The source proposal in `spec/holder-handover.md` adds a private wallet challenge for this step. It is experimental and outside the published acceptance format.
-4. Verify the spend and retain its transaction, proofs, signed acceptance, related claims, applicable policies and protected material. Confirm you can decrypt the data and rehearse a later write without calling the old service ([managed custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/managed-custody.md#7-what-a-deployment-declares-and-where-a-passport-can-go) section 7).
+4. Verify the spend and retain its transaction, proofs, signed acceptance, related claims, applicable policies and protected material. Confirm you can decrypt the data and rehearse a later write without calling the old service ([managed custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/managed-custody.md#7-what-a-deployment-declares-and-where-a-passport-can-go) section 7).
 
 | Condition | Required arrangement |
 |---|---|
@@ -151,7 +151,7 @@ A restored account may lack keys; restored keys may lack evidence. Evidence arch
 | Loss | Consequence |
 |---|---|
 | Sole lock key and all recovery copies | The passport freezes at its tip. A replacement publisher or an authority cannot supply the missing signature. |
-| Controller key with lock held elsewhere | A named authority may restore control if policy permits and the separate lock holder can still sign. Protected data needs its own recovery path ([custody specification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md#6-recovery) section 6). |
+| Controller key with lock held elsewhere | A named authority may restore control if policy permits and the separate lock holder can still sign. Protected data needs its own recovery path ([custody specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/custody.md#6-recovery) section 6). |
 
 ## Not settled yet
 
@@ -167,9 +167,9 @@ The November specification defines the locking key and derived-key signatures. T
 
 | Design question | Source |
 |---|---|
-| Who may hold each key, and the three arrangements | [Custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md) |
-| How managed acceptance works and what it proves | [Managed custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/managed-custody.md) |
-| Which control proof a state needs | [Record model version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md#6-chain-invariants) section 6 |
+| Who may hold each key, and the three arrangements | [Custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/custody.md) |
+| How managed acceptance works and what it proves | [Managed custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/managed-custody.md) |
+| Which control proof a state needs | [Record model version 2](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model-v2.md#6-chain-invariants) section 6 |
 | What a replacement provider can restore | [Export, import and recovery](../operate/export-import-recovery.md) |
 
 ## Next

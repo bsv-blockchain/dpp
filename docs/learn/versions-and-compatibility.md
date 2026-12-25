@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-Application developers and service operators can use this page to compare DPP versions before connecting or upgrading. Check packages, record, claim and anchor formats, the index contract, custody and industry profiles separately; the tables show each value and where to find it.
+Your app can read a battery’s history. Can it also save a workshop’s repair record? Check which format the app signs, which formats the registry accepts and whether your account can submit one. The index that finds the battery and the registry that keeps the statement may run different versions. [Compare the hosted services](../deployment.md#services).
 
 ## Before you start
 
@@ -12,13 +12,15 @@ Application developers and service operators can use this page to compare DPP ve
 
 ## What carries a version
 
+A single product can use record version 2, a product profile such as `general@2` and a library with an entirely different version number. Check the [published combination](../reference/release-sets.md#compatibility-matrix) and the [service you intend to call](../deployment.md#services). Matching one number alone is insufficient.
+
 A [release set](../reference/release-sets.md) is one tested combination, declared under `release/`.
 
 | Scope | Set and source |
 |---|---|
 | Published beta | [`dpp-release-2026-12-6`](../reference/release-sets.md#compatibility-matrix), declared in `release/dpp-release-2026-12-6.json`. Use the [publication receipt](../reference/publication-history/beta-17-publication.md) to check installed versions. |
-| Earlier beta | `dpp-release-2026-12-4`, archived in `release/archive/dpp-release-2026-12-4.json`. Adds evidence recovery and replica comparison. |
-| Previous set | `dpp-release-2026-12-3`. All four runtime packages advanced on 13 December 2026, adding [`did:bsv` issuer resolution](dids.md). The [beta.15 receipt](../reference/publication-history/beta-15-publication.md) preserves its approved plan and source revision. |
+| Previous npm publication | `dpp-release-2026-12-4` added evidence recovery and replica comparison. The [beta.16 receipt](../reference/publication-history/beta-16-publication.md) records the versions published on 23 December 2026. |
+| Earlier beta | `dpp-release-2026-12-3`. All four runtime packages advanced on 13 December 2026, adding [`did:bsv` issuer resolution](dids.md). The [beta.15 receipt](../reference/publication-history/beta-15-publication.md) preserves its approved plan and source revision. |
 | Earlier set | `dpp-release-2026-12`, published on 11 December 2026 and now superseded. The [beta.13 receipt](../reference/publication-history/beta-13-publication.md) preserves its approved plan and source revision. |
 
 The inventory below describes the current release and the fields an index returns in `GET /capabilities`. For the published beta, use the [npm installation table](../packages/README.md#install-from-npm).
@@ -89,7 +91,7 @@ custody managed-custody 2 {"acceptanceCommitment":"required","controlAuthorities
 
 3. Check required history, export and profile operations in [Contracts](../reference/contracts.md). Reachability alone does not establish support; that guide defines the capability request and operations.
 
-A registry serves the same document at `GET /capabilities`: read `protocols` for `attestation-registry` to check its contract. The hosted registry does not yet: until it is redeployed it returns the earlier contract's document, whose `protocol` reads `attestation-registry/1` ([known limitations](../operate/limitations.md#capability-documents)).
+The [hosted registry](../deployment.md#services) serves the common document. Check `roles` for `registry`, `protocols` for `attestation-registry` version 1 and `registry-http` version 0.6.0, then `representations` for the format you want to send. [Validate the matching schemas](../reference/contracts.md) together. An older response may use a single `protocol` field. [Handle that format explicitly](../implement/roles/registry.md).
 
 ## Find the exact definition
 
@@ -101,7 +103,7 @@ A registry serves the same document at `GET /capabilities`: read `protocols` for
 | Package entry points and runtimes | [Support table](../packages/support-table.md) |
 | A complete release selection | [Release sets](../reference/release-sets.md) |
 
-The [conformance source](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/conformance.md) defines the selection and compatibility requirements.
+The [conformance source](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/conformance.md) defines the selection and compatibility requirements.
 
 ## Next
 

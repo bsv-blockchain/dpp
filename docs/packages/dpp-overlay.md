@@ -111,7 +111,7 @@ lookup found 1 output: the state just stored
 | Input validation | Checks every input against its source transaction; the example therefore builds its own funding output. |
 | Refused state, such as another publisher's countersignature | Empty `outputsToAdmit`; lookup does not find it. |
 
-The [engine test](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/packages/dpp-overlay/test/engine.test.ts) adds a second state spending the first and a repeated submission.
+The [engine test](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/test/engine.test.ts) adds a second state spending the first and a repeated submission.
 
 3. For the claim rail, add `tm_attestation: new AttestationTopicManager()` and `ls_attestation: new AttestationLookupService(new InMemoryAttestationStorage())` beside the passport pair. An empty anchoring-service list admits any well-formed anchor. Name accepted services before exposing the index to strangers.
 
@@ -159,7 +159,7 @@ The host speaks the overlay contract's core, `POST /submit` and `POST /lookup` a
 ### Other routes from source
 
 - **With the repository's Compose preset.** Follow [run the index with Docker Compose](../operate/README.md): it explains the publisher key, the tokens, storage, the first health and capability checks and the application's connection. Then issue [a passport lookup](../reference/contracts.md#find-passport-records).
-- **From a checkout.** Run `SERVICE_IDENTITY_KEY=<publisher key> npm start -w @bsv/dpp-overlay` at the built checkout root: port 8080, in-memory storage, `GET /health` returns `"status":"ok"`. Startup warns for every disabled protection. Before exposing it to strangers, set `SUBMIT_TOKEN`, `ARC_CALLBACK_TOKEN`, `MONGO_URL` and `ANCHOR_SERVICE_KEYS`. The [package guide](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/README.md) lists every variable.
+- **From a checkout.** Run `SERVICE_IDENTITY_KEY=<publisher key> npm start -w @bsv/dpp-overlay` at the built checkout root: port 8080, in-memory storage, `GET /health` returns `"status":"ok"`. Startup warns for every disabled protection. Before exposing it to strangers, set `SUBMIT_TOKEN`, `ARC_CALLBACK_TOKEN`, `MONGO_URL` and `ANCHOR_SERVICE_KEYS`. The [package guide](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md) lists every variable.
 
 ### Check access and registration outcomes
 
@@ -177,7 +177,7 @@ Tokens are required when configured, as on the hosted reference. Writers obtain 
 | `403 token-publisher-mismatch` | State or anchor names another key. |
 | `401` | Token is unknown, revoked or for the wrong use. |
 
-Per-publisher tokens, registration operations, the publisher policy chain and synchronisation are features of this package, not of the standard, which fixes only the flat publisher key list of the capability document and the signed registration request; the [package guide](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/README.md#operator-features) states their rules.
+Per-publisher tokens, registration operations, the publisher policy chain and synchronisation are features of this package, not of the standard, which fixes only the flat publisher key list of the capability document and the signed registration request; the [package guide](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#operator-features) states their rules.
 
 For self-service registration:
 
@@ -206,11 +206,11 @@ A missing or malformed block header returns HTTP 503. A valid header with a conf
 
 | Integration | Source |
 |---|---|
-| Embed passport and claim indexing | [Library exports](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/packages/dpp-overlay/src/lib.ts) |
-| Run the HTTP service | [Host and configuration](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/src/index.ts) |
+| Embed passport and claim indexing | [Library exports](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/lib.ts) |
+| Run the HTTP service | [Host and configuration](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/index.ts) |
 | Read a historical UORA anchor | `tryParseUoraAnchor` and `expectedLockingKey`, as [`examples/verify-anchor.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/verify-anchor.mjs) shows for `uora-anchor-v3`; it refuses `uora-anchor-v2` and does not read `uora-anchor-v1` ([legacy UORA anchors](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/legacy-uora-anchor-v3.md)) |
-| Serve or consume its interface | [Overlay contract](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/contracts/overlay.yaml) |
-| Select storage and service adapters | [Package guide](https://github.com/bsv-blockchain/dpp/blob/55a4aaa08025d96fee45616f63a1ca480f47c559/packages/dpp-overlay/README.md) |
+| Serve or consume its interface | [Overlay contract](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/overlay.yaml) |
+| Select storage and service adapters | [Package guide](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md) |
 
 ## Next
 

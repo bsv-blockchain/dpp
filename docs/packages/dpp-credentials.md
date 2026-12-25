@@ -54,6 +54,8 @@ A bare `npm install @bsv/dpp-credentials` selects `latest`, the newest beta. Pin
 
 ## Entry points and their main functions
 
+For a workshop’s record, [follow a repair](add-a-claim.md#follow-a-repair) through `@bsv/dpp-credentials/epcis-lifecycle`. Look for `externalCredentialProof` in the [passport report](../learn/evidence-and-freshness.md#which-signature-result-should-i-read) and check the item and issuer separately.
+
 | Entry point | Main functions | A runnable call |
 |---|---|---|
 | `@bsv/dpp-credentials/exchange` | `verifyExternalCredential` verifies a VC Data Model 2.0 credential under `ecdsa-rdfc-2019`; `parseExternalCredentialBytes` reads its exact bytes strictly; `verifyBitstringStatus` checks status; `createExternalDocumentLoader` serves pinned contexts and resolves `did:web` within allowed origins; `externalCredentialVerifierFor` adapts it as the `credentialVerifier` of a verification report | [Prepare the verifier inputs](../interoperability/external-credentials.md#verify-the-vector-files-credentials) |
@@ -251,7 +253,7 @@ The profile and the EPCIS-to-SEAL mappings `epcis-vsc@1` and `epcis-vsc@2` are p
 | Verify credentials other parties issue | Use `@bsv/dpp-credentials/exchange`, which is not parked. |
 | Import EPCIS events | Use `@bsv/dpp-credentials/epcis-exchange`, which records each event's mapping outcome as `not-attempted`; `@bsv/dpp-credentials/epcis-source` holds the parsing and validation it runs on. |
 
-The current set's selection, `conformance/selections/dpp-release-2026-12-6.json`, withholds `epcis-source-import-1`, the claim on the source helpers, as every selection has from 12 November 2026, because it claims no optional profile, and the claims of the profile and both mappings moved to the ledger archive the same day, with `epcis-source-exchange-1`, whose rows included the `epcis-vsc@1` mapping; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset and `epcis-vsc@1`. A credential's own claim that its issuer is trusted is never enough; the [package guide](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/packages/dpp-credentials/README.md) of an earlier commit shows the SEAL calls with each policy.
+The current set's selection, `conformance/selections/dpp-release-2026-12-6.json`, withholds `epcis-source-import-1`, the claim on the source helpers, as every selection has from 12 November 2026, because it claims no optional profile, and the claims of the profile and both mappings moved to the ledger archive the same day, with `epcis-source-exchange-1`, whose rows included the `epcis-vsc@1` mapping; earlier sets, up to `dpp-release-2026-10-10`, claimed the implemented subset and `epcis-vsc@1`. A credential's own claim that its issuer is trusted is never enough; the [package guide](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-credentials/README.md) of an earlier commit shows the SEAL calls with each policy.
 
 ### Removed names
 
@@ -276,8 +278,8 @@ These names left the root `@bsv/dpp-credentials` in 0.2.0-beta.6. The three mark
 
 | Entry point | Source |
 |---|---|
-| `@bsv/dpp-credentials/exchange` | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/external-credential-profile.md) |
-| `@bsv/dpp-credentials/epcis-source` | [Source-event exchange](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/spec/epcis-interoperability.md) |
+| `@bsv/dpp-credentials/exchange` | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/external-credential-profile.md) |
+| `@bsv/dpp-credentials/epcis-source` | [Source-event exchange](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/epcis-interoperability.md) |
 | The parked VSC profile, no longer in the package | [Parked credential profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/vsc-profile.md) |
 | `@bsv/dpp-credentials/epcis-exchange` | The same specification, sections 1, 2, 3, 6, 7 and 8; `packages/dpp-credentials/src/epcis-exchange.ts`; `contracts/epcis-import.schema.json`, `contracts/epcis-exchange-records.schema.json` and `contracts/epcis-recovery.schema.json` |
 | `@bsv/dpp-credentials/epcis-lifecycle` | `spec/epcis-lifecycle-claim.md`; `packages/dpp-credentials/src/epcis-lifecycle.ts`; `fixtures/vectors/dpp/epcis-lifecycle/v1.json` |

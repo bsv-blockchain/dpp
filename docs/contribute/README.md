@@ -1,6 +1,6 @@
 # How the standard changes
 
-Anyone proposing a rule, interface, fixture, profile or documentation change can use this page to prepare an issue and pull request for review. Follow the steps and acceptance rules below; [GOVERNANCE.md](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/GOVERNANCE.md) is the governing text.
+Anyone proposing a rule, interface, fixture, profile or documentation change can use this page to prepare an issue and pull request for review. Follow the steps and acceptance rules below; [GOVERNANCE.md](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/GOVERNANCE.md) is the governing text.
 
 ## Prerequisites and reporting route
 
@@ -19,7 +19,7 @@ Anyone proposing a rule, interface, fixture, profile or documentation change can
 
 | Material | Location |
 |---|---|
-| Rules and rationale | `spec/`; put rationale beside the rule, not only in the pull request. A settled design change must answer the reason in [`spec/design-rationale.md`](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/spec/design-rationale.md). |
+| Rules and rationale | `spec/`; put rationale beside the rule, not only in the pull request. A settled design change must answer the reason in [`spec/design-rationale.md`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/design-rationale.md). |
 | Interfaces | `contracts/` |
 | Expected bytes | `fixtures/` |
 | Evidence | The ledger |
@@ -68,4 +68,4 @@ GOVERNANCE.md names the BSV Association as maintainer. Address maintainers throu
 | Ask about reuse or the licence | [Licence and reuse](licence.md) |
 | Ask the programme anything else | The [BSV Association contact form](https://bsvassociation.org/contact/) |
 
-The [conformance specification](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/spec/conformance.md) defines how evidence supports a claim; [conformance and the ledger](../reference/conformance.md) shows how to check one.
+The [conformance specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/conformance.md) defines how evidence supports a claim; [conformance and the ledger](../reference/conformance.md) shows how to check one.

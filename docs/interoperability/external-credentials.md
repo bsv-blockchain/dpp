@@ -1,5 +1,7 @@
 # External credential verification
 
+Use this route to check a certificate another business sent you. To issue or revoke a public credential for a passport you manage, use [passport exchange](../packages/dpp-credentials.md#passport-exchange).
+
 Application teams can use this page to verify another party's W3C Verifiable Credential about a product and include the findings in a passport report. The packages verify `vc-di-ecdsa-rdfc-2019@1`; they do not issue it. An issuer needs its own issuing software.
 
 This profile accepts VC Data Model 2.0, a `did:web` issuer, one identified subject and a Data Integrity `ecdsa-rdfc-2019` proof using P-256. See [verifiable credentials](../learn/verifiable-credentials.md) for contents and issuance/verification paths, and [BSV DIDs](../learn/dids.md) for issuer identity. This profile selects `did:web`, not the BSV method.
@@ -9,7 +11,7 @@ This profile accepts VC Data Model 2.0, a `did:web` issuer, one identified subje
 | Input or setup | Source and requirement |
 |---|---|
 | Example runtime | Node 22 or later; [set up the checkout](../quick-start.md#get-the-code) with `npm ci` and `npm run build`. Run the commands from its root. |
-| Package provenance | In the checkout, `@bsv/dpp-credentials` resolves to the workspace build. The same code gives the same answers against the published version 0.2.0-beta.7. |
+| Package provenance | In the checkout, `@bsv/dpp-credentials` resolves to the workspace build. The earlier comparison used 0.2.0-beta.7. Use the [selected version](../reference/release-sets.md#compatibility-matrix) for new work. |
 | Credential bytes | Keep the exact received bytes from the issuer. A proof covers meaning; an anchor commits to these bytes. |
 | Expected product identifier | Your caller's own context. |
 | Issuer DID document | Retrieve it in advance or use a bounded `did:web` resolver you configure. |
@@ -96,7 +98,7 @@ When the operator supplies a compiled JSON Schema validator through `payloadSche
 node examples/verify-external-credential.mjs
 ```
 
-[`examples/verify-external-credential.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/verify-external-credential.mjs) prints ten `Holds` checks for `positive`, then the intentional refusal for `tampered-subject`:
+[`examples/verify-external-credential.mjs`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/verify-external-credential.mjs) prints ten `Holds` checks for `positive`, then the intentional refusal for `tampered-subject`:
 
 ```text
 FAILS: proof (proof_failed: ...)
@@ -132,7 +134,7 @@ Keep exact bytes and proof results separately: reformatting can change the exact
 
 ## If you implement it yourself
 
-The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/external-credential-profile.md) defines each rule. A verifier in another language needs:
+The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/external-credential-profile.md) defines each rule. A verifier in another language needs:
 
 - strict JSON parsing that refuses duplicate keys, malformed UTF-8, excessive nesting and input over 256 KiB;
 - contexts pinned to recorded bytes, with the credential's `@context` matched exactly against the pinned sets;
@@ -145,9 +147,9 @@ The [external credential profile](https://github.com/bsv-blockchain/dpp/blob/bb8
 
 | Integration task | Source |
 |---|---|
-| Select representation and suite | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/spec/external-credential-profile.md) |
-| Supply verification adapters | [Reference exchange API](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/packages/dpp-credentials/src/exchange.ts) |
-| Interpret the shared report | [Verification source](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/verification.md) |
+| Select representation and suite | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/external-credential-profile.md) |
+| Supply verification adapters | [Reference exchange API](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-credentials/src/exchange.ts) |
+| Interpret the shared report | [Verification source](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/verification.md) |
 | Exercise the format | [Credential vectors](https://github.com/bsv-blockchain/dpp/tree/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/fixtures/vectors/dpp/interoperability) |
 
 Next: the [attestation verifier](../implement/roles/attestation-verifier.md), which checks the anchor once a registry has anchored the credential's exact bytes.

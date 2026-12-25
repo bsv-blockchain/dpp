@@ -1,5 +1,7 @@
 # EU battery and textile bindings
 
+For a new battery use `eu-battery@2`. For a new garment use `eu-textile@2`. The source directory can still end in `@1`. Look for the versioned `binding.v2.json` file and confirm the declared profile before using a historical example. [Choosing a profile](README.md#choose-a-profile) explains the alternatives.
+
 Passport writers and readers can use this page to write and check a payload under the EU battery or textile sector binding. Each is a data model defined outside `@bsv/dpp-profiles`, as JSON-LD contexts and SHACL shapes, and held by a [binding](../packages/dpp-profiles.md#validate-a-profile-defined-outside-the-package) that the package ships.
 
 The name of each profile states which data model the product document uses. It makes no claim that a passport or its product complies with Regulation (EU) 2023/1542, Regulation (EU) 2024/1781, Regulation (EU) No 1007/2011 or any other law. A `pass` says the document has the profile's shape and describes the passport's item, and nothing more.
@@ -306,7 +308,7 @@ A reader of the public payload runs the same contexts and shapes on the public p
 |---|---|
 | That the whole document is valid | The rules on restricted properties were never evaluated. A fault inside a restricted property is invisible here |
 | That a restricted part exists, or what it holds | The public payload does not say |
-| That a restricted part someone presents is the one the record commits to | That is the comparison of the stored blob with the record's `payload_owner_hash`, which the protocol defines ([record model](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model.md#7-the-owner-tier-binding) section 7). Neither a `pass` in the authorised view nor a successful rejoin replaces it |
+| That a restricted part someone presents is the one the record commits to | That is the comparison of the stored blob with the record's `payload_owner_hash`, which the protocol defines ([record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md#7-the-owner-tier-binding) section 7). Neither a `pass` in the authorised view nor a successful rejoin replaces it |
 | That the product complies with any law | The profile names a data model and claims no compliance |
 
 With the four test documents every public payload passes: the battery shapes require six properties of every item, all of them public, and the textile shapes require nothing of the item itself. A battery payload that leaves one of the six out fails, because nothing was withheld there.

@@ -20,6 +20,8 @@ The [beta.17 receipt](publication-history/beta-17-publication.md) identifies the
 
 ### Compatibility matrix
 
+Use the [publication receipt](publication-history/beta-17-publication.md) to see what shipped. The generated matrix describes the source checkout and may list a candidate. For a running service, [check its own capabilities](../deployment.md#services) before deciding which operation to use.
+
 The [operator preset](../operate/README.md) pins the index and validator by digest. Use the image block and Compose file from the same checkout. The registry has a separate image pin.
 
 The [app starter](../packages/create-dpp-app.md#create-your-project) `0.1.0-beta.10` pins all four runtime packages below. Its optional 1Color reader is disabled by default.
@@ -186,6 +188,6 @@ The [rehearsal](https://github.com/bsv-blockchain/dpp/actions/runs/51704763079) 
 
 ## How a set is made
 
-The [release tooling](https://github.com/bsv-blockchain/dpp/blob/44cc49926042466f5a01074d5b0ef0eed7ebdf29/release/README.md) packs a set into candidate archives and writes a candidate record, `release/candidates.json`, with the source revision and each archive's digest; a set's name alone is not that revision. [Publish a package update](publishing-profile-updates.md) is the maintainer procedure from candidate to npm.
+The [release tooling](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/release/README.md) packs a set into candidate archives and writes a candidate record, `release/candidates.json`, with the source revision and each archive's digest; a set's name alone is not that revision. [Publish a package update](publishing-profile-updates.md) is the maintainer procedure from candidate to npm.
 
 Next, [install the selected release](../packages/README.md) or check its [conformance claims](conformance.md).

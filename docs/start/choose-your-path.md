@@ -1,24 +1,24 @@
 # Choose your path
 
-Application teams, operators and evaluators can use this full task index to choose a path and completion check. Start any path directly. AI agents should also read [for AI agents](for-agents.md).
+Choose the question closest to yours. Each section gives you something to try and a way to check the result.
 
-For fewer starting choices, use [Start here](../README.md), [Build or integrate](build-and-integrate.md), [Deploy and operate](../operate/overview.md) or [Technical reference](../reference/README.md).
+- **What would a customer see?** [Look for a repair on a second-hand jersey](#try-the-demonstration). A browser is all you need.
+- **What would my business need?** [Plan for one product](#evaluate), even if [you have no developers](#no-developers).
+- **Can I make one myself?** [Create a passport for a bag on your computer](app-quick-start.md) or [read a passport in your own app](#read-and-verify).
+- **Can an assistant check a record for me?** [Give an AI agent a read-only task](for-agents.md).
 
 ## Before you choose
 
-- **Hosted access:** anyone can look up and verify passports on the [hosted reference](../deployment.md#the-hosted-reference) or ask its registry to check a claim. The reference does not offer general write tokens.
-- **Demonstration limits:** [dpp.bsvb.net](https://dpp.bsvb.net) sample brands write nothing to the blockchain. A brand you create after signing up writes real mainnet transactions marked as samples. This is not a service for real products.
-- **Release limits:** everything is a beta before version 1.0. Pin exact package versions; nothing here is declared production-ready.
-- **Build choices:** published packages use Node.js 22 with JavaScript or TypeScript. Alternatively, implement the specifications and test vectors yourself.
+Anyone can read the examples. Sending records to a service requires separate access. Check [who can publish](../deployment.md#registration-and-operator-keys) before connecting an app.
+
+The standard is still a working draft and the packages are betas. Choose [specific versions](status.md#published-versions) if you use Node.js and JavaScript or TypeScript. For another language, use the [rules and test data](../implement/README.md).
 
 ## Paths
 
-Obtain each route's prerequisites from the owner or guide named below.
-
 | I want to | You need | Path |
 |---|---|---|
-| Decide what our production platform would involve | A browser and your product goals; no software installation | [Evaluate](#evaluate) |
-| See passports working before building anything | A browser | [Try the demonstration](#try-the-demonstration) |
+| See a product’s history | A browser | [Try the demonstration](#try-the-demonstration) |
+| Work out who would supply our product information and keep it up to date | One product you know | [Evaluate](#evaluate) |
 | Check passports inside my website or application | Node.js 22 and the packages | [Read and verify](#read-and-verify) |
 | Issue passports from our product system (PIM, ERP, shop) | Authorised signing, a funded wallet, identifiers from the identifier guide and index access from your operator or a compatible provider; it must admit your publisher key. Read the writer's [limitations](../operate/limitations.md#writing) first | [Issue passports](#issue-passports) |
 | Build a new passport platform end to end | A product scope and decisions about which parts you supply | [Build a platform](#build-a-platform) |
@@ -36,20 +36,21 @@ Obtain each route's prerequisites from the owner or guide named below.
 
 ## Evaluate
 
-1. [Plan your platform](plan-your-platform.md): scope production and complete the brief.
-2. [Choose packages and services](choose-components-and-services.md) to build, run or obtain.
-3. Read [the passport model](architecture.md) for records, claims and verification detail.
-4. Check [status](status.md) for dependencies and scope decisions.
+1. [Pick one product](plan-your-platform.md#try-one-product). Write down the first question a customer is likely to ask when they scan its label.
+2. Decide who can answer it, who can correct an error and which details need to stay private. [See how the two kinds of record work](architecture.md).
+3. [Decide what to run yourself](../operate/overview.md#use-a-provider-or-run-it-yourself) and [whether publishing is worth the cost](what-the-ledger-adds.md#what-it-costs).
 
-**Completion check:** explain your platform, responsibilities, verification limits and undecided dependencies. [Try the demonstration](#try-the-demonstration) for a visual example.
+**Try explaining it to a colleague.** Can they tell you what the customer will see, what evidence backs it up and who will fix a mistake?
 
 ## Try the demonstration
 
-1. Open [a sample passport](https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8) and its history.
-2. Check it yourself on the [verifier](https://dpp.bsvb.net/verify).
-3. On [dpp.bsvb.net](https://dpp.bsvb.net), add a passport to a sample brand's demonstration catalogue, or sign up and create a brand that publishes sample passports to mainnet.
+1. [Open the fictional cycling jersey](https://dpp.bsvblockchain.tech/example/textiles?item=jersey) and find its repair. Can you tell which part was fixed? This page illustrates a history.
+2. [Check a battery with a published history](../README.md#try-the-hosted-demonstration). Find the results for who signed an entry and whether it appeared on the blockchain.
+3. [See what each result means](../learn/evidence-and-freshness.md#the-four-answers). Could you confirm that somebody actually did the work?
 
-**Completion check:** watch a passport's history grow and verify it. [Hosted services](../deployment.md) lists deployed versions.
+You can stop here. Viewing either example requires no account and publishes nothing.
+
+**If you want to add a record**, [try the app on your computer](app-quick-start.md). The [hosted demonstration](../deployment.md#the-hosted-reference) has separate rules. Its open sample brands simulate publishing. A brand you create after signing in can publish real, permanent transactions on the live network when publishing is enabled. Use fictional details only.
 
 ## Read and verify
 
@@ -173,11 +174,11 @@ node examples/sample-payload.mjs --check <profile@version> <file>
 
 ## No developers
 
-1. Complete [your platform brief](plan-your-platform.md) for an implementation partner; use the [demonstration](#try-the-demonstration) to illustrate the experience.
-2. [Contact the programme](#contact-the-programme) for introductions. Confirm the provider's scope and access before relying on it.
+1. [Write down what customers should see](plan-your-platform.md#try-one-product). Ask a provider to show you how they would make that page, correct an error and keep the label working if you moved to another provider.
+2. Ask what each change costs and who can approve it. [Contact the programme](#contact-the-programme) for introductions if you need help finding a provider.
 
-**Completion check:** agree your own or a provider's application and operating arrangements for real products. No turnkey public production service is offered here.
+Before printing labels, agree who will run the service and keep the records. The public demonstration is for fictional products.
 
 ## Contact the programme
 
-Use the [BSV Association contact form](https://bsvassociation.org/contact/) for hosted write tokens, peer registration, an exchange with the hosted reference or introductions. State your request; for index requests, include its URL and publisher key.
+Use the [BSV Association contact form](https://bsvassociation.org/contact/) for hosted write tokens, peer registration, an exchange with the hosted reference or introductions. State your request; for index requests, include its URL and the publisher’s public key. Keep private keys and access tokens secret.

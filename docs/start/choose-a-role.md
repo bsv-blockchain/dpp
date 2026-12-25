@@ -1,6 +1,6 @@
 # Choose a role
 
-Application planners and implementers can use this page to select a component role and its package or independent-code route. A role is one component, such as a passport reader or index.
+A customer scanning a label needs a **reader** to check the history. If the customer also wants to check a [workshop’s signed repair](../packages/add-a-claim.md#follow-a-repair), the app needs a **verifier** for that statement. Each job is called a role. One app can perform several roles.
 
 ## Before choosing
 
@@ -28,4 +28,4 @@ The fixed attestation role names refer to claims. Start with the reader; claim e
 1. Select the component in the table and follow the column for your implementation route.
 2. Build the reader first on either route: every other role checks what it makes or receives with the reader's rules.
 
-Writing your own code? [Start an independent implementation](../implement/README.md#pick-your-role) gives the build order, what you may reuse and the fixtures for each role. The [role definitions](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/conformance.md) (section 2) and the [baseline](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/baseline-native-2.json) hold each role's obligations and tests.
+Writing your own code? [Start an independent implementation](../implement/README.md#pick-your-role) gives the build order, what you may reuse and the fixtures for each role. The [role definitions](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/conformance.md) (section 2) and the [baseline](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/baseline-native-2.json) hold each role's obligations and tests.

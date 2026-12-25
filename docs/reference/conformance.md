@@ -17,14 +17,14 @@ For optional execution:
 | Word | Meaning |
 |---|---|
 | Requirement | One rule from a specification, with its layer and the roles it binds. |
-| Ledger | [`conformance/manifest.json`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json): every requirement with its source, the code and tests behind it, retained evidence and a status such as `tested`, `implemented`, `gap` or `unassessed`. Each source is pinned by its digest. |
-| Baseline | One complete recommended selection of the current native formats, for example [`conformance/baseline-native-2.json`](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/conformance/baseline-native-2.json). |
+| Ledger | [`conformance/manifest.json`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json): every requirement with its source, the code and tests behind it, retained evidence and a status such as `tested`, `implemented`, `gap` or `unassessed`. Each source is pinned by its digest. |
+| Baseline | One complete recommended selection of the current native formats, for example [`conformance/baseline-native-2.json`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/baseline-native-2.json). |
 | Claim | A release's conformance statement, separate from a signed product claim, such as "a passport reader conforms to `native-baseline@2`", which requires each named row to meet that claim's minimum evidence level. The November reader claim requires tested rows. The writer claim accepts implemented rows and requires the writer’s statements about its behaviour. |
 | Selection | The claims one release requires and the claims it withholds, for example `conformance/selections/dpp-release-2026-12-6.json` for the current release set. |
 | Withheld | A claim the release deliberately does not make, with the reason. Withheld claims are part of the result, not a failure. |
 | Archive | [`docs/reference/parked/ledger-archive.json`](parked/ledger-archive.json): rows and claims taken out of the ledger when the requirement they assessed was removed from the standard or parked outside it, kept with the last commit that carried them working, without a status, and checked by nothing. |
 
-The [ledger schema](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.schema.json) defines the fields and statuses; the [conformance specification](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/conformance.md) and [governance](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/GOVERNANCE.md#conformance-reporting) define how a claim is made and reported.
+The [ledger schema](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.schema.json) defines the fields and statuses; the [conformance specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/conformance.md) and [governance](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/GOVERNANCE.md#conformance-reporting) define how a claim is made and reported.
 
 ## Run the checks
 

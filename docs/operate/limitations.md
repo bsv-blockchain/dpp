@@ -2,6 +2,8 @@
 
 Developers, operators and product teams can use these limits to decide whether a planned operation can proceed. Check them before starting, or when evidence does not arrive or a check reads `unknown`. Other guides link here for shared limits.
 
+A receipt can be lost, a seller can change a page and a workshop can make a false statement. Keeping the original handles the first risk. Comparing the signed copy with the blockchain helps with the second. The third needs independent evidence of the work. [What can a buyer check?](../start/what-the-ledger-adds.md)
+
 ## Identify the version and deployment
 
 | Input | Source and scope |
@@ -22,10 +24,10 @@ Limits apply to both releases unless a row names a version. [Resolved questions]
 | Key possession alone cannot secure admission | The replacement may lack an accepted publisher, funding, profile support or permission to write. | Pin the expected genesis and policy history, agree a valid publisher transition, restore source transactions and rehearse a funded write locally. |
 | Only a refused passport state says why | `X-Admission-Refusal` names the failed `tm_dpp` check. A refused `tm_attestation` anchor, or any refusal on an earlier index, answers `none`; only the operator's log gives the reason. | Before announcing an anchor, check that `GET /capabilities` accepts its anchoring service. For older indexes, check the [refusal causes](../packages/build-an-application.md#when-the-index-refuses-a-state) and request the log line. |
 | Capability publisher keys lack windows and signatures | `GET /capabilities` is the index's word. It may refuse a listed key outside its timestamp window. | Check `GET /publisher-policy`'s signed chain against the operator's identity key ([tell operators apart](federation.md#tell-operators-apart)). Earlier indexes serve it only in evidence packages. |
-| Hosted services use mainnet | Every hosted write, including a signed-in demonstration brand's write, costs satoshis. Sample brands write nothing to the chain. | Test with dry runs, a local index using `NETWORK=test`, and identifiers under GS1 demonstration prefix 952. |
+| Publishing is a separate action from viewing | A signed-in demonstration brand can publish on mainnet when enabled. The starter can also publish to testnet. | [Check the network](../deployment.md#services), who pays and what becomes public. Use drafts for local work. |
 | Earlier acceptance records use older signing | `managed-custody@1` signs directly with the custodian identity key. The November release writes `managed-custody@2` acceptance records with derived keys through a BRC-100 wallet. | Preserve old records and verify each under its own rule. Follow the [November migration](../migration.md#move-to-the-november-release) before changing signers. |
 | November acceptance records have no dedicated retrieval route | With the chain alone, a stranger reads `evidenceAvailability` `unknown`, `referenced-artefact-unavailable` on a managed `TRANSFER`. Neither index nor registry serves individual records. | Arrange authorised delivery of the custodian's retained records. Where a package carries them under `authority`, read them with `acceptanceRecordsInPackage` from `@bsv/dpp-protocol`. Check for missing or withheld records before relying on an export. |
-| Owner tier ciphertext has no fixed location | The state holds only its hash; holders and later recipients need another source. | Serve its UHRP content address, already given by that hash ([record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md), section 7). |
+| Owner tier ciphertext has no fixed location | The state holds only its hash; holders and later recipients need another source. | Serve its UHRP content address, already given by that hash ([record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md), section 7). |
 
 ## Index host
 
@@ -80,7 +82,7 @@ The overlay package keeps SHIP peer discovery and SHIP/SLAP advertising as optio
 |---|---|---|
 | An index on an earlier release names no exporter key | Its capability document carries no `exporterIdentityKey`, and its packages are signed with a raw key. | Use the [hosted reference key](../deployment.md#the-hosted-reference); ask other operators for theirs. From this release an index names `exporterIdentityKey`, which you still compare with the key its operator gives you. |
 | Operator names bind no key | Documents can share a name. | [Distinguish operators by keys](federation.md#tell-operators-apart). |
-| The hosted registry served an earlier capability document at the last check | The registry role requires the common capability document. On 24 November 2026 the hosted registry answered `GET /capabilities` with the contract's earlier document: `protocol`, `topic` and `lookupService`, no `capabilitiesVersion`, `implementation` or `roles`, and no anchoring key. | Build your registry to the current document, with the anchoring key under `publisherPolicy.anchoringServices`. Verifiers read that, or `anchoredBy` from a registry on the earlier contract ([registry](../implement/roles/registry.md#the-minimum-a-registry-serves)). |
+| Older registries may return the earlier document | The [hosted registry](../deployment.md#services) returns the common capability document. Other deployments may differ. | Check the role, protocols and representations using [the matching schemas](../reference/contracts.md). Handle an earlier document separately. |
 
 ## Finding records
 
@@ -114,7 +116,7 @@ The overlay package keeps SHIP peer discovery and SHIP/SLAP advertising as optio
 |---|---|---|
 | Writes require operator tokens | Without them, you cannot announce to the index or store on the registry. | Run your own index or [contact the programme](../start/choose-your-path.md#contact-the-programme). |
 | `dpp.bsvb.net/verify` reads only the hosted index | Your index's passports remain not found until the hosted index pulls them. | Use [your own reader](../quick-start.md#read-a-live-passport). |
-| Hosted registry capabilities omit its anchoring key | Verifiers cannot obtain the key there. | Use the [documented key](../deployment.md#where-the-hosted-services-fall-short). |
+| A published key alone does not establish authority | A registry advertises anchoring services in `publisherPolicy.anchoringServices`. | Confirm the keys independently and distinguish them from the [export signer](../deployment.md#where-the-hosted-services-fall-short). |
 
 ## Resolved in the November release
 
@@ -122,10 +124,10 @@ These rules are implemented in the November packages on npm. An npm upgrade alon
 
 | Former open question | November rule |
 |---|---|
-| Disclosure of the `legitimate` and `authority` tiers | One owner commitment covers the restricted object. Each disclosure is re-encrypted to an authorised reader's identity key and includes only their entitled tiers ([record model](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/record-model.md), section 7). |
+| Disclosure of the `legitimate` and `authority` tiers | One owner commitment covers the restricted object. Each disclosure is re-encrypted to an authorised reader's identity key and includes only their entitled tiers ([record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md), section 7). |
 | Writing for a holder after a hand on | A custodian's update or retirement for a managed holder depends on custody: the chain cannot show that the holder asked, and the verification report's limits say so. The instruction record that once recorded the request is parked outside the standard ([parked instruction records](../reference/parked/managed-instruction/README.md)). |
-| Managed transfer locking key | The [managed writer convention](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/managed-custody.md) selects the field-6 controller key as the lock. Inspect the actual output separately. A custodian can hold that key for a managed identity. |
-| Structured lifecycle-claim data | Native claims carry no evidence facets; a profile mapping reads its facets from other evidence, such as a state's `event_data`, and `recordId` identifies the state outpoint `<txid>:<outputIndex>` ([claim rules](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/rules.md), sections 3 and 4). |
+| Managed transfer locking key | The [managed writer convention](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/managed-custody.md) selects the field-6 controller key as the lock. Inspect the actual output separately. A custodian can hold that key for a managed identity. |
+| Structured lifecycle-claim data | Native claims carry no evidence facets; a profile mapping reads its facets from other evidence, such as a state's `event_data`, and `recordId` identifies the state outpoint `<txid>:<outputIndex>` ([claim rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md), sections 3 and 4). |
 
 ## Open questions in the standard
 

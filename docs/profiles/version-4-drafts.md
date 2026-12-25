@@ -6,6 +6,8 @@ No draft is open today. For battery and textile data, use `eu-battery@2` and `eu
 
 ## What happened
 
+The `@1` replacements in this timeline describe the November transition. Start new passports with the [current version 2 bindings](eu-sector-bindings.md).
+
 | Date | Event |
 |---|---|
 | 18 September 2026 | Version 0.3.0-beta.2 of the profiles package first carried `battery@4` and `textile@4`, beside the earlier drafts `battery@3` and `textile@3`. The [beta.2 publication receipt](../reference/publication-history/beta-2-publication.md) records the source and package bytes |

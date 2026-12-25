@@ -102,7 +102,7 @@ Public schemas accept five additional properties:
 | Property | What it carries |
 |---|---|
 | `profile`, `profile_version` | The profile the payload declares; required in every public payload |
-| `notice` | Only on a demonstration record, one describing no real product, such as under the GS1 demonstration prefix 952: one sentence saying so, as the payload's first property, which a reader shows before the product data ([profiles](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/profiles.md) section 5) |
+| `notice` | Only on a demonstration record, one describing no real product, such as under the GS1 demonstration prefix 952: one sentence saying so, as the payload's first property, which a reader shows before the product data ([profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) section 5) |
 | `object_did` | An optional physical-object DID; carrying it does not bind the record to the object |
 | `dataCarrier` | The data carrier's identifier, such as a chip UID; the index's lookup also finds the passport by it |
 
@@ -169,7 +169,7 @@ const report = await verifyPassportEvidence(evidence, expected, { ...policy, pay
 
 ## Validate a profile defined outside the package
 
-A profile does not have to be one of the manifests this package publishes. A data model written elsewhere, as a JSON Schema, JSON-LD contexts or SHACL shapes, is held by a **binding**: one immutable JSON file per profile version. You register the binding and validate payloads against it without editing the package ([profiles](https://github.com/bsv-blockchain/dpp/blob/3f11c0b35300fe2169d7eb9f84d40c7b64a94c55/spec/profiles.md) section 7).
+A profile does not have to be one of the manifests this package publishes. A data model written elsewhere, as a JSON Schema, JSON-LD contexts or SHACL shapes, is held by a **binding**: one immutable JSON file per profile version. You register the binding and validate payloads against it without editing the package ([profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) section 7).
 
 | Piece | What it is |
 |---|---|
@@ -436,7 +436,7 @@ Supply the containing state's `passportId` independently of the product. `checkP
 
 ### Split a product into public and restricted parts
 
-A state has a public payload, on chain and readable by anyone for good, and a restricted part that its owner encrypts and keeps off chain ([record model](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model.md#7-the-owner-tier-binding) section 7). A binding with an `access` member says which top-level properties of the product document are public ([profiles](https://github.com/bsv-blockchain/dpp/blob/3f11c0b35300fe2169d7eb9f84d40c7b64a94c55/spec/profiles.md) section 7):
+A state has a public payload, on chain and readable by anyone for good, and a restricted part that its owner encrypts and keeps off chain ([record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md#7-the-owner-tier-binding) section 7). A binding with an `access` member says which top-level properties of the product document are public ([profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) section 7):
 
 ```json
 "access": {
@@ -508,7 +508,7 @@ A public `pass` covers the rules the public payload could break. It says nothing
 
 In the authorised view, omit `restrictedProduct` only for a state that has no restricted part. Parts that do not rejoin fail with `product-assembly-refused`, and the `assembly` step's `refusal` names the code below.
 
-A `pass` in the authorised view says the rejoined document satisfies the profile. It is not evidence that the restricted part is the one the record commits to. Compare the stored blob with the record's `payload_owner_hash` first, as the [record model](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model.md#7-the-owner-tier-binding) requires. Nothing in this package makes or replaces that comparison.
+A `pass` in the authorised view says the rejoined document satisfies the profile. It is not evidence that the restricted part is the one the record commits to. Compare the stored blob with the record's `payload_owner_hash` first, as the [record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md#7-the-owner-tier-binding) requires. Nothing in this package makes or replaces that comparison.
 
 #### Split and rejoin on their own
 
@@ -540,7 +540,7 @@ A `pass` in the authorised view says the rejoined document satisfies the profile
 
 ### Carry a profile to another deployment
 
-A profile held by a binding is a set of files, so it can leave with the records that declare it. `exportProfileBundle` produces a **profile bundle**: the files and the inventory entries that put a profile inside a `dpp-evidence-package@1`. A deployment that has only the package registers the same profile from it and validates with no network, because nothing in validation fetches a context ([profiles](https://github.com/bsv-blockchain/dpp/blob/3f11c0b35300fe2169d7eb9f84d40c7b64a94c55/spec/profiles.md) section 7, [portable evidence](https://github.com/bsv-blockchain/dpp/blob/3f11c0b35300fe2169d7eb9f84d40c7b64a94c55/spec/portable-evidence.md) section 2).
+A profile held by a binding is a set of files, so it can leave with the records that declare it. `exportProfileBundle` produces a **profile bundle**: the files and the inventory entries that put a profile inside a `dpp-evidence-package@1`. A deployment that has only the package registers the same profile from it and validates with no network, because nothing in validation fetches a context ([profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) section 7, [portable evidence](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/portable-evidence.md) section 2).
 
 A bundle is not a second export format. Its files are ordinary inventory entries in the `schemas` category, and the exporter lists them in the manifest it already signs.
 
@@ -556,7 +556,7 @@ Three things a bundle never does:
 
 - **It never makes a binding trusted.** The destination's registry accepts a binding only when its digest is on the list that deployment's operator configured. The exporter's signature on the package says who assembled the bytes and nothing about who may define a profile.
 - **It never carries a file its publisher does not let others pass on.** Such a file is named in the descriptor by address, SHA-256 and length, and the destination obtains it for itself. Files GS1 publishes are always treated this way: an artefact at a `gs1.org` address, or with the digest of a pinned GS1 file, is left out whatever you ask.
-- **It never says anything about `payload_owner_hash`.** Validating a payload, or a disclosed part of one, under a restored profile says whether it satisfies the profile. Comparing a restricted part with the record's commitment stays the [record model's](https://github.com/bsv-blockchain/dpp/blob/3f11c0b35300fe2169d7eb9f84d40c7b64a94c55/spec/record-model.md#7-the-owner-tier-binding) check.
+- **It never says anything about `payload_owner_hash`.** Validating a payload, or a disclosed part of one, under a restored profile says whether it satisfies the profile. Comparing a restricted part with the record's commitment stays the [record model's](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md#7-the-owner-tier-binding) check.
 
 #### Export a bundle
 
@@ -651,7 +651,7 @@ In a repository checkout:
 
 ### Check a binding against new files
 
-A binding is immutable, so files its source publishes again with changes are never an edit to it. They are a candidate for the next version. `checkBindingUpdate` compares the active version with the candidate files and returns a report to review and a proposed binding. It registers nothing, fetches nothing and leaves the active version exactly as it was ([profiles](https://github.com/bsv-blockchain/dpp/blob/3f11c0b35300fe2169d7eb9f84d40c7b64a94c55/spec/profiles.md) section 7).
+A binding is immutable, so files its source publishes again with changes are never an edit to it. They are a candidate for the next version. `checkBindingUpdate` compares the active version with the candidate files and returns a report to review and a proposed binding. It registers nothing, fetches nothing and leaves the active version exactly as it was ([profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) section 7).
 
 ```js
 import { checkBindingUpdate } from '@bsv/dpp-profiles'
@@ -691,7 +691,7 @@ In a repository checkout:
 
 ## Retired profiles
 
-The sector profiles first published as manifests are retired from 14 November 2026 ([profiles](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/profiles.md), the section on versions, freezing, retirement and migration). Retiring a profile changes what the package does with it and nothing it says.
+The sector profiles first published as manifests are retired from 14 November 2026 ([profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md), the section on versions, freezing, retirement and migration). Retiring a profile changes what the package does with it and nothing it says.
 
 | Export | What it is |
 |---|---|
@@ -849,9 +849,9 @@ The package computes data-file paths in its own directory at call time; bundlers
 | `@bsv/dpp-profiles/generated/*` | Generated payload schemas and profile documents |
 | `@bsv/dpp-profiles/frozen.json` | Frozen file digests |
 
-Other languages can read data files directly. Applicability and lifecycle-event mappings are outside the schemas; their rules are defined in [profiles](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/profiles.md) and implemented in [`applicability.ts`](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-profiles/src/applicability.ts).
+Other languages can read data files directly. Applicability and lifecycle-event mappings are outside the schemas; their rules are defined in [profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) and implemented in [`applicability.ts`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-profiles/src/applicability.ts).
 
-Sources: [packages/dpp-profiles/package.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-profiles/package.json), [packages/dpp-profiles/README.md](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-profiles/README.md), [conformance/licences.json](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/licences.json).
+Sources: [packages/dpp-profiles/package.json](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-profiles/package.json), [packages/dpp-profiles/README.md](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-profiles/README.md), [conformance/licences.json](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/licences.json).
 
 Until profile versioning and canonical locations are decided, this package's frozen manifests are the definitions.
 

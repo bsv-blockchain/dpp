@@ -4,11 +4,11 @@
 
 # Digital Product Passports on the BSV blockchain
 
-**A product’s history should outlive the platform that recorded it.**
+A digital product passport is a record of an item and its history. Scan the label on a second-hand cycling jersey and you could see who made it, when a workshop recorded a repair and when it changed hands.
 
-Issue a digital product passport, record repairs and transfer it at resale. Each published update links to the previous transaction on the BSV blockchain. Buyers can verify the signed history without an account.
+**[Explore the fictional jersey](https://dpp.bsvblockchain.tech/example/textiles?item=jersey)** · [Check a published battery record](https://dpp.bsvblockchain.tech/verify?link=https%3A%2F%2Fdpp.bsvb.net%2F01%2F09522156492290%2F21%2F792B7797E3D8&network=main) · [Make a passport on your computer](#quick-start)
 
-**[Verify Hearth 10 on mainnet](https://dpp.bsvblockchain.tech/verify?link=https%3A%2F%2Fdpp.bsvb.net%2F01%2F09522156492290%2F21%2F792B7797E3D8&network=main)** · [Fully custodial wallet](#fully-custodial-wallet) · [1Color token preview](#1color-preview)
+A buyer can check an earlier signed record even if a seller changes the listing, provided the record and the blockchain evidence are available. [Follow one product from the maker to a recycler](docs/start/follow-a-product.md) to see how that works.
 
 [![Standard status](https://img.shields.io/badge/standard-working%20draft-1B1EA9?style=flat-square)](docs/start/status.md)
 [![App starter on npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=starter&style=flat-square&logo=npm&color=003FFF)](docs/packages/create-dpp-app.md#create-your-project)
@@ -45,7 +45,7 @@ The [app starter](docs/packages/create-dpp-app.md) sets up a React app, an API, 
 In a terminal, go to the folder where you want to create `my-dpp`. These steps were tested with [Node.js 22.23.4](https://nodejs.org/en/download/archive/v22.23.4) and npm 11.19.0.
 
 ```sh
-npm create @bsv/dpp-app@latest my-dpp
+npm create @bsv/dpp-app@0.1.0-beta.10 my-dpp
 cd my-dpp
 npm run dev
 ```

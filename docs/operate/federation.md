@@ -1,6 +1,6 @@
 # Federation with static peers
 
-Index operators can use this page to replicate and compare records with a second index, another operator or the hosted reference. Start with a named peer. Synchronisation is a feature of the overlay package, not of the standard, and its [package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#operator-features) states its rules. Finding peers through SHIP and SLAP and advertising an index there are parked outside the standard: the package keeps them as options, described under [parked: find peers automatically](#parked-find-peers-automatically) and [parked: advertise your index](#parked-advertise-your-index). Diagnose missing records under [when a record does not arrive](#when-a-record-does-not-arrive).
+Index operators can use this page to replicate and compare records with a second index, another operator or the hosted reference. Start with a named peer. Synchronisation is a feature of the overlay package, not of the standard, and its [package guide](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#operator-features) states its rules. Finding peers through SHIP and SLAP and advertising an index there are parked outside the standard: the package keeps them as options, described under [parked: find peers automatically](#parked-find-peers-automatically) and [parked: advertise your index](#parked-advertise-your-index). Diagnose missing records under [when a record does not arrive](#when-a-record-does-not-arrive).
 
 Peer exchange is optional for readers and writers. Every release supports the named-peer setup below. Overlay `0.4.0-beta.10` adds discovery, advertising and retry of outputs left behind, which beta.9 lacks. Check the package version in `GET /capabilities` before relying on those features.
 
@@ -71,7 +71,7 @@ Edit `deploy/operator-b.env`:
 | `SYNC_PEERS` | The first operator’s public HTTPS base URL, with a trusted TLS certificate. For two nodes on one machine, route that hostname through a TLS reverse proxy to the first index. |
 | `WOC_API_KEY` | Your WhatsOnChain API key. |
 | `ACCEPTANCE_COMMITMENT` | The first index's value, `required` in the example file. A stricter one refuses version 2 transfers the first admitted. |
-| `ANCHOR_SERVICE_KEYS` | The first index's value, so the second admits the anchors the first admitted. Empty admits a well-formed anchor from any anchoring service, as the hosted reference does. |
+| `ANCHOR_SERVICE_KEYS` | The first index's value, so the second admits the anchors the first admitted. Check the effective policy in `publisherPolicy.anchoringServices`. The [hosted mainnet index](../deployment.md#services) restricts anchoring to a named key. An unrestricted local setup can accept well-formed anchors from any service. |
 | `SYNC_LEGACY` | `1` to pull the historical `tm_uora_dpp` topic as well, which the hosted reference holds. Empty pulls only `tm_dpp` and `tm_attestation`. |
 | `EXPORTER_PRIVATE_KEY`, `EXPORT_TOKEN` | Optional. If set, use the second index's own values, never the first's ([export, import and recovery](export-import-recovery.md)). |
 
@@ -85,7 +85,7 @@ Skip this step if the second index uses the first index's `SERVICE_IDENTITY_KEY`
 node --input-type=module -e "import { PrivateKey } from '@bsv/sdk'; const key = PrivateKey.fromRandom(); console.log('private:', key.toHex()); console.log('public: ', key.toPublicKey().toString())"
 ```
 
-Keep the private value secret, outside the repository. Save the unsigned policy below as `policy.unsigned.json` at the root of the checkout. It names the hosted reference's two publisher keys, for the step 5 rehearsal and for pulling from the hosted reference. For your own records, add your writer's key or use it instead:
+Keep the private value secret and outside the repository. Save this example as `policy.unsigned.json` in the checkout root. It illustrates the [mainnet policy](../deployment.md#overlays-running-now) with a current key and a retired key needed for earlier states. For your own records, use your own approved publisher and dates. Recheck the signed policy before relying on a peer.
 
 ```json
 {
@@ -93,18 +93,18 @@ Keep the private value secret, outside the repository. Save the unsigned policy 
   "policyVersion": 1,
   "scope": { "operatorProfile": "single-operator@1", "operators": ["example-operator"], "topics": ["tm_dpp"] },
   "publishers": [
-    { "key": "0325a17b2c87de853f7b2f54f82db80f49f189810379170693261dc6fa0a06da24", "role": "state-publisher", "activeFrom": "2026-01-01T00:00:00Z" },
-    { "key": "03c8850a79a6fba2ea48b9419d7490bae6b6dcf3521e1f75aa98ed4939d1cab89f", "role": "state-publisher", "activeFrom": "2026-01-01T00:00:00Z" }
+    { "key": "0325a17b2c87de853f7b2f54f82db80f49f189810379170693261dc6fa0a06da24", "role": "state-publisher", "activeFrom": "2026-07-26T14:20:00Z" },
+    { "key": "03c8850a79a6fba2ea48b9419d7490bae6b6dcf3521e1f75aa98ed4939d1cab89f", "role": "state-publisher", "activeFrom": "2026-09-27T16:09:00Z", "retiredAt": "2026-12-11T03:49:43.364Z" }
   ]
 }
 ```
 
-Set `activeFrom` no later than the oldest wanted state; earlier states are refused even if the peer holds them. If that time is unknown, choose an instant before the key could have signed anything, as `2026-01-01T00:00:00Z` does here. An earlier instant admits nothing unsigned by that key. Do not copy another operator's window: it may start after states that index admitted before loading its policy and still serves.
+A state outside the window you accept is refused even if a peer holds it. Check the oldest state you need against your policy before synchronising. Investigate gaps with the operator. Do not extend an authority window simply to admit a record.
 
 Three more rules:
 
 - Keep `topics` at `["tm_dpp"]` unless the policy also names `anchor-publisher` keys: a scope covering `tm_attestation` admits anchors only from those keys.
-- The first version also governs the time before its own `issuedAt`, so a policy written late still admits earlier states inside each key's window ([the publisher key policy](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#the-publisher-key-policy)).
+- The first version also governs the time before its own `issuedAt`, so a policy written late still admits earlier states inside each key's window ([the publisher key policy](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#the-publisher-key-policy)).
 - A later version names the previous one's digest in `supersedes` (`policyDigest` in `@bsv/dpp-protocol` computes it) and is authorised by a key the chain already trusts. The script below writes only a first version.
 
 Sign the policy into `deploy/config/`, which the Compose presets mount read-only at `/config` inside the container:
@@ -398,7 +398,7 @@ Schedule the script, hourly for example, to detect stopped or lagging peers. Inv
 
 ### Peer with the hosted reference or another operator
 
-**Pull from the hosted reference.** Set `SYNC_PEERS=https://dpp-overlay.bsvb.net` and use the step 3 policy, which names the two keys its `GET /capabilities` lists under `publisherPolicy.publisherKeys`. The hosted index serves every passport state and anchor it holds with its merkle path (checked on 6 October 2026), so none fails for a missing proof; [when a record does not arrive](#when-a-record-does-not-arrive) covers other causes.
+**Pull from the hosted reference.** Set `SYNC_PEERS=https://dpp-overlay.bsvb.net`. [Verify the policy chain](#tell-operators-apart) and configure your own acceptance windows before pulling. `publisherPolicy.publisherKeys` reports current keys. Use the signed history for retired ones. [Check the result on both indexes](#7-confirm-both-hold-the-same-records) before promising a second copy.
 
 **Ask the hosted reference to pull from you.** Until its operator names your index and keys, records flow only from it to you. Ask through the [BSV Association contact form](https://bsvassociation.org/contact/) and send:
 
@@ -446,9 +446,9 @@ Capability documents and evidence packages declare one of three operator profile
 | `single-operator@2` | One administration; pulls from named or discovered peers. However many peers it has, it claims no independent replication: `unsupported` includes `independent-replication`. |
 | `federated-operators@1` | Parked outside the standard. Declared only when synchronising and the newest publisher policy names at least two operators. Claims support, not independent operation. |
 
-Two indexes under one administration, including the local presets, demonstrate only the mechanism. Separately administered operation needs two organisations with their own administration, credentials, databases and infrastructure ([deploy README](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/README.md#a-second-operator)).
+Two indexes under one administration, including the local presets, demonstrate only the mechanism. Separately administered operation needs two organisations with their own administration, credentials, databases and infrastructure ([deploy README](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/deploy/README.md#a-second-operator)).
 
-A publisher policy's own `scope.operatorProfile` names the administration the policy governs, `single-operator@1` or `federated-operators@1`, and does not change when the index adds peers or turns discovery on. The step 3 policy stays as written while the index it governs declares `single-operator@2` ([package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md)).
+A publisher policy's own `scope.operatorProfile` names the administration the policy governs, `single-operator@1` or `federated-operators@1`, and does not change when the index adds peers or turns discovery on. The step 3 policy stays as written while the index it governs declares `single-operator@2` ([package guide](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md)).
 
 ## Parked: find peers automatically
 
@@ -512,7 +512,7 @@ A discovered address is only a lead. Its token proves the named key signed the a
 
 ### What it does not bound
 
-The index adds no page or time budget to the overlay SDK's synchronisation: it fetches every requested graph without a time limit. Rounds cannot overlap, so a large or slow peer lengthens every round ([known limitations](limitations.md#synchronisation)). Lower `SYNC_MAX_DISCOVERED` or choose `SLAP_TRACKERS` to narrow the hosts asked. The [discovery source](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/src/discovery.ts) defines these rules.
+The index adds no page or time budget to the overlay SDK's synchronisation: it fetches every requested graph without a time limit. Rounds cannot overlap, so a large or slow peer lengthens every round ([known limitations](limitations.md#synchronisation)). Lower `SYNC_MAX_DISCOVERED` or choose `SLAP_TRACKERS` to narrow the hosts asked. The [discovery source](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/discovery.ts) defines these rules.
 
 ## Parked: advertise your index
 
@@ -550,7 +550,7 @@ The index never revokes adverts. After a move or shutdown, trackers still return
 
 ### The wallet library
 
-The wallet comes from `@bsv/wallet-toolbox-client` 2.18.0, an optional dependency of the package. `npm install` installs it; `npm install --omit=optional` leaves it out, and `ADVERTISE=1` then logs `advertising failed, so other indexes find this one only if they name it: ADVERTISE=1 needs @bsv/wallet-toolbox-client installed beside this package (npm install @bsv/wallet-toolbox-client)` and serves without advertising. The image the [Dockerfile](https://github.com/bsv-blockchain/dpp/blob/b98ddef8904aa3edb60af2e0dd7605f410c287e8/packages/dpp-overlay/Dockerfile) builds includes it. The library is loaded only when an index with `ADVERTISE=1` starts; importing the package loads nothing of it.
+The wallet comes from `@bsv/wallet-toolbox-client` 2.18.0, an optional dependency of the package. `npm install` installs it; `npm install --omit=optional` leaves it out, and `ADVERTISE=1` then logs `advertising failed, so other indexes find this one only if they name it: ADVERTISE=1 needs @bsv/wallet-toolbox-client installed beside this package (npm install @bsv/wallet-toolbox-client)` and serves without advertising. The image the [Dockerfile](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/dpp-overlay/Dockerfile) builds includes it. The library is loaded only when an index with `ADVERTISE=1` starts; importing the package loads nothing of it.
 
 ### The capability document with advertising on
 
@@ -580,7 +580,7 @@ peer synchronisation round 1: 17 of 97 outputs offered by https://dpp-overlay.bs
 | Schedule storage | Memory only, at most 10,000 outputs per peer and topic. Restart forgets it and resumes from the stored checkpoint. |
 | beta.9 | Logs the output once and never retries; moving the checkpoint is the only recovery procedure. |
 
-Retry repairs nothing: admission still refuses an unacceptable state, and a graph stays missing until its peer can serve it. After fixing the cause, [move the checkpoint back](#move-a-checkpoint-back) instead of waiting. The [synchroniser](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/src/sync.ts) defines the schedule.
+Retry repairs nothing: admission still refuses an unacceptable state, and a graph stays missing until its peer can serve it. After fixing the cause, [move the checkpoint back](#move-a-checkpoint-back) instead of waiting. The [synchroniser](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/sync.ts) defines the schedule.
 
 ### Find the cause
 
@@ -595,7 +595,7 @@ Retry repairs nothing: admission still refuses an unacceptable state, and a grap
 | The peer keeps the previous tip | The receiving index needs the parent inside the temporary graph even when it holds that output. Earlier receivers can omit it. | Check the receiver build, the missing outpoint and the graph bounds. Restore the required inputs or supply the state's proof and retry. |
 | Nothing: the state arrived, but readers of the peer see `inclusion` pending | A proof that arrives after a peer synchronised the state does not follow it. | Deliver the proof to the peer (below), or [take it from the chain](#take-a-record-from-the-chain) yourself. |
 
-A proof reaches an index only through that index's own `POST /arc-ingest`, and a peer's `/arc-ingest` answers 404 until the state has arrived there. A writer that knows its index's peers can deliver each proof to them too, retrying that 404, with each peer's own callback token from that peer's operator ([wallet, broadcast and proofs](wallet-broadcast-proofs.md)). Nobody is named yet to do this: a writer offers each proof to the indexes it announced the state to ([writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/writing.md) section 7), and the [overlay package](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#running-two-operators-locally) expects a writer or gateway to push it to every operator it knows. The [federation test](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/test/federation.test.ts#L395-L419) shows a later proof staying on one index until it is pushed to the other.
+A proof reaches an index only through that index's own `POST /arc-ingest`, and a peer's `/arc-ingest` answers 404 until the state has arrived there. A writer that knows its index's peers can deliver each proof to them too, retrying that 404, with each peer's own callback token from that peer's operator ([wallet, broadcast and proofs](wallet-broadcast-proofs.md)). Nobody is named yet to do this: a writer offers each proof to the indexes it announced the state to ([writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/writing.md) section 7), and the [overlay package](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#running-two-operators-locally) expects a writer or gateway to push it to every operator it knows. The [federation test](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/test/federation.test.ts#L395-L419) shows a later proof staying on one index until it is pushed to the other.
 
 A retraction does not reach a peer either. Synchronisation carries admissions only: when a writer withdraws a refused draft from the index it announced it to, that index stops offering the output, and a peer that already pulled it keeps serving it as the tip, with nothing in a later round saying it is gone. The peer's operator withdraws it with the same request on their own index, `POST /retract` with the outpoint and the reason behind their submit token ([wallet, broadcast and proofs](wallet-broadcast-proofs.md)). The same checks apply there, so a state the peer has since proven, or whose transaction the peer's header source knows, is refused, which is the case where the retraction was wrong. Agree with peer operators who tells whom, as for proofs.
 
@@ -619,9 +619,9 @@ Expect `{ acknowledged: true, deletedCount: 1 }` or more, one per topic the peer
 
 ## Sources
 
-- [Second-operator preset](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/compose.second-operator.yml) and the [preset README](https://github.com/bsv-blockchain/dpp/blob/b38d7fd9c70f5697d310542a23b7ad3451aad5be/deploy/README.md), including backup of a node's volume.
-- [Peer configuration, reconciliation and the left-behind retry](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/src/sync.ts), [peer discovery](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/src/discovery.ts), [advertising](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/src/advertise.ts) and every setting in the overlay package's [configuration table](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#configuration).
-- The [services specification](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/services.md) for admission and the flat publisher key list, the [overlay package guide](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/README.md#operator-features) for the publisher policy chain and synchronisation, and the [publisher policy schema](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/contracts/publisher-policy.schema.json).
-- The [ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json) records what local tests do not establish about independent operation.
+- [Second-operator preset](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/deploy/compose.second-operator.yml) and the [preset README](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/deploy/README.md), including backup of a node's volume.
+- [Peer configuration, reconciliation and the left-behind retry](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/sync.ts), [peer discovery](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/src/discovery.ts), [advertising](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/packages/dpp-overlay/src/advertise.ts) and every setting in the overlay package's [configuration table](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#configuration).
+- The [services specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/services.md) for admission and the flat publisher key list, the [overlay package guide](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#operator-features) for the publisher policy chain and synchronisation, and the [publisher policy schema](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/publisher-policy.schema.json).
+- The [ledger](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json) records what local tests do not establish about independent operation.
 
 Next: keep evidence you can restore elsewhere with [export, import and recovery](export-import-recovery.md), and read [known limitations](limitations.md) before relying on a peer.

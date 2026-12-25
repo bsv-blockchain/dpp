@@ -4,15 +4,15 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-profiles@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](../../docs/reference/release-history.md). After publication, install the exact package from npm.
+This is a pre-1.0 prerelease. This is `@bsv/dpp-profiles@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history). After publication, install the exact package from npm.
 
 ```sh
 npm install --save-exact @bsv/dpp-profiles@0.3.0-beta.14
 ```
 
-The proposed passport exchange profiles live under `manifests/exchange/`. Their [interoperability inputs](manifests/passport/interop-v1.json) pin the tested schemas, contexts and tools. Use them with `@bsv/dpp-credentials@0.2.0-beta.11` from the same [local build](../../docs/packages/README.md#test-unreleased-source).
+The proposed passport exchange profiles live under `manifests/exchange/`. Their [interoperability inputs](manifests/passport/interop-v1.json) pin the tested schemas, contexts and tools. Use them with `@bsv/dpp-credentials@0.2.0-beta.11` from the same [local build](https://dpp.bsvb.net/docs/reference/packages#test-unreleased-source).
 
-The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](https://dpp.bsvb.net/docs/reference/packages#test-unreleased-source).
 
 The runtime requires Node >=22 and ECMAScript modules. The JSON data exports can be read in other runtimes. No repository checkout or package build is needed after installation.
 
@@ -20,7 +20,7 @@ The canonical industry data profiles of the DPP standard, as `spec/profiles.md` 
 
 ## Public passport exchange profiles
 
-The source checkout adds the proposed `dpp-passport-di@1`, `untp-0.8.0-jose@1`, `untp-dcc-0.8.0-jose@1` and `untp-dte-0.8.0-jose@1` manifests to `readExchangeProfile`. The [profile rules](../../spec/passport-exchange.md) and [clean consumer](../../examples/passport-exchange/README.md) describe the separate signing requirements. The [tool and artefact pins](manifests/passport/interop-v1.json) are available as `@bsv/dpp-profiles/manifests/passport/interop-v1.json`. Provision the UN/CEFACT schema and context separately and check their digests. The package distributes the pins and notices only. Use the matching local builds until these additions ship. See the [UNTP evidence rules](../../spec/untp-credentials.md) for independent verification and linked credentials.
+The source checkout adds the proposed `dpp-passport-di@1`, `untp-0.8.0-jose@1`, `untp-dcc-0.8.0-jose@1` and `untp-dte-0.8.0-jose@1` manifests to `readExchangeProfile`. The [profile rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/passport-exchange.md) and [clean consumer](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/passport-exchange/README.md) describe the separate signing requirements. The [tool and artefact pins](manifests/passport/interop-v1.json) are available as `@bsv/dpp-profiles/manifests/passport/interop-v1.json`. Provision the UN/CEFACT schema and context separately and check their digests. The package distributes the pins and notices only. Use the matching local builds until these additions ship. See the [UNTP evidence rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/untp-credentials.md) for independent verification and linked credentials.
 
 ## What is in it
 

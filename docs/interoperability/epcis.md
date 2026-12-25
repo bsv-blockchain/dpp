@@ -17,6 +17,21 @@ Electronic Product Code Information Services (EPCIS) is the GS1 standard for obs
 
 The current release set, `dpp-release-2026-12-6`, like the earlier `dpp-release-2026-11`, carries the `epcis-json@1` source helpers, which are strict parsing under the disclosed limits, validation against the pinned schema, event-body digests and arrival classification. From 12 November 2026 the selection claims no optional profile, so it withholds `epcis-source-import-1`, the claim on those helpers. The earlier `epcis-source-exchange-1`, whose rows also covered the parked `epcis-vsc@1` mapping, moved to the ledger archive the same day. The durable import record, the separation from token operations and the pull client are left out of `epcis-source-import-1`. From 14 November 2026 the package's `./epcis-exchange` tests exercise all three in public, the pull client against a fixture server the tests start on the local machine. Their ledger rows stay tested.
 
+## What do you want to do with the event?
+
+- [Keep a file and give it back unchanged](#import-retain-and-export). Start with the local example below.
+- [Collect new events from an existing service](#pull-events-from-a-source). Check credentials and what the request sends.
+- [Sign a statement about an event](../packages/add-a-claim.md#follow-a-repair). The importer keeps the original. An authorised party signs separately.
+- [Move saved files to another store](#move-an-exchange-to-another-store) and check what survived.
+- For older experiments, see the [parked mapping](#parked-map-events-to-seals) and [earlier signing format](#parked-sign-an-event).
+
+From the [built checkout](../quick-start.md#get-the-code), download and verify the three GS1 files once. The first command needs network access on a new machine. The second can then use the local files.
+
+```sh
+node packages/dpp-credentials/dist/gs1-artefacts-cli.js fetch
+node examples/import-epcis.mjs --offline
+```
+
 ## Inputs and runtime
 
 | Exercise | Input and source |
@@ -227,7 +242,7 @@ Every durable record carries its own version and has a JSON Schema: the import r
 
 ### The complete exercise
 
-[examples/import-epcis.mjs](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/examples/import-epcis.mjs) imports a document with the module and reports one sentence per finding: the retained digest, the request digest, validity, and each event's identity, body digest and arrival. It then repeats the request, exports the original and shows the bytes are unchanged. It maps nothing. Run the fixture:
+[examples/import-epcis.mjs](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/import-epcis.mjs) imports a document with the module and reports one sentence per finding: the retained digest, the request digest, validity, and each event's identity, body digest and arrival. It then repeats the request, exports the original and shows the bytes are unchanged. It maps nothing. Run the fixture:
 
 ```sh
 node examples/import-epcis.mjs
@@ -545,7 +560,7 @@ The export changes nothing in the store. The same store gives the same bytes, ap
 
 Each record file is the record in RFC 8785 canonical JSON, under a name its own content gives. A reader never trusts the name: it works out where a record belongs from what the record says.
 
-A package that carries a recovery snapshot declares disclosure `all-tiers` and `recoveryBackup: true`, which `snapshot.manifest.disclosure` gives you. Add the entries of `snapshot.inventory` to your manifest unchanged, one `completeness.snapshots` entry per source scope and the `withheld` lines, and sign the manifest as you sign any other ([portable evidence](https://github.com/bsv-blockchain/dpp/blob/3f11c0b35300fe2169d7eb9f84d40c7b64a94c55/spec/portable-evidence.md), section 2).
+A package that carries a recovery snapshot declares disclosure `all-tiers` and `recoveryBackup: true`, which `snapshot.manifest.disclosure` gives you. Add the entries of `snapshot.inventory` to your manifest unchanged, one `completeness.snapshots` entry per source scope and the `withheld` lines, and sign the manifest as you sign any other ([portable evidence](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/portable-evidence.md), section 2).
 
 ### The boundary
 
@@ -688,13 +703,13 @@ Retain the exact source bytes and their findings with anything derived from them
 | Import and custody | Imports establish no custody or passport transfer. No import, pull, mapping or export writes `ISSUE`, `UPDATE`, `TRANSFER` or `RETIRE`. The module's tests hold its imports to reaching no signing, wallet or chain code. |
 | Validity and origin | A valid document is not a signed one. An import says what arrived, never who observed it. |
 | Later passport workflow | May cite retained source when requesting a state. The passport service independently checks tip, actor authority and recipient acceptance. |
-| Event body digest | SHA-256 of the event's RFC 8785 canonical JSON without `recordTime` and `errorDeclaration`, together with sorted digests of the contexts used to read it ([specification](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/spec/epcis-interoperability.md), section 2). The stripped event alone cannot reproduce it. |
+| Event body digest | SHA-256 of the event's RFC 8785 canonical JSON without `recordTime` and `errorDeclaration`, together with sorted digests of the contexts used to read it ([specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/epcis-interoperability.md), section 2). The stripped event alone cannot reproduce it. |
 
 ## The application's HTTP routes
 
 | Interface fact | Value |
 |---|---|
-| Import/pull routes | Reference application routes under `/api/interoperability/epcis`, documented by the reference application. The standard fixes no import routes ([specification](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/spec/epcis-interoperability.md), section 4). |
+| Import/pull routes | Reference application routes under `/api/interoperability/epcis`, documented by the reference application. The standard fixes no import routes ([specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/epcis-interoperability.md), section 4). |
 | Availability and obligation | [Application service](../packages/application-service.md) source is private. These routes are not required by any conformance role. |
 | Application starter | `@bsv/create-dpp-app`, from `0.1.0-beta.2`, serves import, a configured pull, retrieval, exact export and conflict decisions under `/api/epcis`, by calling `@bsv/dpp-credentials/epcis-exchange` over a MongoDB storage adapter ([EPCIS exchange](../packages/create-dpp-app.md#epcis-exchange)). The generated project's `apps/api/API.md` lists the routes. They are that application's own and no conformance role requires them. |
 | Own application | Design your own routes if offering EPCIS import over HTTP, and document them; what an import does is the specification's sections 1 to 3 and 7. |
@@ -703,7 +718,7 @@ Retain the exact source bytes and their findings with anything derived from them
 
 The `epcis-vsc@1` and `epcis-vsc@2` mapping profiles and the [VSC profile](../packages/dpp-credentials.md#parked-the-vsc-compatibility-profile) they map into are parked. `mapEpcisEvent` and `mapEpcisEventWithReport` left `@bsv/dpp-credentials` in 0.2.0-beta.6. Version 0.2.0-beta.5 still exports them under `epcis-vsc@1`, and commit [`8c82c5e`](https://github.com/bsv-blockchain/dpp/tree/8c82c5e6ca31cd991e701d1051047153c7395eae/packages/dpp-credentials) carries both mappings and their tests. Neither `dpp-release-2026-12-6` nor `dpp-release-2026-11` claims these mappings. Earlier sets up to `dpp-release-2026-10-10` claimed `epcis-vsc@1` within `epcis-source-exchange-1`. An implementation that leaves them out records each event's mapping outcome as `not-attempted` in its import record.
 
-The profiles themselves are unchanged. A mapping answers one of four outcomes per event, `lossless`, `transformed`, `unsupported` or `insufficient-data`, and never invents a custody event or measurement to reach a SEAL; `epcis-vsc@2` decides each CBV 2.0 disposition through the crosswalk its manifest publishes and refuses an event carrying an error declaration. The [specification](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/spec/epcis-interoperability.md), sections 5 and 6, gives the rules and their reasons; `packages/dpp-profiles/manifests/interoperability/` holds both manifests, and the two mapping vectors of `fixtures/vectors/dpp/interoperability/epcis/v1.json` and all of `v2.json` pin every outcome, as published.
+The profiles themselves are unchanged. A mapping answers one of four outcomes per event, `lossless`, `transformed`, `unsupported` or `insufficient-data`, and never invents a custody event or measurement to reach a SEAL; `epcis-vsc@2` decides each CBV 2.0 disposition through the crosswalk its manifest publishes and refuses an event carrying an error declaration. The [specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/epcis-interoperability.md), sections 5 and 6, gives the rules and their reasons; `packages/dpp-profiles/manifests/interoperability/` holds both manifests, and the two mapping vectors of `fixtures/vectors/dpp/interoperability/epcis/v1.json` and all of `v2.json` pin every outcome, as published.
 
 ## Parked: sign an event
 
@@ -715,8 +730,8 @@ The profile itself is unchanged. Under it, a party that observed or performed a 
 
 | Task | Source |
 |---|---|
-| Select parsing and digest behaviour, and read the parked mapping | [EPCIS interoperability](https://github.com/bsv-blockchain/dpp/blob/588fbf7f23fd60122f515d47f2aa675d8a16f290/spec/epcis-interoperability.md) |
-| Store an import record | [Import schema](https://github.com/bsv-blockchain/dpp/blob/d7dc9bfa6d1ca7d11df446a9882dba4f0692c2d9/contracts/epcis-import.schema.json), version 1 as that commit carries it, kept as `contracts/epcis-import-v1.schema.json`; version 2 is `contracts/epcis-import.schema.json` in this tree |
+| Select parsing and digest behaviour, and read the parked mapping | [EPCIS interoperability](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/epcis-interoperability.md) |
+| Store an import record | [Import schema](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/epcis-import.schema.json), version 1 as that commit carries it, kept as `contracts/epcis-import-v1.schema.json`; version 2 is `contracts/epcis-import.schema.json` in this tree |
 | Store observations, conflict decisions, index entries, the journal, pull records, page records and the records of a restore | `contracts/epcis-exchange-records.schema.json` |
 | Read or write the descriptor of a recovery snapshot | `contracts/epcis-recovery.schema.json`; `packages/dpp-credentials/src/epcis-exchange/recovery.ts`; `examples/recover-epcis.mjs` |
 | Pull from a source, or try the client against your own endpoint | `packages/dpp-credentials/src/epcis-exchange/pull.ts`; `examples/pull-epcis.mjs`; `scripts/epcis-pull-interop.mjs` |
@@ -724,4 +739,4 @@ The profile itself is unchanged. Under it, a party that observed or performed a 
 | Run every selected case; the parked mapping outcomes stay pinned beside them | [EPCIS vectors](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/fixtures/vectors/dpp/interoperability/epcis/v1.json), and `fixtures/vectors/dpp/interoperability/epcis/v2.json` for `epcis-vsc@2` |
 | Read the parked profile for directly signed events | `spec/epcis-event-profile.md`; `packages/dpp-credentials/src/parked/epcis-event.ts`, which no package exports; `fixtures/vectors/dpp/interoperability/epcis/hash-v1.json` and `fixtures/vectors/dpp/exchange/epcis-event-vc/v1.json` |
 
-The [ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json) records exercised import and pull outcomes. Next: [external credentials](external-credentials.md), to verify a partner's W3C credential beside the passport.
+The [ledger](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json) records exercised import and pull outcomes. Next: [external credentials](external-credentials.md), to verify a partner's W3C credential beside the passport.

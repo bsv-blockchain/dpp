@@ -1,6 +1,12 @@
-# Choose an industry profile
+# What information belongs in a passport?
 
-Passport writers and readers can use this page to choose an industry profile and validate product data. A profile defines fields, meanings, allowed readers and applicability. Payload validation remains separate from passport verification and product qualification.
+A bag might need care instructions, a battery its chemistry and a jersey its fibre composition. A **profile** defines which fields to use, which are required and who should be able to read them. [Choose the right one](#choose-a-profile) before building a form.
+
+## Follow one field
+
+1. In the [bag example](../start/app-quick-start.md), enter washing advice in the public care note (`careNote`). Check it against [the general profile](general.md). Passing validation means the field follows the rules. The maker must still check the advice.
+2. Preview the page as a customer. Keep private service notes out of the public text. The writer [encrypts restricted data](../packages/how-the-writer-works.md#the-owner-tier) and records a hash so a reader with the file can check it.
+3. [Move the record to another provider](../operate/export-import-recovery.md#what-no-archive-recovers). Check the public care note again, then confirm an authorised person can still retrieve the private file. A hash alone cannot recover it.
 
 ## Before you start
 
@@ -50,7 +56,7 @@ The sector profiles first published as manifests are retired from 14 November 20
 | `battery@2`, `battery@3`, `battery@4` | `eu-battery@2` | [Battery, retired](battery.md) |
 | `textile@1`, `textile@2`, `textile@3`, `textile@4` | `eu-textile@2` | [Textile, retired](textile.md) |
 
-There is no converter: a replacement is another data model under its own identifier, and a product moves to it as a newly issued passport. [Move off the retired sector profiles](../migration.md#move-off-the-retired-sector-profiles) gives the steps, and [the specification](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/profiles.md) states the rule in its section on versions, freezing, retirement and migration.
+There is no converter: a replacement is another data model under its own identifier, and a product moves to it as a newly issued passport. [Move off the retired sector profiles](../migration.md#move-off-the-retired-sector-profiles) gives the steps, and [the specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) states the rule in its section on versions, freezing, retirement and migration.
 
 ### If no profile fits
 
@@ -149,7 +155,7 @@ Both are gaps in the standard ([known limitations](../operate/limitations.md)).
 
 ## Where the definitions live
 
-The [profile specification](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/profiles.md) defines the framework. The frozen manifests in `@bsv/dpp-profiles` are the definitions, and the [frozen inventory](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-profiles/frozen.json) records the digest of every versioned file. The [ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json) records what has been assessed. Who versions a profile, and where its canonical definition lives in the long run, is not decided yet.
+The [profile specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) defines the framework. The frozen manifests in `@bsv/dpp-profiles` are the definitions, and the [frozen inventory](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/packages/dpp-profiles/frozen.json) records the digest of every versioned file. The [ledger](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json) records what has been assessed. Who versions a profile, and where its canonical definition lives in the long run, is not decided yet.
 
 ## Next
 

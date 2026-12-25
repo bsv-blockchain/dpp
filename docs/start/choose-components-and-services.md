@@ -1,6 +1,6 @@
 # Choose packages and services
 
-Application teams and operators can use this page to select packages and assign service responsibilities for their chosen passport features. Decide what to implement, operate or obtain from a provider.
+**Reading only?** A customer can [view a product’s history](../README.md#try-the-hosted-demonstration) in a browser. A developer can [read a passport in an existing app](../packages/build-an-application.md#1-read-a-passport) using a provider’s service. Neither needs to run an index, set up a wallet or pay to publish.
 
 **Trying the sample app?** Start with [the app quick start](app-quick-start.md). Its development wallet and index run locally. You can skip the package and deployment choices below.
 
@@ -9,6 +9,8 @@ Application teams and operators can use this page to select packages and assign 
 - **Hosting a service?** [Choose services in Docker Compose](../operate/README.md#choose-services). The images include their dependencies.
 
 You can also [implement the standard independently](../implement/README.md) without using the reference packages.
+
+**Ready to publish?** [Try the test network](../packages/create-dpp-app.md#run-on-testnet-or-mainnet) with fictional data and test coins. Before sending real entries, agree who pays and [what happens if the index refuses a record](../packages/build-an-application.md#when-the-index-refuses-a-state).
 
 ## Before you start
 
@@ -26,6 +28,8 @@ You can also [implement the standard independently](../implement/README.md) with
 | Check supplied passport evidence | Reader and evidence for its checks | Wallet funding, live publishing, own index and registry |
 | Read live passports | Reader, index holding records, referenced evidence, required header/proof source | Own index, writer and registry |
 | Issue or update passports | Authorised issuer and publisher signing, selected custody behaviour, valid data and identifier, funded write path, admitting index, retained evidence | Claims, credential exchange, additional peer indexes |
+| Sign a repair or another observed event | [EPCIS lifecycle claims](../packages/add-a-claim.md#follow-a-repair), issuer permissions and a registry that accepts the format | Running your own index if an agreed service lists your anchors |
+| Issue a public passport credential and revoke it later | [Passport exchange](../packages/dpp-credentials.md#passport-exchange), issuer keys and retained status information | Experimental UNTP mapping unless the recipient needs it |
 | Add native lifecycle claims | Native signing/verification; registry and anchoring for the published storage workflow | W3C credentials, unless a partner's credential or exchange format requires them |
 | Operate an index | Compatible implementation, admission policy, storage, evidence checking, operational controls | Passport user interface and registry outside your service scope |
 | Implement independently | Role specifications, contracts, fixtures and evidence report | Reference libraries |
@@ -43,7 +47,7 @@ These libraries are code components. Dependencies included by a starter or anoth
 | `@bsv/dpp-protocol` | Passport records, verification and native lifecycle claim helpers; select when using these reference helpers |
 | `@bsv/dpp-profiles` | Profile manifests, payload schemas and supported helpers; select for its product data or interoperability tooling |
 | `@bsv/dpp-overlay` | Index runtime, topics and lookups. The `dpp-index` image runs this package. Install it directly only for a custom or embedded index |
-| `@bsv/dpp-credentials` | Verification of W3C credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers), EPCIS source import and the EPCIS lifecycle claim; select for those formats. Native lifecycle claims do not require it. |
+| `@bsv/dpp-credentials` | Verification of W3C credentials other parties issue in the supported external profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers), EPCIS source import and the EPCIS lifecycle claim; select for those formats. The [passport exchange module](../packages/dpp-credentials.md#passport-exchange) also issues public credentials and manages revocation. Native lifecycle claims do not require this package. |
 
 ### Runtime and version choice
 
@@ -88,6 +92,8 @@ One deployment can supply several capabilities. MongoDB belongs to the reference
 The [index and validator images](../reference/release-sets.md#images) include the validator dependency fix. The delivery check compares the images with the same four package archives published to npm. Use the [receipt](../reference/publication-history/beta-17-publication.md) to check each revision.
 
 ## What the existing hosted services allow
+
+[Compare testnet, mainnet and the registry](../deployment.md#services) before choosing. In particular, open testnet registration does not include exports.
 
 | Address | Capability | Access and limits |
 |---|---|---|
