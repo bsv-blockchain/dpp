@@ -245,6 +245,16 @@ try {
       assert.equal(installed?.version, version, `${name} must install at its pinned version`)
       assert.equal(new URL(installed.resolved).origin, 'https://registry.npmjs.org')
     }
+    // The three RDF readers still request htmlparser2 10, which depends on the unpatched domutils 3 line.
+    // Check the resolved production trees, including nested copies, because the starter and validator install separately.
+    const imageLock = read(join(repository, 'packages/dpp-profiles/validator-image/package-lock.json'))
+    for (const [label, record] of [['generated app', lock], ['validator image', imageLock]]) {
+      for (const [name, version] of Object.entries({ htmlparser2: '11.0.0', domutils: '4.1.2' })) {
+        const copies = Object.entries(record.packages).filter(([path, entry]) => !entry.dev && path.endsWith(`node_modules/${name}`))
+        assert.ok(copies.length > 0, `${label} must include ${name} for RDF parsing`)
+        for (const [path, entry] of copies) assert.equal(entry.version, version, `${label} must resolve ${path} to ${version}`)
+      }
+    }
     run('npm', ['run', 'typecheck'], target)
     run('npm', ['run', 'build'], target)
     run('npm', ['test'], target)

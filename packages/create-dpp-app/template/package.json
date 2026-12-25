@@ -39,5 +39,17 @@
     "better-sqlite3@13.0.3": true,
     "esbuild@0.28.2": true,
     "mongodb-memory-server@12.0.0": false
+  },
+  "overrides": {
+    "@comunica/actor-rdf-parse-html@5": {
+      "htmlparser2": "11.0.0"
+    },
+    "rdfa-streaming-parser@3": {
+      "htmlparser2": "11.0.0"
+    },
+    "microdata-rdf-streaming-parser@3": {
+      "htmlparser2": "11.0.0"
+    },
+    "domutils@4": "4.1.2"
   }
 }
