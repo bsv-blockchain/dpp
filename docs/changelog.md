@@ -4,11 +4,13 @@
 
 This file records what a consumer of the `@bsv/dpp-*` packages, the contracts and the fixtures needs: the changes in each runtime release and the starter that consumes it. Every package is an experimental beta prerelease whose API may change significantly. The standard is pre-1.0, so breaking changes are expected and recorded here without apology until version 1.0 is declared, as `GOVERNANCE.md` states. [Migration](migration.md) gives the steps for each change that needs one.
 
-## Unreleased
+## Product catalogues and passport exchange, December 2026
 
-The [`dpp-release-2026-12-6` candidate](reference/release-sets.md#the-current-set) selects protocol and profiles `0.3.0-beta.14`, credentials `0.2.0-beta.11` and overlay `0.4.0-beta.19`. Starter `0.1.0-beta.10` pins this set. The native wire formats, frozen profiles and required conformance claims are unchanged.
+The [`dpp-release-2026-12-6` beta](reference/publication-history/beta-17-publication.md) publishes protocol and profiles `0.3.0-beta.14`, credentials `0.2.0-beta.11` and overlay `0.4.0-beta.19`. Starter `0.1.0-beta.10` pins this set. The native wire formats, frozen profiles and required conformance claims are unchanged.
 
-`@bsv/dpp-credentials/exchange` adds [opt-in W3C passport issuance, verification and revocation](packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) and experimental UNTP serial passport, conformity and traceability credentials. Credentials and overlay pin the matching profiles package. The UNTP tests target a 0.8.0 development snapshot. The unmodified upstream suite still fails one graph assertion on each of two inputs.
+The starter and validator image use `htmlparser2` 11.0.0 and `domutils` 4.1.2 for RDF parsing. [Refresh the lockfile](migration.md#upgrade-to-the-current-beta) in existing applications.
+
+`@bsv/dpp-credentials/exchange` adds [opt-in W3C passport issuance, verification and revocation](packages/dpp-credentials.md#passport-exchange) and experimental UNTP serial passport, conformity and traceability credentials. Credentials and overlay pin the matching profiles package. The UNTP tests target a 0.8.0 development snapshot. The unmodified upstream suite still fails one graph assertion on each of two inputs.
 
 The [release guide](releases.md) now links the published packages, receipts, changelog and migration steps. The repository README includes a quick start and a walkthrough of passport verification.
 

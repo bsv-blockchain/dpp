@@ -2,7 +2,7 @@
 
 **Experimental prerelease:** For implementation and interoperability testing. APIs may change significantly before a stable release. Pin exact package versions and retain your lockfile. This package is not declared production-ready. Package versions are separate from the specification, wire-format and frozen profile versions they implement.
 
-The [current candidate](dpp-release-2026-12-6.json) adds opt-in W3C passport issuance and revocation and experimental UNTP exchange to the catalogue, network-specific issuer and wallet checks. The four runtime packages share one set of wire contracts, custody profile, runtime, fixtures and schemas. [Test the candidate archives](../docs/packages/README.md#test-unreleased-source) locally. Starter `0.1.0-beta.10` pins the candidate. Its publication follows the runtime packages. The [published beta](../docs/packages/README.md#install-from-npm) remains `dpp-release-2026-12-4`.
+The [current set](dpp-release-2026-12-6.json) adds optional W3C passport issuance and revocation, experimental UNTP exchange, product catalogues and network checks. Starter `0.1.0-beta.10` pins the four [published npm packages](../docs/packages/README.md#install-from-npm). The [beta.17 receipt](../docs/reference/publication-history/beta-17-publication.md) records the separate runtime and image plans.
 
 The [release guide](../docs/reference/release-sets.md#the-current-set) lists the package versions and image status. A superseded declaration moves to [`archive/`](archive/) with its status marked `superseded`. Its selection moves unchanged to [`archive/selections/`](archive/selections/). [Release history](../docs/reference/release-history.md) links each receipt and approved plan to its source revision.
 
@@ -88,7 +88,7 @@ The parity check starts the index twice, from a clean consumer's `dpp-index` com
 
 ### Publish the images
 
-Run `.github/workflows/publish-images.yaml` manually. The default target is `index-and-validator` and `dryRun` defaults to `true`. The [15 December run](https://github.com/bsv-blockchain/dpp/actions/runs/49548989761) used the approved publication plan for the four candidate archives. It published only the index and validator images. Rebuild the plan before publishing npm packages from a revision with new image pins.
+Run `.github/workflows/publish-images.yaml` manually. The default target is `index-and-validator` and `dryRun` defaults to `true`. The [image publication](https://github.com/bsv-blockchain/dpp/actions/runs/51709157647) checked the four runtime archives against the plan at the image revision. Rebuild the plan before publishing from any later revision, including a revision with new image pins.
 
 | Step | What happens |
 |---|---|
@@ -103,7 +103,7 @@ For `ghcr.io` the workflow signs in with its own token and needs no secret; the 
 
 GitHub displays the description on the multi-platform OCI index. Keep `org.opencontainers.image.description` on one line in each Dockerfile. The rehearsal copies that label to the index and checks the exported bytes. The registry description starts with **Developer preview**.
 
-The index and validator tags combine the package version and release identifier, for example `dpp-validator:0.3.0-beta.13_2026-12-4`. Two release sets can use the same npm package while producing different image digests. The independent registry uses its own service version as the tag. Check the proposed tags in the rehearsal before publication.
+The index and validator tags combine the package version and release identifier, for example `dpp-validator:0.3.0-beta.14_2026-12-6`. Two release sets can use the same npm package while producing different image digests. The independent registry uses its own service version as the tag. Check the proposed tags in the rehearsal before publication.
 
 The workflow copies the verified digest to each new tag and checks that the tag returns the same OCI index, including both platforms. It accepts an existing tag only when the digest matches. If a lookup fails or a tag conflicts, investigate before retrying. The workflow creates no `latest` tag. Keep Compose and release records pinned by digest. Earlier images retain their original metadata and digests.
 

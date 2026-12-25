@@ -1,31 +1,31 @@
 {
   "check": "scripts/image-contents-check.mjs",
-  "recordedAt": "2026-12-15",
+  "recordedAt": "2026-12-25",
   "docker": "29.4.2",
-  "releaseSet": "dpp-release-2026-12-4",
-  "sourceRevision": "82663c9ca1d8bdc61c1907919bcd7846a2054825",
+  "releaseSet": "dpp-release-2026-12-6",
+  "sourceRevision": "db257fb0ac3567d6544e3cf393a9edb237e40084",
   "sourceState": "committed",
   "failures": 0,
   "forbidden": {
     "gs1Digests": 6,
     "profileFileDigests": 53,
-    "testFileDigests": 258
+    "testFileDigests": 433
   },
   "images": {
     "dpp-index": {
-      "reference": "ghcr.io/bsv-blockchain/dpp-index@sha256:adfa7b2bf228431f7851ed2336f7b9fd64491e72d62e0b39aabc7e62fcf1ac2f",
-      "id": "sha256:adfa7b2bf228431f7851ed2336f7b9fd64491e72d62e0b39aabc7e62fcf1ac2f",
+      "reference": "ghcr.io/bsv-blockchain/dpp-index@sha256:67e1c861db0be2776fba7c16d0a99406ae87fe4a1e0b01329e81b62dc4395d94",
+      "id": "sha256:67e1c861db0be2776fba7c16d0a99406ae87fe4a1e0b01329e81b62dc4395d94",
       "platform": "linux/amd64",
       "root": "/repo",
-      "files": 12589,
+      "files": 12594,
       "gs1": 0,
       "profileFiles": 0,
       "environmentFiles": 0,
       "testFiles": 0,
       "mongoServerFiles": 0,
       "privateFiles": 0,
-      "bytes": 296013079,
-      "ownFiles": 491,
+      "bytes": 296068678,
+      "ownFiles": 496,
       "installedPackages": 49,
       "packagesWithLicenceFile": 49,
       "packagesWithoutLicenceFile": [],
@@ -1417,18 +1417,18 @@
       ]
     },
     "dpp-validator": {
-      "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:fad81da0f53ec692f1113cf77c67eadc572c86594b46308a83f8eb58eafa4587",
-      "id": "sha256:fad81da0f53ec692f1113cf77c67eadc572c86594b46308a83f8eb58eafa4587",
+      "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:4a205bfa75f0c840cff1470771ea5ac2b29d699c725ca63142d16a3adb27a0db",
+      "id": "sha256:4a205bfa75f0c840cff1470771ea5ac2b29d699c725ca63142d16a3adb27a0db",
       "platform": "linux/amd64",
       "root": "/app",
-      "files": 16712,
+      "files": 16580,
       "gs1": 0,
       "profileFiles": 0,
       "environmentFiles": 0,
       "testFiles": 0,
       "mongoServerFiles": 0,
       "privateFiles": 0,
-      "bytes": 294484366,
+      "bytes": 294237182,
       "ownFiles": 15,
       "installedPackages": 413,
       "packagesWithLicenceFile": 339,
@@ -2929,9 +2929,9 @@
   },
   "archives": {
     "@bsv/dpp-protocol": {
-      "version": "0.3.0-beta.13",
-      "filename": "bsv-dpp-protocol-0.3.0-beta.13.tgz",
-      "sha256": "d1b811d008687819ba58fba297bd5a253a6c4844d9e9636e814c650698a67e89",
+      "version": "0.3.0-beta.14",
+      "filename": "bsv-dpp-protocol-0.3.0-beta.14.tgz",
+      "sha256": "7c6a8f85bff143cab6463f6085ce153cdf17b15feeca86aa93b884c6a1f5456c",
       "files": 108,
       "gs1": 0,
       "profileFiles": 0,
@@ -2944,9 +2944,9 @@
       ]
     },
     "@bsv/dpp-overlay": {
-      "version": "0.4.0-beta.17",
-      "filename": "bsv-dpp-overlay-0.4.0-beta.17.tgz",
-      "sha256": "9fee0decda38c487148c337d0ce4760017984f5fbbad6eb590f139bc5124ec23",
+      "version": "0.4.0-beta.19",
+      "filename": "bsv-dpp-overlay-0.4.0-beta.19.tgz",
+      "sha256": "df687b4b55ab2d9620b501978867c078661fa701b0cf9eddc9706a164749a9c0",
       "files": 170,
       "gs1": 0,
       "profileFiles": 0,
@@ -2965,10 +2965,10 @@
       ]
     },
     "@bsv/dpp-profiles": {
-      "version": "0.3.0-beta.13",
-      "filename": "bsv-dpp-profiles-0.3.0-beta.13.tgz",
-      "sha256": "b34e11d4209037e758ae38326877b91524ee362ea22594faba41a0fd300fd0d9",
-      "files": 237,
+      "version": "0.3.0-beta.14",
+      "filename": "bsv-dpp-profiles-0.3.0-beta.14.tgz",
+      "sha256": "21501ea0131352260c5f37f3eb5c0d9664c3c6935848ae7c60a7f88759f20c49",
+      "files": 242,
       "gs1": 0,
       "profileFiles": 18,
       "environmentFiles": 0,
@@ -2986,10 +2986,10 @@
       ]
     },
     "@bsv/dpp-credentials": {
-      "version": "0.2.0-beta.9",
-      "filename": "bsv-dpp-credentials-0.2.0-beta.9.tgz",
-      "sha256": "798c33f9d8fd41cd2a6b587046fbbe3c6f49a596dc0f2ac2e28e86db93ead311",
-      "files": 126,
+      "version": "0.2.0-beta.11",
+      "filename": "bsv-dpp-credentials-0.2.0-beta.11.tgz",
+      "sha256": "3b8fae4e95d4840adb0971db9c4be122588be7b3c41518ee749da3458022deee",
+      "files": 190,
       "gs1": 0,
       "profileFiles": 0,
       "environmentFiles": 0,
@@ -2997,6 +2997,7 @@
       "mongoServerFiles": 0,
       "privateFiles": 0,
       "dependencies": [
+        "@bsv/dpp-profiles",
         "@bsv/dpp-protocol",
         "@bsv/sdk",
         "@digitalbazaar/credentials-context",
@@ -3008,6 +3009,7 @@
         "ajv",
         "ajv-formats",
         "did-context",
+        "jsonld",
         "jsonld-signatures",
         "undici"
       ]

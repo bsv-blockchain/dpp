@@ -4,7 +4,7 @@
 npm create @bsv/dpp-app@latest
 ```
 
-Run the command with Node.js 22.23.4 and npm. The latest [app starter](packages/create-dpp-app.md), `0.1.0-beta.8`, creates `my-dpp` with the [four runtime packages](packages/README.md#install-from-npm) pinned to `dpp-release-2026-12-4`.
+Run the command with Node.js 22.23.4 and npm. The latest [app starter](packages/create-dpp-app.md), `0.1.0-beta.10`, creates `my-dpp` with the [four runtime packages](packages/README.md#install-from-npm) pinned to `dpp-release-2026-12-6`.
 
 **Launch the app** with `cd my-dpp && npm run dev`, then open the **Local** URL printed in the terminal. [Issue your first test passport](start/app-quick-start.md#issue-and-view-a-local-passport). When you are ready to write to the blockchain, follow [Testnet and mainnet setup](packages/create-dpp-app.md#run-on-testnet-or-mainnet).
 

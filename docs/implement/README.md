@@ -8,8 +8,8 @@ For the version 1.0 fixture trial, start with the [candidate edition](editions/v
 
 | Compatibility target | Source and rule |
 |---|---|
-| Source candidate | [`dpp-release-2026-12-6`](../reference/release-sets.md#the-current-set) retains the published native wire formats, frozen profiles and required claims. [Passport exchange](../packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) is optional. |
-| Published beta | `dpp-release-2026-12-4` adds evidence recovery and replica comparison. It retains the wire formats and optional [`did:bsv` issuers](../learn/dids.md) of the earlier `dpp-release-2026-12-3`, published on 13 December 2026. |
+| Published beta | [`dpp-release-2026-12-6`](../reference/release-sets.md#the-current-set) retains the published native wire formats, frozen profiles and required claims. [Passport exchange](../packages/dpp-credentials.md#passport-exchange) is optional. |
+| Earlier beta | `dpp-release-2026-12-4` adds evidence recovery and replica comparison. It retains the wire formats and optional [`did:bsv` issuers](../learn/dids.md) of the earlier `dpp-release-2026-12-3`, published on 13 December 2026. |
 | Installed October release | Keep its source revision, fixtures and `managed-custody@1` rules together |
 | Both targets | [Release sets](../reference/release-sets.md) |
 

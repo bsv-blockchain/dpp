@@ -31,7 +31,7 @@ No hosted index names a peer. Each reports an empty peer list, discovery `none` 
 
 ## Registration and operator keys
 
-The [app starter](packages/create-dpp-app.md#run-on-testnet-or-mainnet) `@bsv/create-dpp-app@0.1.0-beta.8` uses `managed-custody@2` with the testnet or mainnet index above. Check the network at `GET /health` and the custody profile and registration mode at `GET /capabilities`.
+The [app starter](packages/create-dpp-app.md#run-on-testnet-or-mainnet) `@bsv/create-dpp-app@0.1.0-beta.10` uses `managed-custody@2` with the testnet or mainnet index above. Check the network at `GET /health` and the custody profile and registration mode at `GET /capabilities`.
 
 Projects generated through beta.5 may use `dpp-overlay-mainnet.bsvb.net`. Since 11 December 2026 that address has served the same mainnet index. The earlier beta.1 starter writes `managed-custody@1` and needs [different setup](packages/create-dpp-app.md#run-the-earlier-starter).
 

@@ -1200,7 +1200,7 @@
         "linux/amd64",
         "linux/arm64"
       ],
-      "digest": "unpublished",
+      "digest": "sha256:67e1c861db0be2776fba7c16d0a99406ae87fe4a1e0b01329e81b62dc4395d94",
       "ownFiles": {
         "licence": "Apache-2.0",
         "notices": [
@@ -1236,7 +1236,7 @@
         "linux/amd64",
         "linux/arm64"
       ],
-      "digest": "unpublished",
+      "digest": "sha256:4a205bfa75f0c840cff1470771ea5ac2b29d699c725ca63142d16a3adb27a0db",
       "ownFiles": {
         "licence": "Apache-2.0",
         "notices": [
@@ -1363,9 +1363,8 @@
     {
       "id": "image-digests",
       "subject": "The digests of the two published images",
-      "status": "open",
-      "basis": "Neither image is published, so the release set records no digest and the pinned preset cannot start.",
-      "waitsOn": "Publication of both images and the pin that records their digests."
+      "status": "held",
+      "basis": "Both images are published and the release set records their digests."
     },
     {
       "id": "starter-application",
@@ -1391,10 +1390,7 @@
     }
   ],
   "releaseDecision": {
-    "status": "blocked",
-    "openDispositions": [
-      "image-digests"
-    ],
-    "note": "A release of these artefacts waits on each open disposition."
+    "status": "no open disposition",
+    "note": "Every disposition is held or conditional. The decision to release these exact artefacts is recorded with the publication."
   }
 }

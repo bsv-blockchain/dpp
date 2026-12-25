@@ -10,7 +10,7 @@ For optional execution:
 |---|---|
 | Reviewed source checkout | [Get the code](../quick-start.md#get-the-code); run from its root. |
 | Installed dependencies and build | Run `npm ci` and `npm run build` in that checkout before the checks. |
-| Selection | Use the source candidate's `conformance/selections/dpp-release-2026-12-6.json`. The earlier npm selection is archived at `release/archive/selections/dpp-release-2026-12-4.json`. |
+| Selection | Use the current beta's `conformance/selections/dpp-release-2026-12-6.json`. The earlier npm selection is archived at `release/archive/selections/dpp-release-2026-12-4.json`. |
 
 ## Words used here
 

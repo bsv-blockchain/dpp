@@ -6,7 +6,7 @@ Developers, operators and product teams can use these limits to decide whether a
 
 | Input | Source and scope |
 |---|---|
-| Installed release | Check your lockfile. The published `dpp-release-2026-12-4` set includes `@bsv/dpp-overlay@0.4.0-beta.17`. The [15 December images](../reference/release-sets.md#images) have their own build revision and digests. Rows that apply from `dpp-release-2026-11` onwards say November. |
+| Installed release | Check your lockfile. The published `dpp-release-2026-12-6` set includes `@bsv/dpp-overlay@0.4.0-beta.19`. The [operator images](../reference/release-sets.md#images) have their own build revision and digests. Rows that apply from `dpp-release-2026-11` onwards say November. |
 | Earlier release | `dpp-release-2026-10-10`, including `@bsv/dpp-overlay@0.4.0-beta.12`. It stays on npm, and a deployment may still run it. |
 | Hosted version | The [hosted reference](../deployment.md)'s capability document. Source changes do not upgrade that deployment. |
 

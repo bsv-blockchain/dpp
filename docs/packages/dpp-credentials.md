@@ -1,8 +1,8 @@
 # @bsv/dpp-credentials
 
-Application developers verifying W3C Verifiable Credentials that partners issue in the supported external profile, reading GS1 EPCIS supply-chain event documents, or signing an EPCIS event as a lifecycle claim, can use `@bsv/dpp-credentials`. The published package includes a [`did:bsv` resolver](#resolve-a-lifecycle-issuer) for issuers that rotate keys. Native claims with `did:key` need only the protocol package.
+Use `@bsv/dpp-credentials` to verify partners' W3C Verifiable Credentials in the supported external profile, read GS1 EPCIS supply-chain event documents or sign an EPCIS event as a lifecycle claim. The optional [passport exchange](#passport-exchange) entry point supports W3C passport issuance and revocation and experimental UNTP exchange. The published package includes a [`did:bsv` resolver](#resolve-a-lifecycle-issuer) for issuers that rotate keys. Native claims with `did:key` need only the protocol package.
 
-**Experimental beta.** `@bsv/dpp-credentials@0.2.0-beta.9` is part of [`dpp-release-2026-12-4`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
+**Experimental beta.** `@bsv/dpp-credentials@0.2.0-beta.11` is part of [`dpp-release-2026-12-6`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
 
 ## Preconditions
 
@@ -24,7 +24,7 @@ It also reads GS1 EPCIS 2.0.1 event documents under `epcis-json@1`: exact receiv
 | Read, verify or write passports, or sign native claims | No: use [@bsv/dpp-protocol](dpp-protocol.md) |
 | Resolve a `did:bsv` lifecycle issuer and check a current assertion key | Use the [resolver](#resolve-a-lifecycle-issuer) from beta.8 or later |
 | Verify a W3C credential in the external passport format, or feed one into a passport's verification report | Yes, `@bsv/dpp-credentials/exchange` |
-| Issue or revoke a public W3C passport, or exchange a UNTP serial passport | Use the [source candidate loaders](#passport-exchange-in-the-source-candidate). |
+| Issue or revoke a public W3C passport, or exchange a UNTP serial passport | Use the [passport exchange loaders](#passport-exchange). |
 | Read and validate an EPCIS 2.0.1 event document | Yes, `@bsv/dpp-credentials/epcis-source` |
 | Retain EPCIS documents, tell a repeat from a change, and export them unchanged | Yes, `@bsv/dpp-credentials/epcis-exchange` |
 | Pull events from an EPCIS 2.0 query interface, within limits, and retain each page | Yes, `pullEpcisEvents` in `@bsv/dpp-credentials/epcis-exchange` |
@@ -36,17 +36,17 @@ Wallet funding, passport movement and index lookups stay with [@bsv/dpp-protocol
 
 ## Install
 
-For the published package from the earlier December maintenance set, run the following command with Node 22.19 or later.
+Install the exact npm version with Node 22.19 or later.
 
 ```sh
-npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.9
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.11
 ```
 
 | Release fact | Value |
 |---|---|
-| Published package | `@bsv/dpp-credentials@0.2.0-beta.9` |
-| Release set | [`dpp-release-2026-12-4`](../reference/publication-history/beta-16-publication.md) |
-| Other packages in the published set | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17` |
+| Published package | `@bsv/dpp-credentials@0.2.0-beta.11` |
+| Release set | [`dpp-release-2026-12-6`](../reference/publication-history/beta-17-publication.md) |
+| Other packages in the published set | Protocol and profiles `0.3.0-beta.14`, overlay `0.4.0-beta.19` |
 | Local builds | [Install local archives](README.md#test-unreleased-source) to check a particular source revision. |
 | Runtime | Node only, ECMAScript modules; artefact files are plain data ([support table](support-table.md)). |
 
@@ -66,9 +66,13 @@ A bare `npm install @bsv/dpp-credentials` selects `latest`, the newest beta. Pin
 
 For qualified issuance, supply the event schema validator, product comparison evidence, any required extension rules and an authority resolver as the third argument to `signEpcisLifecycleClaim`. It checks the issuer identity and key, role, purpose and scoped passports at the EPCIS event time. For a correction of another issuer's original, supply that signed original as `corrects`. The generated starter's operator configuration covers each bound passport. [Configure lifecycle issuance grants](../migration.md#configure-lifecycle-issuance-grants).
 
-## Passport exchange in the source candidate
+## Passport exchange
 
-Install credentials `0.2.0-beta.11`, profiles `0.3.0-beta.14` and protocol `0.3.0-beta.14` from the same [local build](README.md#test-unreleased-source). Keep the original signed bytes and status evidence. The published beta.9 credentials package predates these loaders.
+Install the [matching versions](README.md#install-from-npm) from npm. Keep the original signed bytes and status evidence when upgrading.
+
+```sh
+npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.11 @bsv/dpp-profiles@0.3.0-beta.14 @bsv/dpp-protocol@0.3.0-beta.14
+```
 
 ```js
 import { loadPassportExchange, loadUntpExchange } from '@bsv/dpp-credentials/exchange'
@@ -84,9 +88,9 @@ Run `node examples/passport-exchange/offline.mjs` with Node 22.23.4 or later fro
 
 ## Resolve a lifecycle issuer
 
-Credentials `0.2.0-beta.9` exports `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
+Credentials `0.2.0-beta.11` exports `createDidBsvResolver` and `didBsvAuthorisesAssertion` at the package root. [Try the mainnet example](../learn/dids.md#check-a-current-key-with-the-source-packages) after building the workspace. Resolution is opt-in and independent of the `did:web` loader used by `/exchange`.
 
-The [source candidate](README.md#test-unreleased-source) `0.2.0-beta.11` also exports `createTestnetDidBsvResolver({ origin })` and `testnetDidBsvAuthorisesAssertion` for isolated tests. Pin a dedicated public HTTPS origin in trusted configuration. The testnet resolver requires `X-DID-BSV-Network: test`. The mainnet resolver still requires `main`. Each assertion helper checks the corresponding `network` field on the result. Resolve any older unlabelled results again before using them. Only mainnet evidence can [bind a did:bsv issuer to a live claim](../learn/dids.md#connect-a-did-to-a-claim).
+The same package exports `createTestnetDidBsvResolver({ origin })` and `testnetDidBsvAuthorisesAssertion` for isolated tests. Pin a dedicated public HTTPS origin in trusted configuration. The testnet resolver requires `X-DID-BSV-Network: test`. The mainnet resolver still requires `main`. Each assertion helper checks the corresponding `network` field on the result. Resolve any older unlabelled results again before using them. Only mainnet evidence can [bind a did:bsv issuer to a live claim](../learn/dids.md#connect-a-did-to-a-claim).
 
 Use `import * as sdk from '@bsv/sdk'` and pass `requireTransaction: { sdk }` to either resolver to require `didDocumentMetadata.method.transaction_raw`. For a current or selected document, the client recomputes the transaction ID, reads output zero, checks the document against the embedded JSON and requires the script subject in `authentication`. Check the actual verified signing root with the corresponding assertion helper. A separate publisher needs its own `assertionMethod` grant. A historical selection cannot establish current authority.
 

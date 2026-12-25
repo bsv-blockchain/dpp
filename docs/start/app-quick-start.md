@@ -1,6 +1,6 @@
 # Application quick start
 
-Use Node.js 22.23.4 and npm 11.19.0. The published starter (`0.1.0-beta.8`) creates `my-dpp`, installs its dependencies and writes a private `.env` configured for testnet.
+Use Node.js 22.23.4 and npm 11.19.0. The published starter (`0.1.0-beta.10`) creates `my-dpp`, installs its dependencies and writes a private `.env` configured for testnet.
 
 The starter includes a development wallet and index. You can issue a local passport without Docker, a funded wallet or any separate DPP package installation.
 

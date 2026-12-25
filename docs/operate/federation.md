@@ -416,7 +416,7 @@ Before adding another operator's keys, compare them and obtain its identity key 
 
 Capabilities cannot distinguish operators: the operator name is unbound text, and `publisherPolicy` gives the version and keys without a chain digest or signer. Matching names and keys may mean two indexes under one operator, or a copy.
 
-Save this as `check-policy-chain.mjs` at the root of the checkout, or in a project with `@bsv/dpp-protocol@0.3.0-beta.13` installed:
+Save this as `check-policy-chain.mjs` at the root of the checkout, or in a project with `@bsv/dpp-protocol@0.3.0-beta.14` installed:
 
 ```js
 // Check another operator's signed publisher policy chain against the identity key the operator gave you.

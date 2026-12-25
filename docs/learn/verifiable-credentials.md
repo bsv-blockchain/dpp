@@ -21,7 +21,7 @@ Native lifecycle claims and W3C credentials are different formats. Signing a nat
 
 ## What the packages support
 
-The published `@bsv/dpp-credentials@0.2.0-beta.9` verifies the external passport credential. The [source candidate](#experimental-issuance) also supports opt-in issuance. The VSC SEAL is parked and no longer in the package ([parked](#parked-the-vsc-seal)).
+[`@bsv/dpp-credentials@0.2.0-beta.11`](../packages/dpp-credentials.md#passport-exchange) verifies external passport credentials and supports opt-in issuance and revocation. The [parked VSC SEAL](#parked-the-vsc-seal) is outside the current package.
 
 | Representation | What you can do | Entry point and functions | Ledger status |
 |---|---|---|---|
@@ -66,7 +66,7 @@ node examples/verify-external-credential.mjs
 
 ## Connect an issuer or verifier
 
-1. Install [@bsv/dpp-credentials](../packages/dpp-credentials.md) at its exact version: `npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.9`.
+1. Install [@bsv/dpp-credentials](../packages/dpp-credentials.md) at its exact version: `npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.11`.
 2. **Verify an external credential:** pass the retained bytes to `verifyExternalCredential` from `@bsv/dpp-credentials/exchange`. [External credential verification](../interoperability/external-credentials.md) supplies the complete call, policy and vector mapping.
 3. **Include it in a passport report:** pass exact bytes as `externalCredentials` evidence to `verifyPassportEvidence`. Supply a policy `credentialVerifier` made with `externalCredentialVerifierFor` from `@bsv/dpp-credentials/exchange`.
 
@@ -74,7 +74,7 @@ Read proof, issuer authority, subject binding, time and status separately. Stop 
 
 ## Experimental issuance
 
-The [source candidate](../packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) adds W3C passport issuance and revocation under `dpp-passport-di@1` and experimental UNTP exchange against the 0.8.0 development snapshot. The [interoperability results](../interoperability/README.md#experimental-passport-exchange) cover a serial passport and separate conformity and traceability credentials. The earlier 0.7.0 pilot has its own ledger rows.
+The [exchange module](../packages/dpp-credentials.md#passport-exchange) adds W3C passport issuance and revocation under `dpp-passport-di@1` and experimental UNTP exchange against the 0.8.0 development snapshot. The [interoperability results](../interoperability/README.md#experimental-passport-exchange) cover a serial passport and separate conformity and traceability credentials. The earlier 0.7.0 pilot has its own ledger rows.
 
 ## Application signer
 
