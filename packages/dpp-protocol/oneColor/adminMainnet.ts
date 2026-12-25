@@ -5,6 +5,7 @@ import { LockingScript, P2PKH, PublicKey, Transaction, UnlockingScript, Utils, t
 import { decodeStrictCbor, encodeStrictCbor, OneColor } from '@bsv/templates'
 import { canonicalJson } from '../src/canonicalJson.js'
 import { isSampleBranch } from './mainnetSample.js'
+import { reviewDirectPermission } from './walletPolicy.js'
 import { generalItem } from './general.js'
 import { priceDirectIssue, unlockBytes, type FeeTerms } from './funding.js'
 import { evidenceDigest, verifyAcceptance } from './reader.js'
@@ -274,6 +275,7 @@ export async function openAdminMainnetPilot(access: AdminAccess) {
     }
     const body = direct ? terms(direct).body : issueBody(base)
     checkLimits(direct ? body.feeLimitSatoshis : 1)
+    reviewDirectPermission({ permission: 'issue', network: 'main', identity: body.issuer, body, now: Date.parse(await current()) })
     const actorSignature = await sign(issuer, body.issuer, actorProof(body))
     const publisherSignature = await sign(publisher, body.publisher, publisherProof(body, actorSignature))
     const record = { body, actorSignature, publisherSignature }
