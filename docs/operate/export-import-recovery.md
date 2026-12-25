@@ -28,7 +28,7 @@ Suppose the shop moves its records to a new provider. Ask someone to scan an old
 
 | Term or limit | Meaning |
 |---|---|
-| BEEF | Encoding of a transaction, its ancestors and their proofs; [words you will meet](../README.md#words-you-will-meet) defines a proof |
+| BEEF | Encoding of a transaction, its ancestors and their proofs; see [Merkle path in the glossary](../start/glossary.md) |
 | Snapshot | Point in the index's history fixed by an export's first request |
 | Snapshot lifetime | Ten minutes: `limits.historySnapshotTtlSeconds` is `600` in the capability document |
 | Coverage record | Signed statement in each complete-export part naming the passport, snapshot, part index, sequence range and final-part status |

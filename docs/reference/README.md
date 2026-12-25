@@ -1,10 +1,8 @@
 # Technical reference
 
-If you are tracing a result from a customer’s screen, [follow one item](../start/follow-a-product.md), [find the check in the report](../learn/evidence-and-freshness.md) and [read the rule](specifications.md). To implement the rule yourself, [select your target](../implement/README.md#choose-which-version-to-test) before downloading examples.
+[Build your first passport](../start/app-quick-start.md). To see how the standard represents it, [sign a record in your own project](../packages/build-an-application.md) and [follow a change to the same item](../start/architecture.md#how-two-versions-stay-connected).
 
-Implementers and reviewers can use this index to locate exact rules, interfaces, supported entry points and implementation evidence. If you are still choosing what to build, start with [your platform brief](../start/plan-your-platform.md) or [build or integrate](../start/build-and-integrate.md).
-
-- Required input: your selected release or source revision, from [release sets](release-sets.md) or your checkout; keep its versions and evidence together.
+Use the table below to look up a rule or interface. Keep the [release or source revision](release-sets.md) with your test results. To explain a result on a customer's screen, [find the check in the report](../learn/evidence-and-freshness.md) and [read its rule](specifications.md).
 
 | Find | Start here |
 |---|---|

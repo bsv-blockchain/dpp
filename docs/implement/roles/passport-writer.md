@@ -1,6 +1,6 @@
 # Passport writer
 
-[Check retraction support](../../packages/build-an-application.md#when-the-index-refuses-a-state) before choosing the submission order. The draft-first procedure below assumes the index can withdraw a rejected draft. Where it cannot, follow [the writer rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/writing.md#L17-L42) and record the outcome of the original send before retrying.
+[Check retraction support](../../operate/publish-with-the-writer.md#when-the-index-refuses-a-state) before choosing the submission order. The draft-first procedure below assumes the index can withdraw a rejected draft. Where it cannot, follow [the writer rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/writing.md#L17-L42) and record the outcome of the original send before retrying.
 
 Implementers adding a passport writer can use this guide with the packages or their own code. A writer builds each state, checks it with the reader's rules, has an index admit it, sends it, obtains its proof and retains everything it wrote.
 
@@ -11,14 +11,14 @@ Implementers adding a passport writer can use this guide with the packages or th
 | Offline exercises | Node.js 22 or later, npm and the [reviewed checkout and build](../../quick-start.md#get-the-code). Run `npm ci` and `npm run build`, then run examples from the checkout root. |
 | Live writes: passport identifier | GS1 Digital Link on a host you control, using demonstration prefix 952 until you have your own ([identifiers](../../identifiers.md)) |
 | Live writes: wallet | Funded BRC-100 wallet ([choose a wallet](../../operate/wallet-broadcast-proofs.md#choose-a-wallet)) |
-| Live writes: publisher | A key the index admits under `publisherPolicy.publisherKeys` in `GET /capabilities`. Your wallet's identity key can be the publisher ([application setup](../../packages/build-an-application.md#2-run-your-own-index), step 2). |
+| Live writes: publisher | A key the index admits under `publisherPolicy.publisherKeys` in `GET /capabilities`. Your wallet's identity key can be the publisher ([index setup](../../operate/publish-with-the-writer.md#run-your-own-index)). |
 | Live writes: index access | URL, submit token for `POST /submit` and `POST /retract`, callback token for `POST /arc-ingest`. Use [your own index](../../operate/README.md) or an agreed provider that admits your key and grants access. For a hosted index, [check registration and approval](../../deployment.md#registration-and-operator-keys) on the chosen network. |
 | Live writes: payload | An [industry profile](../../profiles/README.md) |
 | Live example below | Unused prefix-952 identifier, running index naming your key, unlocked funded wallet, network access and authority to spend. Stop until these are established. |
 
 ## Two ways to build a writer
 
-- **With the packages.** `@bsv/dpp-protocol` builds and checks each state, and a BRC-100 wallet signs, funds and sends it. [Build an application](../../packages/build-an-application.md#3-write-a-passport), step 3, demonstrates a version 2 `ISSUE` and `UPDATE`. The offline lifecycle example below also covers managed transfer and retirement.
+- **With the packages.** `@bsv/dpp-protocol` builds and checks each state, and a BRC-100 wallet signs, funds and sends it. The [writer example](../../packages/build-an-application.md#write-a-passport) demonstrates a version 2 `ISSUE` and `UPDATE`. The offline lifecycle example below also covers managed transfer and retirement.
 - **In your own code.** You build the seventeen fields, both preimages and both signatures yourself (the [starting kit](../README.md#what-you-will-implement) lists the building blocks), and follow the steps below with any BRC-100 wallet.
 
 In both cases, passing the fixture recipe leaves live wallet and service integration to exercise. [What a passport application offers](../../packages/what-an-application-offers.md) describes the screens and scheduled duties around the writer.
@@ -52,7 +52,7 @@ node examples/write-passport.mjs --dry-run
 
 It prints `ok:` lines showing that the locking script and transaction equal state 1 of `fixtures/chain-v1.json` byte for byte, that the writer's own check accepts the state, and that the same check refuses a forbidden state before anything would be sent. It then prints what it would announce, send, prove and retain.
 
-The [version 2 writer](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/examples/write-passport-v2.mjs) is the complete issue/update example used by [build an application](../../packages/build-an-application.md#3-write-a-passport). The [version 1 writer](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/examples/write-passport.mjs) remains as a dry run only: a writer must not start a new lineage at version 1, so without `--dry-run` it refuses and names the version 2 writer. Removing `--dry-run` from the version 2 writer selects a live wallet/service workflow. The invocation below maps the version 2 inputs; each file's usage lists its arguments.
+The [version 2 writer](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/examples/write-passport-v2.mjs) is the complete issue/update example used by [build an application](../../packages/build-an-application.md#write-a-passport). The [version 1 writer](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/examples/write-passport.mjs) remains as a dry run only: a writer must not start a new lineage at version 1, so without `--dry-run` it refuses and names the version 2 writer. Removing `--dry-run` from the version 2 writer selects a live wallet/service workflow. The invocation below maps the version 2 inputs; each file's usage lists its arguments.
 
 The version 2 byte targets are `fixtures/record-v2.json` (one state) and `fixtures/chain-v2.json` (five states). Their synthetic test private keys are published with the fixtures, so a writer in any language reproduces every pinned byte ([run the fixtures](../fixture-runner.md#the-vector-form)).
 
@@ -72,18 +72,18 @@ Follow the [writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/5d6f53
 
 ### Handle announcement outcomes
 
-This table describes a draft submitted to an index that supports retraction. With a core-only index, send first and then announce the original transaction. Resolve post-send admission failures without creating another spend. [Compare the two orders](../../packages/build-an-application.md#when-the-index-refuses-a-state).
+This table describes a draft submitted to an index that supports retraction. With a core-only index, send first and then announce the original transaction. Resolve post-send admission failures without creating another spend. [Compare the two orders](../../operate/publish-with-the-writer.md#when-the-index-refuses-a-state).
 
 | Response | Required handling |
 |---|---|
 | `X-Admission` reads `tm_dpp=admitted` | Send only when admitted |
 | `tm_dpp=duplicate` | Index already holds those bytes |
-| HTTP 200, `X-Admission: tm_dpp=none` | Nothing admitted; `X-Admission-Refusal` names the failed check ([codes](../../packages/build-an-application.md#when-the-index-refuses-a-state)). Abort the unsent action so the wallet gets its inputs back. |
+| HTTP 200, `X-Admission: tm_dpp=none` | Nothing admitted; `X-Admission-Refusal` names the failed check ([codes](../../operate/publish-with-the-writer.md#when-the-index-refuses-a-state)). Abort the unsent action so the wallet gets its inputs back. |
 | Unreachable index | An index that cannot be reached is not a refusal: send anyway, and announce the same bytes again later; never build a second state. |
 
 ### Run the version 2 writer live
 
-After the live prerequisites above, use the [application example](../../packages/build-an-application.md#3-write-a-passport). It spends real mainnet satoshis for an `ISSUE` and an `UPDATE`:
+After the live prerequisites above, use the [live writer example](../../operate/publish-with-the-writer.md#run-it-live). It spends real mainnet satoshis for an `ISSUE` and an `UPDATE`:
 
 ```sh
 node examples/write-passport-v2.mjs <passportId> http://localhost:8080 \

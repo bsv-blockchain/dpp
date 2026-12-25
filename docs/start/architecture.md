@@ -2,7 +2,7 @@
 
 A maker corrects the care instructions for a bag. A workshop replaces the strap. A buyer scanning the label should see both, but the workshop needs no power to change the maker’s instructions.
 
-The passport therefore has a sequence of versions and separate signed statements about the item. [Follow the bag](follow-a-product.md) for the customer’s view. This page explains what makes those records checkable.
+The passport therefore has a sequence of versions and separate signed statements about the item. [Make the bag’s passport](app-quick-start.md) or [follow the bag](follow-a-product.md) through a sale and a repair. This page explains what makes those records checkable.
 
 ## Before you start
 
@@ -27,8 +27,8 @@ The two routes for publishing evidence are sometimes called **rails**.
 ## Follow one product
 
 1. **Create.** The application that writes the record checks the [product fields](../profiles/README.md) and builds the first transaction. A wallet manages keys used to sign the entry. The first state is the **genesis**.
-2. **Publish.** An index decides whether to list a record. A wallet sends the transaction to the network. These steps can occur in either order in the starter, depending on [whether the index supports withdrawing a draft](../packages/build-an-application.md#when-the-index-refuses-a-state). Neither step alone proves that the transaction reached a block.
-3. **Change.** Each new version uses the most recent output, the **tip**. The sequence from the first entry to that tip is the **lineage**.
+2. **Publish.** An index decides whether to list a record. A wallet sends the transaction to the network. These steps can occur in either order in the starter, depending on [whether the index supports withdrawing a draft](../operate/publish-with-the-writer.md#when-the-index-refuses-a-state). Neither step alone proves that the transaction reached a block.
+3. **Change.** When you [correct the care instructions](app-quick-start.md#update-the-same-passport), the new version uses the most recent output, the **tip**. The sequence from the first entry to that tip is the **lineage**.
 4. **Record other work.** A workshop signs [its own repair claim](../packages/add-a-claim.md#follow-a-repair). A service publishes an anchor for the signed record. Only parties that keep a copy can supply the original claim.
 5. **Read.** A scan gives the reader an [expected product identifier](../identifiers.md). An [index](../implement/roles/overlay.md) finds transactions, including anchors. A [registry](../implement/roles/registry.md) supplies signed claims. The application checks what it receives and [reports each result separately](../learn/evidence-and-freshness.md). It still needs to know which services to ask.
 
@@ -70,7 +70,7 @@ For a repair, first match the signed statement to its anchor. Then check inclusi
 
 | To | Read |
 |---|---|
-| See it run | [Quick start](../quick-start.md) |
+| Create a passport and correct its care instructions | [Try the starter app](app-quick-start.md) |
 | Find the path for your task | [Choose your path](choose-your-path.md) |
 | Learn what a state and a claim each carry | [Passport states and attestations](../learn/passport-and-attestations.md) |
 | See how accounts, keys and authority differ | [Identity and authority](../learn/identity-and-authority.md) |

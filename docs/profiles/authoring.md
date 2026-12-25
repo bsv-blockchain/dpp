@@ -6,7 +6,7 @@ Contributors and maintainers can use this procedure to prepare and review an ind
 
 | Input | Source and requirement |
 |---|---|
-| Built checkout | Reviewed example revision, Node 22 or later and npm; run `npm ci` and `npm run build` in the root ([quick start](../quick-start.md)). Run every command below there. |
+| Built checkout | Reviewed example revision, Node 22 or later and npm; run `npm ci` and `npm run build` in the root ([build the repository](../quick-start.md#get-the-code)). Run every command below there. |
 | Manifest rules | [Profile specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md). |
 | Field requirements | From the sources asking for each field: meaning, value shape, unit or code list, access tier and applicability. Keep unresolved source questions visible; do not invent required values. |
 | Profile version | Number after `@`, such as `widget@1`. Separate from the manifest format and passport record version. |

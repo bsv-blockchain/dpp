@@ -1,6 +1,8 @@
 # Deploy and operate
 
-Operators can use this page to plan service ownership, provider access, deployment and recovery. You can operate one standard role without operating every role.
+If you have a local app, [keep your records between restarts](../packages/create-dpp-app.md#keep-drafts-between-restarts) before issuing more drafts. To practise publication, [use testnet](../packages/create-dpp-app.md#run-on-testnet-or-mainnet) with fictional data and test coins.
+
+Before serving customers, decide who will run each service, pay for changes and keep the records available.
 
 ## Use a provider or run it yourself?
 

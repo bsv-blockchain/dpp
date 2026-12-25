@@ -16,6 +16,8 @@ A cycling shop sells second-hand jerseys. A customer asks, “Was the zip replac
 
 **Try it with a colleague.** Use [the fictional jersey](https://dpp.bsvblockchain.tech/example/textiles?item=jersey). Ask them to find the repair and explain exactly what it tells them. For your own example, have a colleague check that private details stay hidden and ask the workshop to correct one mistake. Write down who handles missing details before printing labels.
 
+**Give the developer one example.** Write down the model, two serial numbers and the details you want customers to see. Ask them to [make two test passports](connect-your-catalogue.md). Correct the first one and check that the second stays the same. Use fictional data for this exercise.
+
 If you decide to proceed, [check what information is available](../profiles/reviewing-readiness.md) and complete the [planning form](#your-platform-brief). The five sections below cover what the business and the people building the app need to agree on.
 
 ## Before you start
@@ -76,7 +78,7 @@ Assign owners and record decisions and evidence before estimating delivery and o
 |---|---|---|---|
 | Permissions and keys | Who may approve each change? How will you replace the keys if a staff member leaves? | | |
 | Service access | Which provider will accept records from you? What access and support have they agreed to? | | |
-| Interrupted changes | How will staff [check an interrupted publication](../packages/build-an-application.md#when-the-index-refuses-a-state) before trying again? What if two people edit at once? | | |
+| Interrupted changes | How will staff [check an interrupted publication](../operate/publish-with-the-writer.md#when-the-index-refuses-a-state) before trying again? What if two people edit at once? | | |
 | Backups and recovery | Can you restore both the public history and the private evidence and make the next change? | | |
 | Customer support | What does the page say when a record is missing? Who can the customer ask? | | |
 | Software changes | Who tracks versions, updates the product rules and checks that older labels still work? | | |
@@ -102,4 +104,4 @@ Complete these sentences with the people who will run the service. Give the resu
 7. We still need **[decision or evidence]** from **[person]** by **[date]**.
 8. Before we print labels, we will check that **[customer task]**, **[correction]** and **[recovery after a failure]** all work.
 
-Ask the developer to record the [product profile and version](../profiles/README.md), [software versions](status.md#published-versions), service addresses and agreed permissions alongside the brief. They can then [build or integrate](build-and-integrate.md). Whoever runs the service can [check it is ready for customers](../operate/production-readiness.md).
+Ask the developer to record the [product profile and version](../profiles/README.md), [software versions](status.md#published-versions), service addresses and agreed permissions alongside the brief. They can then [create a passport](app-quick-start.md) or [connect an existing product system](connect-your-catalogue.md). Whoever runs the service can [check it is ready for customers](../operate/production-readiness.md).

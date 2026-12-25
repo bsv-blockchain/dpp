@@ -1,5 +1,7 @@
 # Index runtime (advanced)
 
+For a local passport, [use the starter](../start/app-quick-start.md). It already has a development index.
+
 Developers and operators building custom integrations can use `@bsv/dpp-overlay` to embed an index or run one over HTTP. Its library components and server admit passport states and claim anchors, then answer lookups for those records.
 
 To [run the index with Docker Compose](../operate/README.md), select the `overlay` service. Compose starts MongoDB and the `dpp-index` image, which already includes this runtime.
@@ -218,5 +220,5 @@ A missing or malformed block header returns HTTP 503. A valid header with a conf
 |---|---|
 | Run an index for your own writer | [Run the index with Docker Compose](../operate/README.md) |
 | Exchange records with another index | [Federation with static peers](../operate/federation.md) |
-| Write passports to your index | [Build an application](build-an-application.md), steps 2 and 3 |
+| Write passports to your index | [Prepare for publication](../operate/publish-with-the-writer.md#before-you-publish) |
 | Build an index without these packages | [The overlay role](../implement/roles/overlay.md) |

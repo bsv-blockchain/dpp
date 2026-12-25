@@ -1,34 +1,23 @@
-# Install the selected release
+# Install individual packages
 
-Use this guide when you import DPP libraries directly into your application. The [app starter](../start/app-quick-start.md) installs its dependencies for you. Operators can [run the index, validator or registry with Docker Compose](../operate/README.md#choose-services) without a separate npm installation.
-
-**Experimental prerelease:** These packages support implementation and interoperability testing; they are not declared production-ready. APIs may change significantly before stability. Package, specification, wire-format and frozen-profile versions are separate. Pin exact packages and retain the lockfile.
-
-The published release uses **`@bsv/dpp-protocol`**, the new name for the library previously called `@bsv/dpp-core`. The active release uses only the new name; existing consumers must [migrate imports and schema paths](../migration.md#rename-dpp-core-to-dpp-protocol). Earlier pinned installations keep their names and bytes.
-
-## Installation prerequisites
-
-| Context | Input and source |
-|---|---|
-| All consumers | Select components with [choose packages and services](../start/choose-components-and-services.md), then use [release status](../reference/release-sets.md) to confirm the published versions. |
-| Application installation | Node >=22 and a project using ECMAScript modules. All four DPP packages use ECMAScript modules; npm installation needs no repository clone. |
-| Packing local archives | Source checkout containing `packages/dpp-protocol`; Node 22 or later. |
-| Archive reproduction | Node 22, npm 11.19.0 and the receipt's exact revision. Different compression implementations can change archive digests. Keep a separate checkout to retain both current and historical revisions. |
-| Hosted writer | A wallet toolbox accepting the selected SDK ([choose a wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet)). |
-| Runtime/deployment | Check the release's [supported entry points](support-table.md). Node support does not establish browser support. |
+For a new app, [run the starter](../README.md). It installs all four DPP packages. If you already have a Node.js app, [sign a first record in your project](build-an-application.md#sign-your-first-record).
 
 ## Choose your starting point
 
-| You want to | Start here | What to install |
-| --- | --- | --- |
-| Create a new application | [Create an application](create-dpp-app.md) | Use `@bsv/create-dpp-app`. It includes the application files and selected dependencies |
-| Run a new index | [Run the index with Docker Compose](../operate/README.md) | No npm installation. The `dpp-index` image runs `@bsv/dpp-overlay`. The index starter is [retired](create-dpp-index.md) |
-| Connect your app to an existing index | [Choose index access](../start/choose-components-and-services.md#decide-which-services-to-run-or-use) | No index package is needed just for HTTP access; obtain the URL and scoped access settings |
-| Add DPP helpers to your own code | [Choose reference libraries](../start/choose-components-and-services.md#pick-only-the-packages-your-task-uses) | Select only the libraries your code uses, following the version instructions below |
-| Resolve a `did:bsv` lifecycle issuer | [Check an assertion key](dpp-credentials.md#resolve-a-lifecycle-issuer) | Install protocol and credentials from the [published set](#install-from-npm) |
-| Embed an index or build a custom host | [Index runtime (advanced)](dpp-overlay.md) | Install the runtime directly as an alternative to the Compose preset |
+| What you want to do | Use |
+|---|---|
+| Create and update passports using your product data | [Starter API](../start/connect-your-catalogue.md) |
+| Build and sign records in your own code | [DPP protocol](dpp-protocol.md) |
+| Choose and check the fields for a product | [DPP profiles](dpp-profiles.md) |
+| Exchange certificates or supply chain events | [DPP credentials](dpp-credentials.md) |
+| Use a provider to publish records | [Provider access](../start/choose-components-and-services.md#decide-which-services-to-run-or-use) |
+| Run your own index | [Operator preset](../operate/README.md) or [index library](dpp-overlay.md) for custom hosts |
 
-[`@bsv/create-dpp-app@0.1.0-beta.10`](create-dpp-app.md#create-your-project) creates a project with all four packages pinned to the versions below. Follow the generated README to run it. Use the installation commands here when adding individual libraries to an existing project.
+## Installation prerequisites
+
+Use Node.js 22 or later and ECMAScript modules. For the examples, save JavaScript files with the `.mjs` extension. Check the [supported entry points](support-table.md) before using a library in a browser.
+
+**Experimental prerelease:** These packages support implementation and interoperability testing; they are not declared production-ready. APIs may change significantly before stability. Package, specification, wire-format and frozen-profile versions are separate. Pin exact packages and retain the lockfile.
 
 ## Install from npm
 
@@ -58,7 +47,31 @@ Releases publish to `latest` until version 1.0; exact versions and the lockfile 
 
 A trial consumer builds a second index, registry and application from these docs and published packages; its findings lead to fixes here. Shared administration makes it a reference consumer, not an independent implementation.
 
+## Application responsibilities and package boundaries
+
+Start with a [signed product record](build-an-application.md#sign-your-first-record). Add the components that your app needs for each task.
+
+| Workflow | Public package API | Application responsibility | Specification |
+|---|---|---|---|
+| Issue, update and retire a passport | Protocol `completeState`, `buildLockingScript`, `verifyChain` | Supply authorised signers and a funded BRC-100 wallet; verify before sending; serialise writes, retain evidence and obtain proofs | Record models and writing lifecycle |
+| Offer, accept and transfer custody | Protocol `signManagedAcceptance`, `acceptanceCommitment`, `bindAcceptanceToState` | Record offers, expiry, recipient evidence, access policy, idempotency and operation outcomes | Managed custody |
+| Decline an offer or query an operation | Application orchestration | Persist the workflow without inventing another token operation | Managed custody and writing lifecycle |
+| Read and verify a passport | Protocol `findDppOutputs`, `verifyPassportEvidence` | Supply expected subject, history, header source, latest-state observations and authority policy | Verification |
+| Sign, anchor and verify lifecycle claims | Protocol `signLifecycleClaim`, `buildAttestationAnchor`, `verifyLifecycleClaim` | Retain exact secured bytes; fund and broadcast the separate anchor; configure authority and status evidence | Rules and services |
+| Find passport states and anchors | Overlay topic managers and lookup services, or the BRC-24 HTTP contract | Choose an operator; retrieve and verify the returned evidence; retry announcement using the same transaction | Overlay services |
+| Validate profiles and project data | Profiles `readManifest`, `missingRequired`, `projectPassport` and data exports | Select exact profile versions; supply sources, policy and a format-asserting schema validator | Profiles and projections |
+| Credentials, source exchange and EPCIS lifecycle claims | `./exchange`, `./epcis-source`, `./epcis-exchange`, `./epcis-lifecycle` | Supply selected suites, authority/status evidence, the storage sources are retained in and, for a claim, a signer and the passports it binds | Credential and interoperability profiles |
+| Export and import evidence | Protocol `signEvidenceManifest`, `inspectEvidencePackage`; overlay `buildEvidenceExportPart`, `joinEvidenceExport` | Retain and transport files; check digests and reverify under the reader's own policy | Portable evidence |
+
+The hosted reference application's service is separate from the [starter API](../start/connect-your-catalogue.md). Supply application adapters rather than inheriting its demonstration persistence and identities. Reference packages supply shared protocol rules, excluding a hosted registry, accounts and durable operation scheduling.
+
+Keep server packages on the backend; use the [support table](support-table.md) for browser-facing data exports. Missing proof, authority or status evidence stays `unknown`; never treat it as verified.
+
+The published release uses **`@bsv/dpp-protocol`**, the new name for the library previously called `@bsv/dpp-core`. The active release uses only the new name; existing consumers must [migrate imports and schema paths](../migration.md#rename-dpp-core-to-dpp-protocol). Earlier pinned installations keep their names and bytes.
+
 ## Test unreleased source
+
+To reproduce a published archive, use the source revision in its [publication receipt](../reference/release-history.md), Node.js 22 and npm 11.19.0. Different compression implementations can change the archive digest.
 
 The local archives in this checkout use `@bsv/sdk@4.1.2`, `@bsv/overlay@2.8.2`, `@bsv/gasp@1.3.11`, `@bsv/wallet-toolbox-client@2.18.0` and `mongodb@7.9.1`. The profiles package uses `canonicalize@5.1.0` and credentials uses `undici@8.13.1` (Node 22.19 or later). The release includes [separate Mainnet and Testnet resolvers](dpp-credentials.md#resolve-a-lifecycle-issuer), [wallet and delivery checks](dpp-protocol.md) and [opt-in passport exchange](dpp-credentials.md#passport-exchange). Use the archive digests in `release/candidates.json` to identify a source build.
 
@@ -82,29 +95,9 @@ npm install --save-exact /absolute/path/to/dpp/release/candidates/bsv-dpp-protoc
 
 Archive names follow the versions in the checkout's package manifests. Use the exact npm versions above for published installations.
 
-## Application responsibilities and package boundaries
-
-Use this workflow map, then follow [build an application](build-an-application.md) for call order from first read to publication.
-
-| Workflow | Public package API | Application responsibility | Specification |
-|---|---|---|---|
-| Issue, update and retire a passport | Protocol `completeState`, `buildLockingScript`, `verifyChain` | Supply authorised signers and a funded BRC-100 wallet; verify before sending; serialise writes, retain evidence and obtain proofs | Record models and writing lifecycle |
-| Offer, accept and transfer custody | Protocol `signManagedAcceptance`, `acceptanceCommitment`, `bindAcceptanceToState` | Record offers, expiry, recipient evidence, access policy, idempotency and operation outcomes | Managed custody |
-| Decline an offer or query an operation | Application orchestration | Persist the workflow without inventing another token operation | Managed custody and writing lifecycle |
-| Read and verify a passport | Protocol `findDppOutputs`, `verifyPassportEvidence` | Supply expected subject, history, header source, latest-state observations and authority policy | Verification |
-| Sign, anchor and verify lifecycle claims | Protocol `signLifecycleClaim`, `buildAttestationAnchor`, `verifyLifecycleClaim` | Retain exact secured bytes; fund and broadcast the separate anchor; configure authority and status evidence | Rules and services |
-| Find passport states and anchors | Overlay topic managers and lookup services, or the BRC-24 HTTP contract | Choose an operator; retrieve and verify the returned evidence; retry announcement using the same transaction | Overlay services |
-| Validate profiles and project data | Profiles `readManifest`, `missingRequired`, `projectPassport` and data exports | Select exact profile versions; supply sources, policy and a format-asserting schema validator | Profiles and projections |
-| Credentials, source exchange and EPCIS lifecycle claims | `./exchange`, `./epcis-source`, `./epcis-exchange`, `./epcis-lifecycle` | Supply selected suites, authority/status evidence, the storage sources are retained in and, for a claim, a signer and the passports it binds | Credential and interoperability profiles |
-| Export and import evidence | Protocol `signEvidenceManifest`, `inspectEvidencePackage`; overlay `buildEvidenceExportPart`, `joinEvidenceExport` | Retain and transport files; check digests and reverify under the reader's own policy | Portable evidence |
-
-The application service is outside this release. Supply application adapters rather than inheriting its demonstration persistence and identities. Reference packages supply shared protocol rules, excluding a hosted registry, accounts and durable operation scheduling.
-
-Keep server packages on the backend; use the [support table](support-table.md) for browser-facing data exports. Missing proof, authority or status evidence stays `unknown`; never treat it as verified.
-
 ## Source access
 
-The public repository supplies the source used by the examples and [quick start](../quick-start.md):
+Use the public repository for the [source checkout exercises](../quick-start.md).
 
 ```sh
 git clone https://github.com/bsv-blockchain/dpp.git
@@ -155,7 +148,7 @@ for (const candidate of record.candidates) console.log(candidate.name, resolve('
 JS
 ```
 
-In the application directory, use `npm install /absolute/path/to/the-produced-package.tgz` with the printed paths for selected packages, installing the packed archives together as above. Retain the lockfile. Run [quick starts](../quick-start.md) from the checkout or select a guide:
+In the application directory, use `npm install /absolute/path/to/the-produced-package.tgz` with the printed paths for selected packages, installing the packed archives together as above. Retain the lockfile. Run the [repository examples](../quick-start.md) from the checkout or select a package guide below.
 
 | Task | Package |
 |---|---|

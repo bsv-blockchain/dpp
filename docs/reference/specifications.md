@@ -1,6 +1,6 @@
 # Specification index
 
-Implementers can use this index to select rules for their release. For an introduction, use the [passport model](../start/architecture.md), [quick start](../quick-start.md) or [implementer start](../implement/README.md).
+To see the rules in action, [create and update a passport](../start/app-quick-start.md). Then [follow the same item](../start/follow-a-product.md) or [implement the rules in your own language](../implement/README.md).
 
 The same passport format and verification rules apply on BSV testnet and mainnet. To select a network, fund a wallet and connect the published app to an index, follow [Testnet and mainnet setup](../packages/create-dpp-app.md#run-on-testnet-or-mainnet).
 

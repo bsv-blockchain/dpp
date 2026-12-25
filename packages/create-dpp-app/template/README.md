@@ -1,14 +1,25 @@
-# A Digital Product Passport application on BSV
+# Your digital product passport app
 
-Scaffolded by `@bsv/create-dpp-app`. Brands issue product passports as records on the BSV blockchain, hand them on along the supply chain, and anyone verifies a passport from its label. The records follow the open DPP standard; this application is one way of building what the standard requires, and every opinion it takes is yours to change.
+## First run
 
-The application uses `@bsv/dpp-protocol` directly and pins the `dpp-release-2026-12-6` runtime set. Keep the declared versions together. The source check installs matching local archives.
+```sh
+npm run dev
+```
+
+Open the **Local** link. In **Draft mode**, choose **Issue a passport** → **General** → **Load example**.
+
+Change the product name and care instructions. Choose **Review**, confirm the details and select **Issue draft passport**.
+
+Choose **Update** to change the care instructions. Re-enter any private details you want to keep. Choose **Review**, tick the confirmation box and choose **Save update**. Open **History** to see the two entries under the same identifier.
+
+Without MongoDB the app signs you in as a developer for **Sample brand**. Drafts stay in memory until you stop the app. With MongoDB connected, sign up and create your own brand. Keep your `.env` file private.
 
 ## A starter, yours to change
 
-This project is a starting point, not a finished product. It runs end to end so that you can see every part working, and then change any of it: the name and the look, the pages, the profiles that describe your products, and the services behind it. The records follow the open DPP standard; everything else is a choice this starter made for you, and yours to remake.
-
-It is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). You may use, modify and distribute it, including as part of a commercial product, provided the licence and its notices stay with what you distribute. The licence text is in `LICENSE`, the attribution to keep is in `NOTICE`, and `PATENTS` holds the licensor's statement on patents. The packages it depends on carry their own licences. The look is set in `apps/web/src/brand.css` and the name in `apps/web/src/lib/site.ts`; what the starter leaves to you is listed under [Next steps](#next-steps).
+- Set `SITE_NAME` in `apps/web/src/lib/site.ts` to your business name.
+- Change the colours in `apps/web/src/brand.css`.
+- Replace the sample product in `apps/web/src/lib/examples.ts`.
+- [Connect your catalogue](apps/api/API.md#products-and-individual-items). Save the model once and give each item its own serial number.
 
 ## What you have
 
@@ -20,17 +31,11 @@ It is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LI
 
 The API's routes are in [apps/api/API.md](apps/api/API.md).
 
-For deployment, `npm run go-live` registers this app with the default hosted index; `npm run connect-index` takes another provider's or your own. The app's Compose file starts only its database. The index runtime is included for offline exercises; you do not install it separately or use the index in this process as persistent service storage.
+The web app defaults to `http://localhost:5173` and the API to `http://localhost:3000`. [Going live](#going-live) is a separate step.
 
-## First run
+## Test your changes
 
-No wallet, funds or Docker:
-
-```sh
-npm test
-```
-
-This runs a whole passport lifecycle against an index in this process and a test wallet with made-up funding: issue, update, hand on with a claim code, retire, and an EPCIS lifecycle claim, with the reader's report at the end. It also writes and reads a battery passport and a textile passport under the two sector profiles, and registers a profile from a folder.
+Run `npm test` from the project root. The tests issue, update, transfer and retire passports locally. You need no funds or Docker.
 
 The EPCIS tests need two things the project does not carry, and the first run fetches each once and keeps it:
 
@@ -39,13 +44,7 @@ The EPCIS tests need two things the project does not carry, and the first run fe
 | The three EPCIS 2.0.1 files documents are checked against, which GS1 publishes under its own terms | `https://ref.gs1.org` | `node_modules/.cache/dpp-gs1`, or the folder `DPP_GS1_ARTEFACTS_DIR` names |
 | A MongoDB server binary, for the tests of the EPCIS store on one MongoDB node in memory | MongoDB's download site, by `mongodb-memory-server` | That package's own cache |
 
-Later runs use no network. A run that cannot obtain a GS1 file fails before any test and says which file. It never skips. Then:
-
-```sh
-npm run dev
-```
-
-The web app is on http://localhost:5173 and the API on http://localhost:3000. Without MongoDB the API keeps records in memory and signs you in as a developer with one sample brand, so you can issue a passport, open its page, hand it on and accept it with the claim code, all without any service. The scaffold wrote `.env` with fresh secrets and the default testnet index; until `npm run go-live` has registered this app with it, the API runs an index in this process and the web app says so. Nothing reaches the chain: the wallet is a test wallet, and the index runs in-process with its header checks off.
+Later runs use the cached files. If the first download fails, the tests tell you which file is missing.
 
 ## How a write works
 
@@ -454,3 +453,7 @@ The API includes a read-only trial at `/api/one-color`. It starts disabled. To t
 Choose **Explore 1Color sample passports** on the verification form. Open a sample, copy an earlier record ID from its history and look it up on the sample page. The timeline opens at that record and the summary describes the end of the saved history. Choose **Save offline report** for a self-contained HTML copy and **Download public history** for its matching JSON. The DPP repository's `examples/one-color/ecosystem/check-export.mjs` checks that JSON against the retained checkpoint without a running API.
 
 The samples use synthetic proofs and test wallets. The preview only accepts the two reviewed files and is disabled in production. It has no write operation, wallet connection or private recipient access. Normal issuance, scanning and exports keep using the installed DPP packages. Remove both preview variables and restart to disable it. Retain the original signed records and the files needed to verify them offline.
+
+## Licence
+
+It is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). You may use, modify and distribute it, including as part of a commercial product, provided the licence and its notices stay with what you distribute. The licence text is in `LICENSE`, the attribution to keep is in `NOTICE`, and `PATENTS` holds the licensor's statement on patents. The packages it depends on carry their own licences.

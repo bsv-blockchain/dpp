@@ -1,5 +1,18 @@
 # The application API
 
+## Create a passport for each item
+
+For a first draft, [start the app](../../README.md#first-run). Keep **Draft mode** on and use fictional details.
+
+1. Use `GET /api/brands` to find the brand ID. In the development session, use `dev-brand`.
+2. [Save a product model](#products-and-individual-items) once. Keep its `itemReference` and `published.revision`.
+3. For each item, send `POST /api/brands/:brandId/passports?network=test` with that reference, the revision as `modelRevision` and the item's own `serial`. Keep the [request ID](#registration-recovery) so you can look up the result.
+4. To correct an item, send `POST /api/passports/:ref/update` with the revised public data. Use the same identifier, encoded with `encodeURIComponent`.
+
+[Run the complete catalogue example](https://dpp.bsvb.net/docs/build-and-integrate/connect-your-catalogue) or see the [request fields](#signed-in) below.
+
+## Requests and responses
+
 JSON under `/api`. Sign-in uses Better Auth under `/api/auth/*` (email and password, organisations as brands). Without MongoDB the API runs a development session instead and every request is "Developer", a member of brand `dev-brand`.
 
 The operator holds all signing and spending keys under [managed custody](../../README.md#custody-who-signs). A brand member can request passport actions while the brand holds it. After a transfer the service checks the claim code or the named member's identity. A `recipientIdentityKey` names the managed member who can accept the offer. It does not connect an external wallet or give the recipient independent spending control.

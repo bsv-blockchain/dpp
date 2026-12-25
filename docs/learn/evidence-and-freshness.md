@@ -38,7 +38,7 @@ The event verifier’s inclusion result concerns the claim’s anchor. The passp
 |---|---|
 | Bind a report to the intended passport | Exact identifier from the scan, label, request or earlier verified binding, obtained before loading evidence |
 | Inspect or reproduce fixture reports | Node.js 22 or later and a [source checkout](../quick-start.md), prepared with `npm ci` and `npm run build`; run shell commands at its root |
-| Add the call fragment to a reader | Evidence, expected subject and policy from [build an application](../packages/build-an-application.md) |
+| Add the call fragment to a reader | Evidence, expected subject and policy from [the reader example](../packages/dpp-protocol.md#read-a-passport) |
 | Observe freshness | Sources supplied as the policy's `observers`; without them, latest-state knowledge stays `unknown` |
 
 ## The shape of a report
@@ -153,7 +153,7 @@ Pass `observers` in the policy to ask sources whether the supplied tip remains u
 ## Supply the expected subject
 
 1. Obtain the expected identifier before loading evidence. Taking it from the evidence lets another product's valid record verify against itself.
-2. Pass the identifier and its source as the second argument of `verifyPassportEvidence`. This fragment shows the call; step 1 of [build an application](../packages/build-an-application.md) provides the complete reader:
+2. Pass the identifier and its source as the second argument of `verifyPassportEvidence`. This fragment shows the call; the [reader example](../packages/dpp-protocol.md#read-a-passport) shows the complete program.
 
 ```js
 const report = await verifyPassportEvidence(evidence, { passportId, source: 'request-context' }, policy)
@@ -208,7 +208,7 @@ JS
 The report ends with `latest state unknown | no source asked` followed by its limits, including the freshness of a credential status observation.
 
 3. Run again with `CASE=v2-retired-tip-observed` in front. Expect `latest state observed`: one index reported the retired tip unspent.
-4. To produce reports with the implementation, run `node examples/verify-passport.mjs --fixture --version=2 --report` from the same checkout ([quick start](../quick-start.md#check-the-test-passports-offline)). Each case prints `ok:` followed by `this verifier's report is the pinned one`.
+4. To produce reports with the implementation, run `node examples/verify-passport.mjs --fixture --version=2 --report` from the same checkout ([check the test passports offline](../quick-start.md#check-the-test-passports-offline)). Each case prints `ok:` followed by `this verifier's report is the pinned one`.
 
 ## What a report never says
 

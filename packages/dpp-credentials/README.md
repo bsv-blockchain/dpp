@@ -1,21 +1,10 @@
 # @bsv/dpp-credentials
 
+Use this library when a supplier sends a certificate, a workshop records a repair or a customer needs a signed copy of a passport. To create the passport itself, [start with the app](https://dpp.bsvb.net/docs) or [use the protocol package](https://dpp.bsvb.net/docs/build-and-integrate/build-an-application).
+
 **Experimental prerelease:** For implementation and interoperability testing. APIs may change significantly before a stable release. Pin exact package versions and retain your lockfile. This package is not declared production-ready. Package versions are separate from the specification, wire-format and frozen profile versions they implement.
 
-`@bsv/dpp-credentials` verifies W3C Verifiable Credentials that other parties issue in one supported profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers), reads and retains GS1 EPCIS 2.0.1 source documents as evidence beside a passport, and carries the EPCIS lifecycle claim, one EPCIS event signed and bound to its passports. Only the claim's entry point, `./epcis-lifecycle`, imports `@bsv/dpp-protocol` and `@bsv/sdk`; every other entry point loads neither. It does not claim W3C certification, completion of upstream conformance tests, or regulatory compliance.
-
-| Entry point | What it is for |
-|---|---|
-| `@bsv/dpp-credentials/exchange` | Verify-only intake of external credentials under `vc-di-ecdsa-rdfc-2019@1`: `verifyExternalCredential`, strict parsing of the exact bytes (`parseExternalCredentialBytes`), authenticated Bitstring Status List checking (`verifyBitstringStatus`), bounded `did:web` resolution through `createExternalDocumentLoader`, and `externalCredentialVerifierFor` for the passport verification report. The [opt-in loaders](#opt-in-public-passport-exchange) add issuance, revocation and UNTP exchange. |
-| `@bsv/dpp-credentials/epcis-source` | The EPCIS 2.0.1 source helpers of `epcis-json@1`, with the pinned schema and context. |
-| `@bsv/dpp-credentials/epcis-exchange` | Durable EPCIS source exchange over storage you supply: `importEpcisSource`, `exportEpcisSource`, `resolveEpcisConflict`, `findEpcisAssociations`, `rebuildEpcisAssociations`, `recoverEpcisExchange`, the in-memory and file-system storage adapters, and `epcisStorageAdapterSuite`, the suite every adapter must pass; and `pullEpcisEvents`, one bounded run against a source's standard events query. |
-| `@bsv/dpp-credentials/epcis-lifecycle` | The EPCIS lifecycle claim `dpp-epcis-lifecycle@1` (`spec/epcis-lifecycle-claim.md` of the standard): `buildEpcisLifecycleClaim`, `signEpcisLifecycleClaim`, `parseEpcisLifecycleClaim`, `verifyEpcisLifecycleClaim` with every finding kept separate, `buildEpcisLifecycleAnchors` for one anchor per bound passport, `epcisLifecycleCredentialVerifierFor` for the passport verification report, and the RFC 8785 functions the claim is signed over (`jcsBytes`, `parseCanonicalJcs`). |
-| `@bsv/dpp-credentials` | Resolves `did:bsv` lifecycle issuers and checks current assertion keys. Re-exports the EPCIS source helpers and the general `createDidWebResolver`, `parseStrictJsonBytes` and `verifyTemporal`, with the shared credential and check types. It loads no proof suite. |
-| `@bsv/dpp-credentials/artifacts/*` | The pinned W3C, EPCIS and external passport artefacts, and the owned context and schemas of the parked VSC profile, as files. |
-
 ## Install
-
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.11`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. After publication, install the exact package from npm.
 
 ```sh
 npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.11
@@ -25,9 +14,24 @@ To test unreleased changes from a checkout, [install local archives](https://dpp
 
 The runtime and its exchange and EPCIS subpaths require Node >=22 and ECMAScript modules. Browser runtime use is unsupported; artefact exports are plain data. No repository checkout or package build is needed after installation.
 
+## Choose an entry point
+
+`@bsv/dpp-credentials` verifies W3C Verifiable Credentials that other parties issue in one supported profile (`ecdsa-rdfc-2019` over P-256, `did:web` issuers), reads and retains GS1 EPCIS 2.0.1 source documents as evidence beside a passport, and carries the EPCIS lifecycle claim, one EPCIS event signed and bound to its passports. Only the claim's entry point, `./epcis-lifecycle`, imports `@bsv/dpp-protocol` and `@bsv/sdk`; every other entry point loads neither. It does not claim W3C certification, completion of upstream conformance tests, or regulatory compliance.
+
+| Entry point | What it is for |
+|---|---|
+| `@bsv/dpp-credentials/exchange` | For passport copies, use [the exchange loaders](#opt-in-public-passport-exchange). For external credentials, verify only under `vc-di-ecdsa-rdfc-2019@1`: `verifyExternalCredential`, strict parsing of the exact bytes (`parseExternalCredentialBytes`), authenticated Bitstring Status List checking (`verifyBitstringStatus`), bounded `did:web` resolution through `createExternalDocumentLoader`, and `externalCredentialVerifierFor` for the passport verification report. The [opt-in loaders](#opt-in-public-passport-exchange) add issuance, revocation and UNTP exchange. |
+| `@bsv/dpp-credentials/epcis-source` | The EPCIS 2.0.1 source helpers of `epcis-json@1`, with the pinned schema and context. |
+| `@bsv/dpp-credentials/epcis-exchange` | Durable EPCIS source exchange over storage you supply: `importEpcisSource`, `exportEpcisSource`, `resolveEpcisConflict`, `findEpcisAssociations`, `rebuildEpcisAssociations`, `recoverEpcisExchange`, the in-memory and file-system storage adapters, and `epcisStorageAdapterSuite`, the suite every adapter must pass; and `pullEpcisEvents`, one bounded run against a source's standard events query. |
+| `@bsv/dpp-credentials/epcis-lifecycle` | The EPCIS lifecycle claim `dpp-epcis-lifecycle@1` (`spec/epcis-lifecycle-claim.md` of the standard): `buildEpcisLifecycleClaim`, `signEpcisLifecycleClaim`, `parseEpcisLifecycleClaim`, `verifyEpcisLifecycleClaim` with every finding kept separate, `buildEpcisLifecycleAnchors` for one anchor per bound passport, `epcisLifecycleCredentialVerifierFor` for the passport verification report, and the RFC 8785 functions the claim is signed over (`jcsBytes`, `parseCanonicalJcs`). |
+| `@bsv/dpp-credentials` | Resolves `did:bsv` lifecycle issuers and checks current assertion keys. Re-exports the EPCIS source helpers and the general `createDidWebResolver`, `parseStrictJsonBytes` and `verifyTemporal`, with the shared credential and check types. It loads no proof suite. |
+| `@bsv/dpp-credentials/artifacts/*` | The pinned W3C, EPCIS and external passport artefacts, and the owned context and schemas of the parked VSC profile, as files. |
+
+This release uses `@bsv/dpp-credentials@0.2.0-beta.11`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`.
+
 ## Resolve a did:bsv lifecycle issuer
 
-This package includes an opt-in client for the [BSV Association's mainnet resolver](https://did.bsvblockchain.com/). Build the workspace before running the [public example](https://dpp.bsvb.net/docs/readme/architecture/dids#check-a-current-key-with-the-source-packages).
+This package includes an opt-in client for the [BSV Association's mainnet resolver](https://did.bsvblockchain.com/). Build the workspace before running the [public example](https://dpp.bsvb.net/docs/architecture/dids#check-a-current-key-with-the-source-packages).
 
 ```js
 import { createDidBsvResolver, didBsvAuthorisesAssertion } from '@bsv/dpp-credentials'
@@ -73,7 +77,7 @@ Both clients now return a `network` field. The mainnet assertion helper requires
 
 ## Opt-in public passport exchange
 
-The two lazy loaders are exported by `@bsv/dpp-credentials/exchange`. Use the [clean consumer and exact downloads](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/passport-exchange/README.md) with matching locally built profiles and credentials archives. These loaders require the matching profiles package at `0.3.0-beta.14`.
+The two lazy loaders are exported by `@bsv/dpp-credentials/exchange`. Use the [clean consumer and exact downloads](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/passport-exchange/README.md) to reproduce the examples. In an existing app, install `@bsv/dpp-profiles@0.3.0-beta.14` alongside `@bsv/dpp-credentials@0.2.0-beta.11`.
 
 - `await loadPassportExchange()` exposes `issuePassport`, `verifyPassport`, `readPassport`, `readStatusList`, `publishStatusList`, `revokePassport` and `SqlitePassportStore`. Supply the approved P-256 signer, trusted issuer lookup, authenticated write policy and transactional storage. The SQLite adapter accepts a dedicated Node SQLite connection. An application can implement `PassportStore` instead.
 - `await loadUntpExchange()` exposes `exportUntp` and `importUntp` for the proposed `untp-0.8.0-jose@1` serial product mapping. Supply the pinned schema and context bytes, a separate ES256K signer and the required public production facts. The independent compatibility results apply only to the tested snapshot.

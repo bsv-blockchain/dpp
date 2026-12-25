@@ -1,6 +1,6 @@
 # @bsv/dpp-overlay
 
-The maintained DPP index runtime.
+Use this package to run a service that helps apps find passport records. If you are [building your first app](https://dpp.bsvb.net/docs), the starter already includes a local index.
 
 **To run a new index, use the repository's operator preset.** [`deploy/`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/deploy/README.md) runs this package's image with a persistent MongoDB on Docker Compose, configured from one env file; `dpp-index connection` then writes the connection file an application server reads. This page covers direct integration and the runtime configuration both routes share. An application that only connects to an existing index over HTTP needs no hosting package.
 

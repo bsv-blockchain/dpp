@@ -58,7 +58,7 @@ A valid history says who signed what, in which order, and by when. It does not s
 - The signer was entitled to sign. Authority is checked against a policy the reader chooses.
 - The data will stay available. The ledger holds states and commitments, and claim bytes, restricted evidence and photographs are held off chain by whoever retains them.
 - Anything is private. A state's public payload, its keys, its timestamps and the links between transactions are public and permanent. Per-passport keys reduce correlation and promise no anonymity.
-- A regulation is met. The standard claims no conformity with any regulation and qualifies no product ([what it does not claim](../README.md#what-it-does-not-claim)). Where a regulation asks the responsible operator for a back-up copy of a passport held by an independent provider, a ledger entry is not that copy: keep the exports the regulation asks for.
+- A regulation is met. The standard claims no conformity with any regulation and qualifies no product ([what it does not claim](../profiles/eu-sector-bindings.md)). Where a regulation asks the responsible operator for a back-up copy of a passport held by an independent provider, a ledger entry is not that copy: keep the exports the regulation asks for.
 - The state you were given is the latest. An index answers for what it holds, and an observation of the latest state is never proof that no later one exists ([is this the latest state](../learn/evidence-and-freshness.md#is-this-the-latest-state)).
 
 ## Threats compared

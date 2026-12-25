@@ -111,5 +111,5 @@ The [conformance source](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef
 |---|---|
 | Upgrade packages, start writing version 2, or roll back | [Migration](../migration.md) |
 | Adopt a changed industry profile | [Update profiles and consuming applications](../profiles/updating-applications.md) |
-| Install the current packages | [Build an application](../packages/build-an-application.md) |
+| Install the current packages | [Install from npm](../packages/README.md#install-from-npm) |
 | Implement the formats yourself | [Start an independent implementation](../implement/README.md) |

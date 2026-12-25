@@ -2,6 +2,8 @@
 
 Implementers can use this starting kit to write the DPP rules in any language without the `@bsv/dpp-*` packages. It defines permitted dependencies, build order and completion evidence. To call the packages from JavaScript or TypeScript, use the faster [application route](../packages/build-an-application.md).
 
+If you want to build a product app with the existing software, [start with the app](../README.md) or [sign your first record with the npm packages](../packages/build-an-application.md).
+
 ## Choose which version to test
 
 A fixture is a file of inputs and the answers a reader or writer should give, including cases it must refuse. Choose one target before downloading files. A successful comparison is meaningful only when both parties used the same rules and data.

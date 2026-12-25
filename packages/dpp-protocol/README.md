@@ -1,42 +1,22 @@
 # @bsv/dpp-protocol
 
+Use this library to sign a digital product passport, update its details and check its history. [Build your first signed record in Node.js](https://dpp.bsvb.net/docs/build-and-integrate/build-an-application) or [start with a complete app](https://dpp.bsvb.net/docs).
+
 **Experimental prerelease:** For implementation and interoperability testing. APIs may change significantly before a stable release. Pin exact package versions and retain your lockfile. This package is not declared production-ready. Package versions are separate from the specification, wire-format and frozen profile versions they implement.
 
-The DPP standard's reference implementation for record versions 1 and 2, the
-attestation rail and the verification report, and the only place in this
-repository the standard's rules are implemented. Everything else in the
-reference implementation imports it: the overlay topic manager admits outputs
-by asking this package whether a state is valid, and the consuming
-applications build and verify every record through it. An independent
-implementation does not import it; it reproduces the same rules from `spec/`
-and holds itself to the same `fixtures/`.
-
-Standard v1 is v0 plus the JSON field conventions (`spec/record-model.md` §3,
-fields 9 and 10). The 14-field layout and the
-chain invariants are untouched from v0, which is why the suite here was ported
-rather than rewritten.
-
-## Local General 1Color reader preview
-
-From a source checkout with Node 22 and the workspace dependencies installed, run
-`npm run check:1color -w @bsv/dpp-protocol`. It builds a private tarball, installs it
-in a temporary project and checks the General example and both historical readers.
-Use `npm run pack:1color -w @bsv/dpp-protocol` to build just the tarball.
-The preview ships its own README, schemas and runnable examples. The
-`@bsv/dpp-protocol/one-color` subpath is available only in that local preview.
-Production issuance policy and the current release set remain unchanged.
-
 ## Install and consume
-
-This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](https://dpp.bsvb.net/docs/releases/migration#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history). After publication, install the exact versions below.
 
 ```sh
 npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.14 @bsv/sdk@4.1.2
 ```
 
-The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](https://dpp.bsvb.net/docs/reference/packages#test-unreleased-source).
+Use Node.js 22 or later and ECMAScript modules. Browser use of the runtime is untested. The installed archive includes the built package.
 
-Node >=22 and ECMAScript modules are supported. Browser use of the runtime is untested. The installed archive includes the built package.
+The [signed bag example](https://dpp.bsvb.net/docs/build-and-integrate/build-an-application) uses `completeState` to create the first record. It also installs the product profiles and a schema validator.
+
+### Sign a separate claim
+
+A workshop can sign its own statement about a product without changing the maker's passport. This example uses a fictional item and a temporary signing key.
 
 ```js
 import { PrivateKey, ProtoWallet } from '@bsv/sdk'
@@ -98,6 +78,20 @@ The package reads no event format and no product identifier scheme. The EPCIS li
 Use `await assertWalletNetwork(wallet, 'test', { height, header })` with an independently trusted block height and 80-byte header in hex. The check maps the BRC-100 names `mainnet` and `testnet` to `main` and `test`. A network name alone cannot distinguish all test chains. A missing or different required header stops the action.
 
 For a holder, pass `{ checkpoint: { height, header } }` as the fifth argument to `proveHolderDestination` to check the requested network before key access, immediately before signing and after approval. Passing `{}` checks the network name alone. Omitting this argument preserves offline signing. These checks rely on the wallet's answers and do not establish inclusion or authorise a payment.
+
+## Versions and compatibility
+
+The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](https://dpp.bsvb.net/docs/releases/migration#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history).
+
+The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](https://dpp.bsvb.net/docs/reference/packages#test-unreleased-source).
+
+This package implements the standard's rules for record versions 1 and 2, signed claims and verification reports. The other reference packages use those rules. Independent implementations follow `spec/` and test against `fixtures/`.
+
+Version 1 adds JSON conventions for fields 9 and 10 in `spec/record-model.md`. It retains the original 14 fields and the rules that link records. Start new passports with record version 2.
+
+## Local General 1Color reader preview
+
+From a source checkout with Node 22 and the workspace dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol`. It builds a private tarball, installs it in a temporary project and checks the General example and both historical readers. Use `npm run pack:1color -w @bsv/dpp-protocol` to build just the tarball. The preview ships its own README, schemas and runnable examples. The `@bsv/dpp-protocol/one-color` subpath is available only in that local preview. Production issuance policy and the current release set remain unchanged.
 
 ## Working on it
 

@@ -1,6 +1,8 @@
 # @bsv/dpp-protocol
 
-JavaScript and TypeScript application builders can use `@bsv/dpp-protocol` to build readers, writers and registries. It decodes, builds and signs passport states and claims, and produces verification reports from passport evidence. It does not run an index, hold a wallet or decide whom your application trusts.
+Use `@bsv/dpp-protocol` to sign a passport, update it and check its history. [Sign a first record in a Node.js project](build-an-application.md#sign-your-first-record) or [follow the writer through an update](how-the-writer-works.md#update).
+
+The examples below show how to read a passport and explain the checks to a customer. Your app supplies the wallet, access to an index and the rules for deciding which publishers to trust.
 
 **Experimental beta.** `@bsv/dpp-protocol@0.3.0-beta.14` is part of [`dpp-release-2026-12-6`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
 
@@ -31,6 +33,7 @@ Pin versions, keep the lockfile and review compatibility before upgrading. A bar
 | Complete file | Run in the installed project | Data source | Expected result |
 |---|---|---|---|
 | `check-setup.mjs` | `node check-setup.mjs` | Pinned version 2 fixture | `ISSUE` and the sample passport identifier, in output 0 |
+| `read-passport.mjs` | `node read-passport.mjs` | A published passport and its index | One line for each check, including signatures and history |
 | `gather.mjs` | `node gather.mjs` | Hosted index, registry and block headers | Sixteen checks and `latest state observed`, shown below; about ten seconds |
 | `schema-id.mjs` | `node schema-id.mjs` | Installed standard schema | `https://bsv-blockchain.github.io/dpp/contracts/verification-report.schema.json` |
 
@@ -55,6 +58,80 @@ ISSUE https://dpp.bsvb.net/01/09521000000018/21/V2-0001 in output 0
 ```
 
 Stop on `Cannot find package`: the install did not finish in this project. Decoding checks no signature, state linkage or block proof. Continue below to check all three.
+
+## Read a passport
+
+Save this as `read-passport.mjs` in your Node.js project [after installation](#install) or in the built checkout root. Run `node read-passport.mjs`. With no settings it reads a version 2 demonstration passport under the prefix 952 from the [hosted reference](../deployment.md#the-hosted-reference), which serves lookups to anyone. To check what you published, set `INDEX_URL` and `PASSPORT_ID` as in [the live example](../operate/publish-with-the-writer.md#run-it-live).
+
+```js
+import { Beef, WhatsOnChain } from '@bsv/sdk'
+import { chainFromBeef, verifyPassportEvidence } from '@bsv/dpp-protocol'
+
+// Ask the header source one question at a time, a little apart, and keep each
+// answer for the run: WhatsOnChain answers only a few requests a second.
+function pacedTracker(inner, gapMs = 400) {
+  const answers = new Map()
+  let queue = Promise.resolve()
+  const ask = (key, question) => {
+    if (!answers.has(key)) {
+      const answer = queue.then(() => new Promise((wait) => setTimeout(wait, gapMs))).then(question)
+      queue = answer.catch(() => {})
+      answers.set(key, answer.catch((error) => { answers.delete(key); throw error }))
+    }
+    return answers.get(key)
+  }
+  return {
+    isValidRootForHeight: (root, height) => ask(`${height}:${root}`, () => inner.isValidRootForHeight(root, height)),
+    currentHeight: () => ask('height', () => inner.currentHeight()),
+  }
+}
+
+// Which index to ask, and about which passport. Set both to read your own record.
+const index = process.env.INDEX_URL ?? 'https://dpp-overlay.bsvb.net'
+const passportId = process.env.PASSPORT_ID ?? 'https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8'
+
+const { publisherPolicy } = await (await fetch(`${index}/capabilities`)).json()
+const response = await fetch(`${index}/lookup`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ service: 'ls_dpp', query: { passportId } }),
+})
+const { outputs } = await response.json()
+if (outputs.length === 0) throw new Error(`the index holds nothing for ${passportId}`)
+const merged = Beef.fromBinary(outputs[0].beef)
+for (const output of outputs.slice(1)) merged.mergeBeef(output.beef)
+
+const report = await verifyPassportEvidence(
+  { tokenHistory: chainFromBeef(merged, passportId) },
+  { passportId, source: 'request-context' },
+  {
+    chainTracker: pacedTracker(new WhatsOnChain('main', { apiKey: process.env.WOC_API_KEY })),
+    publisherKeys: publisherPolicy.publisherKeys,
+  }
+)
+for (const check of report.checks) console.log(check.name, check.status, check.reasonCode ?? '')
+```
+
+BEEF (Background Evaluation Extended Format) carries a transaction and its ancestors' proofs between indexes and wallets. `Beef.fromBinary` reads it; `chainFromBeef` orders states oldest first. This reader trusts publisher keys from `GET /capabilities`. To verify keys and their windows, fetch the signed chain from `GET /publisher-policy` and replace `publisherKeys` with `publisherPolicy: { chain, operatorIdentityKeys }`, using keys obtained from the operator ([tell operators apart](../operate/federation.md#tell-operators-apart)).
+
+The reader prints one line per check. With the sample history and block headers available, expect the following five results plus `subjectBinding pass` and `evidenceAvailability pass`. If the reader cannot get the headers, it can still check the signatures and links.
+
+```
+recordEncoding pass
+actorSignatures pass
+publisherSignatures pass
+linkage pass
+inclusion pass
+```
+
+| Other result | Meaning and action |
+|---|---|
+| Claim checks: `unknown`, `no-evidence` | This reader supplies no claims or anchors; [gather a passport's evidence](dpp-protocol.md#gather-a-passports-evidence) adds them |
+| `issuerAuthority`: `unknown`, `policy-missing` | No issuer policy was supplied |
+| `schema`, `unknown`, `schema-unavailable` | This example does not pass a product validator. [Check the product fields](dpp-profiles.md#check-a-payload-against-its-profile) separately. |
+| `inclusion`: `unknown`, `header-source-unavailable` | The header source refused a question. Retry after a few seconds or prefix the command with `WOC_API_KEY=<your key>` |
+
+Your reader produces the report from bytes found by the index. Each check answers `pass`, `fail`, `unknown` or `not-applicable` with a reason ([reading the report](../learn/evidence-and-freshness.md)). Use `examples/verify-passport.mjs` for all reader options and the [reader guide](../implement/roles/passport-reader.md) for its rules. [Gather a passport's evidence](dpp-protocol.md#gather-a-passports-evidence) adds claims, anchors, a later-state check and accepted parties.
 
 ## Gather a passport's evidence
 
@@ -265,7 +342,7 @@ Take `passportId` from the requested scan, label or request, never the evidence 
 
 ## Function reference
 
-The [walkthrough](build-an-application.md) calls these functions in order.
+The [writer walkthrough](how-the-writer-works.md) explains when to call each function.
 
 **Read and verify**
 
@@ -358,6 +435,6 @@ console.log(schema.$id)
 | To | Go to |
 |---|---|
 | Check a state's product data against its profile | [@bsv/dpp-profiles](dpp-profiles.md) |
-| Write passports with these functions | [Build an application](build-an-application.md), step 3 |
+| Write passports with these functions | [Sign a record](build-an-application.md#sign-your-first-record) |
 | Add a claim to a passport you do not control | [Add a claim](add-a-claim.md) |
 | Run an index of your own | [Run the index with Docker Compose](../operate/README.md), with the runtime built in |
