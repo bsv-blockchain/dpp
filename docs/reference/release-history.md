@@ -2,7 +2,7 @@
 
 For a new installation, use the [current npm packages](../packages/README.md#install-from-npm). To check an existing installation, compare the versions in your lockfile with the [current set](release-sets.md#the-current-set) or an earlier set below. Each publication receipt identifies the source revision and the approved package archives.
 
-The current source candidate is [`dpp-release-2026-12-6`](release-sets.md#the-current-set). The latest published packages are listed in the first row below.
+The [beta.17 receipt](publication-history/beta-17-publication.md) covers [`dpp-release-2026-12-6`](release-sets.md#the-current-set). The four runtime packages came from the [npm plan](publication-history/beta-17-publication-plan.json). The starter and operator images use a later revision with the RDF dependency fix.
 
 ## Where the records are kept
 

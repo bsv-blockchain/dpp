@@ -25,8 +25,8 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 
 | Starter route | Pinned release | Runtime versions |
 |---|---|---|
-| Source candidate, `0.1.0-beta.10` | [`dpp-release-2026-12-6`](README.md#test-unreleased-source) | Protocol `0.3.0-beta.14`, profiles `0.3.0-beta.14`, overlay `0.4.0-beta.19`, credentials `0.2.0-beta.11`, SDK `4.1.2` |
-| Published, `0.1.0-beta.8` | [`dpp-release-2026-12-4`](README.md#install-from-npm) | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
+| Published, `0.1.0-beta.10` | [`dpp-release-2026-12-6`](README.md#install-from-npm) | Protocol `0.3.0-beta.14`, profiles `0.3.0-beta.14`, overlay `0.4.0-beta.19`, credentials `0.2.0-beta.11`, SDK `4.1.2` |
+| Earlier, `0.1.0-beta.8` | [`dpp-release-2026-12-4`](../reference/publication-history/beta-16-publication.md) | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
 | Earlier, `0.1.0-beta.4` | `dpp-release-2026-11`, superseded; published on 27 November 2026, and this starter version on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
 | Earlier, `0.1.0-beta.1` | `dpp-release-2026-10-10`, superseded; also used by the retired index starter | Protocol and profiles `0.3.0-beta.9`, overlay `0.4.0-beta.12`, SDK `2.8.10` |
@@ -36,7 +36,7 @@ The app’s Compose file starts its database. For live writes, connect over HTTP
 The published starter installs its dependencies when it creates the project. Run its offline lifecycle exercise, then start the development server.
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.8 my-app
+npm create @bsv/dpp-app@0.1.0-beta.10 my-app
 cd my-app
 npm test
 npm run dev
@@ -56,7 +56,7 @@ npm run build
 npm run starter:check -- --directory ../my-app
 ```
 
-The source starter pins `@bsv/sdk@4.1.2`, `@bsv/wallet-toolbox@2.18.0`, `mongodb@7.9.1` and `vitest@5.1.2`. Its API and web app use `better-auth@1.7.27`. The web app pins `react@19.3.1`, `react-dom@19.3.1` and `react-router@8.5.2`. The starter’s live-publishing check requires PushDrop v2 and blocks a v3-capable protocol until 1Color is ready and adoption is approved. [Source dependency versions](README.md#test-unreleased-source)
+Starter `0.1.0-beta.10` pins `@bsv/sdk@4.1.2`, `@bsv/wallet-toolbox@2.18.0`, `mongodb@7.9.1` and `vitest@5.1.2`. Its API and web app use `better-auth@1.7.27`. The web app pins `react@19.3.1`, `react-dom@19.3.1` and `react-router@8.5.2`. The starter’s live-publishing check requires PushDrop v2 and blocks a v3-capable protocol until 1Color is ready and adoption is approved. [Source dependency versions](README.md#test-unreleased-source)
 
 The source check installs the packed generator, creates the app, installs local runtime archives, then builds, typechecks and tests it. The check also installs the published credentials `0.2.0-beta.9` reader in a separate directory to verify that it rejects serialised Testnet resolutions. It publishes nothing.
 
@@ -82,7 +82,7 @@ The examples use synthetic proofs. They show the recorded history and cannot est
 
 ### Stop before activating live writes
 
-Choose the instructions for the starter you installed. The published starter, `0.1.0-beta.8`, has a go-live command, as every version from `0.1.0-beta.2` does. The earlier `0.1.0-beta.1` uses manual network configuration.
+Choose the instructions for the starter you installed. The published starter, `0.1.0-beta.10`, has a go-live command, as every version from `0.1.0-beta.2` does. The earlier `0.1.0-beta.1` uses manual network configuration.
 
 ### Run on testnet or mainnet
 
@@ -326,7 +326,7 @@ The new deployment can keep the exchange in another store and read its profiles 
 ## Automated setup
 
 ```sh
-npx @bsv/create-dpp-app@0.1.0-beta.8 my-app --yes --no-install
+npx @bsv/create-dpp-app@0.1.0-beta.10 my-app --yes --no-install
 ```
 
 Use `--help` for every flag. A successful offline exercise does not establish readiness for production; complete the generated guide and [prepare for production](../operate/production-readiness.md).

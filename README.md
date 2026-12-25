@@ -116,7 +116,7 @@ The starter already installs the four runtime packages. For an existing Node.js 
 
 Connect to a provider or use the [Docker Compose guide](docs/operate/README.md#choose-services) to run your own services. The default preset starts the index, MongoDB and the validator. Each image includes its dependencies.
 
-The [published checkout](docs/reference/publication-history/beta-16-publication.md) pins the index and validator images for `dpp-release-2026-12-4`. The [candidate](docs/reference/release-sets.md#compatibility-matrix) leaves both image digests empty until publication. [Build from source](docs/operate/README.md#build-from-source) to test it.
+Use the [operator preset](deploy/README.md) and [image digests](docs/reference/release-sets.md#compatibility-matrix) for `dpp-release-2026-12-6` together. You can also [build from source](docs/operate/README.md#build-from-source).
 
 | Service | What it does | Compose name |
 | --- | --- | --- |
@@ -148,9 +148,9 @@ The 1Color examples use synthetic proofs to demonstrate the token lifecycle. The
 
 **The standard is a working draft.** The packages are experimental betas and may introduce breaking changes. Independent interoperability and migration between providers still need to be demonstrated. See [project status](docs/start/status.md) and the [version 1.0 criteria](GOVERNANCE.md#declaring-version-10).
 
-**Published on npm.** The [23 December 2026 release](docs/reference/publication-history/beta-16-publication.md) adds evidence recovery and comparison between index replicas. Starter `0.1.0-beta.8` pins the four runtime packages in [`dpp-release-2026-12-4`](docs/packages/README.md#install-from-npm). New passports use record version 2. Readers also support version 1.
+**Published on npm.** [Beta.17](docs/reference/publication-history/beta-17-publication.md) adds product catalogues, network checks and opt-in W3C passport credentials. Starter `0.1.0-beta.10` pins the four [runtime packages](docs/packages/README.md#install-from-npm) in `dpp-release-2026-12-6`. New passports use record version 2. Readers also support version 1.
 
-**In development.** Starter `0.1.0-beta.10` and [`dpp-release-2026-12-6`](docs/reference/release-sets.md#the-current-set) are source candidates. To try them before publication, [build the local packages](docs/packages/README.md#test-unreleased-source).
+**Upgrading an existing app.** Follow the [migration guide](docs/migration.md#upgrade-to-the-current-beta) to update the dependencies and lockfile. Keep existing signed credentials and their status evidence.
 
 The [passport exchange example](examples/passport-exchange/README.md) shows how to issue and revoke a W3C credential and test [experimental UNTP 0.8.0 exchange](docs/interoperability/README.md#experimental-passport-exchange) for the same synthetic product.
 

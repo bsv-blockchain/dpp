@@ -91,11 +91,7 @@ Each part names a disposition, and each disposition says what was decided and wh
 
 A licence the script has not been told was reviewed stops it, and so does a package that names a licence file at a version nobody read. `node scripts/deployment-inventory.mjs --release` exits 1 while any disposition is open, and a release set that is no longer a candidate must pass it.
 
-The candidate has one open disposition. The other 11 are held or conditional. The optional registry has a [separate image release](../reference/release-sets.md#compatibility-matrix) outside this inventory.
-
-| Disposition | What it waits on |
-|---|---|
-| `image-digests` | Publish the candidate index and validator images and record both digests in the release set. Regenerate the preset and inventory before checking the deployment for release. |
+The inventory records the published index and validator digests for [`dpp-release-2026-12-6`](../reference/release-sets.md#compatibility-matrix). All 12 dispositions are held or conditional. The optional registry has a [separate image release](../reference/release-sets.md#compatibility-matrix) outside this inventory.
 
 The `bsv-packages` disposition requires distributors to retain the upstream notices and the referenced `LICENSES/` files with the material they cover.
 

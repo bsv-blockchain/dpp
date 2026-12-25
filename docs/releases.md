@@ -1,6 +1,6 @@
 # Releases
 
-For a new installation, start with the [published npm packages](packages/README.md#install-from-npm). Use the matching [publication receipt](reference/release-history.md) to check the service images. The [current source set](reference/release-sets.md#the-current-set) may be ahead of npm.
+For a new installation, use the [published npm packages](packages/README.md#install-from-npm) and [operator image digests](reference/release-sets.md#compatibility-matrix) for `dpp-release-2026-12-6`. The [beta.17 receipt](reference/publication-history/beta-17-publication.md) identifies both source revisions and the checks on each delivery.
 
 ## Upgrade an existing installation
 

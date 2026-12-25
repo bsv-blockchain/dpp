@@ -1,33 +1,33 @@
 {
   "check": "scripts/delivery-parity.mjs",
-  "recordedAt": "2026-12-15",
+  "recordedAt": "2026-12-25",
   "docker": "29.4.2",
   "platform": "linux/amd64",
-  "releaseSet": "dpp-release-2026-12-4",
-  "sourceRevision": "82663c9ca1d8bdc61c1907919bcd7846a2054825",
+  "releaseSet": "dpp-release-2026-12-6",
+  "sourceRevision": "db257fb0ac3567d6544e3cf393a9edb237e40084",
   "sourceState": "committed",
   "failures": 0,
   "sentences": 172,
   "dpp-index": {
-    "reference": "ghcr.io/bsv-blockchain/dpp-index@sha256:adfa7b2bf228431f7851ed2336f7b9fd64491e72d62e0b39aabc7e62fcf1ac2f",
-    "id": "sha256:adfa7b2bf228431f7851ed2336f7b9fd64491e72d62e0b39aabc7e62fcf1ac2f",
+    "reference": "ghcr.io/bsv-blockchain/dpp-index@sha256:67e1c861db0be2776fba7c16d0a99406ae87fe4a1e0b01329e81b62dc4395d94",
+    "id": "sha256:67e1c861db0be2776fba7c16d0a99406ae87fe4a1e0b01329e81b62dc4395d94",
     "platform": "linux/amd64",
-    "sizeBytes": 94888253,
+    "sizeBytes": 94899279,
     "node": "v22.23.4",
-    "package": "@bsv/dpp-overlay@0.4.0-beta.17",
-    "releaseSet": "dpp-release-2026-12-4",
-    "sourceRevision": "82663c9ca1d8bdc61c1907919bcd7846a2054825",
+    "package": "@bsv/dpp-overlay@0.4.0-beta.19",
+    "releaseSet": "dpp-release-2026-12-6",
+    "sourceRevision": "db257fb0ac3567d6544e3cf393a9edb237e40084",
     "sourceState": "committed"
   },
   "dpp-validator": {
-    "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:fad81da0f53ec692f1113cf77c67eadc572c86594b46308a83f8eb58eafa4587",
-    "id": "sha256:fad81da0f53ec692f1113cf77c67eadc572c86594b46308a83f8eb58eafa4587",
+    "reference": "ghcr.io/bsv-blockchain/dpp-validator@sha256:4a205bfa75f0c840cff1470771ea5ac2b29d699c725ca63142d16a3adb27a0db",
+    "id": "sha256:4a205bfa75f0c840cff1470771ea5ac2b29d699c725ca63142d16a3adb27a0db",
     "platform": "linux/amd64",
-    "sizeBytes": 93848415,
+    "sizeBytes": 93800549,
     "node": "v22.23.4",
-    "package": "@bsv/dpp-profiles@0.3.0-beta.13",
-    "releaseSet": "dpp-release-2026-12-4",
-    "sourceRevision": "82663c9ca1d8bdc61c1907919bcd7846a2054825",
+    "package": "@bsv/dpp-profiles@0.3.0-beta.14",
+    "releaseSet": "dpp-release-2026-12-6",
+    "sourceRevision": "db257fb0ac3567d6544e3cf393a9edb237e40084",
     "sourceState": "committed"
   },
   "npm": {
@@ -74,12 +74,12 @@
       {
         "name": "@mongodb-js/saslprep",
         "image": "1.5.0",
-        "npm": "1.6.5"
+        "npm": "1.6.7"
       },
       {
         "name": "bson",
         "image": "7.3.2",
-        "npm": "7.3.4"
+        "npm": "7.4.0"
       },
       {
         "name": "hash-wasm",
@@ -89,7 +89,7 @@
       {
         "name": "is-core-module",
         "image": "2.16.2",
-        "npm": "2.18.0"
+        "npm": "2.19.0"
       },
       {
         "name": "mongodb-connection-string-url",
@@ -169,7 +169,7 @@
         "contract": "dpp-validator/1",
         "engine": {
           "name": "@bsv/dpp-profiles/validation-engine",
-          "version": "0.3.0-beta.13",
+          "version": "0.3.0-beta.14",
           "libraries": {
             "jsonld": "9.0.0",
             "n3": "2.13.12",
@@ -200,26 +200,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 11.7,
-        "maxMs": 42.5
+        "medianMs": 7.8,
+        "maxMs": 23.8
       },
       "validate": {
         "count": 69,
-        "medianMs": 117.9,
-        "maxMs": 659.2
+        "medianMs": 70.9,
+        "maxMs": 376
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 265.4,
-        "vectorMs": 399.3,
+        "ms": 158.6,
+        "vectorMs": 232.6,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 724.9
+        "ms": 420.4
       },
       "failures": 0
     },
@@ -230,7 +230,7 @@
         "contract": "dpp-validator/1",
         "engine": {
           "name": "@bsv/dpp-profiles/validation-engine",
-          "version": "0.3.0-beta.13",
+          "version": "0.3.0-beta.14",
           "libraries": {
             "jsonld": "9.0.0",
             "n3": "2.13.12",
@@ -261,26 +261,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 9.5,
-        "maxMs": 39
+        "medianMs": 7.9,
+        "maxMs": 31.1
       },
       "validate": {
         "count": 69,
-        "medianMs": 120,
-        "maxMs": 655.9
+        "medianMs": 73,
+        "maxMs": 398.1
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 261.1,
-        "vectorMs": 389,
+        "ms": 165.9,
+        "vectorMs": 245.2,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 726.2
+        "ms": 440.6
       },
       "failures": 0
     },
@@ -318,26 +318,26 @@
       "operations": 202,
       "expand": {
         "count": 133,
-        "medianMs": 6.9,
-        "maxMs": 49.7
+        "medianMs": 4.3,
+        "maxMs": 25.8
       },
       "validate": {
         "count": 69,
-        "medianMs": 91.3,
-        "maxMs": 581.4
+        "medianMs": 57.3,
+        "maxMs": 334.1
       },
       "largestRequest": {
         "vector": "eu-battery@2 class declared on another item",
         "operation": "validate",
         "requestBytes": 916880,
         "responseBytes": 122,
-        "ms": 223.5,
-        "vectorMs": 356.3,
+        "ms": 138.8,
+        "vectorMs": 225.2,
         "vectorExchanges": 4
       },
       "slowestVector": {
         "vector": "eu-battery@1 vectors/amperia-staxwall-item.jsonld",
-        "ms": 640.2
+        "ms": 369.3
       },
       "failures": 0
     },
@@ -376,7 +376,7 @@
     "databaseOutage": {
       "npm": {
         "status": 400,
-        "answeredInMs": 30004,
+        "answeredInMs": 30003,
         "healthDuring": 200,
         "recovered": true
       },

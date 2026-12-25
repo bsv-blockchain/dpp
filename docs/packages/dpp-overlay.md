@@ -6,7 +6,7 @@ To [run the index with Docker Compose](../operate/README.md), select the `overla
 
 An app connecting to an existing index over HTTP needs its URL and access settings; it does not need this hosting package.
 
-**Experimental beta.** `@bsv/dpp-overlay@0.4.0-beta.17` is part of [`dpp-release-2026-12-4`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
+**Experimental beta.** `@bsv/dpp-overlay@0.4.0-beta.19` is part of [`dpp-release-2026-12-6`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
 
 ## Runtime and example prerequisites
 
@@ -43,7 +43,7 @@ Install directly for custom embedding or configuration. The Compose preset runs 
 When your code imports the SDK and the upstream overlay package directly, pin them alongside the index runtime and protocol library.
 
 ```sh
-npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.17 @bsv/dpp-protocol@0.3.0-beta.13 @bsv/sdk@4.1.2 @bsv/overlay@2.8.2
+npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.19 @bsv/dpp-protocol@0.3.0-beta.14 @bsv/sdk@4.1.2 @bsv/overlay@2.8.2
 ```
 
 The package already depends on `@bsv/overlay` 2.8.2; declare it directly because the examples import its `Engine`. A bare `npm install @bsv/dpp-overlay` selects `latest`, the newest beta. Pin versions so upgrades are your choice, and keep the lockfile. The [support table](support-table.md) lists versions and runtime dependencies. To test unreleased changes from a checkout in place of the npm versions, [pack and install local archives](README.md#test-unreleased-source).

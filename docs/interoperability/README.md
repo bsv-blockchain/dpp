@@ -34,7 +34,7 @@ Keep original sources and mapping results so participants can see what survived 
 
 ## Experimental passport exchange
 
-The [source candidate](../packages/dpp-credentials.md#passport-exchange-in-the-source-candidate) adds opt-in W3C issuance and revocation and a proposed United Nations Transparency Protocol (UNTP) 0.8.0 mapping. Run `node examples/passport-exchange/offline.mjs` to check a synthetic passport, conformity credential, traceability event and their signed status lists. Revoking the evidence leaves the passport active and removes support for the linked claims.
+The [exchange module](../packages/dpp-credentials.md#passport-exchange) adds opt-in W3C issuance and revocation and a proposed United Nations Transparency Protocol (UNTP) 0.8.0 mapping. Run `node examples/passport-exchange/offline.mjs` to check a synthetic passport, conformity credential, traceability event and their signed status lists. Revoking the evidence leaves the passport active and removes support for the linked claims.
 
 The [unmodified upstream suite](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/examples/passport-exchange/fixtures/compatibility.json) passes 15 of 16 checks on the linked example and 99 of 100 on the pinned 0.8.0 examples. The same product discovery rule fails on both inputs. The local graph proposal is tested separately. The release selection still withholds the 0.7.0 pilot and makes no UNTP conformance claim.
 

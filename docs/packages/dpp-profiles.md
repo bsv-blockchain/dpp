@@ -2,7 +2,7 @@
 
 Developers and data reviewers can use `@bsv/dpp-profiles` to build, validate and label passport product data. It publishes industry field lists and helpers to read them, find applicable fields and check payloads against their declared profiles.
 
-**Experimental beta.** `@bsv/dpp-profiles@0.3.0-beta.13` is part of [`dpp-release-2026-12-4`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
+**Experimental beta.** `@bsv/dpp-profiles@0.3.0-beta.14` is part of [`dpp-release-2026-12-6`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
 
 ## Runtime and example prerequisites
 
@@ -11,8 +11,8 @@ Developers and data reviewers can use `@bsv/dpp-profiles` to build, validate and
 | All module examples | Node 22 or later and this package installed in your project. |
 | Testing unreleased source | A source checkout containing `packages/dpp-protocol`, from [source access](README.md#source-access). Not needed for an npm installation. |
 | Payload validation | `ajv@8.20.0` and `ajv-formats@3.0.1`, installed below. The package supplies no validator library. |
-| Report fragment | `@bsv/dpp-protocol@0.3.0-beta.13`; your reader's `evidence`, `expected` and `policy` ([report reference](dpp-protocol.md#what-the-report-takes)). |
-| Stored payload example | `@bsv/dpp-protocol@0.3.0-beta.13`, `@bsv/sdk@4.1.2` and access to the hosted index named in `show-payload.mjs`. |
+| Report fragment | `@bsv/dpp-protocol@0.3.0-beta.14` and your reader's `evidence`, `expected` and `policy` ([report reference](dpp-protocol.md#what-the-report-takes)). |
+| Stored payload example | `@bsv/dpp-protocol@0.3.0-beta.14`, `@bsv/sdk@4.1.2` and access to the hosted index named in `show-payload.mjs`. |
 | Profile held by a binding | `ajv@8.20.0` and `ajv-formats@3.0.1` for its schema. For JSON-LD and SHACL steps, `jsonld@9.0.0`, `n3@2.13.12` and `shacl-engine@1.1.3`, installed [below](#install-the-validation-engines). The package depends on none of them. |
 | Commands naming `examples/` | Repository checkout after `npm ci` and `npm run build`; run from its root. |
 
@@ -21,13 +21,13 @@ Developers and data reviewers can use `@bsv/dpp-profiles` to build, validate and
 Install the profiles library with an exact version in your project.
 
 ```sh
-npm install --save-exact @bsv/dpp-profiles@0.3.0-beta.13
+npm install --save-exact @bsv/dpp-profiles@0.3.0-beta.14
 ```
 
 The stored-payload example below also needs the protocol package and the SDK:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.13 @bsv/sdk@4.1.2
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.14 @bsv/sdk@4.1.2
 ```
 
 Use 0.3.0-beta.4 or later: earlier readers accept identifiers the package does not publish. A bare `npm install @bsv/dpp-profiles` selects `latest`, the newest beta. Pin versions, keep the lockfile and review compatibility before upgrading. The [support table](support-table.md) distinguishes Node modules from data entry points. To test unreleased changes from a checkout in place of the npm versions, [pack and install local archives](README.md#test-unreleased-source).
@@ -260,7 +260,7 @@ docker run --rm -p 127.0.0.1:8090:8090 --read-only --tmpfs /tmp --cap-drop ALL -
 
 The [operator preset](../operate/README.md#give-an-application-the-validator) runs the same image as its `validator` service with no published port. An application joins the preset's `validation` network, or the operator publishes the port on purpose behind a token.
 
-Each prints one JSON line naming its address, engine and limits, then one line per request. The command is in `@bsv/dpp-profiles` from `0.3.0-beta.10`. For the candidate validator, use the [source build](../operate/README.md#build-from-source).
+Each prints one JSON line naming its address, engine and limits, then one line per request. The command is in `@bsv/dpp-profiles` from `0.3.0-beta.10`. To run the matching validator image, use the [operator preset](../operate/README.md#choose-services).
 
 2. Check it from another terminal:
 

@@ -18,11 +18,45 @@ Record the running configuration and obtain these inputs before changing it:
 | The record versions you hold | The operations the reader prints for each passport: version 2 uses `ISSUE`, `UPDATE`, `TRANSFER` and `RETIRE` |
 | The profiles your records declare | The `profile` and `profile_version` in each state's public payload |
 
-## Test the source candidate
+## Upgrade to the current beta
 
-Use [local archives](packages/README.md#test-unreleased-source) for `dpp-release-2026-12-6`. Install protocol and profiles `0.3.0-beta.14`, credentials `0.2.0-beta.11` and overlay `0.4.0-beta.19` together where used. Keep SDK `4.1.2`. The [source starter](packages/create-dpp-app.md#create-your-project) `0.1.0-beta.10` selects these versions. The published npm commands still select the earlier set.
+[Install the npm packages](packages/README.md#install-from-npm) for `dpp-release-2026-12-6` together where used. Protocol and profiles use `0.3.0-beta.14`, credentials uses `0.2.0-beta.11` and overlay uses `0.4.0-beta.19`. Keep SDK `4.1.2`. The [starter](packages/create-dpp-app.md#create-your-project) `0.1.0-beta.10` pins these versions for new projects.
 
-For [passport exchange](packages/dpp-credentials.md#passport-exchange-in-the-source-candidate), update the exact package pins and lockfile together. Preserve existing signed downloads and their status lists. Issuing a new credential requires its own approved grant and signer.
+For [passport exchange](packages/dpp-credentials.md#passport-exchange), update the exact package pins and lockfile together. Preserve existing signed downloads and their status lists. Issuing a new credential requires its own approved grant and signer.
+
+### Update an existing starter app
+
+Updating the generator leaves previously created applications unchanged. For apps with the SHACL engine, merge the following entries into `overrides` in the workspace root `package.json`. Preserve unrelated overrides. These temporary pins move three RDF readers to `htmlparser2` 11 while their own dependency ranges still select version 10 and `domutils` 3.
+
+```json
+{
+  "overrides": {
+    "@comunica/actor-rdf-parse-html@5": {
+      "htmlparser2": "11.0.0"
+    },
+    "rdfa-streaming-parser@3": {
+      "htmlparser2": "11.0.0"
+    },
+    "microdata-rdf-streaming-parser@3": {
+      "htmlparser2": "11.0.0"
+    },
+    "domutils@4": "4.1.2"
+  }
+}
+```
+
+After updating the API dependencies, run the following in the app root. Review the lockfile, including any nested copies. The RDF readers should resolve `htmlparser2@11.0.0` and `domutils@4.1.2`.
+
+```sh
+npm update htmlparser2 --package-lock-only --ignore-scripts --no-audit --no-fund
+npm ci
+npm ls --all --omit=dev htmlparser2 domutils
+npm run typecheck
+npm run build
+npm test
+```
+
+For self-hosted services, take the image block from `deploy/operator.env.example` and `deploy/compose.yml` from the same [release](reference/release-sets.md#compatibility-matrix). Keep your service keys, network and database settings.
 
 ## Check the wallet and delivery
 
@@ -42,7 +76,7 @@ For an existing starter, apply the registration changes to the API, store, worke
 
 ## Adopt the starter catalogue
 
-These changes are unreleased. A previously generated application owns its source. Installing newer runtime dependencies alone leaves its routes, forms and database adapters unchanged.
+Starter `0.1.0-beta.10` includes the catalogue. A previously generated application owns its source. Installing newer runtime dependencies alone leaves its routes, forms and database adapters unchanged.
 
 1. Generate a separate project with the intended starter. Compare the API, web workspace, environment example and tests. Integrate the changes together, preserve your settings and install the workspace dependencies with the matching release set.
 2. Rehearse with a copy of MongoDB. Stop writers, settle interrupted sends on the source and retain a database backup. The new store creates unique indexes for GTINs and registration receipts. Existing standalone items retain their identifiers. The application cannot infer an approved revision or lot from an old serial.
@@ -53,7 +87,7 @@ The catalogue retains the current edit, last publication, lot details and the sn
 
 ## Test evidence recovery and replica comparison
 
-The [23 December checkout](reference/publication-history/beta-16-publication.md) for `dpp-release-2026-12-4` pins the published index and validator images. [Install the matching versions from npm](packages/README.md#install-from-npm) for protocol and profiles `0.3.0-beta.13`, credentials `0.2.0-beta.9` and overlay `0.4.0-beta.17`. Keep the original signed bytes and checkpoints. Compare full histories and current outputs on all three topics. Treat missing history, issuer authority and current status as separate findings. Reconcile uncertain transaction outcomes before any retry.
+The [23 December release](reference/publication-history/beta-16-publication.md) introduced evidence recovery and replica comparison. Use the [matching packages and operator images](reference/release-sets.md#compatibility-matrix) for this release. Keep the original signed bytes and checkpoints. Compare full histories and current outputs on all three topics. Treat missing history, issuer authority and current status as separate findings. Reconcile uncertain transaction outcomes before any retry.
 
 ## Check `did:bsv` issuer authority
 
@@ -67,15 +101,15 @@ Signature verification makes no network request. In your authority check, verify
 
 The 12 December overlay update introduced the following checks, retained in the 13 December release. A missing or malformed block header returns HTTP 503. A valid header with a conflicting Merkle root returns HTTP 400. The default callback deadline is four seconds. A storage operation may still finish after a timeout. Check the stored proof on the same index before retrying.
 
-The current beta `dpp-release-2026-12-4` retains the optional issuer checks added in the earlier [13 December release](reference/publication-history/beta-15-publication.md). The upgrade preserves stored records, wire formats, contracts and profiles. Record versions 1 and 2 remain on PushDrop.
+The current beta `dpp-release-2026-12-6` retains the optional issuer checks added in the earlier [13 December release](reference/publication-history/beta-15-publication.md). The upgrade preserves stored records, wire formats, contracts and profiles. Record versions 1 and 2 remain on PushDrop.
 
-1. **Move the packages and the SDK together.** Install `@bsv/dpp-protocol@0.3.0-beta.13`, `@bsv/dpp-profiles@0.3.0-beta.13`, `@bsv/dpp-credentials@0.2.0-beta.9` and, when you embed the index, `@bsv/dpp-overlay@0.4.0-beta.17`, with `@bsv/sdk@4.1.2` declared at exactly that version. A second SDK copy has incompatible types. Code that calls the SDK directly moves from 2.8.10 to 4.1.2 under the SDK's own release notes.
+1. **Move the packages and the SDK together.** Install `@bsv/dpp-protocol@0.3.0-beta.14`, `@bsv/dpp-profiles@0.3.0-beta.14`, `@bsv/dpp-credentials@0.2.0-beta.11` and, when you embed the index, `@bsv/dpp-overlay@0.4.0-beta.19`, with `@bsv/sdk@4.1.2` declared at exactly that version. A second SDK copy has incompatible types. Code that calls the SDK directly moves from 2.8.10 to 4.1.2 under the SDK's own release notes.
 2. **Move the index's engine.** `@bsv/dpp-overlay` now depends on `@bsv/overlay@2.8.2`, `mongodb@7.9.1` and, optionally, `@bsv/wallet-toolbox-client@2.18.0`. Declare the same `@bsv/overlay` version where you import its `Engine`.
 3. **Name peers by HTTPS.** Every `SYNC_PEERS` entry must be an HTTPS URL without credentials, query or fragment, and the index refuses to boot on any other. A discovered peer is held to the same rule.
 4. **Give proof ingestion a chain tracker.** A pushed proof is checked against block headers. An index configured for scripts only answers 503 to it.
 5. **Use Node 22.19 or later with `@bsv/dpp-credentials`,** which `undici@8.13.1` needs.
 6. **Pull the index image by its new name.** The preset's index image is `dpp-index`, after the command it runs. `dpp-overlay`, its former name, is deprecated: it holds only the November index image, receives no later image and is to be removed. For the earlier images with overlay beta.15 and profiles beta.11, take `deploy/compose.yml` and the image block of `deploy/operator.env.example` from the [12 December deployment files](https://github.com/bsv-blockchain/dpp/tree/ffd9f723728d89659d5f4598ba9fcdfbd37ae991/deploy) together. The `overlay` service, `OVERLAY_IMAGE_DIGEST` and the Compose project name are unchanged, so the `mongo-data` volume is kept.
-7. **Check the starter pins.** `@bsv/create-dpp-app@0.1.0-beta.8` selects overlay `0.4.0-beta.17` and the other packages in this set. For an existing app, update the API dependencies and lockfile, record the new release set and rerun the application tests. To adopt the redesigned pages, generate a separate project and compare the templates before carrying over local changes.
+7. **Check the starter pins.** `@bsv/create-dpp-app@0.1.0-beta.10` selects overlay `0.4.0-beta.19` and the other packages in this set. For an existing app, update the API dependencies and lockfile, record the new release set and rerun the application tests. To adopt the redesigned pages, generate a separate project and compare the templates before carrying over local changes.
 
 ## Move to the November release
 

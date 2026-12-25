@@ -16,12 +16,12 @@ A [release set](../reference/release-sets.md) is one tested combination, declare
 
 | Scope | Set and source |
 |---|---|
-| Source candidate | [`dpp-release-2026-12-6`](../reference/release-sets.md#compatibility-matrix), declared in `release/dpp-release-2026-12-6.json`. Test local archives before upgrading. |
-| Published beta | `dpp-release-2026-12-4`, archived in `release/archive/dpp-release-2026-12-4.json`. Adds evidence recovery and replica comparison. |
+| Published beta | [`dpp-release-2026-12-6`](../reference/release-sets.md#compatibility-matrix), declared in `release/dpp-release-2026-12-6.json`. Use the [publication receipt](../reference/publication-history/beta-17-publication.md) to check installed versions. |
+| Earlier beta | `dpp-release-2026-12-4`, archived in `release/archive/dpp-release-2026-12-4.json`. Adds evidence recovery and replica comparison. |
 | Previous set | `dpp-release-2026-12-3`. All four runtime packages advanced on 13 December 2026, adding [`did:bsv` issuer resolution](dids.md). The [beta.15 receipt](../reference/publication-history/beta-15-publication.md) preserves its approved plan and source revision. |
 | Earlier set | `dpp-release-2026-12`, published on 11 December 2026 and now superseded. The [beta.13 receipt](../reference/publication-history/beta-13-publication.md) preserves its approved plan and source revision. |
 
-The inventory below describes the source candidate and the fields an index returns in `GET /capabilities`. For the published beta, use the [npm installation table](../packages/README.md#install-from-npm).
+The inventory below describes the current release and the fields an index returns in `GET /capabilities`. For the published beta, use the [npm installation table](../packages/README.md#install-from-npm).
 
 | Part | Current value | Release-set field | Index capability field |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Versions move independently. Installing a package never selects a record format 
 
 ## Record versions 1 and 2
 
-The [current npm beta](../packages/README.md#install-from-npm), `@bsv/dpp-protocol@0.3.0-beta.13`, reads v1 and v2 and writes PushDrop v2. The release checks and starter block a v3-capable protocol for production until adoption is approved.
+The [current npm beta](../packages/README.md#install-from-npm), `@bsv/dpp-protocol@0.3.0-beta.14`, reads v1 and v2 and writes PushDrop v2. The release checks and starter block a v3-capable protocol for production until adoption is approved.
 
 | | Version 1 | Version 2 |
 |---|---|---|

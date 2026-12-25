@@ -29,7 +29,7 @@ Choose a route before gathering inputs. Docker, index secrets and index header s
 Repository examples use the packages the checkout links. For your own application, install these exact versions from npm. Pinning leaves upgrades to you:
 
 ```sh
-npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.13 @bsv/dpp-profiles@0.3.0-beta.13 @bsv/sdk@4.1.2
+npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.14 @bsv/dpp-profiles@0.3.0-beta.14 @bsv/sdk@4.1.2
 ```
 
 To test unreleased source instead, [pack and install local archives](README.md#test-unreleased-source).
@@ -70,7 +70,7 @@ It prints `https://passports.example.com/01/09521234567899/21/DEMO0001`. Never u
 1. Create an application from the published starter:
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.8 my-app
+npm create @bsv/dpp-app@0.1.0-beta.10 my-app
 ```
 
 The command installs the generated application's dependencies from npm.

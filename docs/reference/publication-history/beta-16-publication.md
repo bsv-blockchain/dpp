@@ -1,4 +1,10 @@
+---
+hidden: true
+---
+
 # Beta.16 publication receipt
+
+> Archived release. See the [beta.17 receipt](beta-17-publication.md) for the next publication.
 
 On 23 December 2026 npm published the four runtime packages in `dpp-release-2026-12-4` under `latest`. This beta adds evidence recovery and replica comparison. See the [installation guide](../../packages/README.md#install-from-npm) for exact versions and the [migration guide](../../migration.md#test-evidence-recovery-and-replica-comparison) for existing deployments.
 

@@ -4,7 +4,7 @@ Choose **DPP Index** to find passport records and claim anchors, **DPP Validator
 
 The default preset runs the index, its MongoDB database and the validator. The [registry developer preview](#local-registry-demo) is optional and can run on its own.
 
-For the [source candidate](../reference/release-sets.md#compatibility-matrix) `dpp-release-2026-12-6`, [build from source](#build-from-source). Both image digests are empty until publication. For the earlier published images, use the Compose files and the image block in `deploy/operator.env.example` from the [23 December checkout](../reference/publication-history/beta-16-publication.md).
+For [`dpp-release-2026-12-6`](../reference/release-sets.md#compatibility-matrix), take the Compose files and the image block of `deploy/operator.env.example` from the same checkout. The preset pulls the published index and validator by digest. [Build from source](#build-from-source) to test local changes.
 
 Read [limitations](limitations.md) and [the hosted reference](../deployment.md) first. [Choose packages and services](../start/choose-components-and-services.md) covers an arranged provider and other capabilities your task may need. The environment example lists the settings for this preset.
 
