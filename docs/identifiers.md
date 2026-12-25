@@ -1,8 +1,8 @@
 # Identifiers
 
-Application owners and implementers can use this page to allocate a passport identifier and verify its intended subject. GS1 Digital Link is one scheme, optional for core passports.
+A shop has two identical jerseys. Only one has been repaired. How can its label lead a customer to the right history?
 
-A Global Trade Item Number (GTIN) identifies a trade item. Allocation, product identification and passport discovery are separate tasks.
+A Global Trade Item Number (GTIN) can identify the product model. A serial number distinguishes one jersey from the other. With GS1 Digital Link you can put both in the address on the label. The reader should [compare that address with the records it receives](#use-the-identifier-throughout-the-request). Core passports can also use other identifier schemes.
 
 ## Before you start
 
@@ -75,7 +75,7 @@ A passport identifier is usually a GS1 Digital Link URI:
 
    Expect `https://dpp.example.com/01/09521234567899/21/SN0001`. The helper refuses a wrong check digit, serials longer than 20 characters and characters outside the set.
 
-The [record model](https://github.com/bsv-blockchain/dpp/blob/12eb2b313b9cf826475f2b0e8968c4a64a3b8a83/spec/record-model.md) section 3 defines these rules. An application account is not a GS1 licensee; establish GTIN entitlement separately.
+The [record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md) section 3 defines these rules. An application account is not a GS1 licensee; establish GTIN entitlement separately.
 
 ## What registering with GS1 gives you
 
@@ -96,6 +96,8 @@ Item-level resolution, one item's code reaching that item's passport, needs one 
 Some Member Organisation resolvers currently answer an item path only at GTIN level, so check what yours does with a serial before printing codes under `id.gs1.org`. Registration makes a product discoverable and records its licensee; it does not make a passport's states true, which only their signatures and proofs establish.
 
 ## Use the identifier throughout the request
+
+Imagine two identical bags with different serial numbers. A genuine signature on the other bag’s history does not help this customer. Keep the address from the label before making a request. [Compare it with the result](learn/evidence-and-freshness.md#supply-the-expected-subject) and stop on `subject-mismatch`.
 
 1. Keep the scanned or supplied identifier as the reader's expectation.
 2. Discover a service and retrieve candidate records.
@@ -131,11 +133,11 @@ The host is written into every state. Existing passports keep their original ide
 
 | Task | Source or guide |
 |---|---|
-| Choose a passport identifier | [Record identifier requirements](https://github.com/bsv-blockchain/dpp/blob/12eb2b313b9cf826475f2b0e8968c4a64a3b8a83/spec/record-model.md#L35-L54) |
-| Use GS1 Digital Link or a demonstration identifier | [GS1 allocation and demonstration scope](https://github.com/bsv-blockchain/dpp/blob/12eb2b313b9cf826475f2b0e8968c4a64a3b8a83/spec/record-model.md#L46-L54) |
+| Choose a passport identifier | [Record identifier requirements](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md#L35-L54) |
+| Use GS1 Digital Link or a demonstration identifier | [GS1 allocation and demonstration scope](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md#L52-L54) |
 | Locate a passport from that identifier | [GS1 discovery](interoperability/gs1-discovery.md) |
 | Use the reference parsing and validation helpers | [Profiles package](packages/dpp-profiles.md) |
 
-The [GS1-952-demonstration ledger row](https://github.com/bsv-blockchain/dpp/blob/e65498a9570fbb5e859021225875fe7197a06f34/conformance/manifest.json#L3037-L3045) is implemented. It records the demonstration fixture change; it does not establish that the live demonstration moved. Frozen historical fixtures remain available.
+The [GS1-952-demonstration ledger row](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json#L3258-L3278) is implemented. It records the demonstration fixture change; it does not establish that the live demonstration moved. Frozen historical fixtures remain available.
 
-Host rewriting during discovery does not establish a signed subject binding. The [discovery source](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/gs1-discovery.md) keeps the DPP identifier rules and cites the GS1 resolver standard for resolution; use the [reader exercise](implement/roles/passport-reader.md) for the binding check.
+Host rewriting during discovery does not establish a signed subject binding. The [discovery source](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/gs1-discovery.md) keeps the DPP identifier rules and cites the GS1 resolver standard for resolution; use the [reader exercise](implement/roles/passport-reader.md) for the binding check.

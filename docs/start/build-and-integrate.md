@@ -1,8 +1,8 @@
 # Build or integrate
 
-Application teams can use this page to choose a passport feature and run a first integration check. Build with the reference packages or follow the standard in your own implementation, then use the matching guide to complete the feature.
+If you’re starting from scratch, [make a passport for a bag](app-quick-start.md). If you already have an app, [read a passport in your app](../packages/build-an-application.md#1-read-a-passport). You can try either without paying a fee. [See what happens when the item changes hands](follow-a-product.md).
 
-If you are designing a complete platform, start with [your platform brief](plan-your-platform.md) and [component choices](choose-components-and-services.md). Otherwise, use the task that matches your immediate outcome.
+The exercise below checks a test battery using the project’s source code. To decide what you’ll need for a complete service, [plan for one product](plan-your-platform.md) and [choose packages and services](choose-components-and-services.md).
 
 ## Before you start
 
@@ -24,7 +24,9 @@ node examples/verify-passport.mjs --fixture --version=2 --report
 3. Check the result. It verifies a five-state version 2 passport and its refusal cases, then prints a report. Success has no `FAIL:` or `FAILS:` lines and exits with status 0. The transactions are not on chain, so inclusion is pending or `unknown`.
 4. Stop if a check fails. Confirm Node 22 or later and a completed build if the command fails before printing checks. Investigate an unexpected failure before continuing.
 
-This exercise needs no wallet, service token or blockchain transaction. It establishes that you can run the reader and distinguish missing inclusion evidence from failed signature or linkage checks. Keep offline exercises, live reads and live writes distinct; an offline success does not establish production readiness.
+This exercise uses battery pack `V2-0001`. [Compare its first two entries](architecture.md#how-two-versions-stay-connected) to see why the links pass even though publication is unknown. You need no wallet, service token or blockchain transaction.
+
+To try signing a separate statement, [sign a native claim](../quick-start.md#sign-a-claim). For a repair in the generated app, [follow the EPCIS example](../packages/add-a-claim.md#follow-a-repair). The formats use [different signature results](../learn/evidence-and-freshness.md#which-signature-result-should-i-read).
 
 ## Choose the next feature
 

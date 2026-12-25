@@ -1,6 +1,15 @@
 # Words used here
 
-Readers, application teams and operators can use this glossary to interpret DPP documentation consistently. Find a term below for its meaning; synonym entries identify the wording these pages prefer.
+**Did the workshop change the jersey’s details when it recorded a repair?** The workshop can sign a separate statement. That statement is a **claim**. The maker’s product record is the **passport**. Each version of that record is called a **state**. [Follow a product](follow-a-product.md) to see how the two histories fit together.
+
+| Question | What to look up |
+|---|---|
+| Why would I pay to publish this? | [Blockchain, ledger and transaction fees](what-the-ledger-adds.md) |
+| How do I know which version came first? | [Output, outpoint, spend and lineage](architecture.md#how-two-versions-stay-connected) |
+| Who can make a change? | [Actor, controller, custodian and publisher](../learn/custody.md#the-four-keys) |
+| Can I check the workshop’s story? | [Signature, authority, anchor and proof of inclusion](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair) |
+
+## Find a term
 
 | Term | Meaning |
 |---|---|

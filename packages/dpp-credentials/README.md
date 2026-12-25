@@ -15,19 +15,19 @@
 
 ## Install
 
-This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.11`, selected by `dpp-release-2026-12-6`. See [release history](../../docs/reference/release-history.md). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. After publication, install the exact package from npm.
+This is a pre-1.0 prerelease. This is `@bsv/dpp-credentials@0.2.0-beta.11`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history). It no longer contains the parked VSC compatibility profile or the EPCIS-to-SEAL mappings ([parked code](#parked-the-vsc-compatibility-profile-and-the-epcis-to-seal-mappings)). The October set retains them in `0.2.0-beta.5`. After publication, install the exact package from npm.
 
 ```sh
 npm install --save-exact @bsv/dpp-credentials@0.2.0-beta.11
 ```
 
-To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+To test unreleased changes from a checkout, [install local archives](https://dpp.bsvb.net/docs/reference/packages#test-unreleased-source).
 
 The runtime and its exchange and EPCIS subpaths require Node >=22 and ECMAScript modules. Browser runtime use is unsupported; artefact exports are plain data. No repository checkout or package build is needed after installation.
 
 ## Resolve a did:bsv lifecycle issuer
 
-This package includes an opt-in client for the [BSV Association's mainnet resolver](https://did.bsvblockchain.com/). Build the workspace before running the [public example](../../docs/learn/dids.md#check-a-current-key-with-the-source-packages).
+This package includes an opt-in client for the [BSV Association's mainnet resolver](https://did.bsvblockchain.com/). Build the workspace before running the [public example](https://dpp.bsvb.net/docs/readme/architecture/dids#check-a-current-key-with-the-source-packages).
 
 ```js
 import { createDidBsvResolver, didBsvAuthorisesAssertion } from '@bsv/dpp-credentials'
@@ -48,7 +48,7 @@ async function currentAssertion(issuer, issuerKey) {
 
 `resolve(issuer, versionId)` selects a document transaction. Both calls return the document and both metadata objects. Check `deactivated` even on a successful historical lookup. The assertion helper accepts only current, active results and compares the public point under `assertionMethod`. It leaves the time of signing, subsequent compromise and business authority to the caller. Retrieval failures throw and leave the binding unresolved.
 
-Set `origin` to use another public HTTPS mainnet resolver with the default BSVA response profile and network header. The same transport limits as `did:web` apply. The resolver verifies chain history. This client does not independently check proofs or publish transactions. The [DPP issuer rules](../../spec/did-bsv.md) are separate from the external credential profile.
+Set `origin` to use another public HTTPS mainnet resolver with the default BSVA response profile and network header. The same transport limits as `did:web` apply. The resolver verifies chain history. This client does not independently check proofs or publish transactions. The [DPP issuer rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/did-bsv.md) are separate from the external credential profile.
 
 Use `import * as sdk from '@bsv/sdk'` and set `requireTransaction: { sdk }` on either resolver to require raw transaction bytes. The client checks the transaction ID, the DID script at output zero, the embedded document and the subject's authentication key. The signing root may differ from the subject and needs an explicit assertion grant. On a current 410 the client checks the revocation's spend of the last document instead. Resolve that document by version to check its contents. Chain history and proof verification still depend on the configured resolver.
 
@@ -73,14 +73,14 @@ Both clients now return a `network` field. The mainnet assertion helper requires
 
 ## Opt-in public passport exchange
 
-The two lazy loaders are exported by `@bsv/dpp-credentials/exchange`. Use the [clean consumer and exact downloads](../../examples/passport-exchange/README.md) with matching locally built profiles and credentials archives. These loaders require the matching profiles package at `0.3.0-beta.14`.
+The two lazy loaders are exported by `@bsv/dpp-credentials/exchange`. Use the [clean consumer and exact downloads](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/passport-exchange/README.md) with matching locally built profiles and credentials archives. These loaders require the matching profiles package at `0.3.0-beta.14`.
 
 - `await loadPassportExchange()` exposes `issuePassport`, `verifyPassport`, `readPassport`, `readStatusList`, `publishStatusList`, `revokePassport` and `SqlitePassportStore`. Supply the approved P-256 signer, trusted issuer lookup, authenticated write policy and transactional storage. The SQLite adapter accepts a dedicated Node SQLite connection. An application can implement `PassportStore` instead.
 - `await loadUntpExchange()` exposes `exportUntp` and `importUntp` for the proposed `untp-0.8.0-jose@1` serial product mapping. Supply the pinned schema and context bytes, a separate ES256K signer and the required public production facts. The independent compatibility results apply only to the tested snapshot.
-- The same UNTP loader exposes `inspectUntpDocument` for unsigned data, `verifyUntpCredential` for foreign originals, `exportConformityCredential` and `exportTraceabilityEvent` for separate evidence and `verifyClaimEvidence` for direct links. Use `UntpReader`, `UntpVerification`, `ConformityOptions` and `EventOptions` from the exchange entry point. See [UNTP evidence and limits](../../spec/untp-credentials.md).
-- Import the `PublicPassport`, `PassportIssuer`, `PassportReader`, `PassportSigner`, `AuthorityRequest`, `AuthorityGrant`, `PassportStore`, `IssuedPassport`, `PassportInspection`, `ProductionFacts`, `UntpArtefacts` and `UntpInspection` types from the same entry point. The [profile rules](../../spec/passport-exchange.md) define grants, original-byte retention, revocation and freshness. Neither loader is called by an EPCIS reader.
+- The same UNTP loader exposes `inspectUntpDocument` for unsigned data, `verifyUntpCredential` for foreign originals, `exportConformityCredential` and `exportTraceabilityEvent` for separate evidence and `verifyClaimEvidence` for direct links. Use `UntpReader`, `UntpVerification`, `ConformityOptions` and `EventOptions` from the exchange entry point. See [UNTP evidence and limits](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/untp-credentials.md).
+- Import the `PublicPassport`, `PassportIssuer`, `PassportReader`, `PassportSigner`, `AuthorityRequest`, `AuthorityGrant`, `PassportStore`, `IssuedPassport`, `PassportInspection`, `ProductionFacts`, `UntpArtefacts` and `UntpInspection` types from the same entry point. The [profile rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/passport-exchange.md) define grants, original-byte retention, revocation and freshness. Neither loader is called by an EPCIS reader.
 
-For [serial discovery](../../spec/untp-credentials.md#7-public-serial-discovery), call `resolveUntpLinks` on the UNTP loader with the authoritative current revision, approved public download URLs and request. The function returns the redirect or linkset without fetching anything. Configure `registeredSoftware` on the issuer to bind the same approved build to every UNTP export. Use `expected.issuingSoftware` to require a specific build when verifying a delivery.
+For [serial discovery](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/untp-credentials.md#7-public-serial-discovery), call `resolveUntpLinks` on the UNTP loader with the authoritative current revision, approved public download URLs and request. The function returns the redirect or linkset without fetching anything. Configure `registeredSoftware` on the issuer to bind the same approved build to every UNTP export. Use `expected.issuingSoftware` to require a specific build when verifying a delivery.
 
 ## External credential verification
 
@@ -88,7 +88,7 @@ For [serial discovery](../../spec/untp-credentials.md#7-public-serial-discovery)
 
 The document loader uses pinned documents first. To retrieve an unpinned issuer document, configure `didWeb.allowedOrigins` with its exact HTTPS origin. The default transport checks every DNS answer before connecting and uses only the checked addresses. It refuses private, local and special-use destinations and redirects. By default the whole retrieval has five seconds, with a 256 KiB limit on both the response body on the wire and the decoded document. Set `didWeb.timeoutMs` and `didWeb.maxBytes` to adjust these bounds (up to 1 MiB for the body). A custom `fetcher` is a trusted transport override and must honour the supplied Undici dispatcher, abort signal and redirect policy. Status lists come from the separate status policy.
 
-A worked call, with the policy mapped from the vector file, is on the [external credentials page](../../docs/interoperability/external-credentials.md).
+A worked call, with the policy mapped from the vector file, is on the [external credentials page](https://dpp.bsvb.net/docs/build-and-integrate/interoperability/external-credentials).
 
 ## EPCIS source exchange
 
@@ -106,7 +106,7 @@ Each event is classified against what its source already holds as `new`, `duplic
 
 `EpcisExchangeStorage` is six methods: exact bytes under their digest, and JSON records written in batches that apply completely or not at all. `createMemoryEpcisStorage` and `openFileEpcisStorage` ship with the package. The interface alone promises nothing about another database: an adapter is fit only when it passes `epcisStorageAdapterSuite`, which stops the store before and after every durable step and checks that no acknowledged source is lost and nothing is half recorded. `recoverEpcisExchange`, called when a store is opened, finishes or discards interrupted work and reports it.
 
-The module is not an EPCIS repository. It does not capture events, subscribe to a source or crawl one. It signs, issues and anchors nothing. An import is data, and a valid document proves nothing about who observed an event. The [EPCIS guide](../../docs/interoperability/epcis.md#import-retain-and-export) has a runnable import and the durable steps.
+The module is not an EPCIS repository. It does not capture events, subscribe to a source or crawl one. It signs, issues and anchors nothing. An import is data, and a valid document proves nothing about who observed an event. The [EPCIS guide](https://dpp.bsvb.net/docs/build-and-integrate/interoperability/epcis#import-retain-and-export) has a runnable import and the durable steps.
 
 ## EPCIS query pull
 
@@ -114,7 +114,7 @@ The module is not an EPCIS repository. It does not capture events, subscribe to 
 
 Every page goes through `importEpcisSource`, and the checkpoint moves only after a page is retained, so a restart or a crash continues without losing, skipping or repeating a page. A cursor that has expired, was rejected or is missing leads to a bounded replay of the same query, which recognises what is already held. A result says whether the source's pages were exhausted, a limit stopped the run or it failed, and never reports a partial history as complete.
 
-Every address, each redirect and each next page, is checked against the permitted origins before it is requested. A credential goes to the base address's origin only and is written nowhere. A body is counted as it arrives and abandoned at its limit. Plain `http` and private addresses are refused unless `localTest` is set, which every result records. The [EPCIS guide](../../docs/interoperability/epcis.md#pull-events-from-a-source) has the configuration, the outcomes, the limits and the leniencies.
+Every address, each redirect and each next page, is checked against the permitted origins before it is requested. A credential goes to the base address's origin only and is written nowhere. A body is counted as it arrives and abandoned at its limit. Plain `http` and private addresses are refused unless `localTest` is set, which every result records. The [EPCIS guide](https://dpp.bsvb.net/docs/build-and-integrate/interoperability/epcis#pull-events-from-a-source) has the configuration, the outcomes, the limits and the leniencies.
 
 ## EPCIS recovery
 
@@ -124,7 +124,7 @@ A snapshot is files with one `dpp-evidence-package@1` inventory entry each, besi
 
 A restore checks the descriptor against the package's inventory, every file against its digest and the snapshot against the invariants of the exchange before it writes. It keeps every identity, receipt time, decision and query bound, and relocates only `bytesRef` through a checked mapping that the destination records. A retry of a request the old store acknowledged then answers the same import with no new receipt, and an interrupted pull continues or replays from its retained bounds. A destination record that differs from the snapshot's is never overwritten: the restore writes nothing and answers `reconciliation-required`. An incomplete or altered snapshot is refused by name, among them `checkpoint-imports-omitted`, `resolution-observations-omitted`, `original-missing`, `original-altered`, `descriptor-inventory-mismatch` and `record-version-unknown`.
 
-No credential is in a snapshot, and by default no cursor or page token either. You configure credentials and endpoints again at the destination, and `remapEpcisSourceEndpoint` declares that the same source is reached at another address without changing an identity. `exportEpcisPublicEvidence` is the other path: the originals your access policy allows, with their import records and no provenance, and nothing operational. It cannot be restored. The [EPCIS guide](../../docs/interoperability/epcis.md#move-an-exchange-to-another-store) has the layout, the durable steps, every refusal and a runnable example.
+No credential is in a snapshot, and by default no cursor or page token either. You configure credentials and endpoints again at the destination, and `remapEpcisSourceEndpoint` declares that the same source is reached at another address without changing an identity. `exportEpcisPublicEvidence` is the other path: the originals your access policy allows, with their import records and no provenance, and nothing operational. It cannot be restored. The [EPCIS guide](https://dpp.bsvb.net/docs/build-and-integrate/interoperability/epcis#move-an-exchange-to-another-store) has the layout, the durable steps, every refusal and a runnable example.
 
 ## EPCIS lifecycle claim
 
@@ -144,11 +144,11 @@ Run `npx dpp-gs1-artefacts fetch` once per deployment, or call `await provisionG
 
 The folder is `--dir` or the `dir` option, else the environment variable `DPP_GS1_ARTEFACTS_DIR`, else `$XDG_CACHE_HOME/dpp/gs1`, else `~/.cache/dpp/gs1`. Without network access, download the files named by `npx dpp-gs1-artefacts verify` from the addresses it prints, place them in the folder and run `verify` again; `fetch --offline` and `provisionGs1Artefacts({ offline: true })` never fetch.
 
-When the schema is absent or does not match its digest, `validateEpcisDocument` throws `Gs1ArtefactUnavailableError` (`code` `gs1-artefact-unavailable`) and returns no findings. A document is never passed, failed or skipped without the schema. The [package guide](../../docs/packages/dpp-credentials.md#gs1-files) lists the files and their digests.
+When the schema is absent or does not match its digest, `validateEpcisDocument` throws `Gs1ArtefactUnavailableError` (`code` `gs1-artefact-unavailable`) and returns no findings. A document is never passed, failed or skipped without the schema. The [package guide](https://dpp.bsvb.net/docs/reference/packages/dpp-credentials#gs1-files) lists the files and their digests.
 
 ## Parked: the VSC compatibility profile and the EPCIS-to-SEAL mappings
 
-The `vsc-draft-compat/0.1.0` profile and the EPCIS-to-SEAL mappings `epcis-vsc@1` and `epcis-vsc@2` are parked: optional compatibility profiles that no release requires and that the programme does not currently develop. From `0.2.0-beta.6` their code is no longer part of this package: SEAL parsing, issuance and verification, the `Ed25519Signature2020` suite, `bbs-2023` derivation, custody chains and corrections, the owned context and schema loaders, and `mapEpcisEvent` and `mapEpcisEventWithReport`. `./epcis-source` also loses `readEpcisSourceReference` and `EPCIS_MAPPING_PROFILES`, which served only the mappings; the package guide lists [every removed name](../../docs/packages/dpp-credentials.md#removed-names). The package no longer depends on the Ed25519 and BBS suites those modules used.
+The `vsc-draft-compat/0.1.0` profile and the EPCIS-to-SEAL mappings `epcis-vsc@1` and `epcis-vsc@2` are parked: optional compatibility profiles that no release requires and that the programme does not currently develop. From `0.2.0-beta.6` their code is no longer part of this package: SEAL parsing, issuance and verification, the `Ed25519Signature2020` suite, `bbs-2023` derivation, custody chains and corrections, the owned context and schema loaders, and `mapEpcisEvent` and `mapEpcisEventWithReport`. `./epcis-source` also loses `readEpcisSourceReference` and `EPCIS_MAPPING_PROFILES`, which served only the mappings; the package guide lists [every removed name](https://dpp.bsvb.net/docs/reference/packages/dpp-credentials#removed-names). The package no longer depends on the Ed25519 and BBS suites those modules used.
 
 What stays is what the parked manifests pin: `artifacts/context-0.1.0.jsonld`, `artifacts/seal-0.1.0.schema.json`, `artifacts/disclosure-0.1.0.schema.json` and the profile record `artifacts/profile-0.1.0.json` with their digests, as published, so the parked manifests stay verifiable. The vectors of both mappings stay as published in `fixtures/vectors/dpp/interoperability/epcis/`.
 

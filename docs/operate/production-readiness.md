@@ -4,6 +4,8 @@ Platform and service owners can use this checklist to decide whether to release 
 
 This planning checklist adds no requirements to the open standard and certifies no product, organisation or deployment. Readiness depends on your chosen scope.
 
+**Try one product before printing labels.** Ask customer support to scan the label, the workshop to correct a statement and the operator to recover the original from a backup. Stop if the wrong item appears, a private field is visible or nobody can recover the missing file. Record who will fix each problem and how the team will repeat the check.
+
 ## Before you start
 
 | Input | Source and use |

@@ -4,13 +4,15 @@ Passport writers and readers can use `general@2` for products no sector profile 
 
 The profile claims no regulation. Choosing it does not mean battery or textile rules stop applying to a product they cover; for those products use `eu-battery@2` or `eu-textile@2` ([EU battery and textile bindings](eu-sector-bindings.md)).
 
+Use the [example bag](../start/app-quick-start.md) to see which details a customer reads. Use the demonstration notice for test products. A generated example is not evidence about a real product.
+
 ## Before you start
 
 | Task | Input and source |
 |---|---|
 | Run examples | Node.js 22 or later; see [runtime requirements](../start/for-agents.md#facts-to-rely-on) |
 | Generate and check samples | [Repository checkout](../quick-start.md) at the reviewed example revision, prepared with `npm ci` and `npm run build`; run commands at its root |
-| Inspect fields without a checkout | A project with `@bsv/dpp-profiles@0.3.0-beta.7` installed; alternatively use the checkout after `npm run build` |
+| Inspect fields without a checkout | A project with `@bsv/dpp-profiles@0.3.0-beta.14` installed; alternatively use the checkout after `npm run build` |
 | Replace sample data | Product data and a category from the list below |
 
 ## Versions

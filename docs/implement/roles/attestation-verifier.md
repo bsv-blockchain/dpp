@@ -2,6 +2,8 @@
 
 An attestation verifier is a claim verifier. Implementers can use this guide to check a product claim's signature and any anchor: a small on-chain output committing to its exact bytes. Produce a report showing each check's evidence. With the packages, `verifyLifecycleClaim` and `verifyPassportEvidence` from `@bsv/dpp-protocol` perform these checks ([gather a passport's evidence](../../packages/dpp-protocol.md#gather-a-passports-evidence)).
 
+The example below checks a native statement. For the current starter’s repair records, use [the EPCIS verification path](../../learn/evidence-and-freshness.md#which-signature-result-should-i-read). Check the original bytes before drawing conclusions about [the repair](../../packages/add-a-claim.md#follow-a-repair).
+
 ## Prerequisites and evidence inputs
 
 | Exercise or input | Requirement and source |
@@ -39,12 +41,12 @@ This example refuses nothing; use [the cases to run](#the-cases-to-run) for refu
 
 ## Build the verifier
 
-1. **Keep the bytes** ([rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) section 4). Store the received bytes before decoding, and refuse duplicate JSON keys.
+1. **Keep the bytes** ([rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md) section 4). Store the received bytes before decoding, and refuse duplicate JSON keys.
 2. **Dispatch on the representation** using the table below. Each format has different proof rules. Report an unimplemented representation as `unknown` with `representation-unsupported`, never a pass.
 3. **Verify a native claim** (rules section 3). Accept exactly the allowed properties. Serialise all except `signature` as restricted canonical JSON, hash with SHA-256, and verify the DER signature under the issuer key's BRC-42 child: protocol `[1, 'dpp attestation v1']`, key identifier `passportId`, counterparty `anyone`. A `did:key` issuer names the key; otherwise `issuerKeyDid` names it, and its relationship to the issuer needs separate evidence.
 4. **Decode the anchor** (rules section 5). Check every layout and derivation rule in the anchor table below.
 5. **Bind the anchor to the claim** (rules section 6). Field 2 must equal the complete secured bytes' SHA-256; for native claims, hash restricted canonical JSON including `signature`. For the native representation, field 3 must be `urn:sha256:` followed by that digest in lower-case hexadecimal. Compare the anchor's issuer, subject, type, representation and media type with the verified claim.
-6. **Compare the subject** ([verification](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md) section 3) with the identifier your caller expects.
+6. **Compare the subject** ([verification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/verification.md) section 3) with the identifier your caller expects.
 7. **Report each check separately** (verification section 4): `nativeAttestationSignature`, `anchorSignature`, `anchorKeyDerivation`, `anchorDigestAndMetadataBinding`, `subjectBinding`, `issuerAuthority` and `evidenceAvailability`, among the sixteen. A valid claim without an anchor is not a completed anchor check; a valid anchor without the claim cannot establish what the claim says.
 
 | Representation | Format and proof rules |
@@ -98,7 +100,7 @@ Follow the two-party example when the registry offers a credential or profile yo
 
 ## Run an anchor proof page
 
-A proof page checks claims without trusting their registry. The registry supplies stored bytes and names each anchor transaction; everything else comes from the chain. The [hosted reference](../../deployment.md#the-hosted-reference) reads `GET /showcase/attestations` and `GET /showcase/verify/{id}`, two routes the reference registry serves and documents beyond the minimum of the [registry contract](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/contracts/registry.yaml).
+A proof page checks claims without trusting their registry. The registry supplies stored bytes and names each anchor transaction; everything else comes from the chain. The [hosted reference](../../deployment.md#the-hosted-reference) reads `GET /showcase/attestations` and `GET /showcase/verify/{id}`, two routes the reference registry serves and documents beyond the minimum of the [registry contract](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/registry.yaml).
 
 1. Enable both showcase routes in the registry deployment; they are off until enabled.
 2. Set the proof page's RESOLVER field to your registry URL. It defaults to the hosted registry.
@@ -163,9 +165,9 @@ For [`did:bsv`](../../learn/dids.md#connect-a-did-to-a-claim), match the verifie
 
 ## Exact implementation sources
 
-- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md)
-- [spec/identity.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/identity.md)
-- [spec/verification.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md)
+- [spec/rules.md](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md)
+- [spec/identity.md](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/identity.md)
+- [spec/verification.md](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/verification.md)
 - [spec/legacy-uora-anchor-v3.md](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/legacy-uora-anchor-v3.md), for the historical anchor
 - [fixtures/attestation-anchor-v1.json](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/attestation-anchor-v1.json) and its [vector form](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/vectors/dpp/attestation-anchor/v1.json)
 

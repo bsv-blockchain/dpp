@@ -1,5 +1,7 @@
 # Technical reference
 
+If you are tracing a result from a customer’s screen, [follow one item](../start/follow-a-product.md), [find the check in the report](../learn/evidence-and-freshness.md) and [read the rule](specifications.md). To implement the rule yourself, [select your target](../implement/README.md#choose-which-version-to-test) before downloading examples.
+
 Implementers and reviewers can use this index to locate exact rules, interfaces, supported entry points and implementation evidence. If you are still choosing what to build, start with [your platform brief](../start/plan-your-platform.md) or [build or integrate](../start/build-and-integrate.md).
 
 - Required input: your selected release or source revision, from [release sets](release-sets.md) or your checkout; keep its versions and evidence together.

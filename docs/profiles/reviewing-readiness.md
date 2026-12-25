@@ -4,6 +4,16 @@ Compliance reviewers, profile maintainers and application owners can use this fi
 
 Use the process when a profile changes, a source is revised or an application adopts a release. Keep unresolved findings visible until evidence is available. This page describes the review; linked guides explain the commands it relies on.
 
+## A decision about one field
+
+A cycling shop wants to advertise “zip replaced”. Its source only says “repair”. A valid product document cannot resolve that gap.
+
+| Customer question | Evidence available | Decision | Responsible person |
+|---|---|---|---|
+| Was the zip replaced? | Signed workshop entry stating that a repair occurred | Show “repair recorded”. Ask the workshop for the missing detail before claiming a replacement. | Shop manager |
+
+[Plan the rest of the product information](../start/plan-your-platform.md#try-one-product) and keep the same evidence requirements in the form, customer view and exports.
+
 ## Review inputs
 
 | Input | Source and scope |

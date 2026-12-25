@@ -8,7 +8,7 @@ Organisations building their own implementation can use this page to request an 
 | Normative wire changes | A change to a wire shape both parties produce needs each one's written acceptance. [Written wire acceptances](wire-acceptances.md) records the decisions on the version 1.0 candidate edition. |
 | Version 1.0 | Needs at least two independent implementations, neither importing the other, that pass every fixture in `fixtures/`, including every refusal vector. |
 | Parties counted today | GOVERNANCE.md counts this repository's reference implementation and the attestation registry. Neither is an independent implementation. |
-| Independence evidence | The [ledger](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/conformance/manifest.json) keeps the independent-implementation gate open. No other organisation's implementation has been recorded as passing every fixture. |
+| Independence evidence | The [ledger](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json) keeps the independent-implementation gate open. No other organisation's implementation has been recorded as passing every fixture. |
 
 Taking part, writing independent code and operating services under separate administration are different facts. Record which you have shown; participation alone does not establish a tested implementation.
 
@@ -44,7 +44,7 @@ Scenarios requested:
 
 ## What needs the programme
 
-Only the programme can write to the hosted reference. These scenarios therefore need its participation:
+Agree on the exchange with the programme before you start. [Registering a publisher](../deployment.md#registration-and-operator-keys) does not arrange test records, access to the registry or a connection between two indexes.
 
 | Scenario | Required access or records | Evidence to retain |
 |---|---|---|

@@ -28,13 +28,13 @@ Production issuance policy and the current release set remain unchanged.
 
 ## Install and consume
 
-This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](../../docs/migration.md#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](../../docs/reference/release-history.md). After publication, install the exact versions below.
+This is a pre-1.0 prerelease. The package was renamed from `@bsv/dpp-core`. Existing consumers must [migrate their imports and schema paths](https://dpp.bsvb.net/docs/releases/migration#rename-dpp-core-to-dpp-protocol); the active release contains no wrapper under the old name. This is `@bsv/dpp-protocol@0.3.0-beta.14`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history). After publication, install the exact versions below.
 
 ```sh
 npm install --save-exact @bsv/dpp-protocol@0.3.0-beta.14 @bsv/sdk@4.1.2
 ```
 
-The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source).
+The October set selected `0.3.0-beta.9`, which stays on npm. To test unreleased changes from a checkout, [install local archives](https://dpp.bsvb.net/docs/reference/packages#test-unreleased-source).
 
 Node >=22 and ECMAScript modules are supported. Browser use of the runtime is untested. The installed archive includes the built package.
 
@@ -63,9 +63,9 @@ The `@bsv/dpp-protocol/schemas/*` export carries the standard's JSON schemas. Fo
 
 ## Resolvable lifecycle issuers
 
-For [`did:bsv`](../../spec/did-bsv.md), use the bare issuance DID in `issuer` and the parent identity key's `did:key` in `issuerKeyDid`. `verifyLifecycleClaim` checks the signature offline and returns `identityBinding: 'requires-resolution'` with the compressed parent in `issuerKey`.
+For [`did:bsv`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/did-bsv.md), use the bare issuance DID in `issuer` and the parent identity key's `did:key` in `issuerKeyDid`. `verifyLifecycleClaim` checks the signature offline and returns `identityBinding: 'requires-resolution'` with the compressed parent in `issuerKey`.
 
-In `verifyPassportEvidence`, an excluded claimant fails the policy. A permitted `did:bsv` claimant still needs `authority.verify` to check the signing root and role. The callback receives `identity`, `issuerKey`, `at` and `ref` for the signed claim. Without a binding check, required authority stays unknown. The [optional resolution client](../dpp-credentials/README.md#resolve-a-didbsv-lifecycle-issuer) lives outside the protocol package.
+In `verifyPassportEvidence`, an excluded claimant fails the policy. A permitted `did:bsv` claimant still needs `authority.verify` to check the signing root and role. The callback receives `identity`, `issuerKey`, `at` and `ref` for the signed claim. Without a binding check, required authority stays unknown. The [optional resolution client](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-credentials/README.md#resolve-a-didbsv-lifecycle-issuer) lives outside the protocol package.
 
 ## Public API
 

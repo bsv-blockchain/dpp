@@ -86,7 +86,10 @@ Choose the instructions for the starter you installed. The published starter, `0
 
 ### Run on testnet or mainnet
 
-Use a separate project configuration, wallet and database for each network. Beta.2 defaults to `NETWORK=test` and `INDEX_URL=https://dpp-overlay-testnet.bsvb.net`. For mainnet set `NETWORK=main` and `INDEX_URL=https://dpp-overlay.bsvb.net` before running the command or funding the wallet. For a mainnet installation, set `GS1_PREFIX` to your licensed company prefix and `PASSPORT_HOST` to a domain you serve. Configure MongoDB for sign-in and persistence and set `WOC_API_KEY` for wallet monitoring and header checks. [Released starter setup](https://github.com/bsv-blockchain/dpp/blob/d725269144d202c37d3bb7f362219f3c02509fef/packages/create-dpp-app/template/README.md#going-live)
+**Before registration or funding**, check the effective network, index address and [access requirements](../deployment.md#services). Registration sends a signed request and can change the service’s publisher policy. When live publishing is enabled, writes can cost money. On a custom index the first fee can be spent before the index agrees to list the record. [Check submission order and recover a lost response](build-an-application.md#when-the-index-refuses-a-state).
+
+
+Use a separate project configuration, wallet and database for each network. The beta.10 starter writes `NETWORK=test` and `INDEX_URL=https://dpp-overlay-testnet.bsvb.net` to the new project’s `.env`. Set both explicitly. If `NETWORK` is missing, the configuration loader selects mainnet. The separate `LIVE_PUBLISHING` setting defaults to off. For mainnet set `NETWORK=main` and `INDEX_URL=https://dpp-overlay.bsvb.net` before running the command or funding the wallet. For a mainnet installation, set `GS1_PREFIX` to your licensed company prefix and `PASSPORT_HOST` to a domain you serve. Configure MongoDB for sign-in and persistence and set `WOC_API_KEY` for wallet monitoring and header checks. [Released starter setup](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/README.md#going-live)
 
 1. Stop the development server and run `npm run go-live`. The command checks the index network and `managed-custody@2` profile. It creates the wallet key on first use, signs a registration request and saves the two write tokens in the server-side `.env` after acceptance. Testnet registration is open. On mainnet, rerun the command after the operator approves the request. [Registration and operator keys](../deployment.md#registration-and-operator-keys)
 2. If the balance is below 500 satoshis, fund the printed address on the selected network. Use the [BSV testnet faucet](https://bsvfaucet.com/) for test coins or a funded mainnet wallet for mainnet BSV. Keep the transaction ID and use it in the printed funding command with the same address, derivation prefix and suffix.
@@ -104,7 +107,7 @@ The passport format and verification rules are the same on both networks. The ea
 | Wallet funding | Free testnet BSV from the [BSV faucet](https://bsvfaucet.com/) | A payment from a funded mainnet BSV wallet |
 | Index access | Arrange a testnet index with an operator or [run your own matching index](#run-your-own-matching-index). | The hosted mainnet index allows public reads. Arrange write access with an operator or run your own index. [Hosted services and access](../deployment.md) |
 
-1. **Configure one app per network.** Give each its own `.env`, `WALLET_ROOT_KEY`, `WALLET_FILE` and `MONGO_DB`. Generate each wallet root key with `openssl rand -hex 32`. Keep `LIVE_PUBLISHING=false` while you set up MongoDB, the identity secrets and the WhatsOnChain header service (`WOC_API_KEY`). [Beta.1 starter setup](https://github.com/bsv-blockchain/dpp/blob/0e45ac32da351c1e877431d55e2e9c0c41f54c33/packages/create-dpp-app/template/README.md#going-live)
+1. **Configure one app per network.** Give each its own `.env`, `WALLET_ROOT_KEY`, `WALLET_FILE` and `MONGO_DB`. Generate each wallet root key with `openssl rand -hex 32`. Keep `LIVE_PUBLISHING=false` while you set up MongoDB, the identity secrets and the WhatsOnChain header service (`WOC_API_KEY`). [Beta.1 starter setup](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/README.md#going-live)
 2. Run `npm run wallet` from the generated app. Check for **Wallet: toolbox on test** or **Wallet: toolbox on main** before sending funds. Save the funding command it prints. It contains the receiving address and its derivation prefix and suffix. Give the index operator the **public publisher key** printed separately.
 3. On testnet, open the faucet, choose **Get testnet BSV**, sign in and paste the funding address as the destination. On mainnet, pay the mainnet funding address from your own wallet. Keep the payment transaction ID. Run the command below with that ID and the address, prefix and suffix from step 2. Run `npm run wallet` again to confirm the balance.
 
@@ -214,6 +217,8 @@ On a managed transfer the giver checks the restricted bytes against the signed p
 - An export carries no key, credential, sign-in account, session or brand membership, and the API serves neither command over HTTP ([export and restore](#export-and-restore)).
 
 ## Lifecycle claims
+
+A workshop can record a repair without changing the maker’s entry. [Follow the event](add-a-claim.md#follow-a-repair) from the identifier to [the buyer’s checks](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair).
 
 This section applies from `0.1.0-beta.2`. The earlier `0.1.0-beta.1` issues native `dpp-lifecycle-v1` claims with one of four event types.
 

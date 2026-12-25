@@ -1,5 +1,7 @@
 # Run the fixtures
 
+[Select the published beta or the frozen trial](README.md#choose-which-version-to-test). Start with one valid history and one broken link. [Compare the two outcomes](../start/architecture.md#how-two-versions-stay-connected) before running the rest of your role’s cases.
+
 Implementers can use this page to build a test harness in their own language and compare their code with the pinned fixtures. It defines each file's inputs, required results and comparison rules.
 
 A fixture is a JSON file of inputs and expected results, including required refusals. A signing preimage is the exact signed byte sequence; reproducing it catches errors that field decoding alone misses.
@@ -166,7 +168,7 @@ The programme's Python reader, written from the specification, was parked on 12 
 | Interoperability vectors | [Interoperability fixture guide](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/fixtures/vectors/dpp/interoperability/README.md) |
 | Record bytes and signing | [Record model](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model.md), [version 2](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/record-model-v2.md) |
 | Native claims and anchors | [Attestation rules](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/rules.md) |
-| Acceptance and portable evidence | [Managed custody](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/managed-custody.md), [portable evidence](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/portable-evidence.md) |
+| Acceptance and portable evidence | [Managed custody](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/managed-custody.md), [portable evidence](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/portable-evidence.md) |
 | The report | [Verification](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/spec/verification.md), [report schema](https://github.com/bsv-blockchain/dpp/blob/5dd12d0703354bbbcf8510c3869c4a74dee97206/contracts/verification-report.schema.json) |
 
 ## Source gaps

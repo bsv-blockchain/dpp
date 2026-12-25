@@ -2,6 +2,8 @@
 
 Index operators and teams replacing a provider can use this guide to back up an index, restore one passport's evidence to a replacement, or move a whole application to another deployment. Choose the archive below, restore it, then verify what it recovered.
 
+Suppose the shop moves its records to a new provider. Ask someone to scan an old label, retrieve the original repair statement and check the history. Then rehearse a change on a test item. An export can preserve past evidence while leaving the new provider unable to approve the next change.
+
 ## Recovery prerequisites
 
 | Procedure | Inputs and where to get them |
@@ -19,7 +21,7 @@ Index operators and teams replacing a provider can use this guide to back up an 
 | A backup of the index's MongoDB volume | Everything the index admitted: outputs, transactions, the passport and anchor indexes and the synchronisation checkpoints | Keys, registry claims, restricted tiers | The operator, on the host |
 | The bounded package, `GET /evidence-package` | One passport's newest 500 states: each raw transaction, its BEEF with the merkle path once the index has one, the publisher policy chain, spend observations and a report, inventoried in a signed manifest | States beyond the newest 500, which it declares absent; restricted tiers | Anyone, from an index that sets `EXPORTER_PRIVATE_KEY` (otherwise 503) |
 | The complete export, `GET /evidence-export`, a reference package feature | Every state of one passport, in signed parts over one snapshot | Restricted tiers; the report, which the reader produces over the joined parts | Anyone holding the source index's `EXPORT_TOKEN` when it sets one. The hosted reference sets one and does not give it to outsiders, so use this route on your own index or ask the source operator |
-| A registry export | The claims a registry holds and their evidence, under the [registry contract](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml) | Token history, restricted material, keys | Depends on the registry |
+| A registry export | The claims a registry holds and their evidence, under the [registry contract](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/registry.yaml) | Token history, restricted material, keys | Depends on the registry |
 | An EPCIS recovery snapshot | Everything an EPCIS exchange holds for the source scopes it covers: every retained original, and the import records, observations, conflict decisions and pull state that no source can rebuild | Credentials, which the replacement's operator configures again; by default every cursor, so an unfinished pull replays from its bounds; token history, which is the index's | The operator of the application that runs the exchange, through `exportEpcisRecovery` |
 | A complete application export | For the passports selected: the index's signed evidence for each, the application's own journal with each sealed owner tier, its brands, offers and claims, the profile bundle those passports declare and the EPCIS recovery snapshot, under one manifest the application signs | Keys, credentials, sign-in accounts and the files GS1 publishes, which it names by address and digest | The operator of the application, with the reference application's `export` command ([move an application](#move-an-application-to-another-provider)) |
 | The custody keys | The ability to spend or update the passport, which restoring public evidence does not recover | | Only their holder: no export recovers a lost key |
@@ -33,7 +35,7 @@ Index operators and teams replacing a provider can use this guide to back up an 
 
 ## Back up and restore a whole index
 
-The Compose preset backs up its MongoDB volume. Its [restart, back up and restore recipe](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/deploy/README.md#restart-back-up-restore) uses these steps from the checkout root:
+The Compose preset backs up its MongoDB volume. Its [restart, back up and restore recipe](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/deploy/README.md#restart-back-up-restore) uses these steps from the checkout root:
 
 1. Stop the index so files cannot change during copying.
 2. Copy the volume to `mongo-data.tgz`.
@@ -56,7 +58,7 @@ A volume backup is not a copy another operator can check. Hand over a package or
 
 ## Enable exports on your index
 
-`EXPORTER_PRIVATE_KEY` is the index's exporter identity key, a key of its own: it is never the publisher key, and it is set apart from `OPERATOR_SIGNING_KEY`, so exporting does not need the key that signs publisher-policy versions on the host. The index signs each passport's package with that key's BRC-42 child for `[1, 'dpp evidence package v1']` and the passport identifier, as every exporter does ([portable evidence](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/portable-evidence.md) section 2), and names its public key as `exporterIdentityKey` in the capability document, so a reader derives the signer for any passport from one key. It establishes nothing about admission. Neither export route works without it.
+`EXPORTER_PRIVATE_KEY` is the index's exporter identity key, a key of its own: it is never the publisher key, and it is set apart from `OPERATOR_SIGNING_KEY`, so exporting does not need the key that signs publisher-policy versions on the host. The index signs each passport's package with that key's BRC-42 child for `[1, 'dpp evidence package v1']` and the passport identifier, as every exporter does ([portable evidence](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/portable-evidence.md) section 2), and names its public key as `exporterIdentityKey` in the capability document, so a reader derives the signer for any passport from one key. It establishes nothing about admission. Neither export route works without it.
 
 1. Generate the key from the checkout root. If an earlier release of your index signed with `EXPORT_SIGNING_KEY`, you can instead move that value to `EXPORTER_PRIVATE_KEY`, which keeps the identity readers already hold:
 
@@ -326,6 +328,8 @@ Inclusion across the chain: verified.
 
 ## What no archive recovers
 
+[Rehearse access to the keys](../learn/custody.md#rehearse-recovery) and [keep label addresses working](../identifiers.md#when-a-host-changes) before switching off the original service.
+
 - Keep custody keys in the recovery plan separately.
 - An export cannot recover evidence the source did not retain, and a package or export never carries the restricted tiers.
 - Registry claims are a separate archive with no token history, restricted material or keys, so replacing a provider can need an index export, a registry export and separately kept custody access.
@@ -333,19 +337,19 @@ Inclusion across the chain: verified.
 - An index's package and export hold token history. They do not hold the files that define a profile held by a binding, which a reader needs to validate a payload under that profile. An application carries those as a [profile bundle](../packages/dpp-profiles.md#carry-a-profile-to-another-deployment) in a package it assembles, and the replacement registers them against its own trusted binding digests.
 - A complete application export carries no key, no credential and no sign-in account. A passing profile validation at the replacement says a document satisfies its profile. It never says that disclosed data is what a state's `payload_owner_hash` commits to: that is the owner-tier check, made against the stored ciphertext.
 
-The complete export is a feature of the reference index package, outside the standard, and its tests are local and synthetic. The [ledger](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/conformance/manifest.json) marks durable independent publication a gap. Other known limits are on [known limitations](limitations.md).
+The complete export is a feature of the reference index package, outside the standard, and its tests are local and synthetic. The [ledger](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/conformance/manifest.json) marks durable independent publication a gap. Other known limits are on [known limitations](limitations.md).
 
 ## Sources
 
 | Recovering | Source |
 |---|---|
-| One passport within the package bound | [Package operation](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/overlay.yaml), [package schema](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/evidence-package.schema.json) |
-| A longer history across parts | [Complete-export operation](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/README.md), [part schema](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/schemas/evidence-export.schema.json), the [overlay package's description](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/README.md#get-evidence-packagepassportid) |
+| One passport within the package bound | [Package operation](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/overlay.yaml), [package schema](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/evidence-package.schema.json) |
+| A longer history across parts | [Complete-export operation](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md), [part schema](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/schemas/evidence-export.schema.json), the [overlay package's description](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/README.md#get-evidence-packagepassportid) |
 | An EPCIS exchange | `spec/epcis-interoperability.md` section 8; `contracts/epcis-recovery.schema.json`; `packages/dpp-credentials/test/epcis-recovery.test.ts` |
 | A whole application | `spec/portable-evidence.md` section 2; `packages/create-dpp-app/template/apps/api/src/portability/`; `packages/create-dpp-app/template/apps/api/test/exit-exercise.test.ts`; `deploy/evidence/exit-exercise.json` |
-| Registry-held claims | [Registry contract](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml) |
-| The reference's own restore | [Package tests](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/test/evidenceExport.test.ts), [complete-export tests](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/packages/dpp-overlay/test/evidenceExportParts.test.ts), which walk 505 states through two parts |
+| Registry-held claims | [Registry contract](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/registry.yaml) |
+| The reference's own restore | [Package tests](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/test/evidenceExport.test.ts), [complete-export tests](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-overlay/test/evidenceExportParts.test.ts), which walk 505 states through two parts |
 
-The [portable-evidence requirements](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/portable-evidence.md) and [exchange requirements](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/exchange.md) define packages; the overlay package's description covers the complete export and how a reader joins its parts.
+The [portable-evidence requirements](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/portable-evidence.md) and [exchange requirements](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/exchange.md) define packages; the overlay package's description covers the complete export and how a reader joins its parts.
 
 Next: to move a whole deployment to a new release, rehearse against a restored copy as [migration](../migration.md) describes; to keep a second index in step continuously instead, see [federation](federation.md).

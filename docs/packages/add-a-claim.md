@@ -1,10 +1,30 @@
-# Add a claim as a repairer, certifier or recycler
+# Record a repair or other event
 
-Repairers, test labs, certifiers, recyclers and other claimants can use this guide to sign a claim about a passport they do not control. Steps 1 and 2 sign and validate the claim and prepare its anchor without storing the claim or broadcasting a transaction. Continue through storage, optional separate anchoring and reader checks to publish a claim readers can find and verify.
+A workshop can sign its own record of a repair without editing the maker’s passport. The signed statement is called a **claim**. A reader can compare it with a public reference called an **anchor**. Someone still needs to store the original signed statement.
 
-A lifecycle claim states something about one passport, such as a repair or recycling, signed with your key. It never spends or changes the passport; its owner takes no part. A registry retains the exact bytes. A small anchor transaction commits to those bytes so readers can check the claim existed unchanged, and an index finds anchors by passport ([words you will meet](../README.md#words-you-will-meet)).
+## Choose the format before signing
 
+| What are you doing? | Use this route |
+|---|---|
+| Adding work your team observed in the generated app | [Follow a repair](#follow-a-repair). The current starter writes `dpp-epcis-lifecycle@1`. |
+| Building a native issuer for the baseline standard or maintaining a native integration | [Sign a test claim](../quick-start.md#sign-a-claim) or follow [steps 1 to 5](#before-you-start) for `dpp-lifecycle-v1`. Its four event categories have no field for a repair description. |
+| Checking an existing statement | Keep its original bytes and format. [Choose the matching check](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair). |
+| Correcting the maker’s product details | [Update the passport](build-an-application.md#3-write-a-passport). If both actions are needed, verify each separately. |
+
+## Follow a repair
+
+A workshop has serviced a battery. It wants to record the repair against that same battery. EPCIS is a standard way to describe events involving products. Open [the repair example](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/fixtures/vectors/dpp/epcis-lifecycle/v1.json#L801-L824) and look for `object-event-repair`.
+
+1. **Identify the item.** The event lists the battery in `epcList`. Its serial is `BAT-0001`. A binding connects that identifier to the full [passport address](../identifiers.md). A match to the product class alone cannot tell you that this battery took part.
+2. **Record what happened.** Here `ObjectEvent` with `action: OBSERVE` and `bizStep: repairing` records work on the existing battery. It says nothing about which component was replaced. A statement about a cost or part needs supporting data.
+3. **Check who may sign.** In the [starter](create-dpp-app.md#lifecycle-claims), the operator supplies grants for the signer’s role, purpose, product and event time. The [credentials library](dpp-credentials.md#entry-points-and-their-main-functions) exposes `buildEpcisLifecycleClaim` and `signEpcisLifecycleClaim` through `@bsv/dpp-credentials/epcis-lifecycle`. Preserve the original event and the complete signed claim.
+4. **Decide where to keep it.** Check that the registry advertises `dpp-epcis-lifecycle-json@1` before submitting. The [hosted registry](../deployment.md#services) has different capabilities from the index. A storage receipt is separate from publication, which can incur fees. A service publishing this claim creates one anchor per bound passport.
+5. **Check what the buyer can see.** [Read the results for BAT-0001](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair). Check for corrections before relying on an earlier statement. A correction uses a new signed declaration and keeps the original.
+
+To see why the repair leaves the maker’s version unchanged, run `npm test --workspace api -- test/lifecycle-claims.test.ts` from the [installed app](create-dpp-app.md#create-and-check-offline). It may fetch test dependencies. The [repair test](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/apps/api/test/lifecycle-claims.test.ts#L254-L262) checks that no new product appears and that the original history stays unchanged. The [refusal test](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/apps/api/test/lifecycle-claims.test.ts#L451-L465) changes “inspecting” to “repairing” after signing. The test registry refuses it with HTTP 422.
 ## Before you start
+
+The numbered steps below are for the native format. Steps 1 and 2 build and check an example. The online check sends example data to a service. Keep real customer information out of it. Stop before storage or publication unless you have access and authority.
 
 | You need | For | Where it comes from |
 |---|---|---|
@@ -31,14 +51,16 @@ The first ends with a recycler's claim about a retired passport and its anchor, 
 
 These steps sign the native claim, `dpp-lifecycle-v1`. The native baseline issuer uses `signLifecycleClaim`. The starter signs new events as [EPCIS lifecycle claims](#the-epcis-lifecycle-claim). Check each registry’s capability document for the representations it accepts.
 
-Use exactly these fields. `signLifecycleClaim` refuses any other with `unsupported claim field <name>` ([rules](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md) section 3).
+For a new native statement, write `recordId` as `<txid>:<outputIndex>`. Use the 64 lower-case hexadecimal characters of the transaction ID and the decimal output index with no leading zeroes. A reader can also verify a claim signed before 1 November 2026 with the original transaction ID alone. [Keep historical signed bytes unchanged](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md#L43).
+
+Use exactly these fields. `signLifecycleClaim` refuses any other with `unsupported claim field <name>` ([rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md) section 3).
 
 | Field | What to put |
 |---|---|
 | `claimFormat` | Always `dpp-lifecycle-v1` |
 | `passportId` | The passport identifier exactly as the product carries it, at most 512 bytes |
 | `recordId` | The outpoint of the passport state the claim is about, written `<txid>:<outputIndex>`: the transaction identifier, a colon and the output index, such as `4566f1de…6331:0`. `signLifecycleClaim` refuses any other spelling. The example below uses the latest state |
-| `eventType` | One of `Origin`, `Transfer`, `Transformation` or `Disposition`. A repair is `Transformation` and a recycling `Disposition` ([rules](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/rules.md) section 2) |
+| `eventType` | One of `Origin`, `Transfer`, `Transformation` or `Disposition`. A repair is `Transformation` and a recycling `Disposition` ([rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md) section 2) |
 | `timestamp` | When the event happened: an ISO date-time with a time zone, such as `2026-10-01T09:30:00Z` |
 | `issuer` | Your DID. With a wallet key, `didKeyFromIdentityKey(identityKey)` |
 | `issuerKeyId` | A label for the signing role, such as `repair bench 1`, at most 256 bytes. It does not select a key |
@@ -143,7 +165,7 @@ In production, replace the `ProtoWallet` with your BRC-100 wallet, for example `
 
 ## 3. Store it
 
-Send the signed claim to the registry you arranged ([registry contract](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/contracts/registry.yaml)).
+Send the signed claim to the registry you arranged ([registry contract](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/registry.yaml)).
 
 | Request or response | Required content or meaning |
 |---|---|
@@ -214,18 +236,17 @@ For your claim, select your passport, submission index and registry. Run [the fu
 
 Before attempting qualified issuance, obtain the issuer's evidence for its role, purpose, product scope and event time. The starter requires an operator-configured grant for every bound passport. An explicit declaration correcting another issuer's claim also requires permission to make that correction. The reader can verify the signature of an existing claim even when it lacks the evidence to confirm the role. [Configure lifecycle issuance grants](../migration.md#configure-lifecycle-issuance-grants).
 
-A second claim format, `dpp-epcis-lifecycle@1`, is for a party that records what happened as EPCIS data. It is not in `@bsv/dpp-protocol`, which holds no EPCIS code: import it from `@bsv/dpp-credentials/epcis-lifecycle`. Instead of one of the four event types, the claim carries one EPCIS 2.0.1 event exactly as it was captured, with `eventID`, objects, business step, locations and party roles, and binds it to each passport whose product the event names. It states the role you sign in (`observer`, `owner`, `custodian` or `authorised-reporter`) and the passports you claim it for, and it is signed over its RFC 8785 bytes under `[1, 'dpp epcis lifecycle v1']` with key identifier `event`. `buildEpcisLifecycleClaim` refuses an event that names no object, so a business step, a sale or a token transfer alone is never issued as an event, and `signEpcisLifecycleClaim` signs through the same wallet call as the native claim. `verifyEpcisLifecycleClaim` reports structure, semantics, product binding, signature, authority, possession, ownership, anchor, inclusion and correction state each on its own, and the anchor is one output per bound passport. A passport's verification report takes the claim through its `credentialVerifier`, which `epcisLifecycleCredentialVerifierFor` returns. The rules are in `spec/epcis-lifecycle-claim.md` in the repository, and `fixtures/vectors/dpp/epcis-lifecycle/v1.json` holds worked examples.
+A second claim format, `dpp-epcis-lifecycle@1`, is for a party that records what happened as EPCIS data. It is not in `@bsv/dpp-protocol`, which holds no EPCIS code: import it from `@bsv/dpp-credentials/epcis-lifecycle`. Instead of one of the four event types, the claim carries one EPCIS 2.0.1 event exactly as it was captured, with `eventID`, objects, business step, locations and party roles, and binds it to each passport whose product the event names. It states the role you sign in (`observer`, `owner`, `custodian` or `authorised-reporter`) and the passports you claim it for, and it is signed over its RFC 8785 bytes under `[1, 'dpp epcis lifecycle v1']` with key identifier `event`. `buildEpcisLifecycleClaim` refuses an event that names no object, so a business step, a sale or a token transfer alone is never issued as an event, and `signEpcisLifecycleClaim` signs through the same wallet call as the native claim. `verifyEpcisLifecycleClaim` reports structure, semantics, product binding, signature, authority, possession, ownership, anchor, inclusion and correction state each on its own, and the anchor is one output per bound passport. A passport's verification report takes the claim through its `credentialVerifier`, which `epcisLifecycleCredentialVerifierFor` returns. Compare the [event rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/epcis-lifecycle-claim.md), [worked cases](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/fixtures/vectors/dpp/epcis-lifecycle/v1.json) and [report fields](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair).
 
-The native claim this page describes stays readable and verifiable, and existing claims keep their meaning. The [application starter](create-dpp-app.md#lifecycle-claims) issues lifecycle claims in the EPCIS format only and keeps the native claims it issued before as historical. Other producers of native claims still issue `dpp-lifecycle-v1` until they change, so a reader keeps verifying it. Before submitting an EPCIS claim, check that `GET /capabilities` lists `dpp-epcis-lifecycle-json@1` in `representations`. Send that representation with the exact canonical text of the signed claim in the `claim` field. The [hosted registry](https://dpp-resolver.bsvb.net/capabilities) currently advertises native lifecycle claims and external credentials. EPCIS lifecycle issuance remains outside the November conformance selection.
+The native claim this page describes stays readable and verifiable, and existing claims keep their meaning. The [application starter](create-dpp-app.md#lifecycle-claims) issues lifecycle claims in the EPCIS format only and keeps the native claims it issued before as historical. Other producers of native claims still issue `dpp-lifecycle-v1` until they change, so a reader keeps verifying it. Before submitting an EPCIS claim, check that `GET /capabilities` lists `dpp-epcis-lifecycle-json@1` in `representations`. Send that representation with the exact canonical text of the signed claim in the `claim` field. See the [dated registry capabilities](../deployment.md#services), including the supported EPCIS representation. The [release selection](../reference/conformance.md) describes which behaviours have been qualified. A supported starter workflow alone does not establish conformance.
 
 ## What is not settled
 
 - **Finding the registry.** No anchor, passport state, capability document or GS1 link names it, so a reader learns it from the passport's publisher, outside the standard.
-- **The `recordId` spelling.** The specification calls it the exact state reference without fixing its form.
-- **What was done.** A claim carries no payload, only the event's type and time, so it cannot say what was repaired, by whom or where, or hold the evidence a profile's event mapping asks for.
+- **What was done.** A native claim carries no free-form payload, only the event's type and time, so it cannot say what was repaired, by whom or where, or hold the evidence a profile's event mapping asks for.
 - **Which types exist.** None of the four lifecycle event types is for a test or certification as such. A certifier needing its own vocabulary can issue a W3C credential with its own tooling instead; [@bsv/dpp-credentials](dpp-credentials.md) verifies it under `vc-di-ecdsa-rdfc-2019@1`.
 - **Being accepted.** Identity is at Ring 0: your key identifies you, and only the platform account vouches for who holds it. No route yet puts a claimant on readers' lists, and a role such as a notified body for conformity claims would need an identity ring that is not live ([identity and authority](../learn/identity-and-authority.md)).
-- **Writing to the hosted services.** Storing on the hosted registry and announcing to the hosted index need tokens the programme holds.
+- **Writing to the hosted services.** Storing a claim requires the registry’s write token. Announcing an anchor requires the index’s submit token and an allowed anchoring key. [Registering a state publisher](../deployment.md#registration-and-operator-keys) does not grant either registry access or authority to anchor.
 
 [Known limitations](../operate/limitations.md) lists the reference services' other open gaps.
 

@@ -4,6 +4,8 @@ Writers and operators can use this page to retain transaction evidence and deliv
 
 If you created an app with `npm create @bsv/dpp-app`, follow [Run on testnet or mainnet](../packages/create-dpp-app.md#run-on-testnet-or-mainnet) to configure the network, fund the wallet and connect an index.
 
+You can read the [example passport](../README.md#try-the-hosted-demonstration) without buying BSV or setting up a wallet. Publishing an update is different. The business or its provider uses a wallet to sign and pay. **Check when you pay** before a live write. The [starter’s order depends on the index](../packages/build-an-application.md#when-the-index-refuses-a-state).
+
 ## Before a dry run or live write
 
 | Mode | Required inputs and their source |
@@ -16,7 +18,7 @@ If you created an app with `npm create @bsv/dpp-app`, follow [Run on testnet or 
 ## Follow one write
 
 1. Run `node examples/write-passport-v2.mjs --dry-run` before a funded operation ([dry run](../quick-start.md#write-a-passport-without-spending-anything), [write a passport](../packages/build-an-application.md#3-write-a-passport)). Stop and resolve any failed check before writing live. The live example writes a version 2 `ISSUE` and `UPDATE`. `examples/write-passport.mjs` is a historical version 1 dry run and refuses to write live; a new passport never starts at version 1.
-2. Follow the transaction through each component and retain its result:
+2. Follow the transaction through each component and retain its result. The example below assumes draft admission and retraction.
 
 | Step | Component and result to retain |
 |---|---|
@@ -45,8 +47,7 @@ The writer needs a BRC-100 wallet. The standard names the interface, not a produ
 
 | Compatibility or build requirement | Rule |
 |---|---|
-| Current release set | `@bsv/sdk` 2.8.10; `@bsv/wallet-toolbox` 2.14.3 and `@bsv/wallet-toolbox-client` 2.14.3 install beside that single version. |
-| Local source builds | The starter pins `@bsv/wallet-toolbox@2.18.0` and the index pins `@bsv/wallet-toolbox-client@2.18.0`. Both use `@bsv/sdk@4.1.2`. |
+| [Published beta.17](../reference/release-sets.md#compatibility-matrix) | The starter pins `@bsv/wallet-toolbox@2.18.0` and the index uses `@bsv/wallet-toolbox-client@2.18.0`. Both use `@bsv/sdk@4.1.2`. |
 | Earlier toolbox versions | Some declare an older SDK range but call methods introduced in SDK 2.8.0. Installation can succeed while sending or receiving fails. Choose the named version or check the toolbox's changes. |
 | Module formats | `@bsv/wallet-toolbox` uses CommonJS and the SDK's CommonJS build. DPP packages use ES modules and its ES module build, so one process holds two SDK instances even with one installed version. `@bsv/wallet-toolbox-client` also ships an ES module build, loaded by an ES module application. |
 | Values crossing the wallet boundary | Exchange transactions, BEEF, scripts and keys as bytes or hex, as BRC-100 does. Build SDK objects needed by DPP packages from the application's own `@bsv/sdk` import. |
@@ -63,6 +64,9 @@ The reference deployment uses the client package against a storage server, with 
 | [Wallet infrastructure](https://bsv-blockchain.github.io/ts-stack/infrastructure/wallet-infra/) | The storage server a client-package wallet can use |
 
 ## Handle interruptions
+
+If the issue form lost its answer, reopen it in the same browser with the same account and brand. Use **Check again** to look up the saved operation. Keep the operation ID for the operator. A second issue request could spend again. Once the wallet reports acceptance, [check whether the reader has a proof](../learn/evidence-and-freshness.md#results-you-will-see-first).
+
 
 | Interruption | Action |
 |---|---|
@@ -86,7 +90,7 @@ An accepted request returns HTTP 200 with `status: retracted`; any predecessor b
 
 | Integration task | Source |
 |---|---|
-| Supply a wallet and invoke the writer | [Writer example](https://github.com/bsv-blockchain/dpp/blob/aea0afb775c88ecb72bcb1ef83c1c2f03cf7b6c7/examples/write-passport-v2.mjs) |
-| Implement the writer's operational duties | [Writing source](https://github.com/bsv-blockchain/dpp/blob/5bf77e7a858d7b380a0ebcd0f46d2d5eea6393cf/spec/writing.md) |
-| Interpret admission, proof ingestion and retraction | [Overlay contract](https://github.com/bsv-blockchain/dpp/blob/e65498a9570fbb5e859021225875fe7197a06f34/contracts/overlay.yaml) |
-| Interpret inclusion or unavailable headers | [Verification report](https://github.com/bsv-blockchain/dpp/blob/e65498a9570fbb5e859021225875fe7197a06f34/spec/verification.md) |
+| Supply a wallet and invoke the writer | [Writer example](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/write-passport-v2.mjs) |
+| Implement the writer's operational duties | [Writing source](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/writing.md) |
+| Interpret admission, proof ingestion and retraction | [Overlay contract](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/overlay.yaml) |
+| Interpret inclusion or unavailable headers | [Verification report](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/verification.md) |

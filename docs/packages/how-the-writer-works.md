@@ -52,7 +52,7 @@ All three values come from the wallet, and no key leaves it.
 | Controller key | The identity key derived for this passport, in the same wallet, under `[1, 'dpp owner v1']` (`OWNER_PROTOCOL_ID` in `@bsv/dpp-protocol`), with the passport identifier as key identifier and counterparty `self` | `ownerIdentityKey` in the package's state data, field 6 of the record, and the key every state's output is locked to |
 | Control linkage | The scalar that proves the controller key came from the identity key | `controlLinkage`, field 14, on every state after the genesis |
 
-The actor's identity key is not the controller key, so every later state carries the linkage to prove control of the state it spends. A state without it is refused ([record model version 2](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model-v2.md) section 6). The wallet reveals the linkage to itself, your application decrypts it once, and it is then public on chain.
+The actor's identity key is not the controller key, so every later state carries the linkage to prove control of the state it spends. A state without it is refused ([record model version 2](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model-v2.md) section 6). The wallet reveals the linkage to itself, your application decrypts it once, and it is then public on chain.
 
 Fragment from `run` in `examples/write-passport-v2.mjs`:
 
@@ -66,7 +66,7 @@ const controlLinkage = await decryptOwnerLinkage(await revealOwnerLinkage(passpo
 
 ## The owner tier
 
-A profile's restricted fields, every tier but `public`, form the owner tier and never go on chain. Encrypt them with the wallet, keep the ciphertext off chain, and put only its hash in the state ([record model](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model.md) section 7). `@bsv/dpp-protocol` does not export the protocol `[2, 'dpp owner data v1']`, so copy it from that section.
+A profile's restricted fields, every tier but `public`, form the owner tier and never go on chain. Encrypt them with the wallet, keep the ciphertext off chain, and put only its hash in the state ([record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md) section 7). `@bsv/dpp-protocol` does not export the protocol `[2, 'dpp owner data v1']`, so copy it from that section.
 
 Fragment from `sealOwnerTier`. `restrictedFields` must pass `readRestrictedPayloadSchema(profile)`, such as `{ serviceNotes: '...' }` for `general@2`:
 
@@ -97,7 +97,7 @@ for (const state of journal.states) {
 }
 ```
 
-**Disclose to another party.** The `legitimate` and `authority` fields belong to the object encrypted to yourself. Disclose only the entitled party's fields with the same `encrypt` call, using that party's identity key as counterparty ([record model](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/record-model.md) section 7). For a market-surveillance authority with `authorityKey` and the sealed `restrictedFields`:
+**Disclose to another party.** The `legitimate` and `authority` fields belong to the object encrypted to yourself. Disclose only the entitled party's fields with the same `encrypt` call, using that party's identity key as counterparty ([record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md) section 7). For a market-surveillance authority with `authorityKey` and the sealed `restrictedFields`:
 
 ```js
 const manifest = readManifest(profile)
@@ -147,6 +147,9 @@ const created = await wallet.createAction({
 `created.tx` is the unsent transaction as BEEF, and `created.txid` its identifier. An issue needs no signature from your application, so the wallet returns it already signed, with no `signableTransaction`.
 
 ## Check, announce, send
+
+The script below uses an index that can withdraw a draft. The [generated app can send first](build-an-application.md#when-the-index-refuses-a-state). If sending is interrupted, [resolve the original transaction](../operate/wallet-broadcast-proofs.md#handle-interruptions) before retrying.
+
 
 1. **Check the draft.** Run the verifier's rules over `earlierStates`, empty for genesis, followed by `stateTx`, read with `Transaction.fromAtomicBEEF(created.tx)`. Fragment from `writeState`:
 
@@ -215,6 +218,8 @@ const status = result.sendWithResults?.find((r) => r.txid === txid)?.status
 
 ## Prove
 
+Use the [SDK version for your release](../operate/wallet-broadcast-proofs.md#choose-a-wallet). The [inclusion check](../start/architecture.md#how-a-reader-checks-publication) explains why a wallet’s send response is insufficient.
+
 1. Wait for mining and for the wallet to attach the merkle path, its proof of inclusion.
 2. Read the path and push it to the index. Announcing the state again leaves the index's copy unproven.
 
@@ -242,7 +247,7 @@ await fetch(`${indexUrl}/arc-ingest`, {
 | Empty basket | `outputs.BEEF` may be absent; the example handles this |
 | Tip about to be spent | `listOutputs` returns only spendable outputs. After spending, BRC-100 cannot return that state's path this way |
 | Writer cannot wait | Point the broadcaster's callback at the index's `/arc-ingest` instead |
-| Parsed BEEF in `@bsv/sdk` 2.8.10 | Read `beef.bumps`. The path is stored there, so `beef.findTxid(txid).tx.merklePath` is always `undefined` |
+| Historical SDK 2.8.10 example only | Read `beef.bumps`. The path is stored there, so `beef.findTxid(txid).tx.merklePath` is always `undefined` |
 | Callback token | Use each index's own token for `/arc-ingest`; never send one index's token to another |
 
 ## Keep
@@ -255,7 +260,7 @@ Build the `UPDATE` as you built the issue, with three differences: the data name
 
 - **The data.** `previousTxid` and `previousOutputIndex` name the tip, and `lineageGenesis` is the genesis outpoint as `{ txid, outputIndex }`. `op` is `'UPDATE'` and `controlLinkage` is the value from the keys step.
 - **The tip's BEEF** is the one the wallet gave you for the previous state: `created.tx` for the issue, `signed.tx` after that. Keep it in the journal. Once that state has its merkle path, swap in the smaller BEEF: set `stateTx.merklePath = path` and use `stateTx.toAtomicBEEF()`. If you have lost it, `listOutputs` with `basket: 'dpp'` and `include: 'entire transactions'` returns a BEEF that holds the tip, the one output still spendable. The raw transaction alone cannot stand in for it: raw hex carries neither the tip's merkle path nor its unmined ancestors, so a BEEF built from it does not verify.
-- **The unlock.** Every state's output is a PushDrop script locked to the controller key, so spending the tip takes a wallet signature under protocol `[1, 'dpp owner v1']`, key identifier the passport identifier and counterparty `self` ([custody](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/custody.md) section 3). The unlock is 73 bytes.
+- **The unlock.** Every state's output is a PushDrop script locked to the controller key, so spending the tip takes a wallet signature under protocol `[1, 'dpp owner v1']`, key identifier the passport identifier and counterparty `self` ([custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/custody.md) section 3). The unlock is 73 bytes.
 
 Fragment from `liveAdapter`, using the tip and signed `nextState` listed in the input table:
 
@@ -283,11 +288,11 @@ const signed = await wallet.signAction({
 
 The custodian holds a passport's keys for holders and recipients with no wallet of their own. For a platform that gives its users passports without wallets, it is the platform's own service. The custodian offers the passport against the current tip, the recipient accepts, and the custodian signs the acceptance as a record with `signManagedAcceptance`.
 
-The `TRANSFER` moves field 6 to the recipient's controller key, locks the new output to that same key, the `destinationKey` of the acceptance, and carries `acceptanceCommitment(record)` in `authorisationCommitment`. From then on the wallet that holds the recipient's root spends the tip: yours for a managed identity, the recipient's own when they supplied a key their wallet derived ([managed custody](https://github.com/bsv-blockchain/dpp/blob/b60cfb8eb2a71a82765c64ade9e10cb42c3b2af1/spec/managed-custody.md) section 2). `bindAcceptanceToState(record, state)` must return no failures before you send. Keep the record: a reader needs it to check the transfer, and no index or registry route serves it yet.
+The `TRANSFER` moves field 6 to the recipient's controller key, locks the new output to that same key, the `destinationKey` of the acceptance, and carries `acceptanceCommitment(record)` in `authorisationCommitment`. From then on the wallet that holds the recipient's root spends the tip: yours for a managed identity, the recipient's own when they supplied a key their wallet derived ([managed custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/managed-custody.md) section 2). `bindAcceptanceToState(record, state)` must return no failures before you send. Keep the record: a reader needs it to check the transfer, and no index or registry route serves it yet.
 
 Before signing the transfer, verify any retained owner ciphertext against the predecessor’s field 11. The giver decrypts it with the recorded sender (or `self` for a self-encrypted tier), then encrypts the same plaintext to the recipient’s identity key under the passport’s owner-data protocol and key identifier. The new field 11 commits to those bytes. The recipient uses the giver’s public identity key as the decryption counterparty. Keep that public key with the ciphertext when a later state carries the same tier.
 
-Under `managed-custody@2` the custodian signs the record through its BRC-100 wallet, with the child of its identity key for `[1, 'dpp managed record v1']`, the record's `requestId` and counterparty `anyone`, the same `createSignature` operation that signs a state; no key is held outside the wallet. A reader derives the verification key from the record's `custodian` property. Records in the superseded `dpp-managed-acceptance@1` format, signed with the identity key directly, are read under their own rule; the October set still writes them, and the November release never does. `examples/lifecycle-v2.mjs` runs the offer, the acceptance and the transfer without a network, and [managed custody](https://github.com/bsv-blockchain/dpp/blob/a508eecf467640b5b29a31eb0e0cbc3c8af5617c/spec/managed-custody.md) holds the rules.
+Under `managed-custody@2` the custodian signs the record through its BRC-100 wallet, with the child of its identity key for `[1, 'dpp managed record v1']`, the record's `requestId` and counterparty `anyone`, the same `createSignature` operation that signs a state; no key is held outside the wallet. A reader derives the verification key from the record's `custodian` property. Records in the superseded `dpp-managed-acceptance@1` format, signed with the identity key directly, are read under their own rule; the October set still writes them, and the November release never does. `examples/lifecycle-v2.mjs` runs the offer, the acceptance and the transfer without a network, and [managed custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/managed-custody.md) holds the rules.
 
 ## Retire
 

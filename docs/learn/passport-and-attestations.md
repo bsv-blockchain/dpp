@@ -1,6 +1,8 @@
 # Passport states and attestations
 
-Readers and writers can use this page to choose between a passport state and a claim, and understand what each proves. States change the product's record; claims are separate signed statements, for example from a repairer.
+The maker changes a bag’s care instructions. The workshop fixes its strap. Which of them can change the passport?
+
+The maker publishes a new version of the product record, called a **state**. The workshop signs a separate statement about the repair, called a **claim** or **attestation**. The workshop can do this without permission to rewrite the maker’s instructions. [Follow both actions](../start/follow-a-product.md) or [compare the results](evidence-and-freshness.md#did-the-workshop-record-a-repair).
 
 ## Before you start
 
@@ -24,9 +26,9 @@ New passports use record version 2, with four operations:
 
 | Version | Behaviour |
 |---|---|
-| 1 | Seven lifecycle operations: `ACTIVATE`, `SOLD`, `RESOLD`, `REPAIRED`, `RECYCLED`, `EDIT`, `TRANSFER`. Still readable; the [quick-start live passport](../quick-start.md) is one. |
+| 1 | Seven lifecycle operations: `ACTIVATE`, `SOLD`, `RESOLD`, `REPAIRED`, `RECYCLED`, `EDIT`, `TRANSFER`. Still readable. Use [the historical version 1 example](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/packages/dpp-protocol/test/chain-v1-fixture.ts) for these operations. |
 | 1 to 2 | One `UPDATE` can continue a version 1 passport as version 2 ([compatibility](versions-and-compatibility.md#record-versions-1-and-2)) |
-| 2 | Records enforce record rules; claims and profile-defined event data carry meanings such as repair |
+| 2 | The [live exercise](../quick-start.md) shows `ISSUE`, `UPDATE` and `TRANSFER`. A separate claim can describe a repair. |
 | 3 | Parked outside the standard: the token carrier, the version 2 body behind a token prefix ([parked material](../reference/parked/token-carrier/README.md)). Not read or written. |
 
 ## What a state carries
@@ -49,7 +51,7 @@ Industry profile fields each have an access tier:
 | `legitimate` | Profile-defined parties with a legitimate interest | Encrypted off chain |
 | `authority` | Notified bodies, market surveillance and other authorities | Encrypted off chain |
 
-[The owner tier](../packages/how-the-writer-works.md#the-owner-tier) shows wallet encryption of restricted fields and commitment of their hash. How the `legitimate` and `authority` tiers reach their readers is not settled yet: a state commits to one ciphertext, which reaches whoever holds its key ([known limitations](../operate/limitations.md)).
+[The owner tier](../packages/how-the-writer-works.md#the-owner-tier) shows wallet encryption of restricted fields and commitment of their hash. The [profile rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md#L36) combine the three restricted tiers into one object with one commitment. For disclosure, re-encrypt only the permitted tier for the entitled reader. The application must decide what evidence establishes that entitlement.
 
 ## Claims and anchors
 
@@ -64,7 +66,7 @@ A claim is a signed product statement separate from passport states. Four pieces
 
 A claim never spends the passport or requires its controller's agreement. A valid claim and anchor establish the signer and unchanged bytes since anchoring, not truth or issuer authority ([identity and authority](identity-and-authority.md)).
 
-A native claim has no payload. Today it records the event type, the time, the issuer and the subject, but not what was done: a repair claim cannot say which part was replaced or who did the work. A mapping to an external event model therefore finds none of the evidence it asks for, and reports `insufficient-data` wherever the profile requires that evidence. Where such details belong is not settled in the standard yet ([known limitations](../operate/limitations.md)).
+A native claim has no payload. Today it records the event type, the time, the issuer and the subject, but not what was done: a repair claim cannot say which part was replaced or who did the work. A mapping to an external event model therefore finds none of the evidence it asks for, and reports `insufficient-data` wherever the profile requires that evidence. Use the [EPCIS repair example](../packages/add-a-claim.md#follow-a-repair) for a structured event. Do not infer details the event omits.
 
 A W3C verifiable credential a partner issues is a third representation, which the packages verify beside the passport when it uses the supported external profile; native builds do not need it ([verifiable credentials](verifiable-credentials.md)).
 
@@ -102,11 +104,11 @@ Retrieving an updated passport does not establish that its repair claim was retr
 
 | Implementing | Source |
 |---|---|
-| Passport encoding, signing and transitions | [Record model](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model.md), [record model version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) |
-| Native claims, their event types and their anchors | [Attestation rules](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/rules.md) |
-| Access tiers and the owner tier | [Profiles](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/profiles.md) section 3, [record model](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model.md#7-the-owner-tier-binding) section 7 |
+| Passport encoding, signing and transitions | [Record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md), [record model version 2](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model-v2.md) |
+| Native claims, their event types and their anchors | [Attestation rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md) |
+| Access tiers and the owner tier | [Profiles](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) section 3, [record model](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model.md#7-the-owner-tier-binding) section 7 |
 | Historical anchor records | [Historical format](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/legacy-uora-anchor-v3.md) |
-| Credential representations | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/spec/external-credential-profile.md), the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/vsc-profile.md) |
+| Credential representations | [External credential profile](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/external-credential-profile.md), the parked [VSC profile](https://github.com/bsv-blockchain/dpp/blob/fc73e35145d19c802c4cd566b4396f5a2b79a75b/spec/vsc-profile.md) |
 
 The record format selects its source. The [fixture guide](../implement/fixture-runner.md#source-gaps) lists source disagreements. Historical-anchor issuers beyond `did:key` remain an [open decision](../start/status.md#open-decisions); new anchors are unaffected.
 

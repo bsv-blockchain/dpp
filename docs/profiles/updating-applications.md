@@ -8,7 +8,7 @@ Application owners can use this procedure to adopt a profile version; profile an
 |---|---|
 | Old and proposed profile identifiers | Your application's selection and the proposed release. |
 | Built source checkout | Checkout containing both versions; record its commit and run `npm ci` and `npm run build`. The [reviewed example checkout](../quick-start.md#get-the-code) contains the examples below. |
-| Installed package selection | Application dependencies and lockfile. The own-project comparison below uses `@bsv/dpp-profiles@0.3.0-beta.7`. |
+| Installed package selection | Application dependencies and lockfile. The earlier comparison used `@bsv/dpp-profiles@0.3.0-beta.7`. For a new project choose the version in the release matrix. |
 | Application owner and baseline | Consuming application's technical owner, revision, supported reads and writes, and deployment configuration. |
 
 See [versions and dates](#keep-the-versions-and-dates-separate) before comparing selections.
@@ -19,7 +19,7 @@ See [versions and dates](#keep-the-versions-and-dates-separate) before comparing
 
 | Source | What to check |
 |---|---|
-| Package | `npm view @bsv/dpp-profiles dist-tags` shows the newest prerelease under `latest` (0.3.0-beta.7 today). Install an exact version. |
+| Package | Check `npm view @bsv/dpp-profiles dist-tags` and compare with the [selected release](../reference/release-sets.md#compatibility-matrix). Beta.17 pins `@bsv/dpp-profiles@0.3.0-beta.14`. Preserve the exact dependency and lockfile. |
 | Release | [Release sets](../reference/release-sets.md) names the current set and packages; the repository's `CHANGELOG.md` records release changes. |
 | Profile | Manifest `status` is `current`, `draft` or `superseded`. New versions arrive as `draft` and become `current` only at a later reviewed cutover. |
 
@@ -131,7 +131,7 @@ Start with [step 2's structural report](#2-see-what-changed), then supply operat
 
 | Supplied today | Proposed additions, not supplied services |
 |---|---|
-| Versioned manifests, generated schemas, frozen digests, succession metadata, change report and package consumer check ([release tooling](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/release/README.md), [consumer check](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/scripts/consumer-check.mjs)) | Cross-application notifications, consumer ownership register, automated adoption tracking and automatically opened upgrade proposals |
+| Versioned manifests, generated schemas, frozen digests, succession metadata, change report and package consumer check ([release tooling](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/release/README.md), [consumer check](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/scripts/consumer-check.mjs)) | Cross-application notifications, consumer ownership register, automated adoption tracking and automatically opened upgrade proposals |
 
 Follow [publish a profile package update](../reference/publishing-profile-updates.md) for publication itself.
 
@@ -148,7 +148,7 @@ Follow [publish a profile package update](../reference/publishing-profile-update
 
 Record package release date, profile status, regulatory dates and application deployment date separately. A published draft permits explicit evaluation; installation does not make it suitable for a conformance claim. A future legal date cannot switch application selection.
 
-The [profile specification](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/spec/profiles.md) defines freezing and succession. Preserve frozen historical definitions. Meaning changes require a reviewed successor with a migration outcome for each predecessor field. Succession metadata describes changes; it does not execute migration.
+The [profile specification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profiles.md) defines freezing and succession. Preserve frozen historical definitions. Meaning changes require a reviewed successor with a migration outcome for each predecessor field. Succession metadata describes changes; it does not execute migration.
 
 ### How the reference application adopts a release
 

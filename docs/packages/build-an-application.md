@@ -1,8 +1,10 @@
 # Build an application with the packages
 
-Application developers can follow this route to add passport reading and writing: run an index, issue and update a demonstration passport with a funded wallet, then verify it with a reader. Begin with the [offline quick start](../quick-start.md) if you have not yet checked a passport.
+Start by [reading a published battery passport](#1-read-a-passport) in JavaScript. You need Node.js, the packages below and internet access. You can stop after checking the result. Reading requires no wallet, funding or Docker. To work offline after setup, [check the test battery](../quick-start.md#check-the-test-passports-offline).
 
-For a complete platform, first make [your platform brief](../start/plan-your-platform.md) and choose [which components and services you supply](../start/choose-components-and-services.md). A provider can replace your own index if it supports the required network, profiles, admission and access. The optional [hosted application](../deployment.md) demonstrates both open sample brands, which write nothing to the chain, and created brands, which can write real mainnet sample transactions.
+To add a workshop’s record, [choose a claim format](add-a-claim.md#choose-the-format-before-signing). To publish the maker’s own records, agree on the network, fees and permissions with a provider or run your own index. The writing exercise later on this page uses a funded wallet and can spend real money.
+
+For a new app, [make a passport for a bag on your computer](../start/app-quick-start.md). For a full service, [plan for one product](../start/plan-your-platform.md) and [decide which parts to run yourself](../start/choose-components-and-services.md).
 
 ## Before you start
 
@@ -10,6 +12,7 @@ Choose a route before gathering inputs. Docker, index secrets and index header s
 
 | Route | Additional inputs and source |
 |---|---|
+| Read the example in step 1 | Node.js 22 or later, installed packages and access to the public index and block headers |
 | Offline dry run | The runtime and built checkout below; no wallet, funds or network |
 | Generated application | A new project directory and network access for npm dependencies; run commands inside the generated project |
 | Own reference index | Docker, the header-source key and secrets listed below |
@@ -19,7 +22,7 @@ Choose a route before gathering inputs. Docker, index secrets and index header s
 | You need | Why | How to get it or check it |
 |---|---|---|
 | Node 22 or later | Everything here is ECMAScript modules | `node --version` prints `v22` or higher |
-| A built checkout of the selected source revision | Builds your index and runs the examples | Follow [Get the code](../quick-start.md#get-the-code), including its pinned checkout. Run repository commands from that directory; [source access](README.md#source-access) distinguishes it from npm archives |
+| A built checkout of the selected source revision | Builds your index and runs the examples | Follow [Get the code](../quick-start.md#get-the-code), and record the revision printed by `git rev-parse HEAD`. Run repository commands from that directory; [source access](README.md#source-access) distinguishes it from npm archives |
 | Docker with Compose | Runs your index and its database | `docker compose version` |
 | A wallet that answers the BRC-100 interface, unlocked on this machine and funded | Signs and sends every state | "Fund the wallet", below |
 | A WhatsOnChain API key | Your index's source of block headers. Anonymous access allows only a few requests a second | From WhatsOnChain. It goes in your index's settings in step 2 |
@@ -37,6 +40,8 @@ To test unreleased source instead, [pack and install local archives](README.md#t
 Validate the payload against its declared profile with the [profile checker](dpp-profiles.md#check-a-payload-against-its-profile); signatures and linkage do not validate product data. Keep the journal and evidence from steps 3 and 5. The packages do not supply your full application, permissions or background scheduler.
 
 ### Fund the wallet
+
+**Reading only?** [Skip to step 1](#1-read-a-passport). Funding and choosing a new identifier are for the writing exercise.
 
 Use a [supported wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet) and its receive flow to fund it before a live run.
 
@@ -129,7 +134,7 @@ For deployment, connect a compatible index or [run your own](../operate/README.m
 
 ## 1. Read a passport
 
-Save this as `read-passport.mjs` in the checkout root and run `node read-passport.mjs`. With no settings it reads a version 2 demonstration passport under the prefix 952 from the [hosted reference](../deployment.md#the-hosted-reference), which serves lookups to anyone. Later it checks what you write.
+Save this as `read-passport.mjs` in the project where you installed the packages or in the built checkout root. Run `node read-passport.mjs`. With no settings it reads a version 2 demonstration passport under the prefix 952 from the [hosted reference](../deployment.md#the-hosted-reference), which serves lookups to anyone. Later it checks what you write.
 
 ```js
 import { Beef, WhatsOnChain } from '@bsv/sdk'
@@ -182,7 +187,7 @@ for (const check of report.checks) console.log(check.name, check.status, check.r
 
 BEEF (Background Evaluation Extended Format) carries a transaction and its ancestors' proofs between indexes and wallets. `Beef.fromBinary` reads it; `chainFromBeef` orders states oldest first. This reader trusts publisher keys from `GET /capabilities`. To verify keys and their windows, fetch the signed chain from `GET /publisher-policy` and replace `publisherKeys` with `publisherPolicy: { chain, operatorIdentityKeys }`, using keys obtained from the operator ([tell operators apart](../operate/federation.md#tell-operators-apart)).
 
-In about four seconds it prints one line per check. These five read `pass`, as do `subjectBinding` and `evidenceAvailability`:
+The reader prints one line per check. With the sample history and block headers available, expect the following five results plus `subjectBinding pass` and `evidenceAvailability pass`. If the reader cannot get the headers, it can still check the signatures and links.
 
 ```
 recordEncoding pass
@@ -196,6 +201,7 @@ inclusion pass
 |---|---|
 | Claim checks: `unknown`, `no-evidence` | This reader supplies no claims or anchors; [gather a passport's evidence](dpp-protocol.md#gather-a-passports-evidence) adds them |
 | `issuerAuthority`: `unknown`, `policy-missing` | No issuer policy was supplied |
+| `schema`, `unknown`, `schema-unavailable` | This example does not pass a product validator. [Check the product fields](dpp-profiles.md#check-a-payload-against-its-profile) separately. |
 | `inclusion`: `unknown`, `header-source-unavailable` | The header source refused a question. Retry after a few seconds or prefix the command with `WOC_API_KEY=<your key>` |
 
 Your reader produces the report from bytes found by the index. Each check answers `pass`, `fail`, `unknown` or `not-applicable` with a reason ([reading the report](../learn/evidence-and-freshness.md)). Use `examples/verify-passport.mjs` for all reader options and the [reader guide](../implement/roles/passport-reader.md) for its rules. [Gather a passport's evidence](dpp-protocol.md#gather-a-passports-evidence) adds claims, anchors, a later-state check and accepted parties.
@@ -209,9 +215,9 @@ Choose one index route:
 | Arranged provider | Verify the provider inputs listed above, then continue to step 3 with its settings |
 | Your own index | Follow 2.1 to 2.5 below: the repository's Compose preset, [run the index with Docker Compose](../operate/README.md) in brief |
 
-The hosted reference admits the programme's two publisher keys. It provides no general write entitlement or general-use `POST /submit` and `POST /arc-ingest` tokens ([access details](../deployment.md#what-is-open-and-what-needs-a-token)).
+For the hosted index, [check the registration rules](../deployment.md#registration-and-operator-keys). Mainnet registration requires approval. Testnet registration is open. Check `GET /capabilities` for the admitted publisher keys and obtain separate submit and callback tokens for your key before attempting a write.
 
-Read your writes from your index. The hosted index does not hold them, so `dpp.bsvb.net/verify`, which reads it, cannot find them. Another index receives your records only if its operator names yours as a peer ([federation](../operate/federation.md)).
+Read a new record from the index that accepted it. For the hosted verifier to find a record published through a different index, its own index must first receive and accept that record. [Check how the indexes exchange records](../operate/federation.md) before relying on a second copy.
 
 ### 2.1 Find your wallet's identity key
 
@@ -225,7 +231,7 @@ const { publicKey } = await wallet.getPublicKey({ identityKey: true })
 console.log(publicKey)
 ```
 
-Expect 66 hexadecimal characters. `localhost` is the originator, the hostname by which the wallet knows the program. In Node, `@bsv/sdk` 2.8.10 needs it to find a local wallet; otherwise it reports no wallet even when one is running.
+Expect 66 hexadecimal characters. `localhost` is the originator, the hostname by which the wallet knows the program. Use the originator your wallet expects and check the [SDK and wallet versions](../operate/wallet-broadcast-proofs.md#choose-a-wallet) together.
 
 ### 2.2 Create the settings file and two secrets
 
@@ -278,7 +284,9 @@ You should see the key from 2.1 under `publisher keys`, and the custody profile 
 
 ## 3. Write a passport
 
-Every state goes through six steps, in this order ([writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/writing.md)):
+**Before paying**, check which index you use. The example below announces a draft before sending. The generated app can send first on a custom index. In that case you may pay a transaction fee even if the index refuses the record. [Check the order and recovery steps](#when-the-index-refuses-a-state).
+
+For an index supporting draft admission and retraction, this example uses six steps ([writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/writing.md)):
 
 1. Build the state and its transaction unsent: signed by the wallet but not sent, so it spends nothing yet.
 2. Check it with the reader's own rules.
@@ -287,7 +295,7 @@ Every state goes through six steps, in this order ([writing lifecycle](https://g
 5. Once the wallet has the merkle path, the proof that the transaction is in a block, push it to the index's `POST /arc-ingest` with that index's own callback token.
 6. Keep the transaction, its BEEF and its proof in your journal for the passport's life.
 
-`examples/write-passport-v2.mjs` does all six for an `ISSUE`, a passport's first state, then an `UPDATE`, a later state that changes its data and spends the one before. Run it dry first, then live.
+`examples/write-passport-v2.mjs` does all six for an `ISSUE`, a passport's first state, then an `UPDATE`, a later state that changes its data and spends the one before. Run it dry first. The live example spends mainnet funds.
 
 ### Run the dry run
 
@@ -391,6 +399,18 @@ Journal each operation before acting: the state, unsent transaction, index answe
 
 ### When the index refuses a state
 
+An index decides whether to list a transaction. The network decides whether to accept it. The [starter](create-dpp-app.md#run-on-testnet-or-mainnet) keeps the transaction in a journal so it can continue after an interruption.
+
+| Situation | What happens to the fee? | Next action |
+|---|---|---|
+| Draft admission is enabled and the index explicitly refuses | The starter aborts before sending. No mining fee is spent. | Correct the refusal before preparing a new draft. |
+| Custom index without confirmed retraction support | The wallet sends first by default. The fee may already be spent when admission fails. | Keep the original transaction. Resolve the refusal and let the worker announce the same bytes. |
+| The index cannot be reached | The wallet may still send. A timeout does not tell you the outcome. | Inspect the journal and retry the original announcement as needed. |
+| The wallet did not answer | Payment is uncertain. | Check the existing operation ID and resolve the retained transaction before another write. [Recover an interrupted send](../operate/wallet-broadcast-proofs.md#handle-interruptions). |
+
+The starter permits draft admission on its in-process index and the two reference base URLs. For another index, set `INDEX_RETRACTION_URL` to exactly `INDEX_URL` only after the operator confirms `POST /retract` support. Retraction withdraws an unsent or refused draft from that index. It cannot undo a confirmed transaction.
+
+
 A refused state gets HTTP 200, `X-Admission: tm_dpp=none` and nothing admitted. `X-Admission-Refusal` names the failed check, for example `X-Admission-Refusal: tm_dpp=predecessor-not-admitted`, using the verification report's own code where the report names the same failure. The dry run shows one.
 
 | Code | What failed | What to do |
@@ -425,9 +445,9 @@ To run a second index and exchange records with it, see [federation](../operate/
 
 | Question | Page |
 |---|---|
-| What each field of a version 2 state means | [Record model version 2](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/record-model-v2.md) |
-| What a writer must do, step by step | [Writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/writing.md) |
-| Where the lock sits and who may spend it | [Custody](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/custody.md) |
-| What a reader checks | [Verification](https://github.com/bsv-blockchain/dpp/blob/7e0e9386bc0af9ae0e941c2d0676845c3ac513ea/spec/verification.md) |
-| What the index admits and serves | [Services](https://github.com/bsv-blockchain/dpp/blob/ace901659baf2e4f6ec1d2ff610454eb63bc6faf/spec/services.md) and the [HTTP contracts](../reference/contracts.md) |
+| What each field of a version 2 state means | [Record model version 2](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model-v2.md) |
+| What a writer must do, step by step | [Writing lifecycle](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/writing.md) |
+| Where the lock sits and who may spend it | [Custody](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/custody.md) |
+| What a reader checks | [Verification](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/verification.md) |
+| What the index admits and serves | [Services](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/services.md) and the [HTTP contracts](../reference/contracts.md) |
 | Which wallet to use | [Choose a wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet) |

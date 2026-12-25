@@ -2,6 +2,18 @@
 
 Operators can use this page to plan service ownership, provider access, deployment and recovery. You can operate one standard role without operating every role.
 
+## Use a provider or run it yourself?
+
+Start with a question a customer might ask. “Can I still read my repair record next year?” Decide who will keep the signed files, keep the printed link working and help the customer when a check is inconclusive.
+
+| If you need to | A provider can | Your team still decides |
+|---|---|---|
+| Display an existing history | Run the index that finds versions and the registry that keeps signed statements | Which sources to trust, how to handle a missing statement and what the page shows |
+| Publish changes | Supply wallet or publishing services under agreed terms | Who can approve changes, which fields stay private, who pays and when |
+| Change providers | Supply exports and help transfer control | Whether the old label still opens, the files verify and a new update can be authorised |
+
+[Compare hosted services](../deployment.md#services) or [start one service locally](README.md#choose-services). Before using customer information, [rehearse recovery](export-import-recovery.md#check-the-result).
+
 ## Deployment inputs
 
 | Input | Obtain from |

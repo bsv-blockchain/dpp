@@ -1,6 +1,6 @@
-# Choose an interoperability profile
+# Use the barcodes, records and certificates you already have
 
-Teams with GS1 Digital Links, EPCIS events, W3C Verifiable Credentials or product data split by model, batch and item can use this page to choose a passport integration route. Each route provides an example and a guide; none writes a passport state.
+A barcode can lead a customer to a passport. Shipment records can show what a supplier recorded. A certificate can carry a signed statement from another business. Choose what you want the receiving app to do before selecting a format.
 
 ## Before running an example
 
@@ -8,13 +8,16 @@ Teams with GS1 Digital Links, EPCIS events, W3C Verifiable Credentials or produc
 |---|---|
 | Runtime and checkout | Node 22 or later, npm and git; obtain the checkout through [setup](../quick-start.md#get-the-code). |
 | Completed build | Run `npm ci` and `npm run build` in the checkout root. Setup needs network access. |
-| Example execution | Run the selected `node examples/<name>.mjs` command below from that root. Examples need no network or wallet. |
+| Example execution | Run the selected `node examples/<name>.mjs` command below from that root. The basic examples require no funded wallet. The EPCIS example needs a one-time [download of GS1 files](../packages/dpp-credentials.md#gs1-files) before use offline. |
 
 | You already have | What the route does | Profile | What the packages do | Example | Page |
 |---|---|---|---|---|---|
 | GS1 barcodes, or a GS1 resolver | Lets a scanned code lead to a passport and its evidence | `gs1-digital-link@1` | Parse and decompress Digital Links; build and read linksets (`@bsv/dpp-profiles`) | [`node examples/resolve-digital-link.mjs`](https://github.com/bsv-blockchain/dpp/blob/1d610d7a66ab571756cb406b8654f0751e924036/examples/resolve-digital-link.mjs) | [GS1 discovery](gs1-discovery.md) |
-| An EPCIS 2.0 event repository | Keeps supply-chain events, unchanged, as evidence beside a passport | `epcis-json@1` | Parse, validate, digest and classify each arrival (`@bsv/dpp-credentials/epcis-source`); import a file into your storage, pull pages from a source's standard events query and export either unchanged (`@bsv/dpp-credentials/epcis-exchange`); never sign | [`node examples/import-epcis.mjs`](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/examples/import-epcis.mjs) | [EPCIS source exchange](epcis.md) |
-| Credentials from other issuers (VC Data Model 2.0, `did:web`) | Verifies them and folds the result into the passport report | `vc-di-ecdsa-rdfc-2019@1` | Verify only; there is no issuance (`@bsv/dpp-credentials/exchange`) | [`node examples/verify-external-credential.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/verify-external-credential.mjs) | [External credentials](external-credentials.md) |
+| An EPCIS 2.0 event repository | Keeps supply-chain events, unchanged, as evidence beside a passport | `epcis-json@1` | Parse, validate, digest and classify each arrival (`@bsv/dpp-credentials/epcis-source`); import a file into your storage, pull pages from a source's standard events query and export either unchanged (`@bsv/dpp-credentials/epcis-exchange`); never sign | [`node examples/import-epcis.mjs`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/import-epcis.mjs) | [EPCIS source exchange](epcis.md) |
+| Credentials from other issuers (VC Data Model 2.0, `did:web`) | Verifies them and folds the result into the passport report | `vc-di-ecdsa-rdfc-2019@1` | Verify incoming credentials under this profile only (`@bsv/dpp-credentials/exchange`) | [`node examples/verify-external-credential.mjs`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/examples/verify-external-credential.mjs) | [External credentials](external-credentials.md) |
+| An observed repair or collection | Sign one event against the products involved | `dpp-epcis-lifecycle@1` | Build, sign and verify events | [Worked repair](../packages/add-a-claim.md#follow-a-repair) | [Claim checks](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair) |
+| A public passport to share with a partner | Issue and revoke a W3C credential | Passport exchange | Issue a public view and supply status evidence | [Local exchange](../packages/dpp-credentials.md#passport-exchange) | [Issuance and revocation](../packages/dpp-credentials.md#passport-exchange) |
+| A partner testing UNTP | Compare a proposed exchange format with their implementation | Experimental 0.8.0 snapshot | Check the recorded discovery limitation before testing | [Compatibility result](#experimental-passport-exchange) | [Experimental mapping](#experimental-passport-exchange) |
 | Product data by model, batch and item | Computes a reproducible product view for a passport page | None: a projection is a data document and a reference feature of the package, outside the standard | Project and check the digest (`@bsv/dpp-profiles`) | [`node examples/project-passport.mjs`](https://github.com/bsv-blockchain/dpp/blob/dab99763c76e4ab192a50b8dc88fe0bcb4c5ee8d/examples/project-passport.mjs) | [Projections](projections.md) |
 
 The current release set, `dpp-release-2026-12-6`, like the earlier `dpp-release-2026-11`, carries the EPCIS route's strict parsing, schema validation, event digests and arrival classification. From 12 November 2026 the selection claims no optional profile, so it withholds `epcis-source-import-1`, the claim on that route. The earlier `epcis-source-exchange-1`, which also covered the parked mapping, moved to the ledger archive the same day.
@@ -30,7 +33,7 @@ Imports and projections are separate from passport operations:
 | External credential verification | Shared-report findings: `externalCredentialProof`, `schema`, `credentialTime`, `credentialStatus`, `issuerAuthority` and `evidenceAvailability`. |
 | Projection | Product view with its own digest for a passport page. |
 
-Keep original sources and mapping results so participants can see what survived exchange. Agree representation and profile version with the receiving party before live exchange. The [interoperability profile schema](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/packages/dpp-profiles/schemas/interoperability-profile.schema.json) and [exchange source](https://github.com/bsv-blockchain/dpp/blob/efc66f53b9d9140c22613739504923409f1aea3f/spec/exchange.md) define profile selection.
+Keep original sources and mapping results so participants can see what survived exchange. Agree representation and profile version with the receiving party before live exchange. The [interoperability profile schema](https://github.com/bsv-blockchain/dpp/blob/bb82d30c988f7432e3157f8d60296855c7c935ba/packages/dpp-profiles/schemas/interoperability-profile.schema.json) and [exchange source](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/exchange.md) define profile selection.
 
 ## Experimental passport exchange
 

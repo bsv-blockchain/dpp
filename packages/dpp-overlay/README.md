@@ -2,17 +2,17 @@
 
 The maintained DPP index runtime.
 
-**To run a new index, use the repository's operator preset.** [`deploy/`](../../deploy/README.md) runs this package's image with a persistent MongoDB on Docker Compose, configured from one env file; `dpp-index connection` then writes the connection file an application server reads. This page covers direct integration and the runtime configuration both routes share. An application that only connects to an existing index over HTTP needs no hosting package.
+**To run a new index, use the repository's operator preset.** [`deploy/`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/deploy/README.md) runs this package's image with a persistent MongoDB on Docker Compose, configured from one env file; `dpp-index connection` then writes the connection file an application server reads. This page covers direct integration and the runtime configuration both routes share. An application that only connects to an existing index over HTTP needs no hosting package.
 
-**One runtime, two deliveries.** The npm package with its `dpp-index` command and the `dpp-index` image built from [`Dockerfile`](Dockerfile) are the same built files, started by the same code and configured by the same environment. The image is labelled with the source revision, the release set and this package's version, and `scripts/delivery-parity.mjs` in the repository holds the two to one another over HTTP. Installing the package brings no validator service and no validation engine: the index never calls one.
+**One runtime, two deliveries.** The npm package with its `dpp-index` command and the `dpp-index` image built from [`Dockerfile`](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/dpp-overlay/Dockerfile) are the same built files, started by the same code and configured by the same environment. The image is labelled with the source revision, the release set and this package's version, and `scripts/delivery-parity.mjs` in the repository holds the two to one another over HTTP. Installing the package brings no validator service and no validation engine: the index never calls one.
 
 **Experimental prerelease:** For implementation and interoperability testing. APIs may change significantly before a stable release. Pin exact package versions and retain your lockfile. This package is not declared production-ready. Package versions are separate from the specification, wire-format and frozen profile versions they implement.
 
 ## Install
 
-For a custom integration, install the runtime directly. The operator preset accepts a published image pinned by digest or a [local build](../../docs/operate/README.md#build-from-source).
+For a custom integration, install the runtime directly. The operator preset accepts a published image pinned by digest or a [local build](https://dpp.bsvb.net/docs/overview/operate#build-from-source).
 
-This is `@bsv/dpp-overlay@0.4.0-beta.19`, selected by `dpp-release-2026-12-6`. See [release history](../../docs/reference/release-history.md). To test unreleased changes from a checkout, [install local archives](../../docs/packages/README.md#test-unreleased-source). After publication, install the exact package from npm.
+This is `@bsv/dpp-overlay@0.4.0-beta.19`, selected by `dpp-release-2026-12-6`. See [release history](https://dpp.bsvb.net/docs/releases/release-history). To test unreleased changes from a checkout, [install local archives](https://dpp.bsvb.net/docs/reference/packages#test-unreleased-source). After publication, install the exact package from npm.
 
 ```sh
 npm install --save-exact @bsv/dpp-overlay@0.4.0-beta.19
@@ -35,7 +35,7 @@ the demonstration app uses it: both components run in process against
 
 **As a service.** `@bsv/dpp-overlay/server` exports the HTTP host for the same topic and lookup components, speaking the ecosystem's standard wire (BRC-22 `POST /submit`, BRC-24 `POST /lookup`, `POST /arc-ingest` for Merkle proofs, plus `GET /health`), the extension routes documented below, and the GASP routes a synchronising peer reads. Importing starts nothing. Call `runFromEnvironment()` to run the configured operator process, or use the installed `dpp-index --env-file operator.env` command. `dpp-index --help` describes the entry point. Existing source and Docker startup paths still work.
 
-The [operator preset](../../deploy/README.md) runs this HTTP host with MongoDB, its configuration and the application connection command below. Its example configuration selects managed custody; custom integrations can configure their own policies.
+The [operator preset](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/deploy/README.md) runs this HTTP host with MongoDB, its configuration and the application connection command below. Its example configuration selects managed custody; custom integrations can configure their own policies.
 
 **An application's connection.** `dpp-index connection` issues one application its submit and callback tokens, bound to its publisher key, into the store `dpp-index tokens` uses, revokes the pair the same `--label` (default `app`) issued that key before, and prints the four settings the application starter reads as an env file on stdout: `NETWORK`, `INDEX_URL`, `INDEX_SUBMIT_TOKEN` and `INDEX_CALLBACK_TOKEN`. The publisher defaults to `SERVICE_IDENTITY_KEY`, the address to `PUBLIC_URL`; `--publisher` and `--url` override them. Redirect the output into a private file: the tokens appear once and only their SHA-256 is stored.
 
@@ -45,7 +45,7 @@ A missing or malformed block header returns HTTP 503. A valid header with a conf
 
 ## Running it
 
-These commands are for developing the runtime from this package's source directory. The operator preset has its own commands in [`deploy/README.md`](../../deploy/README.md).
+These commands are for developing the runtime from this package's source directory. The operator preset has its own commands in [`deploy/README.md`](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/deploy/README.md).
 
 ```
 npm run build      # tsc to dist/, needed before start and before the app imports it
@@ -60,7 +60,7 @@ Configuration uses environment variables. The executable can load an explicit `-
 docker build -f packages/dpp-overlay/Dockerfile -t dpp-index:local .
 ```
 
-That build is labelled `unknown`. `node scripts/release-images.mjs build`, run from the repository root, passes the four build arguments that label an image with its source revision, its release set and this package's version, and `node scripts/release-images.mjs inspect dpp-index=dpp-index:local` reads them back. The image carries `LICENSE`, `NOTICE` and `PATENTS` and the MongoDB driver, never a MongoDB server: the database is a separate program, which the preset pulls from its publisher under that publisher's licence ([the preset's images and licences](../../deploy/README.md#images-and-licences)).
+That build is labelled `unknown`. `node scripts/release-images.mjs build`, run from the repository root, passes the four build arguments that label an image with its source revision, its release set and this package's version, and `node scripts/release-images.mjs inspect dpp-index=dpp-index:local` reads them back. The image carries `LICENSE`, `NOTICE` and `PATENTS` and the MongoDB driver, never a MongoDB server: the database is a separate program, which the preset pulls from its publisher under that publisher's licence ([the preset's images and licences](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/deploy/README.md#images-and-licences)).
 
 ## Configuration
 
@@ -190,7 +190,7 @@ The second report contains synthetic examples for all seven retired sector editi
 
 The experimental reader in `src/profileSuccessor.ts` checks one public replacement issue. `resolveProfileSuccessor` checks a supplied candidate list. `resolveIndexedProfileSuccessor` takes a local lookup function, authenticates the first response and requires the same single signed candidate under the other exact identifier. Start from the original label. Starting from the replacement also requires its independently trusted identifier and genesis. An absent copy leaves discovery unresolved. Competing or different copies are ambiguous. Neither function contacts a resolver or establishes the replacement's latest state.
 
-For the separate process checks across supported and historical editions, run `npm run test:shutdown:editions` after the build. See the [edition exercise](../../operator/README.md) for its inputs, isolation requirements and interpretation. This longer run includes the original baseline.
+For the separate process checks across supported and historical editions, run `npm run test:shutdown:editions` after the build. See the [edition exercise](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/operator/README.md) for its inputs, isolation requirements and interpretation. This longer run includes the original baseline.
 
 The exercise uses synthetic transactions, local wallets, a signed EPCIS repair fixture and two in-memory overlay engines. GASP uses a loopback peer. The public and authorised export routes run on temporary local ports. The original index closes before recovery and the reader blocks network requests. No transaction is broadcast. The URL resolver, issuer file store, custody backup and registry are local fixtures. Each can be withdrawn separately. These tests cannot establish availability on a public network or independence between real operators.
 
@@ -213,13 +213,13 @@ The `scenarios` section compares a control, five individual outages and the loss
 
 The report also records three additional exercises.
 
-- `custody` checks [holder delivery](../../spec/holder-handover.md) at issuance and assisted transfer. A signed receipt can still bind to a diverted transaction. The independent destination check must refuse that lock.
+- `custody` checks [holder delivery](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/holder-handover.md) at issuance and assisted transfer. A signed receipt can still bind to a diverted transaction. The independent destination check must refuse that lock.
 - `retention` reads a separate copy of twelve classes after shutdown. The holder decrypts the receipts. Missing bytes, withheld attachments, unproved inclusion, expired status and late renewal are reported separately. The test simulates independent administration and uses a synthetic clock.
-- `continuity` exercises the proposed [profile policy](../../spec/profile-continuity.md), including transfer, retirement, a same-history upgrade and a separately issued archival successor. Its local index and test signatures demonstrate the links. They define no shared discovery service.
+- `continuity` exercises the proposed [profile policy](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/profile-continuity.md), including transfer, retirement, a same-history upgrade and a separately issued archival successor. Its local index and test signatures demonstrate the links. They define no shared discovery service.
 
 ### Retention acknowledgement
 
-Use `acknowledgeRetention` and `checkRetention` for an optional, local implementation of [durable publication](../../spec/durable-publication.md). Pin a `RecoveryInventory` from the original commitments independently of the recovery service. Supply its passport identifier, exporter identity key, combined source snapshot identifier and purpose. For each required class retain a complete bundle with its member inventory and bind its byte length and SHA-256 digest. States, transactions, proofs, authority, policies, profiles and status are always required. For claims, anchors, receipts, attachments and protected data, declare any genuinely unused class as `not-applicable`. Only a reader may use `outside-disclosure`. This helper's reader scope excludes receipt bodies and protected tiers. Include commitments and safe coverage findings in the public inventory. Use a separately encrypted copy for each authorised scope.
+Use `acknowledgeRetention` and `checkRetention` for an optional, local implementation of [durable publication](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/durable-publication.md). Pin a `RecoveryInventory` from the original commitments independently of the recovery service. Supply its passport identifier, exporter identity key, combined source snapshot identifier and purpose. For each required class retain a complete bundle with its member inventory and bind its byte length and SHA-256 digest. States, transactions, proofs, authority, policies, profiles and status are always required. For claims, anchors, receipts, attachments and protected data, declare any genuinely unused class as `not-applicable`. Only a reader may use `outside-disclosure`. This helper's reader scope excludes receipt bodies and protected tiers. Include commitments and safe coverage findings in the public inventory. Use a separately encrypted copy for each authorised scope.
 
 The service first commits the copy, verifies each class and reads it back. The callback supplies these bytes and a verification status. A hash check cannot inspect the class contents or decide whether an item is required. The caller must perform those checks, enforce the disclosure policy and check for omissions. No wallet secrets belong in the inventory. The service wallet signs canonical JSON under `[1, 'dpp retention v1']` with counterparty `anyone` and the canonical inventory digest as key identifier. The receipt carries this digest, service identifier, acknowledgement, renewal and retention times in Unix milliseconds, maximum recovery time in milliseconds and a maximum loss of zero. Keep the receipt private.
 
@@ -371,7 +371,7 @@ Older databases can contain a tip that the previous engine marked spent after a 
 
 The current lookup requires an exact issuer, subject, attestationId, digest or anchoredBy selector. Optional attestationType, representation and mediaType narrow it. `limit` is 1 to 500, default 100. Results sort by txid then outputIndex; pass the final returned `{txid, outputIndex}` as `after` until an empty page. This queries a live local index and does not establish global completeness.
 
-The current format includes representation and mediaType and commits to the complete signed representation. The historical decoder retains the original `uora-anchor-v3` digest contract. A service name or format prefix is never silently aliased between these contracts. See [the rules](../../spec/rules.md) and [registry contract](../../contracts/registry.yaml) for credential verification and exact-byte retrieval.
+The current format includes representation and mediaType and commits to the complete signed representation. The historical decoder retains the original `uora-anchor-v3` digest contract. A service name or format prefix is never silently aliased between these contracts. See [the rules](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/rules.md) and [registry contract](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/registry.yaml) for credential verification and exact-byte retrieval.
 
 The HTTP host exposes documentation, submission, lookup, proof ingestion, the extension routes above and the two GASP routes. Peer synchronisation pulls from the peers `SYNC_PEERS` names and, with `SYNC_DISCOVERY=ship`, from the hosts that advertise its topics; with `ADVERTISE=1` the host advertises itself through SHIP and SLAP. All three are off unless set.
 
