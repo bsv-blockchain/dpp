@@ -1,8 +1,8 @@
 # The application service
 
-Application builders can use this page to assign storage, signing, custody and retry responsibilities around the DPP packages. The resulting service design retains operation state and assigns responsibility for each outcome.
+Your app sends a request to issue a passport. The connection drops before the answer comes back. Did the request succeed? The starter records the request ID so your app can [look up the result before retrying](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/apps/api/API.md#registration-recovery).
 
-The reference application's service combines packages with storage, custody and operation handling. Its source is not public; it is outside the standard's release set. Nothing on this site depends on it: the [independent role guides](../implement/README.md) and packages are enough to build an application.
+The [starter API](../start/connect-your-catalogue.md) is an example you can edit in `apps/api`. It combines the DPP packages with storage, signing and retries. The service behind the hosted demonstration is separate and its source is private.
 
 ## Inputs to the service design
 

@@ -280,7 +280,7 @@ Earlier `@bsv/dpp-core` publications retain their names and bytes; pinned consum
 |---|---|
 | Set/packages | Superseded `dpp-release-2026-10-4`: beta.7 core, overlay topics and profiles; unchanged beta.5 VSC |
 | Publication/source | `latest`, 2 October 2026; `25fabf755090442b98c6714abfae54ec48fee029` ([receipt](reference/publication-history/beta-7-publication.md)) |
-| Change/action | Contract `0.8.0-draft`; refused passport states return `X-Admission-Refusal` beside `X-Admission`. Writers need no change but can [report the reason](packages/build-an-application.md#when-the-index-refuses-a-state). `@bsv/dpp-core` adds `linkageReasonCode`; profiles changes only version. |
+| Change/action | Contract `0.8.0-draft`; refused passport states return `X-Admission-Refusal` beside `X-Admission`. Writers need no change but can [report the reason](operate/publish-with-the-writer.md#when-the-index-refuses-a-state). `@bsv/dpp-core` adds `linkageReasonCode`; profiles changes only version. |
 | Fixture action | Anchor fixture `attestationId` now uses native `urn:sha256:` form. Reread bytes/scripts pinned by a harness. |
 | Unchanged | Record, claim, anchor and acceptance formats; frozen and custody profiles |
 
@@ -373,7 +373,7 @@ Compare old and new readers on identical evidence. Unchanged transactions must n
 
 To try the comparison before you have a scratch index, point both runs at the hosted index and a version 2 passport it holds, `node examples/verify-passport.mjs https://dpp.bsvb.net/01/09529530005688/21/E18E296BB180 https://dpp-overlay.bsvb.net --report`. On 2 October 2026, for the version 2 passport then listed on the hosted reference page, the two reports differed only in their `checked at` line.
 
-An application that installs the packages from npm compares its own reader the same way: run it against the scratch index once with the old lockfile and once with the new, and compare the reports. The reader in [build an application](packages/build-an-application.md) step 1 prints one line per check.
+An application that installs the packages from npm compares its own reader the same way: run it against the scratch index once with the old lockfile and once with the new, and compare the reports. The [reader example](packages/dpp-protocol.md#read-a-passport) prints one line per check.
 
 Then exercise writing, verification, export and recovery against the scratch index before you switch live traffic.
 
@@ -383,7 +383,7 @@ Change the parts in this order, so that nothing reads or admits a record it does
 
 1. **Readers.** Every package release since the first set reads both record versions with the same call, so a reader on beta.4 needs no change. From a checkout, `node examples/verify-passport.mjs --fixture --version=2` checks the version 2 fixture and the upgrade of the version 1 fixture chain; no line should start `FAIL:`.
 2. **The index.** Set `ACCEPTANCE_COMMITMENT=required` (the Compose preset already does), and `CONTROL_AUTHORITIES` if you name control authorities. The October runtime declares `managed-custody` version `1`; the November runtime declares version `2`. On the November runtime, leave `OWNER_CONSENT`, `TRANSFER_AUTHORITIES` and `INSTRUCTION_COMMITMENT` unset: the node refuses to boot with any of them set. Check that `GET /capabilities` names the profile version and options you selected ([November migration](#move-to-the-november-release)).
-3. **Writers.** New passports start with a version 2 `ISSUE` ([build an application](packages/build-an-application.md#3-write-a-passport)). Every later state proves control, and every `TRANSFER` commits to an acceptance record ([custody](learn/custody.md#how-a-managed-transfer-works)).
+3. **Writers.** New passports start with a version 2 `ISSUE` ([build an application](packages/build-an-application.md#write-a-passport)). Every later state proves control, and every `TRANSFER` commits to an acceptance record ([custody](learn/custody.md#how-a-managed-transfer-works)).
 
 **Continue a version 1 passport.** Its next state is a version 2 `UPDATE` that spends the version 1 tip, keeps the controller key equal to the version 1 owner key, names the version 1 genesis as its lineage genesis, and proves control like any other `UPDATE` ([record model version 2](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/spec/record-model-v2.md#L98), "The upgrade"). It needs no acceptance record, because control does not change. A `TRANSFER` or `RETIRE` cannot spend a version 1 tip, and no version 1 state can follow a version 2 state. The packages have no call dedicated to this step: build it as any other version 2 `UPDATE`, with `completeState`. The reference application's own upgrade operation is not public.
 

@@ -12,6 +12,26 @@ structure:
 # and of pages that were merged, working. GitBook builds a page address from
 # its group title and file name, so regrouping changes the address.
 redirects:
+  # Keep links from the previous Start here group and the published package guides.
+  build-and-integrate/app-quick-start: start/app-quick-start.md
+  build-and-integrate/create-dpp-app: packages/create-dpp-app.md
+  build-and-integrate/evidence-and-freshness: learn/evidence-and-freshness.md
+  readme/follow-a-product: start/follow-a-product.md
+  readme/plan-your-platform: start/plan-your-platform.md
+  readme/choose-components-and-services: start/choose-components-and-services.md
+  readme/architecture: start/architecture.md
+  readme/architecture/passport-and-attestations: learn/passport-and-attestations.md
+  readme/architecture/identity-and-authority: learn/identity-and-authority.md
+  readme/architecture/custody: learn/custody.md
+  readme/architecture/dids: learn/dids.md
+  readme/architecture/verifiable-credentials: learn/verifiable-credentials.md
+  readme/architecture/versions-and-compatibility: learn/versions-and-compatibility.md
+  readme/what-the-ledger-adds: start/what-the-ledger-adds.md
+  readme/status: start/status.md
+  readme/glossary: start/glossary.md
+  readme/choose-your-path: start/choose-your-path.md
+  readme/for-agents: start/for-agents.md
+
   interoperability-profiles/epcis: interoperability/epcis.md
   interoperability-profiles/external-credentials: interoperability/external-credentials.md
   interoperability-profiles/gs1-discovery: interoperability/gs1-discovery.md

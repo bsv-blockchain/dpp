@@ -1,5 +1,7 @@
 # @bsv/dpp-credentials
 
+To record a repair, [follow a workshop's signed statement](add-a-claim.md#follow-a-repair). To change the maker's care instructions, [update the passport](../start/app-quick-start.md#update-the-same-passport).
+
 Use `@bsv/dpp-credentials` to verify partners' W3C Verifiable Credentials in the supported external profile, read GS1 EPCIS supply-chain event documents or sign an EPCIS event as a lifecycle claim. The optional [passport exchange](#passport-exchange) entry point supports W3C passport issuance and revocation and experimental UNTP exchange. The published package includes a [`did:bsv` resolver](#resolve-a-lifecycle-issuer) for issuers that rotate keys. Native claims with `did:key` need only the protocol package.
 
 **Experimental beta.** `@bsv/dpp-credentials@0.2.0-beta.11` is part of [`dpp-release-2026-12-6`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.

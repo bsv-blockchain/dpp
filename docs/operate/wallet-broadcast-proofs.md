@@ -4,7 +4,7 @@ Writers and operators can use this page to retain transaction evidence and deliv
 
 If you created an app with `npm create @bsv/dpp-app`, follow [Run on testnet or mainnet](../packages/create-dpp-app.md#run-on-testnet-or-mainnet) to configure the network, fund the wallet and connect an index.
 
-You can read the [example passport](../README.md#try-the-hosted-demonstration) without buying BSV or setting up a wallet. Publishing an update is different. The business or its provider uses a wallet to sign and pay. **Check when you pay** before a live write. The [starter’s order depends on the index](../packages/build-an-application.md#when-the-index-refuses-a-state).
+You can read the [example passport](../deployment.md#passports-to-try) without buying BSV or setting up a wallet. Publishing an update is different. The business or its provider uses a wallet to sign and pay. **Check when you pay** before a live write. The [starter’s order depends on the index](publish-with-the-writer.md#when-the-index-refuses-a-state).
 
 ## Before a dry run or live write
 
@@ -17,7 +17,7 @@ You can read the [example passport](../README.md#try-the-hosted-demonstration) w
 
 ## Follow one write
 
-1. Run `node examples/write-passport-v2.mjs --dry-run` before a funded operation ([dry run](../quick-start.md#write-a-passport-without-spending-anything), [write a passport](../packages/build-an-application.md#3-write-a-passport)). Stop and resolve any failed check before writing live. The live example writes a version 2 `ISSUE` and `UPDATE`. `examples/write-passport.mjs` is a historical version 1 dry run and refuses to write live; a new passport never starts at version 1.
+1. Run `node examples/write-passport-v2.mjs --dry-run` before a funded operation ([dry run](../quick-start.md#write-a-passport-without-spending-anything), [write a passport](../packages/build-an-application.md#write-a-passport)). Stop and resolve any failed check before writing live. The live example writes a version 2 `ISSUE` and `UPDATE`. `examples/write-passport.mjs` is a historical version 1 dry run and refuses to write live; a new passport never starts at version 1.
 2. Follow the transaction through each component and retain its result. The example below assumes draft admission and retraction.
 
 | Step | Component and result to retain |
@@ -70,7 +70,7 @@ If the issue form lost its answer, reopen it in the same browser with the same a
 
 | Interruption | Action |
 |---|---|
-| Admission refuses the draft | Do not broadcast. `X-Admission-Refusal` names the failed check; [admission refusal guidance](../packages/build-an-application.md#when-the-index-refuses-a-state) explains each code. |
+| Admission refuses the draft | Do not broadcast. `X-Admission-Refusal` names the failed check; [admission refusal guidance](publish-with-the-writer.md#when-the-index-refuses-a-state) explains each code. |
 | Transaction sent, indexing failed | Retry announcement of that same transaction. |
 | Network refuses an admitted draft | Retract it with the request below. |
 | Delayed proof | Find which service holds it and which operator still needs it, then deliver it there. |

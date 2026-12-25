@@ -1,18 +1,15 @@
 # Choose packages and services
 
-**Reading only?** A customer can [view a product’s history](../README.md#try-the-hosted-demonstration) in a browser. A developer can [read a passport in an existing app](../packages/build-an-application.md#1-read-a-passport) using a provider’s service. Neither needs to run an index, set up a wallet or pay to publish.
+The [app starter](../README.md) includes everything you need to create your first passport. You can make drafts on your computer before choosing a provider or running a service.
 
-**Trying the sample app?** Start with [the app quick start](app-quick-start.md). Its development wallet and index run locally. You can skip the package and deployment choices below.
-
-- **Adding code to an existing app?** [Choose npm libraries](#pick-only-the-packages-your-task-uses) for the features you use.
-- **Connecting to a provider?** Ask for its URL and access settings. The provider runs the service.
-- **Hosting a service?** [Choose services in Docker Compose](../operate/README.md#choose-services). The images include their dependencies.
-
-You can also [implement the standard independently](../implement/README.md) without using the reference packages.
-
-**Ready to publish?** [Try the test network](../packages/create-dpp-app.md#run-on-testnet-or-mainnet) with fictional data and test coins. Before sending real entries, agree who pays and [what happens if the index refuses a record](../packages/build-an-application.md#when-the-index-refuses-a-state).
+- [Send products from your catalogue](connect-your-catalogue.md) using the starter API.
+- [Sign a record in your own Node.js project](../packages/build-an-application.md) using npm packages.
+- [Choose which services to run yourself](#decide-which-services-to-run-or-use).
+- [Check what a provider needs to supply](#what-the-existing-hosted-services-allow).
 
 ## Before you start
+
+For a live service, gather these details with the people who will run it.
 
 | Input | Where to obtain it |
 |---|---|
@@ -25,9 +22,10 @@ You can also [implement the standard independently](../implement/README.md) with
 
 | Outcome | Required capabilities | Leave out initially unless selected |
 |---|---|---|
+| Make and correct a local passport | [The starter](app-quick-start.md) and fictional product details | Registration, funding and service setup |
+| Publish changes for customers | Permission to sign, product details, an identifier, a funded wallet, an index that accepts your records and a way to keep the evidence | A separate registry or your own index |
 | Check supplied passport evidence | Reader and evidence for its checks | Wallet funding, live publishing, own index and registry |
 | Read live passports | Reader, index holding records, referenced evidence, required header/proof source | Own index, writer and registry |
-| Issue or update passports | Authorised issuer and publisher signing, selected custody behaviour, valid data and identifier, funded write path, admitting index, retained evidence | Claims, credential exchange, additional peer indexes |
 | Sign a repair or another observed event | [EPCIS lifecycle claims](../packages/add-a-claim.md#follow-a-repair), issuer permissions and a registry that accepts the format | Running your own index if an agreed service lists your anchors |
 | Issue a public passport credential and revoke it later | [Passport exchange](../packages/dpp-credentials.md#passport-exchange), issuer keys and retained status information | Experimental UNTP mapping unless the recipient needs it |
 | Add native lifecycle claims | Native signing/verification; registry and anchoring for the published storage workflow | W3C credentials, unless a partner's credential or exchange format requires them |

@@ -10,7 +10,7 @@ Peer exchange is optional for readers and writers. Every release supports the na
 | Round | One synchronisation pass: the index asks each peer what it holds and admits what passes its own rules. Rounds run at start, then every `SYNC_INTERVAL_MS`, a minute by default. |
 | GASP | The Graph Aware Synchronisation Protocol, the BSV overlay protocol a round uses. |
 | Tip | A passport's newest state, the unspent output a peer offers. |
-| Publisher policy | A signed list of the [publisher keys](../README.md#words-you-will-meet) an index admits states from, each with a key window. An index loads a chain of versions, oldest first. |
+| Publisher policy | A signed list of the [publisher keys](../start/glossary.md) an index admits states from, each with a key window. An index loads a chain of versions, oldest first. |
 | Key window | When a key admits states: from its `activeFrom`, until its `retiredAt` if retired. |
 | Checkpoint | How far an index has read a peer, stored per peer and topic. |
 

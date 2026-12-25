@@ -1,8 +1,10 @@
 # Identifiers
 
-A shop has two identical jerseys. Only one has been repaired. How can its label lead a customer to the right history?
+A shop has two identical bags. Only one has been repaired. How can its label lead a customer to the right history?
 
-A Global Trade Item Number (GTIN) can identify the product model. A serial number distinguishes one jersey from the other. With GS1 Digital Link you can put both in the address on the label. The reader should [compare that address with the records it receives](#use-the-identifier-throughout-the-request). Core passports can also use other identifier schemes.
+A Global Trade Item Number (GTIN) can identify the product model. A serial number distinguishes one bag from the other. With GS1 Digital Link you can put both in the address on the label. The reader should [compare that address with the records it receives](#use-the-identifier-throughout-the-request). Core passports can also use other identifier schemes.
+
+In the [catalogue example](start/connect-your-catalogue.md), the bags share product number `09521234567899`. Their addresses end in `/21/BAG-01` and `/21/BAG-02`. Keep the same address when you correct a bag's details. Give the next bag its own serial number.
 
 ## Before you start
 

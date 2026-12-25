@@ -1,6 +1,6 @@
 # @bsv/dpp-profiles
 
-Developers and data reviewers can use `@bsv/dpp-profiles` to build, validate and label passport product data. It publishes industry field lists and helpers to read them, find applicable fields and check payloads against their declared profiles.
+A bag needs a name, a maker and care instructions. Use `@bsv/dpp-profiles` to find the fields your product needs, label them in a form and check the data before signing. [See the full bag example](build-an-application.md#sign-your-first-record).
 
 **Experimental beta.** `@bsv/dpp-profiles@0.3.0-beta.14` is part of [`dpp-release-2026-12-6`](README.md#install-from-npm). Use it for implementation and interoperability testing. APIs may change before a stable release.
 
@@ -860,6 +860,6 @@ Until profile versioning and canonical locations are decided, this package's fro
 | To | Go to |
 |---|---|
 | Choose the profile for your product | [Industry profiles](../profiles/README.md) |
-| Put the payload into a passport state | [Build an application](build-an-application.md), step 3 |
+| Put the payload into a passport state | [Sign a record](build-an-application.md#sign-your-first-record) |
 | Adopt a new profile version | [Update profiles and consuming applications](../profiles/updating-applications.md) |
 | Move off a retired sector profile | [Move off the retired sector profiles](../migration.md#move-off-the-retired-sector-profiles) |

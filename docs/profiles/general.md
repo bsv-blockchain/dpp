@@ -4,7 +4,7 @@ Passport writers and readers can use `general@2` for products no sector profile 
 
 The profile claims no regulation. Choosing it does not mean battery or textile rules stop applying to a product they cover; for those products use `eu-battery@2` or `eu-textile@2` ([EU battery and textile bindings](eu-sector-bindings.md)).
 
-Use the [example bag](../start/app-quick-start.md) to see which details a customer reads. Use the demonstration notice for test products. A generated example is not evidence about a real product.
+Use the [example bag](../start/app-quick-start.md) to see which details a customer reads. To send your own data, [create two bags with the starter API](../start/connect-your-catalogue.md) or [use the schema in your Node.js project](../packages/build-an-application.md#sign-your-first-record). Use the demonstration notice for test products. A generated example is not evidence about a real product.
 
 ## Before you start
 
@@ -136,4 +136,4 @@ Replace `'furniture'` with your category. Display `label` to the reader; `access
 
 ## Next
 
-Put the payload in a passport with [build an application](../packages/build-an-application.md). If you read passports, [choose an industry profile](README.md#read-a-stored-payload-under-its-profile) says how to show a stored payload under the profile it declares.
+[Sign your first record](../packages/build-an-application.md#sign-your-first-record) using the checked fields. If you read passports, [choose an industry profile](README.md#read-a-stored-payload-under-its-profile) says how to show a stored payload under the profile it declares.

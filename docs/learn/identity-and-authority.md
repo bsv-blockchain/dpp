@@ -107,6 +107,6 @@ A repairer's signature establishes the signing key. Your policy decides whether 
 
 | You are | Go to |
 |---|---|
-| Building with the packages | [Build an application](../packages/build-an-application.md) for the calls in order, and [what a passport application offers](../packages/what-an-application-offers.md) for the account and brand screens |
+| Building with the packages | [How the writer works](../packages/how-the-writer-works.md) for the calls in order, and [what a passport application offers](../packages/what-an-application-offers.md) for the account and brand screens |
 | Implementing the rules yourself | [Attestation verifier](../implement/roles/attestation-verifier.md) and [passport reader](../implement/roles/passport-reader.md) |
 | Still learning the model | [Custody](custody.md), then [evidence and its limits](evidence-and-freshness.md) |

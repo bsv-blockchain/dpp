@@ -1,74 +1,51 @@
-<div align="center">
+<a name="quick-start"></a>
 
-<a href="https://bsvblockchain.com/dpp"><img src="packages/create-dpp-app/template/apps/web/public/icons/dpp-192.png" width="72" height="72" alt="DPP on the BSV blockchain"></a>
-
-# Digital Product Passports on the BSV blockchain
-
-A digital product passport is a record of an item and its history. Scan the label on a second-hand cycling jersey and you could see who made it, when a workshop recorded a repair and when it changed hands.
-
-**[Explore the fictional jersey](https://dpp.bsvblockchain.tech/example/textiles?item=jersey)** · [Check a published battery record](https://dpp.bsvblockchain.tech/verify?link=https%3A%2F%2Fdpp.bsvb.net%2F01%2F09522156492290%2F21%2F792B7797E3D8&network=main) · [Make a passport on your computer](#quick-start)
-
-A buyer can check an earlier signed record even if a seller changes the listing, provided the record and the blockchain evidence are available. [Follow one product from the maker to a recycler](docs/start/follow-a-product.md) to see how that works.
-
-[![Standard status](https://img.shields.io/badge/standard-working%20draft-1B1EA9?style=flat-square)](docs/start/status.md)
-[![App starter on npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=starter&style=flat-square&logo=npm&color=003FFF)](docs/packages/create-dpp-app.md#create-your-project)
-[![Node.js version used in CI](https://img.shields.io/badge/Node.js-22.23.4-1B1EA9?style=flat-square&logo=nodedotjs&logoColor=white)](.nvmrc)
-[![CI on main](https://img.shields.io/github/actions/workflow/status/bsv-blockchain/dpp/ci.yml?branch=main&label=CI&style=flat-square&logo=github)](https://github.com/bsv-blockchain/dpp/actions/workflows/ci.yml)
-[![Apache Licence 2.0](https://img.shields.io/github/license/bsv-blockchain/dpp?label=licence&style=flat-square&color=003FFF)](LICENSE)
-
-### Project navigation
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="#quick-start">Quick start</a></td>
-    <td align="center"><a href="#how-it-works">How it works</a></td>
-    <td align="center"><a href="#verify-a-passport-on-mainnet">Verify on mainnet</a></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="#reference-packages">Packages</a></td>
-    <td align="center"><a href="#run-services">Run services</a></td>
-    <td align="center"><a href="#1color-preview">1Color preview</a></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://dpp.bsvblockchain.tech/docs">Docs</a></td>
-    <td align="center"><a href="docs/reference/specifications.md">DPP specs</a></td>
-    <td align="center"><a href="#releases">Releases</a></td>
-  </tr>
-</table>
-
-</div>
-
-## Quick start
-
-The [app starter](docs/packages/create-dpp-app.md) sets up a React app, an API, a development wallet and a local index. You can issue a draft without Docker, a funded wallet or a repository checkout.
-
-In a terminal, go to the folder where you want to create `my-dpp`. These steps were tested with [Node.js 22.23.4](https://nodejs.org/en/download/archive/v22.23.4) and npm 11.19.0.
+# Build a digital product passport app on BSV
 
 ```sh
-npm create @bsv/dpp-app@0.1.0-beta.10 my-dpp
-cd my-dpp
-npm run dev
+npm create @bsv/dpp-app@latest && cd my-dpp && npm run dev
 ```
 
-Open the **Local** URL printed in your terminal. In **Draft mode** the app sends nothing to the blockchain. Without MongoDB, drafts stay in memory until you stop the API.
+With Node.js 22 or later and npm, this creates and starts your app in `my-dpp`. Open the **Local** link in your terminal.
 
-1. Choose **Issue a passport** → **General** → **Load example**. The form fills with details for a **Harbour weekend satchel**.
-2. Select **Review**. Check the public values and links, then tick the confirmation box.
-3. Choose **Issue draft passport** → **View public passport**. Look for the maker, serial number and care instructions.
-4. Select **View checks** → **Show every check**. An **unknown** result means the reader lacked evidence for that check.
+## Create your first passport
+
+1. Choose **Issue a passport** → **General** → **Load example**.
+2. Enter your product name and care instructions.
+3. Choose **Review**, confirm the details and select **Issue draft passport**.
+
+Choose **Update** to correct the care instructions. **History** shows both entries for the same item. [Follow the steps](docs/start/app-quick-start.md#update-the-same-passport).
+
+Drafts stay on your computer. Without a database they disappear when you stop the app.
+
+**[Customise the app for your products](docs/start/build-and-integrate.md)**
+
+## Build on the standard
+
+Edit the React app in `apps/web` and the Express API in `apps/api`. The DPP packages handle the passport format, signing and updates.
+
+- [Choose the fields for your product](docs/profiles/README.md)
+- [Issue two passports from one catalogue product](docs/start/connect-your-catalogue.md)
+- [Sign your first record in an existing Node.js app](docs/packages/build-an-application.md#sign-your-first-record)
+
+[Documentation](https://dpp.bsvblockchain.tech/docs) · [Specification](docs/reference/specifications.md) · [API contracts](docs/reference/contracts.md)
+
+## Reference packages
+
+The starter already installs the four runtime packages. For an existing Node.js application, [install only the libraries you use](docs/packages/README.md#install-from-npm) and keep the lockfile.
+
+| Package | Use it to |
+| --- | --- |
+| [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md) | Generate an editable web app and API with local sample data. |
+| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | Issue, update, transfer and retire passports. Verify histories, claims and evidence. |
+| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | Define and validate product fields for [general, battery and textile passports](docs/profiles/README.md). |
+| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | Import EPCIS events, resolve [`did:bsv` issuers](docs/learn/dids.md) and check supported W3C credentials. |
+| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | Embed an index or build a custom host. HTTP clients can skip this package. |
+
+[Build with the npm packages](docs/packages/build-an-application.md) · [Connect GS1 Digital Link, EPCIS and credentials](docs/interoperability/README.md) · [Browse supported APIs](docs/packages/support-table.md)
 
 <details>
-<summary><strong>Is port 3000 already in use?</strong></summary>
-
-Stop the app with <kbd>Ctrl</kbd> + <kbd>C</kbd>. On macOS or Linux, restart it from `my-dpp` with the API on another free port.
-
-```sh
-PORT=3001 API_URL=http://127.0.0.1:3001 npm run dev
-```
-
-</details>
-
-[Publish on testnet](docs/start/app-quick-start.md#go-live-on-testnet) · [Add DPP to an existing app](#reference-packages) · [Try the 1Color reader](#1color-preview)
+<summary>How passport history works</summary>
 
 ## How it works
 
@@ -98,19 +75,10 @@ When the holder offers a passport and the recipient accepts, the operator [recor
 
 [Follow a repair and resale in the Yellow Jersey simulation](https://dpp.bsvblockchain.tech/example/textiles?item=jersey) · [Compare custody options](docs/learn/custody.md#choose-an-arrangement)
 
-## Reference packages
+</details>
 
-The starter already installs the four runtime packages. For an existing Node.js application, [install only the libraries you use](docs/packages/README.md#install-from-npm) and keep the lockfile.
-
-| Package | Use it to |
-| --- | --- |
-| [`@bsv/create-dpp-app`](docs/packages/create-dpp-app.md) | Generate an editable web app and API with local sample data. |
-| [`@bsv/dpp-protocol`](packages/dpp-protocol/README.md) | Issue, update, transfer and retire passports. Verify histories, claims and evidence. |
-| [`@bsv/dpp-profiles`](packages/dpp-profiles/README.md) | Define and validate product fields for [general, battery and textile passports](docs/profiles/README.md). |
-| [`@bsv/dpp-credentials`](packages/dpp-credentials/README.md) | Import EPCIS events, resolve [`did:bsv` issuers](docs/learn/dids.md) and check supported W3C credentials. |
-| [`@bsv/dpp-overlay`](packages/dpp-overlay/README.md) | Embed an index or build a custom host. HTTP clients can skip this package. |
-
-[Read and write passports](docs/packages/build-an-application.md) · [Connect GS1 Digital Link, EPCIS and credentials](docs/interoperability/README.md) · [Browse supported APIs](docs/packages/support-table.md)
+<details>
+<summary>Run services</summary>
 
 ## Run services
 
@@ -126,6 +94,11 @@ Use the [operator preset](deploy/README.md) and [image digests](docs/reference/r
 
 For live writes, the wallet broadcasts transactions and the index accepts records from approved publishers. Review [wallet setup](docs/operate/wallet-broadcast-proofs.md), [hosted services](docs/deployment.md) and [production readiness](docs/operate/production-readiness.md) before deploying.
 
+</details>
+
+<details>
+<summary>Try the 1Color preview</summary>
+
 ## 1Color preview
 
 **One passport, one 1Color token.** In the [1Color preview](packages/dpp-protocol/oneColor/README.md), the issuer creates a single BRC-162 token for a product. Each update carries that same unit forward. At retirement, the final transaction consumes the token and leaves a signed receipt.
@@ -140,30 +113,14 @@ For live writes, the wallet broadcasts transactions and the index accepts record
 
 The 1Color examples use synthetic proofs to demonstrate the token lifecycle. The published Hearth 10 passport uses record version 2.
 
-**Test the reader from source.** The `@bsv/dpp-protocol/one-color` export is available only in the local preview. After [building the repository](#verify-a-passport-on-mainnet), run `npm run check:1color -w @bsv/dpp-protocol` to build the preview, install it in a temporary project and check the example histories.
+**Test the reader from source.** The `@bsv/dpp-protocol/one-color` export is available only in the local preview. After [building the repository](docs/quick-start.md#get-the-code), run `npm run check:1color -w @bsv/dpp-protocol` to build the preview, install it in a temporary project and check the example histories.
 
 [Run the reader examples](packages/dpp-protocol/oneColor/README.md#run-the-examples) · [Try the wallet](examples/one-color/wallet/README.md) · [Compare implementations](conformance/one-color/README.md)
 
-## Releases
-
-**The standard is a working draft.** The packages are experimental betas and may introduce breaking changes. Independent interoperability and migration between providers still need to be demonstrated. See [project status](docs/start/status.md) and the [version 1.0 criteria](GOVERNANCE.md#declaring-version-10).
-
-**Published on npm.** [Beta.17](docs/reference/publication-history/beta-17-publication.md) adds product catalogues, network checks and opt-in W3C passport credentials. Starter `0.1.0-beta.10` pins the four [runtime packages](docs/packages/README.md#install-from-npm) in `dpp-release-2026-12-6`. New passports use record version 2. Readers also support version 1.
-
-**Upgrading an existing app.** Follow the [migration guide](docs/migration.md#upgrade-to-the-current-beta) to update the dependencies and lockfile. Keep existing signed credentials and their status evidence.
-
-The [passport exchange example](examples/passport-exchange/README.md) shows how to issue and revoke a W3C credential and test [experimental UNTP 0.8.0 exchange](docs/interoperability/README.md#experimental-passport-exchange) for the same synthetic product.
-
-[Release guide](docs/releases.md) · [Changelog](CHANGELOG.md) · [Upgrade guide](docs/migration.md) · [Release history](docs/reference/release-history.md)
+</details>
 
 <details>
-<summary><strong>Upgrading from an earlier beta?</strong></summary>
-
-- Replace `@bsv/dpp-core` with [`@bsv/dpp-protocol`](docs/migration.md#rename-dpp-core-to-dpp-protocol) in imports and schema paths.
-- Use the [Compose preset](deploy/README.md) to run a new index. The [index starter](docs/packages/create-dpp-index.md) is retired.
-- The [index image](docs/migration.md#move-to-the-december-set) is now `dpp-index`. The npm package remains `@bsv/dpp-overlay` and the Compose service remains `overlay`.
-
-</details>
+<summary>Check a published passport</summary>
 
 ## Verify a passport on mainnet
 
@@ -209,6 +166,20 @@ See the [source checkout exercises](docs/quick-start.md) for live reads and the 
 
 </details>
 
+</details>
+
+## Releases
+
+The standard is a working draft. The packages are in beta. [Check compatible versions](docs/reference/release-sets.md#compatibility-matrix) before [upgrading an existing app](docs/migration.md#upgrade-to-the-current-beta).
+
+[Release guide](docs/releases.md) · [Changelog](CHANGELOG.md) · [Release history](docs/reference/release-history.md)
+
+[![Standard status](https://img.shields.io/badge/standard-working%20draft-1B1EA9?style=flat-square)](docs/start/status.md)
+[![App starter on npm](https://img.shields.io/npm/v/%40bsv%2Fcreate-dpp-app?label=starter&style=flat-square&logo=npm&color=003FFF)](docs/packages/create-dpp-app.md#create-your-project)
+[![Node.js version used in CI](https://img.shields.io/badge/Node.js-22.23.4-1B1EA9?style=flat-square&logo=nodedotjs&logoColor=white)](.nvmrc)
+[![CI on main](https://img.shields.io/github/actions/workflow/status/bsv-blockchain/dpp/ci.yml?branch=main&label=CI&style=flat-square&logo=github)](https://github.com/bsv-blockchain/dpp/actions/workflows/ci.yml)
+[![Apache Licence 2.0](https://img.shields.io/github/license/bsv-blockchain/dpp?label=licence&style=flat-square&color=003FFF)](LICENSE)
+
 ## Implement the standard
 
 Start with the [implementer guide](docs/implement/README.md) to build a reader, writer or service in your own language. Independent implementations follow the specification and run the shared fixtures without importing, copying or calling the reference DPP code.
@@ -219,7 +190,7 @@ Start with the [implementer guide](docs/implement/README.md) to build a reader, 
 
 Read the [contribution guide](docs/contribute/README.md) and [governance process](GOVERNANCE.md). Describe the behaviour you want to change and how to reproduce it. For a format change, include fixtures for both valid and invalid inputs.
 
-After [building the repository](#verify-a-passport-on-mainnet), run the workspace, conformance and documentation checks.
+After [building the repository](docs/quick-start.md#get-the-code), run the workspace, conformance and documentation checks.
 
 ```sh
 npm run typecheck

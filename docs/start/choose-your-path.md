@@ -1,26 +1,19 @@
-# Choose your path
+# All tasks
 
-Choose the question closest to yours. Each section gives you something to try and a way to check the result.
-
-- **What would a customer see?** [Look for a repair on a second-hand jersey](#try-the-demonstration). A browser is all you need.
-- **What would my business need?** [Plan for one product](#evaluate), even if [you have no developers](#no-developers).
-- **Can I make one myself?** [Create a passport for a bag on your computer](app-quick-start.md) or [read a passport in your own app](#read-and-verify).
-- **Can an assistant check a record for me?** [Give an AI agent a read-only task](for-agents.md).
-
-## Before you choose
-
-Anyone can read the examples. Sending records to a service requires separate access. Check [who can publish](../deployment.md#registration-and-operator-keys) before connecting an app.
-
-The standard is still a working draft and the packages are betas. Choose [specific versions](status.md#published-versions) if you use Node.js and JavaScript or TypeScript. For another language, use the [rules and test data](../implement/README.md).
+[Create your app](../README.md), [issue your first passport](app-quick-start.md) and [customise the app](build-and-integrate.md).
 
 ## Paths
 
 | I want to | You need | Path |
 |---|---|---|
+| Build an app for my products | Node.js 22 or later and npm | [Get started](../README.md) |
+| Update the passport I just made | The running starter | [Correct the care instructions](app-quick-start.md#update-the-same-passport) |
+| Create a passport for each item in my shop | The running starter and Node.js 22 or later | [Send two items from my catalogue](connect-your-catalogue.md) |
+| Use the standard in my own Node.js app | Node.js 22 or later and npm | [Sign a record](../packages/build-an-application.md#sign-your-first-record) |
 | See a product’s history | A browser | [Try the demonstration](#try-the-demonstration) |
 | Work out who would supply our product information and keep it up to date | One product you know | [Evaluate](#evaluate) |
 | Check passports inside my website or application | Node.js 22 and the packages | [Read and verify](#read-and-verify) |
-| Issue passports from our product system (PIM, ERP, shop) | Authorised signing, a funded wallet, identifiers from the identifier guide and index access from your operator or a compatible provider; it must admit your publisher key. Read the writer's [limitations](../operate/limitations.md#writing) first | [Issue passports](#issue-passports) |
+| Publish a passport on the blockchain | Permission to publish, an identifier, wallet funds and a service that accepts your records | [Prepare to publish](#issue-passports) |
 | Build a new passport platform end to end | A product scope and decisions about which parts you supply | [Build a platform](#build-a-platform) |
 | Add a repair, test, certification or recycling claim | Your issuer key; registry and anchoring access for published storage. Hosted storage needs a write token from the [programme](#contact-the-programme) | [Add a claim](#add-a-claim) |
 | Hand a passport on, or receive one | A custodian application | [Hand on or receive](#hand-on-or-receive) |
@@ -34,6 +27,32 @@ The standard is still a working draft and the packages are betas. Choose [specif
 | Report a problem or propose a change | A GitHub account | [Contribute](#contribute) |
 | Issue passports for real products, but we have no developers | A provider who builds on the standard | [No developers](#no-developers) |
 
+## Issue passports
+
+To try it locally, [create a draft](app-quick-start.md) or [send products from your catalogue](connect-your-catalogue.md). Both use the starter without registration or payment.
+
+For a live publication with the starter, [configure the network and check the costs](../packages/create-dpp-app.md#run-on-testnet-or-mainnet). If your own software signs and publishes records, complete these steps first.
+
+1. Identify [the application parts](../packages/what-an-application-offers.md) you will build.
+2. [Get an identifier](../identifiers.md#get-an-identifier): a GTIN, a host you control, or demonstration prefix 952 until you have both.
+3. [Choose a profile](../profiles/README.md): the product data your passports carry.
+4. [Arrange an admitting provider](choose-components-and-services.md#what-the-existing-hosted-services-allow) or [run your own index](../operate/README.md). Announce every state to it.
+5. [Prepare your wallet and publish](../operate/publish-with-the-writer.md#before-you-publish). [The writer example](../packages/how-the-writer-works.md) explains each step.
+6. [Wallet, broadcast and proofs](../operate/wallet-broadcast-proofs.md): send, prove and recover from interruptions.
+7. [Export, import and recovery](../operate/export-import-recovery.md): keep what you wrote.
+
+**Completion check:** your index accepts `ISSUE` and [your reader](../packages/dpp-protocol.md#read-a-passport) finds it there.
+
+## Build a platform
+
+1. [Plan your platform](plan-your-platform.md): define the full production scope, responsibilities and acceptance criteria.
+2. Select capabilities from [what an application offers](../packages/what-an-application-offers.md) and [the application service](../packages/application-service.md). That service is outside the published package release.
+3. [Create and correct a draft](app-quick-start.md). If you plan to publish, [prepare to issue passports](#issue-passports) and [check what others can read](#read-and-verify).
+4. For stored claims, [add a claim](#add-a-claim) and arrange access to a registry or [run your own](#run-a-registry). For peer exchange, follow [federation](../operate/federation.md).
+5. [Prepare for production](../operate/production-readiness.md): demonstrate your chosen features, evidence handling, recovery and operating responsibilities.
+
+**Completion check:** agreed functional and operational checks pass, with unresolved dependencies recorded. Include another reader's verification and, when selected, claim retrieval and verification. A working demonstration alone is insufficient.
+
 ## Evaluate
 
 1. [Pick one product](plan-your-platform.md#try-one-product). Write down the first question a customer is likely to ask when they scan its label.
@@ -45,7 +64,7 @@ The standard is still a working draft and the packages are betas. Choose [specif
 ## Try the demonstration
 
 1. [Open the fictional cycling jersey](https://dpp.bsvblockchain.tech/example/textiles?item=jersey) and find its repair. Can you tell which part was fixed? This page illustrates a history.
-2. [Check a battery with a published history](../README.md#try-the-hosted-demonstration). Find the results for who signed an entry and whether it appeared on the blockchain.
+2. [Check a battery with a published history](https://dpp.bsvblockchain.tech/verify?link=https%3A%2F%2Fdpp.bsvb.net%2F01%2F09522156492290%2F21%2F792B7797E3D8&network=main). Find the results for who signed an entry and whether it appeared on the blockchain.
 3. [See what each result means](../learn/evidence-and-freshness.md#the-four-answers). Could you confirm that somebody actually did the work?
 
 You can stop here. Viewing either example requires no account and publishes nothing.
@@ -54,38 +73,16 @@ You can stop here. Viewing either example requires no account and publishes noth
 
 ## Read and verify
 
-1. [Quick start](../quick-start.md): verify an offline fixture, then a live passport from the command line.
-2. [Read and verify in your code](../packages/build-an-application.md#1-read-a-passport).
+1. [Check a test passport offline](../quick-start.md#check-the-test-passports-offline), then [read a live passport](../quick-start.md#read-a-live-passport).
+2. [Read and verify in your code](../packages/dpp-protocol.md#read-a-passport).
 3. [Gather a passport's evidence](../packages/dpp-protocol.md#gather-a-passports-evidence): add its claims and anchors to the report.
 4. Interpret [the report's sixteen checks](../learn/evidence-and-freshness.md#the-sixteen-checks).
 
 **Completion check:** your live-passport report passes signature and linkage checks. Finding its publisher's index or registry from the passport alone remains unsettled ([limitations](../operate/limitations.md#finding-records)).
 
-## Issue passports
-
-1. Identify [the application parts](../packages/what-an-application-offers.md) you will build.
-2. [Get an identifier](../identifiers.md#get-an-identifier): a GTIN, a host you control, or demonstration prefix 952 until you have both.
-3. [Choose a profile](../profiles/README.md): the product data your passports carry.
-4. [Arrange an admitting provider](choose-components-and-services.md#what-the-existing-hosted-services-allow) or [run your own index](../operate/README.md). Announce every state to it.
-5. [Issue and update with a wallet](../packages/build-an-application.md#3-write-a-passport); [the writer example](../packages/how-the-writer-works.md) explains each step.
-6. [Wallet, broadcast and proofs](../operate/wallet-broadcast-proofs.md): send, prove and recover from interruptions.
-7. [Export, import and recovery](../operate/export-import-recovery.md): keep what you wrote.
-
-**Completion check:** your index admits `ISSUE`; the quick-start reader verifies it against that index.
-
-## Build a platform
-
-1. [Plan your platform](plan-your-platform.md): define the full production scope, responsibilities and acceptance criteria.
-2. Select capabilities from [what an application offers](../packages/what-an-application-offers.md) and [the application service](../packages/application-service.md). That service is outside the published package release.
-3. Follow [read and verify](#read-and-verify) and, if your platform publishes passports, [issue passports](#issue-passports).
-4. For stored claims, [add a claim](#add-a-claim) and arrange access to a registry or [run your own](#run-a-registry). For peer exchange, follow [federation](../operate/federation.md).
-5. [Prepare for production](../operate/production-readiness.md): demonstrate your chosen features, evidence handling, recovery and operating responsibilities.
-
-**Completion check:** agreed functional and operational checks pass, with unresolved dependencies recorded. Include another reader's verification and, when selected, claim retrieval and verification. A working demonstration alone is insufficient.
-
 ## Add a claim
 
-1. [Quick start](../quick-start.md#sign-a-claim): sign a claim and have a registry check it.
+1. [Sign a test claim](../quick-start.md#sign-a-claim) and have a registry check it.
 2. As a [repairer, certifier or recycler](../packages/add-a-claim.md), fill in, sign, store and anchor a claim about a passport you do not control.
 3. Read [why claims need no passport control](../learn/passport-and-attestations.md).
 4. [Attestation issuer](../implement/roles/attestation-issuer.md): the issuer's exact rules.
@@ -96,7 +93,7 @@ You can stop here. Viewing either example requires no account and publishes noth
 
 1. [Custody](../learn/custody.md#the-four-keys): who holds which key, and [how a managed transfer works](../learn/custody.md#how-a-managed-transfer-works).
 2. [After a hand on](../learn/custody.md#after-a-hand-on-the-holders-side): what a holder can do next, and what the [application offers](../packages/what-an-application-offers.md#after-a-hand-on).
-3. [Build an application, step 3](../packages/build-an-application.md#3-write-a-passport): the `TRANSFER` under managed custody.
+3. [Transfer a passport under managed custody](../packages/how-the-writer-works.md#transfer-under-managed-custody).
 
 **Completion check:** `TRANSFER` commits the recipient's acceptance, and the reader checks supplied acceptance evidence. Passing `linkage` alone does not resolve missing evidence or [open custody questions](../operate/limitations.md#open-questions-in-the-standard).
 
@@ -123,7 +120,7 @@ You can stop here. Viewing either example requires no account and publishes noth
 2. Check the [request and response shapes](../reference/contracts.md#registry-routes). The hosted registry at `https://dpp-resolver.bsvb.net` offers open validation for comparison.
 3. Configure the [persistent preview](../operate/README.md#persistent-registry) to test submission grants, retrieval across restarts and signed evidence exports. Use only evidence approved for public disclosure.
 
-**First milestone:** `POST /validate` gives the expected answer for the quick start's claim, malformed input and missing evidence.
+**First milestone:** `POST /validate` gives the expected answer for the [example claim](../quick-start.md#sign-a-claim), malformed input and missing evidence.
 
 **Completion check:** implement and check [the minimum a registry serves](../implement/roles/registry.md#the-minimum-a-registry-serves), including storage and retrieval; record [requirement evidence](../implement/reporting.md). Validation alone is incomplete. Declare anchoring as a separate role.
 

@@ -1,139 +1,63 @@
-# Create an application
+# Starter configuration
 
-Application developers can generate an editable passport app with `@bsv/create-dpp-app` and check its lifecycle offline. It includes React and Vite, an Express API, MongoDB configuration, Better Auth sign-in and passport workflows.
-
-## Before you start
-
-| Step | Requirements and source |
-|---|---|
-| Create a project | Node 22 or later, npm, network access to install dependencies and a new or empty destination; non-empty directories are refused |
-| Check unreleased source | A DPP repository checkout and a new app directory; run the source commands below from the repository root |
-| Offline lifecycle exercise | The generated project and installed dependencies; no wallet, funds, Docker or network. `npm test` also tests EPCIS exchange, and its first run fetches the three pinned GS1 files and a MongoDB test binary once ([EPCIS exchange](#epcis-exchange)) |
-| Activate live writes | Set up the wallet, funds and index admission for the selected network. [Testnet and mainnet setup](#run-on-testnet-or-mainnet) |
-
-**Run the starter once.** It already declares and pins `@bsv/dpp-protocol`, `@bsv/dpp-profiles`, `@bsv/sdk` and, for the offline exercise only, `@bsv/dpp-overlay`. It also declares the three validation libraries a profile held by a binding needs, `jsonld@9.0.0`, `n3@2.13.12` and `shacl-engine@1.1.3`, and `@bsv/dpp-credentials` for EPCIS exchange. Do not add any of them again.
-
-| Part | What it does | Your action |
-| --- | --- | --- |
-| `@bsv/create-dpp-app` | Creates your project | Run the setup command below |
-| Your generated project | Holds the web app, the API, its wallet, configuration and deployment files | Run its commands to develop, test and deploy |
-| `@bsv/dpp-protocol` and `@bsv/dpp-profiles` | Write and read passports inside that project | Included automatically with the project's dependencies |
-
-The app’s Compose file starts its database. For live writes, connect over HTTP to an index compatible with your starter version. The [network setup guide](#run-on-testnet-or-mainnet) covers hosted and self-hosted indexes.
+The starter runs on your computer with a sample brand and a test wallet. You can [create and update your first passport](../start/app-quick-start.md) before setting up a database or paying to publish.
 
 ## Create your project
 
-| Starter route | Pinned release | Runtime versions |
-|---|---|---|
-| Published, `0.1.0-beta.10` | [`dpp-release-2026-12-6`](README.md#install-from-npm) | Protocol `0.3.0-beta.14`, profiles `0.3.0-beta.14`, overlay `0.4.0-beta.19`, credentials `0.2.0-beta.11`, SDK `4.1.2` |
-| Earlier, `0.1.0-beta.8` | [`dpp-release-2026-12-4`](../reference/publication-history/beta-16-publication.md) | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
-| Earlier, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
-| Earlier, `0.1.0-beta.4` | `dpp-release-2026-11`, superseded; published on 27 November 2026, and this starter version on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
-| Earlier, `0.1.0-beta.1` | `dpp-release-2026-10-10`, superseded; also used by the retired index starter | Protocol and profiles `0.3.0-beta.9`, overlay `0.4.0-beta.12`, SDK `2.8.10` |
+With Node.js 22 or later and npm, run this once in a new folder.
+
+```sh
+npm create @bsv/dpp-app@latest && cd my-dpp && npm run dev
+```
+
+If you already created `my-dpp`, run `npm run dev` inside it. Keep the generated `.env` file private.
 
 ### Create and check offline
 
-The published starter installs its dependencies when it creates the project. Run its offline lifecycle exercise, then start the development server.
+Open the **Local** link. Wait for the API to start and look for **Draft mode**. [Create a draft](../start/app-quick-start.md#add-a-product), [correct it](../start/app-quick-start.md#update-the-same-passport) or [issue from your catalogue](../start/connect-your-catalogue.md). Drafts use a local wallet and index. On the first start the API may download reference files for supply chain events.
 
-```sh
-npm create @bsv/dpp-app@0.1.0-beta.10 my-app
-cd my-app
-npm test
-npm run dev
-```
+If port `3000` is busy, stop the app with `Ctrl+C`. On macOS or Linux, run `PORT=3001 API_URL=http://127.0.0.1:3001 npm run dev` inside `my-dpp`.
 
-Open the **Local** URL printed in the terminal. With the development defaults, choose **Brands**, **Sample brand** and **Issue a passport**. Select **General** (`general@2`) and **Load example** to fill the form with sample data.
+### Test the app
 
-Select **Review**. Check each public value and link, then confirm the public details and choose **Issue draft passport**. Select **View public passport** to see what a reader can verify. The development wallet and index keep this exercise off chain.
+Run `npm test` inside `my-dpp`. The first run downloads three GS1 reference files and a MongoDB test binary. For the local passport exercise alone, run `npm test --workspace api -- test/lifecycle.test.ts`. Test setup may still need the GS1 files.
 
-If another service uses port `3000`, stop the starter with `Ctrl+C`. On macOS or Linux, run `PORT=3001 API_URL=http://127.0.0.1:3001 npm run dev` from the generated app folder to use port `3001` for the API.
+## Keep drafts between restarts
 
-To test unreleased source instead, run these commands from the DPP repository root, choosing a new directory for the app:
+Without a database connection the starter uses **Sample brand** and keeps the records in memory. Stopping the API clears them. Connecting a database later will not recover those drafts.
 
-```sh
-npm ci
-npm run build
-npm run starter:check -- --directory ../my-app
-```
+1. Use a MongoDB instance for development. In `my-dpp/.env` set `MONGO_URL` to its connection string and `MONGO_DB` to a separate database for this project. Keep `LIVE_PUBLISHING=false`.
+2. Restart the app. If it still says the records live in memory, check the connection before entering any data.
+3. Choose **Sign up**, create a brand and issue a test passport. Restart the app, sign in and look for the same serial under **Brands**.
 
-Starter `0.1.0-beta.10` pins `@bsv/sdk@4.1.2`, `@bsv/wallet-toolbox@2.18.0`, `mongodb@7.9.1` and `vitest@5.1.2`. Its API and web app use `better-auth@1.7.27`. The web app pins `react@19.3.1`, `react-dom@19.3.1` and `react-router@8.5.2`. The starter’s live-publishing check requires PushDrop v2 and blocks a v3-capable protocol until 1Color is ready and adoption is approved. [Source dependency versions](README.md#test-unreleased-source)
+MongoDB keeps the application's records and sign-in details. The built-in development index still runs in memory. Before relying on a deployment for real products, [test recovery](../operate/export-import-recovery.md).
 
-The source check installs the packed generator, creates the app, installs local runtime archives, then builds, typechecks and tests it. The check also installs the published credentials `0.2.0-beta.9` reader in a separate directory to verify that it rejects serialised Testnet resolutions. It publishes nothing.
-
-For release qualification, use the four archives written by `npm run release:candidates`. The checker verifies the release set and the recorded size, SHA-256 and npm integrity of each archive before creating the app. To retain the generator that the check actually installs, supply an output file alongside the exit and dependency records.
-
-```sh
-npm run starter:check -- --candidate-record release/candidates.json \
-  --starter-archive ../create-dpp-app-candidate.tgz \
-  --exit-record ../starter-exit.json --dependency-record ../starter-dependencies.json
-```
-
-The dependency record identifies the generator and all four installed runtime archives by SHA-256 and npm integrity. For a project with the same archives ready for a separate install, use `--prepare-only --directory ../my-app`.
-
-### Optional 1Color preview
-
-The starter reads sample histories without opening a wallet. This preview is off by default and unavailable in production. New passports still use record version 2.
-
-1. Follow the [sample instructions](https://github.com/bsv-blockchain/dpp/tree/662d063b5e37a25ad48f705a654a0723fcd14b09/examples/one-color/ecosystem) in a checkout of this release. Keep the verified `transfer.json` or `retired.json` outside the web root.
-2. In a local demonstration project, keep `NETWORK=test`, `BSV_NETWORK=testnet`, `GS1_PREFIX=952` and `LIVE_PUBLISHING=false`. Set `DPP_1COLOR_PREVIEW=1` and set `DPP_1COLOR_SNAPSHOT` to the absolute path of the verified file. Restart the development API.
-3. Choose **Explore 1Color sample passports** on the verification form. Look up an earlier record ID to open that point on the timeline. **Save offline report** saves the HTML view. **Download public history** saves the matching JSON.
-
-The examples use synthetic proofs. They show the recorded history and cannot establish current ownership or spendability. Remove both preview settings and restart the API to disable the preview.
+## Publish a passport
 
 ### Stop before activating live writes
 
-Choose the instructions for the starter you installed. The published starter, `0.1.0-beta.10`, has a go-live command, as every version from `0.1.0-beta.2` does. The earlier `0.1.0-beta.1` uses manual network configuration.
+A draft lets you try the app. Publishing sends a transaction to the selected network. Treat the public details as permanent. Check the product, the network and who can approve payment before continuing.
 
 ### Run on testnet or mainnet
 
-**Before registration or funding**, check the effective network, index address and [access requirements](../deployment.md#services). Registration sends a signed request and can change the service’s publisher policy. When live publishing is enabled, writes can cost money. On a custom index the first fee can be spent before the index agrees to list the record. [Check submission order and recover a lost response](build-an-application.md#when-the-index-refuses-a-state).
+Use **testnet** for a rehearsal with test coins and fictional details. Use **mainnet** for real publication with permission to spend BSV. Keep separate wallets, databases and configurations for the two networks.
 
+| In `.env` | Testnet | Mainnet |
+|---|---|---|
+| `NETWORK` | `test` | `main` |
+| `INDEX_URL` | `https://dpp-overlay-testnet.bsvb.net` | `https://dpp-overlay.bsvb.net` |
+| Product numbers | Demonstration prefix `952` for examples | Your licensed `GS1_PREFIX` for real items |
+| `PASSPORT_HOST` | Your test host | A domain you serve |
 
-Use a separate project configuration, wallet and database for each network. The beta.10 starter writes `NETWORK=test` and `INDEX_URL=https://dpp-overlay-testnet.bsvb.net` to the new project’s `.env`. Set both explicitly. If `NETWORK` is missing, the configuration loader selects mainnet. The separate `LIVE_PUBLISHING` setting defaults to off. For mainnet set `NETWORK=main` and `INDEX_URL=https://dpp-overlay.bsvb.net` before running the command or funding the wallet. For a mainnet installation, set `GS1_PREFIX` to your licensed company prefix and `PASSPORT_HOST` to a domain you serve. Configure MongoDB for sign-in and persistence and set `WOC_API_KEY` for wallet monitoring and header checks. [Released starter setup](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/README.md#going-live)
+The [published starter](#reproduce-a-specific-version) sets the test network and index. Keep both settings explicit. If `NETWORK` is missing, the loader selects mainnet. For mainnet, configure [MongoDB](#keep-drafts-between-restarts) and set `WOC_API_KEY` for wallet monitoring and header checks. [Released starter setup](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/README.md#going-live)
+
+**Before registering**, check the [service access rules](../deployment.md#services). Registration sends a signed request and can change which publishers the service accepts. On a custom index, you may pay before the index accepts the record. [Check the submission order](../operate/publish-with-the-writer.md#when-the-index-refuses-a-state).
 
 1. Stop the development server and run `npm run go-live`. The command checks the index network and `managed-custody@2` profile. It creates the wallet key on first use, signs a registration request and saves the two write tokens in the server-side `.env` after acceptance. Testnet registration is open. On mainnet, rerun the command after the operator approves the request. [Registration and operator keys](../deployment.md#registration-and-operator-keys)
 2. If the balance is below 500 satoshis, fund the printed address on the selected network. Use the [BSV testnet faucet](https://bsvfaucet.com/) for test coins or a funded mainnet wallet for mainnet BSV. Keep the transaction ID and use it in the printed funding command with the same address, derivation prefix and suffix.
 3. Run `npm run go-live` again. Once funding and publisher admission pass, it writes `LIVE_PUBLISHING=true`. Restart the app. Its next passport write spends satoshis on the selected network.
 
 To use another compatible index, run `npm run connect-index -- --from <file>` with the connection file from its operator. [Connect an application](../operate/README.md#connect-an-application)
-
-### Run the earlier starter
-
-The passport format and verification rules are the same on both networks. The earlier starter, `0.1.0-beta.1`, has no go-live command and reads its network from the generated app’s `.env`. Copy `.env.example` to `.env` for a new installation. The example defaults to `NETWORK=main`, so set the network explicitly before creating or funding the wallet.
-
-| Setting | Testnet | Mainnet |
-|---|---|---|
-| Network | `NETWORK=test` | `NETWORK=main` |
-| Wallet funding | Free testnet BSV from the [BSV faucet](https://bsvfaucet.com/) | A payment from a funded mainnet BSV wallet |
-| Index access | Arrange a testnet index with an operator or [run your own matching index](#run-your-own-matching-index). | The hosted mainnet index allows public reads. Arrange write access with an operator or run your own index. [Hosted services and access](../deployment.md) |
-
-1. **Configure one app per network.** Give each its own `.env`, `WALLET_ROOT_KEY`, `WALLET_FILE` and `MONGO_DB`. Generate each wallet root key with `openssl rand -hex 32`. Keep `LIVE_PUBLISHING=false` while you set up MongoDB, the identity secrets and the WhatsOnChain header service (`WOC_API_KEY`). [Beta.1 starter setup](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/README.md#going-live)
-2. Run `npm run wallet` from the generated app. Check for **Wallet: toolbox on test** or **Wallet: toolbox on main** before sending funds. Save the funding command it prints. It contains the receiving address and its derivation prefix and suffix. Give the index operator the **public publisher key** printed separately.
-3. On testnet, open the faucet, choose **Get testnet BSV**, sign in and paste the funding address as the destination. On mainnet, pay the mainnet funding address from your own wallet. Keep the payment transaction ID. Run the command below with that ID and the address, prefix and suffix from step 2. Run `npm run wallet` again to confirm the balance.
-
-   ```sh
-   npm run wallet -- fund <txid> <address> <prefix> <suffix>
-   ```
-
-4. **Connect the index.** Ask its operator to admit your public publisher key and provide the server-side settings `INDEX_URL`, `INDEX_SUBMIT_TOKEN` and `INDEX_CALLBACK_TOKEN`. Check the index’s `/health` for the selected network and `/capabilities` for your publisher key and this starter’s `managed-custody@1` profile.
-5. **Enable publishing.** For real products, set `GS1_PREFIX` to your licensed GS1 company prefix and `PASSPORT_HOST` to a domain you control. Once you have confirmed the wallet balance and index access, set `LIVE_PUBLISHING=true` and restart the app. Testnet writes use test coins. Mainnet writes spend real BSV.
-
-#### Run your own matching index
-
-From the parent directory of your app, run the command below. At the prompts, supply the public publisher key from `npm run wallet` and choose `test` or `main` to match the app. This generator provides the `managed-custody@1` profile used by the beta.1 starter.
-
-```sh
-npm create @bsv/dpp-index@0.1.0-beta.1 my-index
-```
-
-Start Docker with Compose v2, then run these commands. The online check verifies the index’s network, custody profile and publisher key. The last command writes the four connection settings to `my-index/.app.env`. Copy them into the app’s server-side `.env`, then complete step 5 above.
-
-```sh
-cd my-index
-npm run up
-npm run doctor -- --online
-npm run connection
-```
 
 ## What is included
 
@@ -157,14 +81,16 @@ npm run connection
 |---|---|
 | `/01/<gtin>/21/<serial>` | 307 to the passport page at `/passport/01/<gtin>/21/<serial>`, the item's `gs1:dpp` default link, with the query string passed on |
 | The same with `Accept: application/linkset+json` or `?linkType=linkset` | The JSON linkset, never a redirect: the item's links, then its GTIN's |
-| `/01/<gtin>`, or a serial no passport was issued for under a GTIN that has passports | 307 to a product page at `/passport/01/<gtin>`, the GTIN's `gs1:pip` default link. The page holds no passport and says so |
+| `/01/<gtin>` or an unknown serial for a known product | 307 to the model page at `/passport/01/<gtin>`. This page does not confirm the serial. |
+| `/01/<gtin>?linkType=gs1:masterData` for a published model | 307 to `/api/products/<gtin>` for the public product details in JSON-LD |
 | A compressed identifier that carries an EPC binary string | Decompressed, then answered as the identifier it spells |
-| A malformed identifier; a GTIN no passport was issued under | 400; 404 |
+| Malformed identifier | 400 |
+| Product number without a published model or issued passport | 404 |
 | `/.well-known/gs1resolver` | The resolver description file |
 
-The application makes the records from its journal for each request and answers with `describeResolver`, `resolveLinks` and `linksetDocument` of `@bsv/dpp-profiles`, after `resolutionRecordProblems` and `resolutionSetProblems`. It lists only pages it serves, so no evidence package and no master data. The generated project's `apps/api/test/identifier-host.test.ts` asks each of these over HTTP. It answers a linkset request with JSON whatever the `Accept`, and only for identifiers under its own `PASSPORT_HOST`.
+For each request the app builds the links from its catalogue and journal. It uses `resolutionRecordProblems`, `resolutionSetProblems`, `describeResolver`, `resolveLinks` and `linksetDocument` from `@bsv/dpp-profiles`. It serves links for its own `PASSPORT_HOST`. The generated project's `apps/api/test/identifier-host.test.ts` exercises these routes.
 
-Change any of these files; the standard prefers none of these choices. [Issue and update passports](build-an-application.md) explains the included writer; [choose packages and services](../start/choose-components-and-services.md) identifies remaining services.
+[Customise the starter](../start/build-and-integrate.md) or [see how the screens use the API](what-an-application-offers.md).
 
 ## Product documents under a binding
 
@@ -335,3 +261,89 @@ npx @bsv/create-dpp-app@0.1.0-beta.10 my-app --yes --no-install
 ```
 
 Use `--help` for every flag. A successful offline exercise does not establish readiness for production; complete the generated guide and [prepare for production](../operate/production-readiness.md).
+
+## Versions and testing
+
+### Reproduce a specific version
+
+For the release used in this guide, run `npm create @bsv/dpp-app@0.1.0-beta.10 my-dpp` in a fresh directory. Each starter installs its matching package versions.
+
+| Starter route | Pinned release | Runtime versions |
+|---|---|---|
+| Published, `0.1.0-beta.10` | [`dpp-release-2026-12-6`](README.md#install-from-npm) | Protocol `0.3.0-beta.14`, profiles `0.3.0-beta.14`, overlay `0.4.0-beta.19`, credentials `0.2.0-beta.11`, SDK `4.1.2` |
+| Earlier, `0.1.0-beta.8` | [`dpp-release-2026-12-4`](../reference/publication-history/beta-16-publication.md) | Protocol and profiles `0.3.0-beta.13`, overlay `0.4.0-beta.17`, credentials `0.2.0-beta.9`, SDK `4.1.2` |
+| Earlier, `0.1.0-beta.5` | `dpp-release-2026-12`, earlier set published with this starter on 11 December 2026 | Protocol and profiles `0.3.0-beta.11`, overlay `0.4.0-beta.14`, credentials `0.2.0-beta.7`, SDK `4.1.2` |
+| Earlier, `0.1.0-beta.4` | `dpp-release-2026-11`, superseded; published on 27 November 2026, and this starter version on 6 December 2026 | Protocol and profiles `0.3.0-beta.10`, overlay `0.4.0-beta.13`, credentials `0.2.0-beta.6`, SDK `2.8.10` |
+| Earlier, `0.1.0-beta.1` | `dpp-release-2026-10-10`, superseded; also used by the retired index starter | Protocol and profiles `0.3.0-beta.9`, overlay `0.4.0-beta.12`, SDK `2.8.10` |
+
+### Run the earlier starter
+
+The passport format and verification rules are the same on both networks. The earlier starter, `0.1.0-beta.1`, has no go-live command and reads its network from the generated app’s `.env`. Copy `.env.example` to `.env` for a new installation. The example defaults to `NETWORK=main`, so set the network explicitly before creating or funding the wallet.
+
+| Setting | Testnet | Mainnet |
+|---|---|---|
+| Network | `NETWORK=test` | `NETWORK=main` |
+| Wallet funding | Free testnet BSV from the [BSV faucet](https://bsvfaucet.com/) | A payment from a funded mainnet BSV wallet |
+| Index access | Arrange a testnet index with an operator or [run your own matching index](#run-your-own-matching-index). | The hosted mainnet index allows public reads. Arrange write access with an operator or run your own index. [Hosted services and access](../deployment.md) |
+
+1. **Configure one app per network.** Give each its own `.env`, `WALLET_ROOT_KEY`, `WALLET_FILE` and `MONGO_DB`. Generate each wallet root key with `openssl rand -hex 32`. Keep `LIVE_PUBLISHING=false` while you set up MongoDB, the identity secrets and the WhatsOnChain header service (`WOC_API_KEY`). [Beta.1 starter setup](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/README.md#going-live)
+2. Run `npm run wallet` from the generated app. Check for **Wallet: toolbox on test** or **Wallet: toolbox on main** before sending funds. Save the funding command it prints. It contains the receiving address and its derivation prefix and suffix. Give the index operator the **public publisher key** printed separately.
+3. On testnet, open the faucet, choose **Get testnet BSV**, sign in and paste the funding address as the destination. On mainnet, pay the mainnet funding address from your own wallet. Keep the payment transaction ID. Run the command below with that ID and the address, prefix and suffix from step 2. Run `npm run wallet` again to confirm the balance.
+
+   ```sh
+   npm run wallet -- fund <txid> <address> <prefix> <suffix>
+   ```
+
+4. **Connect the index.** Ask its operator to admit your public publisher key and provide the server-side settings `INDEX_URL`, `INDEX_SUBMIT_TOKEN` and `INDEX_CALLBACK_TOKEN`. Check the index’s `/health` for the selected network and `/capabilities` for your publisher key and this starter’s `managed-custody@1` profile.
+5. **Enable publishing.** For real products, set `GS1_PREFIX` to your licensed GS1 company prefix and `PASSPORT_HOST` to a domain you control. Once you have confirmed the wallet balance and index access, set `LIVE_PUBLISHING=true` and restart the app. Testnet writes use test coins. Mainnet writes spend real BSV.
+
+#### Run your own matching index
+
+From the parent directory of your app, run the command below. At the prompts, supply the public publisher key from `npm run wallet` and choose `test` or `main` to match the app. This generator provides the `managed-custody@1` profile used by the beta.1 starter.
+
+```sh
+npm create @bsv/dpp-index@0.1.0-beta.1 my-index
+```
+
+Start Docker with Compose v2, then run these commands. The online check verifies the index’s network, custody profile and publisher key. The last command writes the four connection settings to `my-index/.app.env`. Copy them into the app’s server-side `.env`, then complete step 5 above.
+
+```sh
+cd my-index
+npm run up
+npm run doctor -- --online
+npm run connection
+```
+
+### Optional 1Color preview
+
+The starter reads sample histories without opening a wallet. This preview is off by default and unavailable in production. New passports still use record version 2.
+
+1. Follow the [sample instructions](https://github.com/bsv-blockchain/dpp/tree/662d063b5e37a25ad48f705a654a0723fcd14b09/examples/one-color/ecosystem) in a checkout of this release. Keep the verified `transfer.json` or `retired.json` outside the web root.
+2. In a local demonstration project, keep `NETWORK=test`, `BSV_NETWORK=testnet`, `GS1_PREFIX=952` and `LIVE_PUBLISHING=false`. Set `DPP_1COLOR_PREVIEW=1` and set `DPP_1COLOR_SNAPSHOT` to the absolute path of the verified file. Restart the development API.
+3. Choose **Explore 1Color sample passports** on the verification form. Look up an earlier record ID to open that point on the timeline. **Save offline report** saves the HTML view. **Download public history** saves the matching JSON.
+
+The examples use synthetic proofs. They show the recorded history and cannot establish current ownership or spendability. Remove both preview settings and restart the API to disable the preview.
+
+### Test unreleased source
+
+Run these commands from the repository root. Choose a new directory for the generated app.
+
+```sh
+npm ci
+npm run build
+npm run starter:check -- --directory ../my-app
+```
+
+Starter `0.1.0-beta.10` pins `@bsv/sdk@4.1.2`, `@bsv/wallet-toolbox@2.18.0`, `mongodb@7.9.1` and `vitest@5.1.2`. Its API and web app use `better-auth@1.7.27`. The web app pins `react@19.3.1`, `react-dom@19.3.1` and `react-router@8.5.2`. The starter’s live-publishing check requires PushDrop v2 and blocks a v3-capable protocol until 1Color is ready and adoption is approved. [Source dependency versions](README.md#test-unreleased-source)
+
+The source check installs the packed generator, creates the app, installs local runtime archives, then builds, typechecks and tests it. The check also installs the published credentials `0.2.0-beta.9` reader in a separate directory to verify that it rejects serialised Testnet resolutions. It publishes nothing.
+
+For release qualification, use the four archives written by `npm run release:candidates`. The checker verifies the release set and the recorded size, SHA-256 and npm integrity of each archive before creating the app. To retain the generator that the check actually installs, supply an output file alongside the exit and dependency records.
+
+```sh
+npm run starter:check -- --candidate-record release/candidates.json \
+  --starter-archive ../create-dpp-app-candidate.tgz \
+  --exit-record ../starter-exit.json --dependency-record ../starter-dependencies.json
+```
+
+The dependency record identifies the generator and all four installed runtime archives by SHA-256 and npm integrity. For a project with the same archives ready for a separate install, use `--prepare-only --directory ../my-app`.

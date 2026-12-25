@@ -116,7 +116,7 @@ The record format selects its source. The [fixture guide](../implement/fixture-r
 
 | Task | Guide |
 |---|---|
-| Write with packages | [Write a passport](../packages/build-an-application.md#3-write-a-passport) |
+| Write with packages | [Write a passport](../packages/build-an-application.md#write-a-passport) |
 | Sign claims with packages | [Add a claim](../packages/add-a-claim.md) |
 | Implement rules independently | [Passport writer](../implement/roles/passport-writer.md) or [attestation issuer](../implement/roles/attestation-issuer.md) |
 | Learn the model | [Identifiers](../identifiers.md), then [identity and authority](identity-and-authority.md) |

@@ -1,8 +1,10 @@
 # How the writer example works
 
-Application developers can use this walkthrough of `examples/write-passport-v2.mjs` to integrate its state construction, checks, submission and retention into their own writer. Run the complete example first; the implementation blocks below are fragments, not standalone programs ([write a passport](build-an-application.md#3-write-a-passport)).
+The maker gives a bag its first passport (`ISSUE`). Later the maker corrects the care instructions (`UPDATE`). The second transaction uses the first one's output to show which version it replaces. Both carry the same item identifier.
 
-A passport is a lineage of states, from the genesis, the `ISSUE`, to the tip, the newest state, whose output nothing has spent yet. Every later state spends the tip.
+[Sign the first record in your own app](build-an-application.md#sign-your-first-record) or [update a bag in the starter](../start/app-quick-start.md#update-the-same-passport). This guide follows the complete writer in `examples/write-passport-v2.mjs`. Its code blocks show parts of that program.
+
+The first entry is called the **genesis**. The latest entry is the **tip**. The linked sequence is the **lineage**.
 
 ## Before you start
 
@@ -10,13 +12,13 @@ A passport is a lineage of states, from the genesis, the `ISSUE`, to the tip, th
 |---|---|
 | Run the complete example offline | Node.js 22 or later, npm and git; use [Get the code](../quick-start.md#get-the-code) to download and build the checkout with `npm ci` and `npm run build`. Run the command below from its root |
 | Read the fragments | Use the variables listed below and the complete `examples/write-passport-v2.mjs` for their surrounding code |
-| Run live | Complete the wallet, identifier and index setup in [write a passport](build-an-application.md#3-write-a-passport), including authorised signing, funds and submission/proof access |
+| Run live | Complete the [wallet, identifier and index setup](../operate/publish-with-the-writer.md#before-you-publish), including authorised signing, funds and submission/proof access |
 
 ```sh
 node examples/write-passport-v2.mjs --dry-run
 ```
 
-The dry run needs no wallet, funds or network. Success ends with `Every sentence above holds.` and exit code 0. Stop on `FAIL:` and investigate before writing live.
+The example supplies a test wallet and runs locally without funds. Success ends with `Every sentence above holds.` and exit code 0. Stop on `FAIL:` and investigate before writing live.
 
 ## Fragment inputs
 
@@ -113,7 +115,7 @@ const { ciphertext: disclosure } = await wallet.encrypt({
 })
 ```
 
-Deliver `disclosure` off chain. The authority decrypts with your identity key as counterparty. A legitimate-interest recipient gets only `legitimate` fields. The disclosure has no on-chain commitment. It states what the committed tier holds, attributed to you by derivation. Your deployment decides entitlement and how recipients prove it ([what is not settled](build-an-application.md#what-is-not-settled)). The repository example in `examples/manifest-disclosure.mjs` opens a committed, self-encrypted owner blob, validates the whole object and the selected fields, and encrypts the selected fields to the reader. The caller supplies the manifest, its generated restricted schema and an already authorised recipient.
+Deliver `disclosure` off chain. The authority decrypts with your identity key as counterparty. A legitimate-interest recipient gets only `legitimate` fields. The disclosure has no on-chain commitment. It states what the committed tier holds, attributed to you by derivation. Your deployment decides entitlement and how recipients prove it ([what is not settled](../operate/publish-with-the-writer.md#what-is-not-settled)). The repository example in `examples/manifest-disclosure.mjs` opens a committed, self-encrypted owner blob, validates the whole object and the selected fields, and encrypts the selected fields to the reader. The caller supplies the manifest, its generated restricted schema and an already authorised recipient.
 
 ## Issue
 
@@ -148,7 +150,7 @@ const created = await wallet.createAction({
 
 ## Check, announce, send
 
-The script below uses an index that can withdraw a draft. The [generated app can send first](build-an-application.md#when-the-index-refuses-a-state). If sending is interrupted, [resolve the original transaction](../operate/wallet-broadcast-proofs.md#handle-interruptions) before retrying.
+The script below uses an index that can withdraw a draft. The [generated app can send first](../operate/publish-with-the-writer.md#when-the-index-refuses-a-state). If sending is interrupted, [resolve the original transaction](../operate/wallet-broadcast-proofs.md#handle-interruptions) before retrying.
 
 
 1. **Check the draft.** Run the verifier's rules over `earlierStates`, empty for genesis, followed by `stateTx`, read with `Transaction.fromAtomicBEEF(created.tx)`. Fragment from `writeState`:
@@ -193,7 +195,7 @@ async function announce(indexUrl, submitToken, beef) {
 | `unreachable` | Send, then announce again; no answer is not a refusal |
 | `refused` or `unauthorised` | Abort and stop while the draft has cost nothing. Announcing after sending cannot fix the address or token |
 
-[Refusal codes](build-an-application.md#when-the-index-refuses-a-state) explain `X-Admission-Refusal`.
+[Refusal codes](../operate/publish-with-the-writer.md#when-the-index-refuses-a-state) explain `X-Admission-Refusal`.
 
 An unsent action holds wallet inputs until sent or aborted. Pass drafts that fail your own check or index admission to `abortAction`:
 
@@ -252,7 +254,7 @@ await fetch(`${indexUrl}/arc-ingest`, {
 
 ## Keep
 
-Journal before each action. Retain each state's transaction, BEEF, owner-tier hash and ciphertext, index answer, network answer and proof ([section 5](build-an-application.md#5-keep-what-you-wrote)). The example uses a file; your application uses a table.
+Journal before each action. Retain each state's transaction, BEEF, owner-tier hash and ciphertext, index answer, network answer and proof ([what to keep](../operate/publish-with-the-writer.md#keep-what-you-wrote)). The example uses a file; your application uses a table.
 
 ## Update
 

@@ -84,6 +84,8 @@ The preset pulls each image by digest. The preset's database is MongoDB Communit
 
 ## Passports to try
 
+[Open the Hearth 10 battery](https://dpp.bsvblockchain.tech/verify?link=https%3A%2F%2Fdpp.bsvb.net%2F01%2F09522156492290%2F21%2F792B7797E3D8&network=main). Look for its installation and software update. If a check says **unknown**, [see what evidence the reader needs](learn/evidence-and-freshness.md).
+
 Two live passports to look up with the [passport lookup](reference/contracts.md#find-passport-records). Each identifier is under the demonstration prefix 952 at `dpp.bsvb.net`, a host that resolves it: a 307 to the passport page, or the linkset on request.
 
 | Passport | What it shows |
@@ -129,7 +131,7 @@ The application's check at `https://dpp.bsvb.net/verify` uses only the hosted in
 | Hostless `01/<gtin>/21/<serial>`, or an unfound address under one of the application's own hosts | Asks for every passport with that GS1 key under any host ([find passport records](reference/contracts.md#find-passport-records)). |
 | One passport found | Checks that passport. |
 | More than one host holds a passport | Lists them all and asks for the full address. |
-| Passport only on your own index | Not found until the hosted index pulls from yours ([join the hosted reference](#join-the-hosted-reference)). Use your own reader as in step 1 of [build an application](packages/build-an-application.md). |
+| Passport only on your own index | Not found until the hosted index pulls from yours ([join the hosted reference](#join-the-hosted-reference)). Use [your own reader](packages/dpp-protocol.md#read-a-passport). |
 | Lifecycle claims | Not checked: the page reads no registry. Use the anchor proof page for claims. |
 
 | Registry verification input | Requirement |

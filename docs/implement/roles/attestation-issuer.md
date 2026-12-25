@@ -106,7 +106,7 @@ These are open questions in the standard; [known limitations](../../operate/limi
 Keep the secured bytes exactly as signed. Reformatting or removing content changes the bytes another component verifies or commits to. Then:
 
 1. A registry validates the claim (`POST /validate` is open on the hosted registry) and stores it with `POST /attestations` if you run one or hold its write token ([registry](registry.md)).
-2. An anchoring service builds a `bsv-attestation-anchor-v1` output over `digest` with `attestationId` `urn:sha256:<digest>`, and announces and sends it on topic `tm_attestation`, as step 4 of [build an application](../../packages/build-an-application.md#4-sign-and-anchor-a-lifecycle-claim) shows.
+2. An anchoring service builds a `bsv-attestation-anchor-v1` output over `digest` with `attestationId` `urn:sha256:<digest>`, and announces and sends it on topic `tm_attestation`, as the [claim example](../../operate/publish-with-the-writer.md#sign-and-anchor-a-lifecycle-claim) shows.
 3. A [verifier](attestation-verifier.md) checks the claim and its anchor.
 
 When the receiver needs a W3C credential instead, see [external credentials](../../interoperability/external-credentials.md): the packages verify that profile, but they do not issue it.

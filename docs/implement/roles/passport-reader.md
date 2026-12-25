@@ -1,6 +1,6 @@
 # Passport reader
 
-Implementers can use this guide to build a passport reader that rebuilds history from transaction bytes and reports what each check establishes about the requested product. With the packages, use `chainFromBeef` and `verifyPassportEvidence` from `@bsv/dpp-protocol`, as [build an application](../../packages/build-an-application.md#1-read-a-passport), step 1, shows.
+Implementers can use this guide to build a passport reader that rebuilds history from transaction bytes and reports what each check establishes about the requested product. With the packages, use `chainFromBeef` and `verifyPassportEvidence` from `@bsv/dpp-protocol`, as shown in the [reader example](../../packages/dpp-protocol.md#read-a-passport).
 
 ## Before you start
 
@@ -59,7 +59,7 @@ Record version 3, the token carrier, is parked outside the standard ([parked mat
 4. Ask the header source about each mined state's merkle root and height.
 5. Return the report.
 
-Step 1 of [build an application](../../packages/build-an-application.md#1-read-a-passport) does all five in JavaScript, and `node examples/verify-passport.mjs <passport identifier> <index URL>` is the reference reader with every option ([quick start](../../quick-start.md#read-a-live-passport)). Given a bare `01/<gtin>/21/<serial>` instead, it asks the index by GS1 key, names every passport found, and verifies the one it finds.
+The [reader example](../../packages/dpp-protocol.md#read-a-passport) does all five in JavaScript, and `node examples/verify-passport.mjs <passport identifier> <index URL>` is the reference reader with every option ([read a live passport](../../quick-start.md#read-a-live-passport)). Given a bare `01/<gtin>/21/<serial>` instead, it asks the index by GS1 key, names every passport found, and verifies the one it finds.
 
 ### Configure the header source
 
@@ -68,7 +68,7 @@ Step 1 of [build an application](../../packages/build-an-application.md#1-read-a
 | Query | Is this merkle root the root at this block height? The source answers yes, no or no answer. It may also be asked for current height. |
 | Anonymous WhatsOnChain access | Only a few requests a second |
 | Pacing and cache | Ask one question at a time and a little apart; keep each answer for the rest of the check. No fixed interval is specified here. |
-| API key | The reference uses `WOC_API_KEY`; use a key for more than a handful of passports ([quick start](../../quick-start.md#read-a-live-passport)). |
+| API key | The reference uses `WOC_API_KEY`; use a key for more than a handful of passports ([read a live passport](../../quick-start.md#read-a-live-passport)). |
 | Unavailable answer | Inclusion `unknown` with `header-source-unavailable`, never a failure |
 
 ## What a report on another party's passport cannot show yet

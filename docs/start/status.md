@@ -1,6 +1,6 @@
 # Where things stand
 
-Application teams and operators can use this page to choose a release and identify build or deployment limits. Published packages, merged source and hosted services run at different versions.
+To start building, [create a passport in the starter](app-quick-start.md) or [use the published packages in your own app](../packages/build-an-application.md). Published packages, merged source and hosted services run at different versions.
 
 | Status fact | Value |
 |---|---|
@@ -38,9 +38,9 @@ The [index starter](../packages/create-dpp-index.md) is retired. It remains pinn
 
 ## Works today
 
-- **Create an application:** the published [application starter](../packages/create-dpp-app.md). It has an offline lifecycle exercise; live writes need a funded wallet and index access.
-- **Read and verify** record versions 1 and 2. Reports cover encoding, signatures, linkage, inclusion, subject binding, claims, anchors and evidence, explicitly showing missing evidence ([quick start](../quick-start.md#read-a-live-passport)).
-- **Write version 2.** Start new passports with `ISSUE`. Continue a version 1 passport with the [upgrade rule](../learn/versions-and-compatibility.md#record-versions-1-and-2). Check [when the starter pays and submits](../packages/build-an-application.md#when-the-index-refuses-a-state) before writing. Record version 3 remains [parked](../reference/parked/token-carrier/README.md).
+- **Build an app.** [Create and update a local passport](app-quick-start.md) or [issue one for each serial in your catalogue](connect-your-catalogue.md). [Live publishing](../packages/create-dpp-app.md#run-on-testnet-or-mainnet) requires a funded wallet and index access.
+- **Read and verify** record versions 1 and 2. Reports cover encoding, signatures, linkage, inclusion, subject binding, claims, anchors and evidence, explicitly showing missing evidence ([read a live passport](../quick-start.md#read-a-live-passport)).
+- **Write version 2.** Start new passports with `ISSUE`. Continue a version 1 passport with the [upgrade rule](../learn/versions-and-compatibility.md#record-versions-1-and-2). Check [when the starter pays and submits](../operate/publish-with-the-writer.md#when-the-index-refuses-a-state) before writing. Record version 3 remains [parked](../reference/parked/token-carrier/README.md).
 - **Run an index** with Docker from the [Compose preset](../operate/README.md): lookups, history, evidence packages, complete exports, proof ingestion and configured-peer synchronisation. Operators can select retries for outputs left behind, and the package keeps SHIP peer discovery and SHIP/SLAP advertising as options parked outside the standard ([federation](../operate/federation.md)).
 - **Sign, anchor and validate claims** about a passport, kept apart from the passport itself ([passport states and attestations](../learn/passport-and-attestations.md)).
 - **Carry product data** under the current `general@2` profile. Battery and textile data go under `eu-battery@2` and `eu-textile@2`, held by bindings, and the earlier manifest profiles `battery@2`, `battery@3`, `battery@4` and `textile@1` to `textile@4` are retired: the application starter writes nothing under them, `@bsv/dpp-profiles` prepares and validates nothing under them, and a record that declares one reads as unsupported ([profiles](../profiles/README.md#retired-profiles)). An index does not judge profiles, so a state another writer issues under one is still indexed.

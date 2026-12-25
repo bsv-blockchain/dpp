@@ -9,7 +9,7 @@ A workshop can sign its own record of a repair without editing the maker’s pas
 | Adding work your team observed in the generated app | [Follow a repair](#follow-a-repair). The current starter writes `dpp-epcis-lifecycle@1`. |
 | Building a native issuer for the baseline standard or maintaining a native integration | [Sign a test claim](../quick-start.md#sign-a-claim) or follow [steps 1 to 5](#before-you-start) for `dpp-lifecycle-v1`. Its four event categories have no field for a repair description. |
 | Checking an existing statement | Keep its original bytes and format. [Choose the matching check](../learn/evidence-and-freshness.md#did-the-workshop-record-a-repair). |
-| Correcting the maker’s product details | [Update the passport](build-an-application.md#3-write-a-passport). If both actions are needed, verify each separately. |
+| Correcting the maker’s product details | [Update the same passport in the app](../start/app-quick-start.md#update-the-same-passport) or [follow the writer in code](how-the-writer-works.md#update). Check a separate workshop statement on its own merits. |
 
 ## Follow a repair
 
@@ -161,7 +161,7 @@ anchor signature true ; key derivation true ; commits to urn:sha256:40a5b2499a2.
 
 Stop on an invalid claim and sign again from unsigned fields. Never edit a signed claim: every byte change breaks its signature and anchor digest.
 
-In production, replace the `ProtoWallet` with your BRC-100 wallet, for example `new WalletClient('auto', '<your application's domain>')` from `@bsv/sdk` ([build an application](build-an-application.md)). `signLifecycleClaim` asks it for one signature under protocol `[1, 'dpp attestation v1']`, with the passport identifier as key identifier.
+In production, replace the `ProtoWallet` with your BRC-100 wallet, for example `new WalletClient('auto', '<your application's domain>')` from `@bsv/sdk` ([choose a wallet](../operate/wallet-broadcast-proofs.md#choose-a-wallet)). `signLifecycleClaim` asks it for one signature under protocol `[1, 'dpp attestation v1']`, with the passport identifier as key identifier.
 
 ## 3. Store it
 
@@ -181,7 +181,7 @@ A registry that anchors, including the hosted one, builds and broadcasts the anc
 
 ## 4. Anchor it, if your registry does not
 
-The anchoring service uses its own BRC-100 wallet and follows the [writer order](build-an-application.md), step 3:
+The anchoring service uses its own BRC-100 wallet and follows the [writer procedure](../operate/publish-with-the-writer.md#before-you-publish).
 
 1. Confirm its identity key is `anchoredBy`; otherwise `buildAttestationAnchor` throws.
 2. Put the step 2 anchor in a transaction output and build the transaction unsent.

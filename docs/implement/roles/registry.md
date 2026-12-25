@@ -15,7 +15,7 @@ Registry implementers can use this guide to build validation, storage and retrie
 ## Start with validation
 
 1. Implement `POST /validate`. It accepts a supported secured representation as JSON. For the native exercise, the body is the signed claim and `subject` is the independently expected passport identifier.
-2. Call `verifyLifecycleClaim(claim, { passportId: subject })` from `@bsv/dpp-protocol` for signature and subject binding ([issuer quick start](../../quick-start.md#sign-a-claim)). Call `verifyPassportEvidence` for the shared report whenever the evidence identifies one subject or the caller supplies one. Include any available token history and use the specified missing-evidence findings for the rest.
+2. Call `verifyLifecycleClaim(claim, { passportId: subject })` from `@bsv/dpp-protocol` for signature and subject binding ([sign a test claim](../../quick-start.md#sign-a-claim)). Call `verifyPassportEvidence` for the shared report whenever the evidence identifies one subject or the caller supplies one. Include any available token history and use the specified missing-evidence findings for the rest.
 3. Return the named outcome, checks and report under `attestation-registry/1`, as the [validate operation](https://github.com/bsv-blockchain/dpp/blob/5d6f53a3fcef7938984fb7ab80e26be476a7df2b/contracts/registry.yaml#L274-L309) defines. Store nothing.
 4. Run this [validation request](../../quick-start.md#ask-a-registry-to-check-the-claim). It reads the fixture, avoiding manual transcription. From a repository checkout with dependencies installed, set `REGISTRY_URL` to your local service.
 

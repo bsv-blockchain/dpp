@@ -2,7 +2,7 @@
 
 If a supplier sent you a signed certificate, [check the original](../interoperability/external-credentials.md) against the product, signer and current status. If you’re giving another business a copy of the public passport, [issue a credential and plan how to revoke it](../packages/dpp-credentials.md#passport-exchange). Agree on the format first.
 
-Application teams can use this page to select and verify supported World Wide Web Consortium (W3C) credentials exchanged with partners. Native DPP builds use signed, anchored lifecycle claims and do not need W3C credentials; see [build an application](../packages/build-an-application.md), "Sign and anchor a lifecycle claim".
+Application teams can use this page to select and verify supported World Wide Web Consortium (W3C) credentials exchanged with partners. For a native DPP repair record, [sign and anchor a claim](../operate/publish-with-the-writer.md#sign-and-anchor-a-lifecycle-claim). This needs no W3C credential.
 
 ## Before you start
 

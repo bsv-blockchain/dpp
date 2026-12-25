@@ -19,7 +19,7 @@ When a business publishes a change, its wallet signs and pays. It needs access t
 
 ## Connect the layers
 
-1. Build and exercise the packages locally with [the quick start](quick-start.md).
+1. [Sign a first record in your own app](packages/build-an-application.md#sign-your-first-record). To run the full writer locally, [build the repository](quick-start.md#get-the-code) and [issue and update a test item](quick-start.md#write-a-passport-without-spending-anything).
 2. Use the SDK for general transaction, key and proof primitives. Use `@bsv/dpp-protocol` for passport-specific encoding and checks.
 3. Connect a wallet for signing and broadcast access. Any BRC-100 wallet serves: a wallet application on the developer's machine for examples, or the wallet toolbox with service-controlled storage for a hosted writer. [Choose a wallet](operate/wallet-broadcast-proofs.md#choose-a-wallet) covers both.
 4. Add the index URL, publisher policy and header source. The overlay package indexes records; readers use the returned evidence and headers for checks. [Wallet and proofs](operate/wallet-broadcast-proofs.md) places these components in one write.

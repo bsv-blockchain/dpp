@@ -144,7 +144,7 @@ A well-formed, authorised `/submit` answers 200 even when nothing was admitted. 
 
 A refusal also carries `X-Admission-Refusal`, naming the failed check per topic. For the `none` answer above, the index's publisher key differed from the state's. An index on this release adds `X-Admission-Refusal: tm_dpp=publisher-not-authorised`.
 
-The header is the contract's `admission-refusal` extension, and its codes are informative: `x-refusal-codes` lists the words the reference index sends, and [when the index refuses a state](../packages/build-an-application.md#when-the-index-refuses-a-state) says what each asks of a writer. Read any code, listed or not, as a refusal. Writers and readers see the same code where a verification report names the same failure. Only `tm_dpp` records reasons: an anchor refused on `tm_attestation`, or a state refused by an index on an earlier release, comes back without the header, and then only the operator's log says why ([known limitations](../operate/limitations.md)).
+The header is the contract's `admission-refusal` extension, and its codes are informative: `x-refusal-codes` lists the words the reference index sends, and [when the index refuses a state](../operate/publish-with-the-writer.md#when-the-index-refuses-a-state) says what each asks of a writer. Read any code, listed or not, as a refusal. Writers and readers see the same code where a verification report names the same failure. Only `tm_dpp` records reasons: an anchor refused on `tm_attestation`, or a state refused by an index on an earlier release, comes back without the header, and then only the operator's log says why ([known limitations](../operate/limitations.md)).
 
 ## Validate a claim
 

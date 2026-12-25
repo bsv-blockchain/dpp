@@ -1,43 +1,43 @@
-# Build or integrate
+# Customise your app
 
-If you’re starting from scratch, [make a passport for a bag](app-quick-start.md). If you already have an app, [read a passport in your app](../packages/build-an-application.md#1-read-a-passport). You can try either without paying a fee. [See what happens when the item changes hands](follow-a-product.md).
+In [your starter project](../README.md), open `apps/web/src/lib/site.ts`. Change `SITE_NAME` and save the file.
 
-The exercise below checks a test battery using the project’s source code. To decide what you’ll need for a complete service, [plan for one product](plan-your-platform.md) and [choose packages and services](choose-components-and-services.md).
-
-## Before you start
-
-| Route | Requirements and source |
-|---|---|
-| Local exercise | Node.js 22 or later, npm and git; internet access to download and build the [source checkout](../quick-start.md#get-the-code). Keep the exact revision and lockfile. The fixture runs offline after the build |
-| Further integration | Use the runtime and exact release identified by your chosen task |
-| Optional live writes | Authorised signing, a funded BRC-100 wallet and an index that admits your publisher key and grants submission/proof access. Arrange these through the [application guide](../packages/build-an-application.md) before spending funds |
-
-## Run the first integration check
-
-1. Complete [Get the code](../quick-start.md#get-the-code), including `npm ci` and `npm run build`.
-2. From the checkout root, run:
-
-```sh
-node examples/verify-passport.mjs --fixture --version=2 --report
+```ts
+export const SITE_NAME = 'Fitzroy Leather Workshop'
 ```
 
-3. Check the result. It verifies a five-state version 2 passport and its refusal cases, then prints a report. Success has no `FAIL:` or `FAILS:` lines and exits with status 0. The transactions are not on chain, so inclusion is pending or `unknown`.
-4. Stop if a check fails. Confirm Node 22 or later and a completed build if the command fails before printing checks. Investigate an unexpected failure before continuing.
+The new name appears beside the logo. Set your colours in `apps/web/src/brand.css`.
 
-This exercise uses battery pack `V2-0001`. [Compare its first two entries](architecture.md#how-two-versions-stay-connected) to see why the links pass even though publication is unknown. You need no wallet, service token or blockchain transaction.
+## Change the example product
 
-To try signing a separate statement, [sign a native claim](../quick-start.md#sign-a-claim). For a repair in the generated app, [follow the EPCIS example](../packages/add-a-claim.md#follow-a-repair). The formats use [different signature results](../learn/evidence-and-freshness.md#which-signature-result-should-i-read).
+In `apps/web/src/lib/examples.ts`, find `INVENTED` and change these values. Leave the other fields in place.
 
-## Choose the next feature
+| Field | New value |
+|---|---|
+| `name` | `'Harbour travel satchel'` |
+| `careNote` | `'Wipe with a damp cloth.'` |
 
-| Task | Guide | What completing it establishes |
-|---|---|---|
-| Create a new application | [Application skeleton](../packages/build-an-application.md#start-with-an-application-skeleton) | An editable app with an offline lifecycle exercise and a guide to its live deployment |
-| Check a passport and understand its evidence | [Quick start](../quick-start.md) | You can run the reader and explain the checks; missing evidence remains unknown |
-| Add a reader to your application | [Protocol library](../packages/dpp-protocol.md) and [evidence reports](../learn/evidence-and-freshness.md) | Your application can acquire evidence and present verification results |
-| Issue or update passports | [Build an application](../packages/build-an-application.md) | A controlled write workflow with its required signing, custody, index access and retained evidence |
-| Add a lifecycle claim | [Add a claim](../packages/add-a-claim.md) | A supported signed claim, with validation, storage and anchoring as selected |
-| Choose and validate product data | [Product profiles](../profiles/README.md) | Data checked against the selected profile, separately from transaction verification |
-| Connect another format or system | [Interoperability](../interoperability/README.md) | The selected exchange or resolution feature, within its documented support |
+Save the file. Choose **Issue a passport** → **General** → **Load example**. The form should now say **Harbour travel satchel**. This changes the next example you load. To correct a passport you already issued, [update that passport](app-quick-start.md#update-the-same-passport).
 
-For another language or implementation, use the [independent implementation route](../implement/README.md). For a working integration moving towards release, continue to [prepare for production](../operate/production-readiness.md).
+## Choose the fields for your product
+
+The **General** form uses a set of field rules called a [profile](../profiles/README.md). For a bag, customers might need to see the materials and care instructions. A workshop might also need private service notes.
+
+| What you want to change | Where to edit it in `my-dpp` |
+|---|---|
+| Which product types staff can choose | `apps/web/src/pages/new-passport.tsx` |
+| How the general form displays and collects fields | `apps/web/src/components/passport-form.tsx` |
+| What customers see when they scan a label | `apps/web/src/pages/public-passport.tsx` |
+| How the API handles products and passports | `apps/api/src/server.ts` |
+
+Changing a form label does not change the field that other apps read. Keep sending `careNote` for care instructions. [Check the general fields](../profiles/general.md#inspect-the-fields) before adding a new one.
+
+## Connect your catalogue
+
+[Create two passports from one catalogue product](connect-your-catalogue.md). The bags share a product number but have different serial numbers. Correcting the first bag's passport leaves the second one alone.
+
+## Add passports to an existing app
+
+If your app already has a product form, [send its data to the starter API](connect-your-catalogue.md). If you want to handle signing in your own Node.js app, [build a signed record with the npm packages](../packages/build-an-application.md). For another language, [use the specification and test cases](../implement/README.md).
+
+When you're ready to keep drafts between restarts or try publishing, [configure the starter](../packages/create-dpp-app.md).

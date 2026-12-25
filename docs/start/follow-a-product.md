@@ -1,6 +1,6 @@
 # Follow one product from the maker to a recycler
 
-A maker sells a bag. The care instructions change, the bag changes hands and, years later, a recycler collects it. What should someone scanning the label see? Who can change that history?
+A maker sells a leather satchel. The care instructions change, the bag changes hands and, years later, a recycler collects it. What should someone scanning the label see? Who can change that history?
 
 You can read the story without installing anything. To see the first screen yourself, [make a passport for a bag on your computer](app-quick-start.md). The technical example at the end uses a new test item and keeps the same product identifier throughout.
 
@@ -14,7 +14,7 @@ The maker decides which details customers can see. A customer might see “Wipe 
 
 ## The maker corrects the care instructions
 
-The maker adds advice about conditioning the leather. A customer can read the new instructions and see what changed. An earlier buyer can still check the instructions they received if they kept the record and its supporting evidence.
+[Update the same satchel](app-quick-start.md#update-the-same-passport) to add “Condition the leather twice a year.” A customer can read the new instructions and see what changed. An earlier buyer can still check the instructions they received if they kept the record and its supporting evidence.
 
 **In the software**, this creates a new version called an `UPDATE`. Each version is a **state**. The new one links to the previous one. The product identifier stays the same. A stranger who tries to update the bag’s passport is refused. [How do the links prevent someone substituting a different history?](architecture.md#how-two-versions-stay-connected)
 
@@ -57,4 +57,4 @@ npm test --workspace api -- test/lifecycle.test.ts
 
 In starter `0.1.0-beta.10` all 11 tests should pass. The [test setup](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/apps/api/test/lifecycle.test.ts#L20-L34) creates one identifier. Follow that identifier through the [care instructions and refused update](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/apps/api/test/lifecycle.test.ts#L65-L87), [handover and reader checks](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/apps/api/test/lifecycle.test.ts#L97-L124) and [retirement and recycler statement](https://github.com/bsv-blockchain/dpp/blob/db257fb0ac3567d6544e3cf393a9edb237e40084/packages/create-dpp-app/template/apps/api/test/lifecycle.test.ts#L126-L145). The automated sequence uses the recycler for its separate statement. The workshop example above is an optional detour.
 
-[Understand the record format](architecture.md) · [Plan the first product you sell](plan-your-platform.md) · [Read a passport in an existing app](../packages/build-an-application.md#1-read-a-passport)
+[Understand the record format](architecture.md) · [Plan the first product you sell](plan-your-platform.md) · [Create a passport for each item in a catalogue](connect-your-catalogue.md)

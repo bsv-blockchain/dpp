@@ -358,4 +358,4 @@ The shapes check granularity as well, with a SPARQL constraint: the declared lev
 
 ## Next
 
-Put the payload in a passport with [build an application](../packages/build-an-application.md). To hold a data model of your own the same way, [write a binding](../packages/dpp-profiles.md#write-a-binding).
+Use the [starter’s battery or textile form](../packages/create-dpp-app.md#product-documents-under-a-binding) to issue a passport with the complete product document. To hold a data model of your own the same way, [write a binding](../packages/dpp-profiles.md#write-a-binding).
