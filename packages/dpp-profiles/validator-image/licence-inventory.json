@@ -2,7 +2,7 @@
   "inventory": "The production dependencies of the dpp-validator image",
   "description": "Every package the image installs under /app/node_modules, from packages/dpp-profiles/validator-image/package-lock.json. The image also holds the service's own files, under Apache-2.0 with LICENSE, NOTICE and PATENTS beside them, and the base image named in the Dockerfile, which this file does not list. The licence text of each package is in the image at /app/THIRD-PARTY-NOTICES.txt.",
   "generatedBy": "packages/dpp-profiles/validator-image/inventory.mjs",
-  "lockfileSha256": "a373fb2b656cafe40c638f7ae0f75eef73885a9f910f260f19e2aab64e6bdf98",
+  "lockfileSha256": "469c1060a04e7d9317ffcca146ce428439797a4f532056d4064622b09980f341",
   "direct": {
     "jsonld": "9.0.0",
     "n3": "2.13.12",
@@ -2144,31 +2144,31 @@
     },
     {
       "name": "dom-serializer",
-      "version": "2.0.0",
+      "version": "3.2.0",
       "licence": "MIT",
       "path": "node_modules/dom-serializer",
-      "integrity": "sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg=="
+      "integrity": "sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg=="
     },
     {
       "name": "domelementtype",
-      "version": "2.3.0",
+      "version": "3.0.0",
       "licence": "BSD-2-Clause",
       "path": "node_modules/domelementtype",
-      "integrity": "sha512-OLETBj6w0OsagBwdXnPdN0cnMfF9opN69co+7ZrbfPGrdpPVNBUj02spi6B1N7wChLQiPn4CSH/zJvXw56gmHw=="
+      "integrity": "sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg=="
     },
     {
       "name": "domhandler",
-      "version": "5.0.3",
+      "version": "6.0.1",
       "licence": "BSD-2-Clause",
       "path": "node_modules/domhandler",
-      "integrity": "sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w=="
+      "integrity": "sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg=="
     },
     {
       "name": "domutils",
-      "version": "3.2.2",
+      "version": "4.1.2",
       "licence": "BSD-2-Clause",
       "path": "node_modules/domutils",
-      "integrity": "sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw=="
+      "integrity": "sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg=="
     },
     {
       "name": "emoji-regex",
@@ -2186,17 +2186,17 @@
     },
     {
       "name": "entities",
-      "version": "4.5.0",
+      "version": "8.1.0",
       "licence": "BSD-2-Clause",
-      "path": "node_modules/dom-serializer/node_modules/entities",
-      "integrity": "sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw=="
+      "path": "node_modules/entities",
+      "integrity": "sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA=="
     },
     {
       "name": "entities",
-      "version": "7.0.1",
+      "version": "9.0.0",
       "licence": "BSD-2-Clause",
-      "path": "node_modules/entities",
-      "integrity": "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA=="
+      "path": "node_modules/dom-serializer/node_modules/entities",
+      "integrity": "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="
     },
     {
       "name": "escalade",
@@ -2270,10 +2270,10 @@
     },
     {
       "name": "htmlparser2",
-      "version": "10.1.0",
+      "version": "11.0.0",
       "licence": "MIT",
       "path": "node_modules/htmlparser2",
-      "integrity": "sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ=="
+      "integrity": "sha512-dhrUOrq2hZwr75OOIEXskUwOI9+EOkYc7BE+DlPvNuku2nuICjppK4nJc9O5Dv4N1+SEHmrYFCaZ/tAiCWWfFQ=="
     },
     {
       "name": "http-cache-semantics",
