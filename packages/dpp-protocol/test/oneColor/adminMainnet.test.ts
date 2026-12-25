@@ -1,3 +1,6 @@
+import { checkDirectPayload, reviewDirectPermission } from '../../oneColor/walletPolicy.js'
+import { signIssuerAuthority, verifyIssuerAuthority } from '../../oneColor/issuerAuthority.js'
+import { decodeStrictCbor, encodeStrictCbor, OneColor } from '@bsv/templates'
 import { mainnetSample } from '../../oneColor/mainnetSample.js'
 import { readDirectEvidence, reviewDirectBundle } from '../../oneColor/directEvidence.js'
 import { readRepair } from '../../oneColor/repair.js'
@@ -69,6 +72,52 @@ async function fixture(satoshis = 2000) {
   const issue = () => pilot.issue(request, host)
   return { issue, host, request, quote, session, pilot, sign, trust }
 }
+
+describe('private entity assertion and wallet permissions', () => {
+  it('binds the independently pinned assertion key and version to one exact record', async () => {
+    const { issue } = await fixture()
+    const { report } = await issue()
+    const entity = { did: 'did:bsv:' + '11'.repeat(32), versionId: '22'.repeat(32),
+      assertionKey: identity(receiverSpend), network: 'main' as const }
+    const proof = await signIssuerAuthority(wallet(receiverSpend), entity, report)
+    const copy = JSON.parse(JSON.stringify(proof))
+    await verifyIssuerAuthority(entity, report, copy)
+    await expect(verifyIssuerAuthority(proof, report, copy)).rejects.toThrow()
+    await expect(signIssuerAuthority(wallet(issuer), entity, report)).rejects.toThrow('wrong-assertion-wallet')
+    for (const changed of [{ did: 'did:bsv:' + 'aa'.repeat(32) }, { versionId: '33'.repeat(32) },
+      { network: 'test' as const }, { assertionKey: identity(senderSpend) }]) {
+      await expect(verifyIssuerAuthority({ ...entity, ...changed }, report, copy)).rejects.toThrow()
+      await expect(verifyIssuerAuthority({ ...entity, ...changed }, report, { ...proof, ...changed })).rejects.toThrow()
+    }
+    const recordId = '44'.repeat(32) + ':0'
+    await expect(verifyIssuerAuthority(entity, { ...report, recordId }, { ...proof, recordId })).rejects.toThrow()
+    for (const changed of [{ controller: identity(senderSpend) }, { actor: identity(receiver) },
+      { issuer: identity(senderSpend), actor: identity(senderSpend) }, { publisher: identity(senderSpend) },
+      { op: 'TRANSFER' as const }, { passportId: 'different' }]) {
+      await expect(verifyIssuerAuthority(entity, { ...report, body: { ...report.body, ...changed } }, proof)).rejects.toThrow()
+    }
+    expect(JSON.stringify(proof)).not.toContain(report.body.publicJSON)
+  })
+
+  it('rejects an unknown processor, stripped deploy, changed evidence and role substitution', async () => {
+    const { issue } = await fixture()
+    const { report, evidence } = await issue()
+    const { body } = report
+    const now = Date.parse(body.timestamp)
+    const review = { network: body.network, permission: 'accept' as const, identity: body.controller, body, now }
+    expect(reviewDirectPermission(review)).toMatchObject({ recipient: body.controller, irreversibleBurn: false })
+    expect(() => reviewDirectPermission({ ...review, now: Date.parse(body.expiresAt) })).toThrow('expired-review')
+    expect(() => reviewDirectPermission({ ...review, identity: body.publisher })).toThrow('wrong-wallet-role')
+    for (const req of [{}, { [body.profileUri]: { version: 5, params: null } }, { ...body.req, extra: { version: 1, params: null } }]) {
+      expect(() => reviewDirectPermission({ ...review, body: { ...body, req: req as typeof body.req } })).toThrow()
+    }
+    const payload = OneColor.decode(Transaction.fromHex(evidence.signed).outputs[0].lockingScript).payload!
+    checkDirectPayload(report, payload)
+    const { ext } = decodeStrictCbor(payload) as { ext: Record<string, string> }
+    expect(() => checkDirectPayload(report, encodeStrictCbor({ dec: 0, ext }))).toThrow('changed-payload')
+    expect(() => checkDirectPayload({ ...report, recordDigest: '00'.repeat(32) }, payload)).toThrow('changed-payload')
+  })
+})
 
 describe('private Mainnet v4 direct issuance', () => {
   it('requires explicit enablement and authenticated administrator access', async () => {
@@ -363,6 +412,17 @@ it('keeps a repair separate, corrects under hold, releases only that hold and ve
       nonce: ('a' + i).repeat(32), controller: identity(receiver), destinationScript: change === 'retire' ? '' : destination,
       ...(change === 'correction' && { careNote: 'Dry with a cloth.' }), miningFee: { satoshis: 1, bytes: 100 } }
     const step = await pilot.prepare(origin, history, request, () => time(i, '01'))
+    const previous = await pilot.read(origin, history)
+    const review = { identity: identity(receiver), network: 'main' as const,
+      previous, body: step.body, now: Date.parse(time(i, '01')) }
+    expect(() => reviewDirectPermission({ ...review, previous: undefined, permission: 'spend' })).toThrow('missing-history')
+    if (change === 'retire') {
+      expect(() => reviewDirectPermission({ ...review, permission: 'spend' })).toThrow('wrong-wallet-role')
+      expect(reviewDirectPermission({ ...review, permission: 'retire' }).irreversibleBurn).toBe(true)
+    } else {
+      expect(() => reviewDirectPermission({ ...review, permission: 'retire' })).toThrow()
+      expect(reviewDirectPermission({ ...review, permission: 'spend' }).irreversibleBurn).toBe(false)
+    }
     const hex = (bytes: Uint8Array) => Utils.toHex(Array.from(bytes))
     const actorSignature = hex(await sign(change === 'retire' || change === 'correction' ? issuer : receiver, step.actor))
     const proof = { actorSignature, publisherSignature: hex(await sign(publisher, await step.verifyActor(actorSignature))) }

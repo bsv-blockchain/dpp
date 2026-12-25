@@ -1,3 +1,4 @@
+import { reviewDirectPermission } from './walletPolicy.js'
 /** Private server adapter for direct v4 handovers. No keys, network I/O or
  * broadcast. The host supplies the journal, authenticated session and wallets. */
 import { LockingScript, Transaction, UnlockingScript, Utils } from '@bsv/sdk'
@@ -179,6 +180,8 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
       await guard()
       const time = now()
       check(utc(time) && time >= body.timestamp && time < body.expiresAt, 'outside-window')
+      reviewDirectPermission({ permission: body.actor === body.issuer ? 'endorse' : 'offer',
+        network, identity: body.actor, body, previous: tip, now: Date.parse(time) })
       return time
     }
     await current()

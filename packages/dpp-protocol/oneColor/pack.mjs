@@ -16,7 +16,7 @@ const { devDependencies } = manifest(root)
 const pilot = process.argv.includes('--admin-mainnet')
 const preview = {
   name: pkg.name,
-  version: pilot ? '0.0.0-1color.12.admin.5' : '0.0.0-1color.11',
+  version: pilot ? '0.0.0-1color.12.admin.6' : '0.0.0-1color.11',
   private: true,
   description: pilot ? 'Private DPP 1Color preview with an admin-only issuance and transfer pilot'
     : 'Local DPP protocol preview with offline General and lot 1Color readers',
@@ -34,6 +34,10 @@ const preview = {
     './one-color/succession': { types: './dist/oneColor/succession.d.ts', default: './dist/oneColor/succession.js' },
     ...(pilot && { './one-color/direct': {
       types: './dist/oneColor/direct.d.ts', default: './dist/oneColor/direct.js',
+    }, './one-color/wallet-policy': {
+      types: './dist/oneColor/walletPolicy.d.ts', default: './dist/oneColor/walletPolicy.js',
+    }, './one-color/issuer-authority': {
+      types: './dist/oneColor/issuerAuthority.d.ts', node: './dist/oneColor/issuerAuthority.js',
     }, './one-color/direct-evidence': {
       types: './dist/oneColor/directEvidence.d.ts', node: './dist/oneColor/directEvidence.js',
     }, './one-color/repair': {

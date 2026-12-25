@@ -34,6 +34,8 @@ export function checkConsumer(archive, root, pilot = false) {
         for (const [entry, names] of Object.entries({
           'mainnet-sample': ['isSampleBranch', 'mainnetSample', 'sampleCorrection'],
           direct: ['directStep', 'intentFrom'], 'direct-evidence': ['readDirectEvidence', 'reviewDirectBundle'],
+          'wallet-policy': ['checkDirectPayload', 'checkDirectProfile', 'checkSigningAdapter', 'generalManifest', 'reviewDirectPermission'],
+          'issuer-authority': ['signIssuerAuthority', 'verifyIssuerAuthority'],
           repair: ['readRepair'], sector: ['openSectorProfile'],
         })) assert.deepEqual(Object.keys(await import('@bsv/dpp-protocol/one-color/' + entry)), names)
         const transfer = await import(transfers)
@@ -48,6 +50,9 @@ export function checkConsumer(archive, root, pilot = false) {
         }), /admin-required/)
       } else {
         await assert.rejects(import('@bsv/dpp-protocol/one-color/mainnet-sample'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
+        for (const name of ['issuer-authority', 'wallet-policy']) {
+          await assert.rejects(import('@bsv/dpp-protocol/one-color/' + name), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
+        }
         await assert.rejects(import(transfers), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
         await assert.rejects(import(entry), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
       }
