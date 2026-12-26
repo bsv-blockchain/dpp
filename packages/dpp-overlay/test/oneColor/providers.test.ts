@@ -6,7 +6,8 @@ import { generalItem } from '../../../dpp-protocol/oneColor/general.js'
 import { verifyInspection } from '../../../dpp-protocol/oneColor/inspection.js'
 import { reviewGeneralReplacements, type Replacement } from '../../../dpp-protocol/oneColor/succession.js'
 import { funded, inspected } from '../../../dpp-protocol/test/oneColor/inspection.js'
-import { makeExample, proposedSpend, senderSpend } from '../../../dpp-protocol/test/oneColor/bicycle.js'
+import { envelope, makeExample, proposedSpend, recordScript, senderSpend, sourceOf } from '../../../dpp-protocol/test/oneColor/bicycle.js'
+import { issueTerms } from '../../../dpp-protocol/test/oneColor/walletJourney.js'
 import { observeRoute } from '../../experimental/oneColor/delivery.js'
 import { colourHost, passportHost } from '../../experimental/oneColor/host.js'
 import { Provider } from '../../experimental/oneColor/client.js'
@@ -21,6 +22,49 @@ const { assetId, passportId } = entry.trust
 const topic = colorTopic(assetId)
 const fixture = (name: string) =>
   JSON.parse(readFileSync(new URL('../../../dpp-protocol/test/oneColor/' + name + '.json', import.meta.url), 'utf8'))
+
+it.each([true, false])('syncs an unconfirmed issue using another passport’s change (proven parent %s)', async proven => {
+  const headers = new Headers()
+  const prior = await issueTerms({ fundingSatoshis: 1200, passportId: 'https://passports.example/bikes/prior' })
+  const parent = proposedSpend(prior.funding, senderSpend, [
+    { satoshis: 500, lockingScript: recordScript(await envelope(prior.body)) },
+    { satoshis: 600, lockingScript: prior.funding.tx.outputs[0].lockingScript },
+  ])
+  await parent.sign()
+  const anchor = proven ? parent : prior.funding.tx
+  headers.include(anchor, 900000)
+
+  const { body, trust } = await issueTerms()
+  const issue = new Transaction()
+  issue.addInput({
+    sourceTransaction: parent, sourceOutputIndex: 1,
+    unlockingScriptTemplate: new P2PKH().unlock(senderSpend, 'all', false),
+  })
+  issue.addOutput({ satoshis: 500, lockingScript: recordScript(await envelope(body)) })
+  await issue.sign()
+  trust.funding = sourceOf({ tx: parent, index: 1 })
+  trust.assetId = issue.id('hex') + '_0'
+
+  // Each peer covers the new passport only. The parent is in its BEEF,
+  // but a proven parent carries no history before that funding output.
+  const entries = [{ trust, profile: generalItem }]
+  const source = await passportHost(entries, headers).listen()
+  servers.push(source)
+  await new Provider(source.writer).submit(['tm_dpp'], issue.toBEEF())
+  const peer = new Provider(source.public)
+  const question = { service: 'ls_dpp', query: { assetId: trust.assetId } }
+  const untrusted = passportHost(entries, new Headers())
+  await expect(pullPassports(untrusted, peer)).rejects.toThrow('Invalid merkle path for transaction ' + anchor.id('hex'))
+  expect(await untrusted.engine.lookup(question)).toMatchObject({ outputs: [] })
+
+  const replica = passportHost(entries, headers)
+  const result = await pullPassports(replica, peer)
+  expect(result).toMatchObject({ records: 1, repaired: 0 })
+  const records = await verifiedOutputs(await replica.engine.lookup(question), headers)
+  const point = issue.id('hex') + ':0'
+  expect([...records.keys()]).toEqual([point])
+  expect(records.get(point)!.merklePath).toBeUndefined()
+})
 
 it('discovers an asset and authenticates every spent record, the tip and its consumption separately', async () => {
   const headers = new Headers()
