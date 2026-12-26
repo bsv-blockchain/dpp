@@ -1,5 +1,6 @@
+// Modified for the DPP app General Mainnet pilot.
 import { LockingScript, Transaction, UnlockingScript, type WalletInterface } from '@bsv/sdk'
-import { minimumFee, unlockBytes, type FeeTerms } from './funding.js'
+import { minimumFee, type FeeTerms } from './funding.js'
 import { check } from './record.js'
 import { attachedSources, plainLock, verifyLayout, type Source } from './transaction.js'
 
@@ -17,6 +18,10 @@ export type Treasury = {
   beforeSign(draft: TreasuryDraft): Promise<void>
 }
 
+// The wallet sets the fee, so size its inputs as it does. A low-S signature
+// with its scope and a compressed key never need more than 107 bytes. The SDK
+// estimate of 108 can round the minimum one satoshi above the wallet's fee.
+const walletUnlockBytes = 107
 const noSend = { noSend: true, acceptDelayedBroadcast: false } as const
 
 export function treasuryLayout(funding: Source, plan: TreasuryPlan, output: Payment) {
@@ -40,7 +45,7 @@ export function treasuryLayout(funding: Source, plan: TreasuryPlan, output: Paym
 
 export function priceTreasury(layout: ReturnType<typeof treasuryLayout>, rate: FeeTerms['miningFee'], ceiling: number) {
   const { tx, sources, feeSatoshis } = layout
-  const draftBytes = tx.toBinary().length + sources.length * unlockBytes
+  const draftBytes = tx.toBinary().length + sources.length * walletUnlockBytes
   check(feeSatoshis >= minimumFee(draftBytes, rate) && feeSatoshis <= ceiling, 'fee-limit')
   return { ...layout, draftBytes }
 }
@@ -49,7 +54,7 @@ export async function prepareTreasury(host: Treasury, output: Payment) {
   if (host.draft) return structuredClone(host.draft)
   const result = await host.wallet.createAction({
     version: 1, lockTime: 0, description: 'Experimental 1Color Mainnet issue',
-    outputs: [{ ...output, outputDescription: 'Fictional General passport' }],
+    outputs: [{ ...output, outputDescription: 'Experimental General passport' }],
     options: { ...noSend, randomizeOutputs: false, signAndProcess: false },
   })
   const proposed = result.signableTransaction

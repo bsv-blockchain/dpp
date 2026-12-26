@@ -1,16 +1,18 @@
 # Admin Mainnet pilot for direct 1Color issuance and transfers
 
-This private Node.js entry point issues and reads one experimental `dpp-1color@4` General item on Mainnet. It uses the v4 layout and signs `network: 'main'`. It cannot upgrade Testnet records. The standard reader still requires Testnet. The ordinary protocol package and production PushDrop rules are unchanged.
+This private Node.js entry point issues and reads one experimental `dpp-1color@4` General passport on Mainnet. It uses the v4 layout and signs `network: 'main'`. It cannot upgrade Testnet records. The standard reader still requires Testnet. The ordinary protocol package and production PushDrop rules are unchanged.
 
-## Fictional Mainnet records
+## Mainnet records
 
-Use a fresh random UUID v4 as the request ID. Spread `mainnetSample(requestId)` from `@bsv/dpp-protocol/one-color/mainnet-sample` into the request. The wallet must independently derive and compare these fields before accepting. The sample binds the passport ID, subject, generated serial, fictional maker, public General document and empty protected digest. Never pass a customer record or a real product identifier into this exercise.
+This application build accepts the original fictional bicycle via `mainnetSample(requestId)` and reviewed General items via `mainnetGeneral(requestId, item, digest?)`. Use a fresh random UUID v4. The wallet must independently derive and compare all four fields with the original selection before accepting. Publication permanently exposes the nine item fields and public keys. Workspace issues bind a public snapshot and photo by SHA-256 digest. Keep private details off the record.
 
-Only `sampleCorrection(currentCareNote)` may replace the care instructions. The writer checks the origin and previous corrections before preparing another spend or signing a repair. A host must also call `isSampleBranch` on the verified issue and ordered requests before publishing saved bytes, including retries. Keep earlier evidence readable without using it for new writes. Label the review, passport and certificates **Experimental 1Color v4**. A real transaction exposes public keys and the sample permanently.
+For a saved model or published lot, call `mainnetGeneral(requestId, fields, digest, scope)` with no serial number. Supply `{ level: 'model', host, gtin }` or `{ level: 'lot', host, gtin, number }`. Pin the issuer host using the deployment’s own allowlist. Testnet identifiers include `?network=test`. The issuer and holder independently derive the signed subject and GS1 identifier with `generalIdentity`. AI 01 identifies the trade item and AI 10 qualifies its lot. The model subject uses the General model identifier. The `lot:general:01:<gtin>|10:<encoded lot>` subject binds both codes and distinguishes this profile from the separately governed lot reader. The host checks the public revision and public lot details against the snapshot before signing. Each passport carries one independent unit. It grants no authority to mint items, allocate quantities or change the other passports. This General v4 pilot leaves the separate lot binding and allocation formats unchanged.
+
+Call `isPilotBranch` on the verified issue and ordered requests before publishing saved bytes, including retries. Only original bicycle samples use preset corrections. New General issues allow a reviewed change to the care note. Label the review, passport and certificates **Experimental 1Color v4**.
 
 ## Build the private archive
 
-From the repository root with the locked dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet`. The pilot archive is `packages/dpp-protocol/oneColor/dist/bsv-dpp-protocol-0.0.0-1color.12.admin.6.tgz`. The default preview build excludes the pilot. Keep the archive on the server and pin its digest in the consuming application.
+From the repository root with the locked dependencies installed, run `npm run check:1color -w @bsv/dpp-protocol -- --admin-mainnet`. The pilot archive is `packages/dpp-protocol/oneColor/dist/bsv-dpp-protocol-0.0.0-1color.12.admin.6.general.3.tgz`. The default preview build excludes the pilot. Keep the archive on the server and pin its digest in the consuming application.
 
 ## Access and review
 

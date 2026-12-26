@@ -1,9 +1,10 @@
 import { checkDirectPayload, reviewDirectPermission } from '../../oneColor/walletPolicy.js'
 import { signIssuerAuthority, verifyIssuerAuthority } from '../../oneColor/issuerAuthority.js'
+import { directStep } from '../../oneColor/direct.js'
 import { decodeStrictCbor, encodeStrictCbor, OneColor } from '@bsv/templates'
-import { mainnetSample } from '../../oneColor/mainnetSample.js'
+import { isPilotBranch, mainnetGeneral, mainnetSample } from '../../oneColor/mainnetSample.js'
 import { readDirectEvidence, reviewDirectBundle } from '../../oneColor/directEvidence.js'
-import { readRepair } from '../../oneColor/repair.js'
+import { readRepair, signRepair } from '../../oneColor/repair.js'
 import { prepareGs1 } from './inspection.js'
 import type { TransferEvidence } from '../../oneColor/adminTransfers.js'
 import { readFileSync } from 'node:fs'
@@ -141,6 +142,83 @@ describe('private Mainnet v4 direct issuance', () => {
     expect(host.quote).not.toHaveBeenCalled()
   })
 
+  it('checks the exact reviewed General fields, subject and instructions on subsequent writes', async () => {
+    const { requestId } = (await fixture()).request
+    const item = {
+      name: 'Studio chair', category: 'Handmade furniture', modelIdentifier: 'A/B', serialNumber: '01',
+      manufacturer: 'Example', manufacturerContact: 'care@example.test', part: 'Seat', material: 'Oak', careNote: 'Keep dry.',
+    }
+    const issue = { requestId, ...mainnetGeneral(requestId, item) }
+    const linked = { requestId, ...mainnetGeneral(requestId, item, 'ab'.repeat(32)) }
+    expect(isPilotBranch(linked, [{ change: 'correction', careNote: 'Oil every year.' }])).toBe(true)
+    expect(isPilotBranch({ ...linked, protectedDigest: issue.protectedDigest })).toBe(false)
+    expect(() => mainnetGeneral(requestId, item, 'invalid')).toThrow('bad-product')
+    expect(issue.subject).toBe('item:A%2FB/01')
+    expect(isPilotBranch(issue, [{ change: 'correction', careNote: 'Oil every year.' }])).toBe(true)
+    expect(isPilotBranch(issue, [{ change: 'correction', careNote: 'Keep dry.' }])).toBe(false)
+    expect(isPilotBranch(issue, [{ change: 'hold', careNote: 'Other' }])).toBe(false)
+    expect(isPilotBranch({ ...issue, subject: 'item:A/B/01' })).toBe(false)
+    expect(isPilotBranch({ ...issue, publicJSON: issue.publicJSON.replace('{', '{"additional":true,') })).toBe(false)
+    expect(isPilotBranch({ ...issue, publicJSON: issue.publicJSON.replace('General product demo', 'Other') })).toBe(false)
+    expect(isPilotBranch({ ...issue, protectedDigest: '12'.repeat(32) })).toBe(false)
+  })
+
+  it.each([
+    { level: 'model', host: 'issuer.example', gtin: '09520000000004' },
+    { level: 'lot', host: 'issuer.example', gtin: '09520000000004', number: 'A/12' },
+  ] as const)('issues one independent General $level unit without an item serial', async scope => {
+    const { request, pilot, host } = await fixture()
+    const fields = {
+      name: 'Chair', category: 'Furniture', modelIdentifier: 'A/B', manufacturer: 'Example',
+      manufacturerContact: 'care@example.test', part: 'Seat', material: 'Oak', careNote: 'Keep dry.',
+    }
+    const digest = 'ab'.repeat(32)
+    const selected = mainnetGeneral(request.requestId, fields, digest, scope)
+    const issue = { ...request, ...selected }
+    const lot = scope.level === 'lot'
+    expect(issue.subject).toBe(lot ? 'lot:general:01:09520000000004|10:A%2F12' : 'model:A%2FB')
+    expect(issue.passportId).toBe('https://issuer.example/01/09520000000004' + (lot ? '/10/A%2F12' : ''))
+    expect(JSON.parse(issue.publicJSON)).not.toHaveProperty('serialNumber')
+    expect(isPilotBranch({ ...issue, passportId: issue.passportId + 'x' })).toBe(false)
+    expect(isPilotBranch({ ...issue, subject: issue.subject + 'x' })).toBe(false)
+    expect(() => mainnetGeneral(request.requestId, fields, undefined, scope)).toThrow()
+    expect(() => mainnetGeneral(request.requestId, { ...fields, serialNumber: '1' }, digest, scope)).toThrow()
+    expect(() => mainnetGeneral(request.requestId, fields, digest, { ...scope, gtin: '09520000000005' })).toThrow()
+    expect(() => mainnetGeneral(request.requestId, fields, digest, { ...scope, host: 'other.example/extra' })).toThrow()
+    const { expected, evidence, report } = await pilot.issue(issue, host)
+    expect(report.body.units).toBe(1)
+    await expect(signRepair(report, 'urn:uuid:' + issue.requestId, report.body.timestamp, host.issuer)).rejects.toThrow('bad-repair')
+    const pins = { ...expected, genesis: report.recordId.split(':')[0] }
+    const branch = { funding: expected.funding, transactions: [evidence.signed] }
+    expect(readDirectEvidence(pins, branch, { [issue.requestId]: evidence.acceptance }).continuity).toBe('verified')
+  })
+
+  it('applies the General rules in the receiving wallet review', async () => {
+    const { report } = await (await fixture()).issue()
+    const item = {
+      name: 'Studio chair', category: 'Handmade furniture', modelIdentifier: 'SC-1', serialNumber: '01',
+      manufacturer: 'Example', manufacturerContact: 'care@example.test', part: 'Seat', material: 'Oak', careNote: 'Keep dry.',
+    }
+    const body = { ...report.body, ...mainnetGeneral(report.body.requestId, item, 'ab'.repeat(32)) }
+    const now = Date.parse(body.timestamp)
+    const review = { network: 'main' as const, permission: 'accept' as const, identity: body.controller, body, now }
+    expect(reviewDirectPermission(review).disclosure).toBe(body.publicJSON)
+    for (const edit of [{ subject: 'item:SC-1/02' }, { protectedDigest: mainnetGeneral(body.requestId, item).protectedDigest },
+      { publicJSON: body.publicJSON.replace('linked public record', 'substituted record') }]) {
+      expect(() => reviewDirectPermission({ ...review, body: { ...body, ...edit } })).toThrow('mainnet-pilot-item-required')
+    }
+    const previous = { ...report, body }
+    const correction = (careNote: string) => {
+      const start = now + 1000
+      const step = directStep(previous, { change: 'correction', controller: body.controller, careNote,
+        requestId: '728444e6-89c0-400e-9ebc-7f6229a8fe51', nonce: '12'.repeat(32), destinationScript: '76a914' + '34'.repeat(20) + '88ac',
+        timestamp: new Date(start).toISOString(), expiresAt: new Date(start + 600000).toISOString() }, 1)
+      return reviewDirectPermission({ network: 'main', permission: 'endorse', identity: body.issuer, body: step, previous, now: start })
+    }
+    expect(correction('Oil every year.').operation).toBe('correction')
+    expect(() => correction(' Oil every year.')).toThrow()
+  })
+
   it('refuses edited sample data and substituted identifiers before quoting or signing', async () => {
     const { request, pilot, host } = await fixture()
     expect(JSON.parse(request.publicJSON).serialNumber).toMatch(/^DEMO-[A-F0-9]{15}$/)
@@ -150,7 +228,7 @@ describe('private Mainnet v4 direct issuance', () => {
       { passportId: 'urn:uuid:728444e6-89c0-400e-9ebc-7f6229a8fe51' },
       { protectedDigest: '12'.repeat(32) },
       { ...mainnetSample('728444e6-89c0-400e-9ebc-7f6229a8fe51') },
-    ]) await expect(pilot.issue({ ...request, ...edit }, host)).rejects.toThrow('mainnet-sample-required')
+    ]) await expect(pilot.issue({ ...request, ...edit }, host)).rejects.toThrow('mainnet-pilot-item-required')
     expect(host.quote).not.toHaveBeenCalled()
     expect(host.issuer.createSignature).not.toHaveBeenCalled()
   })
@@ -340,7 +418,7 @@ describe('private v4 transfers', () => {
     await expect(prepare({ controller: identity(receiver) })).rejects.toThrow('wrong-controller')
     await expect(prepare({ miningFee: { satoshis: 1, bytes: 1 } })).rejects.toThrow('insufficient-carrier')
     await expect(prepare({ change: 'correction', controller: packet.report.body.controller,
-      careNote: 'Unreviewed details' })).rejects.toThrow('mainnet-sample-required')
+      careNote: 'Unreviewed details' })).rejects.toThrow('mainnet-pilot-item-required')
     const step = await prepare()
     const hex = (bytes: Uint8Array) => Utils.toHex(Array.from(bytes))
     const actorSignature = hex(await sign(receiver, actorProof(step.body)))
@@ -527,6 +605,21 @@ describe('Mainnet BRC-100 treasury', () => {
     await expect(issue()).rejects.toThrow('unexpected-change')
     expect(host.reserve).not.toHaveBeenCalled()
     expect(walletApi.signAction).not.toHaveBeenCalled()
+  })
+
+  it.each([[50, true], [51, false]])('prices each wallet input as the wallet does at %i sats', async (satoshis, covered) => {
+    const { issue, walletApi, treasury } = await treasuryFixture()
+    const create = walletApi.createAction.getMockImplementation()!
+    walletApi.createAction.mockImplementationOnce(async args => {
+      const result = await create(args)
+      const unsigned = Transaction.fromAtomicBEEF(result.signableTransaction.tx)
+      // The fixture leaves a 50 sat fee. Set a rate that charges exactly
+      // "satoshis" for the size the wallet budgets.
+      treasury.miningFee = { satoshis, bytes: unsigned.toBinary().length + 2 * 107 }
+      return result
+    })
+    if (covered) expect((await issue()).report.body.op).toBe('ISSUE')
+    else await expect(issue()).rejects.toThrow('fee-limit')
   })
 
   it('refuses a network change while the admin reviews the action', async () => {

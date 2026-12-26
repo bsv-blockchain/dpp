@@ -10,7 +10,7 @@ import { check, digest, utc } from './record.js'
 function repair(state: Previous, eventId: string, at: string, artefactsDir?: string) {
   const { recordId, recordDigest, assetId, body } = state
   const { network, passportId, subject, profile, profileDigest, issuer } = body
-  check(body.format === 'dpp-1color@4' && body.units === 1 && profile === 'general@2' &&
+  check(subject.startsWith('item:') && body.format === 'dpp-1color@4' && body.units === 1 && profile === 'general@2' &&
     utc(at) && at >= body.timestamp && /^urn:uuid:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(eventId), 'bad-repair')
   const event = { type: 'ObjectEvent', action: 'OBSERVE', bizStep: 'repairing', eventID: eventId,
     eventTime: at, eventTimeZoneOffset: '+00:00', epcList: [subject] }

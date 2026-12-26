@@ -18,7 +18,7 @@
     },
     "assetId": { "type": "string", "pattern": "^[0-9a-f]{64}_0$" },
     "passportId": { "type": "string", "minLength": 1 },
-    "subject": { "type": "string", "pattern": "^(item:[^/]+/[^/]+|model:[^/]+)$" },
+    "subject": { "type": "string", "pattern": "^(item:[^/]+/[^/]+|model:[^/]+|lot:general:01:[0-9]{14}[|]10:[^/]+)$" },
     "issuer": { "$ref": "#/$defs/key" },
     "initialHolder": {
       "type": "object", "additionalProperties": false,

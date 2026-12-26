@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { canonicalJson } from '../src/canonicalJson.js'
-import { check, digest, Refusal } from './record.js'
+import { check, digest, DIRECT_FORMAT, Refusal } from './record.js'
+import { readGeneralScope } from './generalScope.js'
 import type { Profile } from './reader.js'
 
 const require = createRequire(import.meta.url)
@@ -81,5 +82,17 @@ export const generalModel: Profile = {
 export function generalFor(subject: string): Profile {
   if (/^item:[^/]+\/[^/]+$/.test(subject)) return generalItem
   if (/^model:[^/]+$/.test(subject)) return generalModel
+  if (/^lot:general:01:[0-9]{14}[|]10:[^/]+$/.test(subject)) return {
+    ...generalModel,
+    subjectOf(product) {
+      return generalModel.subjectOf(product) && subject
+    },
+    checkRecord(body) {
+      check(body.format === DIRECT_FORMAT && body.subject === subject, 'wrong-subject')
+      try {
+        readGeneralScope(body.network, body, JSON.parse(body.publicJSON).modelIdentifier)
+      } catch { throw new Refusal('wrong-subject') }
+    },
+  }
   throw new Refusal('unsupported-subject')
 }

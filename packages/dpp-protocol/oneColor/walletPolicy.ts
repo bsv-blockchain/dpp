@@ -1,10 +1,12 @@
+// Modified for the DPP app General Mainnet pilot.
 // Shared by the direct General v4 host and the receiving wallet. This
 // supplements history, spend, signature, funding and destination checks.
 import { PublicKey, Utils } from '@bsv/sdk'
 import { decodeStrictCbor, encodeStrictCbor } from '@bsv/templates'
 import { canonicalJson } from '../src/canonicalJson.js'
 import { directStep, intentFrom, type DirectStep, type Previous } from './direct.js'
-import { isSampleBranch, sampleCorrection } from './mainnetSample.js'
+import { isPilotBranch, validPilotCorrection } from './mainnetSample.js'
+import { readGeneralScope } from './generalScope.js'
 import { livePayload } from './transaction.js'
 import { actorProof, check, digest, DIRECT_FORMAT, isMap, pilotBody, PROCESSOR, publisherProof, verifies, type ProofBody } from './record.js'
 
@@ -29,7 +31,14 @@ export function checkDirectProfile(body: ProofBody, network: Network) {
   const keys = [body.controller, body.issuer, body.publisher]
   check(new Set(keys).size === 3 && keys.every(k => /^0[23][0-9a-f]{64}$/.test(k) &&
     PublicKey.fromString(k).toString() === k), 'bad-identities')
-  check(canonicalJson(JSON.parse(body.publicJSON)) === body.publicJSON, 'bad-product')
+  const product = JSON.parse(body.publicJSON)
+  check(canonicalJson(product) === body.publicJSON, 'bad-product')
+  // Older Testnet model fixtures predate the GS1 catalogue binding.
+  if (body.subject.startsWith('lot:') || (body.subject.startsWith('model:') &&
+      (network === 'main' || body.passportId.includes('/01/')))) {
+    check(product.serialNumber === undefined, 'wrong-subject')
+    readGeneralScope(network, body, product.modelIdentifier)
+  }
   if (body.op === 'ISSUE') {
     check(body.actor === body.issuer && body.units === 1 && body.status === 'active' && !body.event &&
       body.carrierSatoshis > 0 && body.carrierSatoshis <= 500 && /^76a914[0-9a-f]{40}88ac$/.test(body.destinationScript), 'bad-direct-issue')
@@ -65,7 +74,7 @@ export function reviewDirectPermission(input: {
   check(start <= now && now < end && end - start <= 600000, 'expired-review')
   check(body.feeLimitSatoshis <= 1000, 'unsafe-fee')
   if (body.op === 'ISSUE') {
-    check(network !== 'main' || isSampleBranch(body), 'mainnet-sample-required')
+    check(network !== 'main' || isPilotBranch(body), 'mainnet-pilot-item-required')
     check(!previous && (permission === 'issue' && identity === body.issuer ||
       permission === 'accept' && identity === body.controller), 'wrong-wallet-role')
   } else {
@@ -75,7 +84,7 @@ export function reviewDirectPermission(input: {
     checkDirectProfile(previous.body, network)
     const intent = intentFrom(body as DirectStep)
     if (network === 'main' && intent.change === 'correction') {
-      check(intent.careNote === sampleCorrection(JSON.parse(previous.body.publicJSON).careNote), 'mainnet-sample-required')
+      check(validPilotCorrection(JSON.parse(previous.body.publicJSON), intent.careNote), 'mainnet-pilot-item-required')
     }
     const expected = directStep(previous, intent, body.feeLimitSatoshis)
     check(Utils.toHex(encodeStrictCbor(body)) === Utils.toHex(encodeStrictCbor(expected)), 'changed-transition')
