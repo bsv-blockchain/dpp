@@ -146,18 +146,27 @@ export function ViewPanel({ title, check, children }: { title: ReactNode; check:
   )
 }
 
-export function PublicDataWarning({ split }: { split: boolean }) {
+/** What publishing means, said beside the review of what is about to be public. */
+export function PublicWarning({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="public-warning">
       <TriangleAlert aria-hidden />
       <div>
-        <p className="font-semibold">Published details are permanent</p>
-        <p>
-          {split ? 'Publishing puts every public field' : 'Publishing puts the whole document'} on a public blockchain. Anyone can read it. You can’t remove or hide it later.
-        </p>
-        {split && <p>Check for private names and links to private files, even inside other values.</p>}
+        <p className="font-semibold">{title}</p>
+        {children}
       </div>
     </div>
+  )
+}
+
+export function PublicDataWarning({ split }: { split: boolean }) {
+  return (
+    <PublicWarning title="Published details are permanent">
+      <p>
+        {split ? 'Publishing puts every public field' : 'Publishing puts the whole document'} on a public blockchain. Anyone can read it. You can’t remove or hide it later.
+      </p>
+      {split && <p>Check for private names and links to private files, even inside other values.</p>}
+    </PublicWarning>
   )
 }
 

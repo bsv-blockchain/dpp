@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { ErrorNotice, Field, Loading, Mono, Time, ToneBadge } from '@/components/bits'
-import { FieldGrid, FieldGroupHeading, FormSection } from '@/components/form-frame'
+import { FieldGrid, FieldGroupHeading, FormActions, FormSection } from '@/components/form-frame'
 import { ApiError, api, type IssueClaimRequest } from '@/lib/api'
 import { passportSpellings } from '@/lib/epcis'
 import { humanise } from '@/lib/format'
@@ -331,12 +331,12 @@ export function ClaimForm({ passportId, onSigned, after, cancel }: { passportId:
             : 'The claim was refused'}
         />
       )}
-      <div className="sticky bottom-0 z-10 flex min-h-16 flex-wrap items-center gap-3 py-2.5 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-[200vw] before:-translate-x-1/2 before:border-t before:bg-[color-mix(in_oklab,var(--card)_92%,transparent)] before:shadow-[0_-6px_20px_rgb(10_15_30/0.06)] before:backdrop-blur-md">
-        <Button type="submit" disabled={busy}>
+      <FormActions>
+        {cancel}
+        <Button type="submit" size="lg" disabled={busy}>
           {busy ? 'Working' : 'Sign the claim'}
         </Button>
-        {cancel}
-      </div>
+      </FormActions>
     </form>
   )
 }
@@ -395,6 +395,9 @@ export function DeclareErrorDialog({ passportId, claim, onClose, onDone }: { pas
             </Field>
             {error == null ? null : <ErrorNotice error={error} title="The declaration was refused" />}
             <DialogFooter>
+              <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+                Cancel
+              </Button>
               <Button type="submit" disabled={busy}>
                 {busy ? 'Working' : 'Sign the declaration'}
               </Button>

@@ -34,6 +34,9 @@ export function gs1CheckDigit(digits: string): string {
 
 export type MintedIdentity = { ok: true; passportId: string; gtin: string; serial: string } | { ok: false; problem: string }
 
+/** Whether a serial or a lot number can be written into a GS1 Digital Link. */
+export const isQualifier = (value: string): boolean => value !== '.' && value !== '..' && /^[A-Za-z0-9!"%&'()*+,\-./:;<=>?_]{1,20}$/.test(value)
+
 /** The identifier, GTIN and serial for an item reference and a serial, or what is wrong with them. */
 export function identifierErrors(prefix: string, itemReference: string, serial: string, fixedGtin?: string) {
   const digits = 12 - prefix.length
@@ -42,7 +45,7 @@ export function identifierErrors(prefix: string, itemReference: string, serial: 
   if (fixedGtin ? itemReference !== fixedGtin : !/^\d+$/.test(itemReference) || itemReference.length !== digits) {
     errors.push({ id: 'itemReference', section, label: 'Item reference', message: `For prefix ${prefix}, enter ${digits} digits. Keep any leading zeroes.` })
   }
-  if (serial === '.' || serial === '..' || !/^[A-Za-z0-9!"%&'()*+,\-./:;<=>?_]{1,20}$/.test(serial)) {
+  if (!isQualifier(serial)) {
     errors.push({ id: 'serial', section, label: 'Serial', message: 'Enter 1 to 20 letters, digits or allowed punctuation, such as AB-0042. Leave out spaces.' })
   }
   return errors

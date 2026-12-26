@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ApiError, type CheckStatus } from '@/lib/api'
-import { formatDate, formatTime, humanise, isRecord } from '@/lib/format'
+import { formatDate, formatTime, humanise, isRecord, withUnit } from '@/lib/format'
 import { statusLook, type StatusFamily, type StatusIcon, type StatusKind } from '@/lib/status'
 
 type Icon = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
@@ -51,6 +51,8 @@ const NOTICE_TONES = {
   info: { box: 'border-transparent bg-muted', mark: 'text-muted-foreground', title: '', icon: Info },
   // A caution the reader should take in before going on. Kept for two things only: the Demonstration notice, and the warning that public data is permanent.
   caution: { box: 'border-caution-border bg-caution-surface', mark: 'text-caution', title: 'text-caution', icon: TriangleAlert },
+  // Something the page was asked for has been done, and what comes next.
+  positive: { box: 'border-[color-mix(in_oklab,var(--positive)_35%,transparent)] bg-positive-surface', mark: 'text-positive', title: '', icon: CircleCheck },
   // Something went wrong.
   negative: { box: 'border-[color-mix(in_oklab,var(--destructive)_45%,transparent)] bg-destructive-surface', mark: 'text-destructive', title: 'text-destructive', icon: CircleAlert },
   // Data from outside the passport's own record: a dashed edge and no fill, and never a success colour.
@@ -234,8 +236,8 @@ export const checkAnswer = (status: string): { kind: StatusKind; label: string; 
   return { kind: look.kind, label: look.word, icon: STATUS_ICONS[look.icon] }
 }
 
-/** The status of a passport, or with `family="offer"` of a hand-on offer. */
-export function StatusBadge({ status, family = 'passport', className }: { status: string; family?: 'passport' | 'offer'; className?: string }) {
+/** The status of a passport, or with `family` of a hand-on offer or a product. */
+export function StatusBadge({ status, family = 'passport', className }: { status: string; family?: 'passport' | 'offer' | 'product'; className?: string }) {
   return <Status family={family} value={status} className={className} />
 }
 
@@ -403,12 +405,12 @@ export function DefinitionList({ entries, className, twoUp = false }: { entries:
   )
 }
 
-/** Entries for a definition list from a plain object, skipping the keys given. */
-export function entriesOf(value: unknown, skip: Set<string> = new Set(), label: (key: string) => string = (k) => k): Array<[ReactNode, ReactNode]> {
+/** Entries for a definition list from a plain object, skipping the keys given. `units` holds the unit of each number that has one. */
+export function entriesOf(value: unknown, skip: Set<string> = new Set(), label: (key: string) => string = (k) => k, units: Record<string, string> = {}): Array<[ReactNode, ReactNode]> {
   if (!isRecord(value)) return []
   return Object.entries(value)
     .filter(([key]) => !skip.has(key))
-    .map(([key, v]) => [label(key), <ValueView key={key} value={v} />])
+    .map(([key, v]) => [label(key), <ValueView key={key} value={withUnit(v, units[key])} />])
 }
 
 /**
@@ -464,13 +466,18 @@ export function Field({ label, htmlFor, help, hint, required, tags, error, child
   )
 }
 
-/** Background on a field, behind a small mark beside its label: it opens on a press, a hover or the keyboard. */
+/**
+ * Background on a field, behind a small mark beside its label: it opens on a
+ * press, a hover or the keyboard. The mark's target is taller than the
+ * label's line, and its negative margin keeps the line at its own height, so
+ * the control below stays level with the one in the next column.
+ */
 export function FieldHint({ about, children }: { about?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
-        <button type="button" data-inline="" onClick={(event) => { event.preventDefault(); setOpen(true) }} aria-label={typeof about === 'string' ? `About ${about}` : 'About this field'} className="grid size-8 shrink-0 cursor-help place-content-center rounded-full text-muted-foreground hover:bg-accent hover:text-primary touch:size-11">
+        <button type="button" data-inline="" onClick={(event) => { event.preventDefault(); setOpen(true) }} aria-label={typeof about === 'string' ? `About ${about}` : 'About this field'} className="-my-1 grid size-8 shrink-0 cursor-help place-content-center rounded-full text-muted-foreground hover:bg-accent hover:text-primary touch:-my-2.5 touch:size-11">
           <Info className="size-3.5" aria-hidden />
         </button>
       </TooltipTrigger>

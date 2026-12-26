@@ -72,7 +72,7 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     <Page width="reading" documentTitle={signingUp ? 'Sign up' : 'Sign in'}>
       <Card className="mx-auto max-w-md shadow-elevation-2">
         <CardHeader>
-          <CardTitle as="h1" className="type-title">
+          <CardTitle as="h1">
             {signingUp ? 'Sign up' : 'Sign in'}
           </CardTitle>
           <CardDescription>{signingUp ? 'Create an account to manage a brand’s passports.' : 'Use your email and password to open your workspace.'}</CardDescription>
@@ -98,14 +98,15 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               <Input id="password" aria-describedby={signingUp ? "password-help" : undefined} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={signingUp ? 8 : undefined} autoComplete={signingUp ? 'new-password' : 'current-password'} />
             </Field>
             {error == null ? null : <ErrorNotice error={new Error(error)} title={signingUp ? 'Sign-up failed' : 'Sign-in failed'} />}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button type="submit" disabled={busy}>
-                {busy ? 'Working' : signingUp ? 'Sign up' : 'Sign in'}
-              </Button>
-              <Link to={signingUp ? '/sign-in' : '/sign-up'} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-                {signingUp ? 'Have an account? Sign in' : 'New here? Sign up'}
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>
+              {busy ? 'Working' : signingUp ? 'Sign up' : 'Sign in'}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              {signingUp ? 'Have an account?' : 'New here?'}{' '}
+              <Link to={signingUp ? '/sign-in' : '/sign-up'} className={linkClass}>
+                {signingUp ? 'Sign in' : 'Sign up'}
               </Link>
-            </div>
+            </p>
           </form>
         </CardContent>
       </Card>

@@ -33,7 +33,7 @@ function BrandsPage() {
   )
 
   return (
-    <Page title="Brands" description="Choose a brand to see its passports. Only members can issue passports for a brand." actions={newBrand}>
+    <Page title="Brands" description="Choose a brand to see its passports. Only members can issue passports for a brand." actions={brands.data?.length ? newBrand : undefined}>
       {brands.loading ? (
         <Loading what="Loading your brands" shape="table" />
       ) : brands.error != null || brands.data == null ? (
@@ -122,14 +122,14 @@ function NewBrandDialog({ onClose, onCreated }: { onClose: () => void; onCreated
         </DialogHeader>
         <form onSubmit={create} className="space-y-4">
           <Field label="Brand name" htmlFor="brand-name" required help="The name people know the brand by. It is shown wherever the brand is.">
-            <Input id="brand-name" value={name} onChange={(e) => setName(e.target.value)} required disabled={busy} autoComplete="organization" />
+            <Input id="brand-name" value={name} onChange={(e) => setName(e.target.value)} required pattern=".*\S.*" disabled={busy} autoComplete="organization" />
           </Field>
           {error == null ? null : <ErrorNotice error={error} title="The brand was not created" />}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy || name.trim() === ''}>
+            <Button type="submit" disabled={busy}>
               {busy ? 'Working' : 'Create the brand'}
             </Button>
           </DialogFooter>

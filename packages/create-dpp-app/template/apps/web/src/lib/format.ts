@@ -33,6 +33,13 @@ export const humanise = (key: string): string =>
     .toLowerCase()
     .replace(/^./, (c) => c.toUpperCase())
 
+/** A number with the unit its field is entered in: `820 g`, `25%`, `1 year`. Anything that is not a number is returned as it is. */
+export function withUnit(value: unknown, unit: string | undefined): unknown {
+  if (unit == null || (typeof value !== 'number' && !(typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)))) return value
+  if (unit === '%') return `${value}%`
+  return `${value} ${Number(value) === 1 && /^(day|week|month|year|hour)s$/.test(unit) ? unit.slice(0, -1) : unit}`
+}
+
 /** The identifier's own path, `/01/<gtin>/21/<serial>`: a short form of the identifier to show. The API answers this path as the identifier's resolver. */
 export function identifierPathOf(passportId: string): string | undefined {
   try {

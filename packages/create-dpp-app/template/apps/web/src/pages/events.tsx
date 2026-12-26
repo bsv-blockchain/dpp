@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { EmptyState, ErrorNotice, Field, Loading, Mono, Notice, Section, Time, ToneBadge } from '@/components/bits'
+import { EmptyState, ErrorNotice, Field, Loading, Mono, Notice, Section, Time, ToneBadge, linkClass } from '@/components/bits'
 import { CodeChip, DevNote, RefLink } from '@/components/guide'
 import { Page } from '@/components/page'
 import { PageTab, usePageTab } from '@/components/page-tabs'
@@ -274,24 +274,24 @@ function Upload({ inMemory, onDone, onFind }: { inMemory: boolean; onDone: () =>
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" disabled={file == null} loading={busy}>
-            {busy ? 'Uploading' : 'Upload'}
-          </Button>
-          {file != null ? null : (
-            <p className="text-sm text-muted-foreground">
-              No file to hand?{' '}
-              <button type="button" onClick={() => choose(sampleDocument(), true)} className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
-                Use a sample
-              </button>
-            </p>
-          )}
-          {file == null ? null : (
+        {/* Choosing a file is the first step, and the box above is where it is done. The button comes with the file. */}
+        {file == null ? (
+          <p className="text-sm text-muted-foreground">
+            No file to hand?{' '}
+            <button type="button" onClick={() => choose(sampleDocument(), true)} className={linkClass}>
+              Use a sample
+            </button>
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => choose(undefined)} disabled={busy}>
               Clear
             </Button>
-          )}
-        </div>
+            <Button type="submit" loading={busy}>
+              {busy ? 'Uploading' : 'Upload'}
+            </Button>
+          </div>
+        )}
         <Fold summary="Options">
           <div className="max-w-sm">
             <Field label="Source name" htmlFor="epcis-source" help="Events are filed under it. Two sources are never merged.">
@@ -407,10 +407,12 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
             </Field>
           </div>
           </Fold>
-          <Button type="submit" disabled={busy || queryId.trim() === ''}>
-            {busy ? 'Pulling' : 'Run one pull'}
-          </Button>
-          <p className="text-xs text-muted-foreground">One run reads a bounded number of pages and then stops. Run it again to continue.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="min-w-0 flex-[1_1_16rem] text-xs text-muted-foreground">One run reads a bounded number of pages and then stops. Run it again to continue.</p>
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Pulling' : 'Run one pull'}
+            </Button>
+          </div>
         </form>
       )}
       {outcome == null ? null : <DescribedBox described={outcome} />}
@@ -433,7 +435,7 @@ function Find({ initial }: { initial?: string }) {
     <Section title="Find events about a product" description="What the documents held here say about one item, or about a class or a lot.">
       <form onSubmit={find} className="field-grid grid-cols-1 rounded-card border bg-card p-4 shadow-elevation-2 sm:grid-cols-[3fr_1fr_auto] sm:p-6">
         <Field label="Identifier" htmlFor="find-identifier" help="Exactly as events write it. Another spelling of the same product is another search.">
-          <Input id="find-identifier" value={text} onChange={(event) => setText(event.target.value)} placeholder="urn:epc:id:sgtin:9521234.012345.SER1" />
+          <Input id="find-identifier" value={text} onChange={(event) => setText(event.target.value)} required pattern=".*\S.*" placeholder="urn:epc:id:sgtin:9521234.012345.SER1" />
         </Field>
         <Field label="Names" htmlFor="find-granularity">
           <Select value={granularity} onValueChange={(value) => setGranularity(value === 'class' ? 'class' : 'instance')}>
@@ -447,7 +449,7 @@ function Find({ initial }: { initial?: string }) {
           </Select>
         </Field>
         {/* On the line of the two boxes, not of their labels. */}
-        <Button type="submit" disabled={text.trim() === ''} className="sm:col-start-3 sm:row-start-2">
+        <Button type="submit" className="sm:col-start-3 sm:row-start-2">
           Find
         </Button>
       </form>

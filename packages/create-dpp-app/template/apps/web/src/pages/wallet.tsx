@@ -105,7 +105,8 @@ function WalletPage() {
             <CardDescription>Create a payment address on the network shown above. Keep both the prefix and suffix with the address to identify your payment.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button onClick={newAddress} disabled={fundingBusy} variant="outline">
+            {/* The first step until there is an address to pay, then the lesser one. */}
+            <Button onClick={newAddress} disabled={fundingBusy} variant={funding == null ? 'default' : 'outline'}>
               {fundingBusy ? 'Working' : 'New funding address'}
             </Button>
             {fundingError == null ? null : <ErrorNotice error={fundingError} title="No address" />}
@@ -131,9 +132,9 @@ function WalletPage() {
             <CardDescription>Use the transaction ID from the payment to the latest funding address.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={takeIn} className="space-y-4">
-              <Field label="Transaction ID (txid)" htmlFor="txid" required help={funding == null ? 'Create a funding address first. The payment must go to it.' : `Enter 64 characters using 0 to 9 and a to f for the payment to ${funding.address}.`}>
-                <Input id="txid" aria-describedby="txid-help" value={txid} onChange={(e) => setTxid(e.target.value)} required pattern="[0-9a-fA-F]{64}" title="A transaction ID is 64 characters, the digits 0 to 9 and the letters a to f." spellCheck={false} autoComplete="off" disabled={funding == null} />
+            {funding == null ? <p className="text-sm">Create a funding address first. The payment must go to it.</p> : <form onSubmit={takeIn} className="space-y-4">
+              <Field label="Transaction ID (txid)" htmlFor="txid" required help={`Enter 64 characters using 0 to 9 and a to f for the payment to ${funding.address}.`}>
+                <Input id="txid" aria-describedby="txid-help" value={txid} onChange={(e) => setTxid(e.target.value)} required pattern="[0-9a-fA-F]{64}" title="A transaction ID is 64 characters, the digits 0 to 9 and the letters a to f." spellCheck={false} autoComplete="off" />
               </Field>
               {takeError == null ? null : <ErrorNotice error={takeError} title="The payment couldn’t be added. Check its transaction ID and network." />}
               {taken == null ? null : (
@@ -141,10 +142,12 @@ function WalletPage() {
                   Took in {taken.toLocaleString('en-AU')} satoshis.
                 </p>
               )}
-              <Button type="submit" disabled={taking || funding == null || txid.trim() === ''}>
-                {taking ? 'Working' : 'Take in'}
-              </Button>
-            </form>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={taking}>
+                  {taking ? 'Working' : 'Take in'}
+                </Button>
+              </div>
+            </form>}
           </CardContent>
         </Card>
       </div>

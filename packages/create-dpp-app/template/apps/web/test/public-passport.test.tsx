@@ -64,6 +64,24 @@ it('keeps the published lot revision and its encoded QR path separate from membe
   expect(page('/10/UNKNOWN')).not.toContain('<code>https://')
 })
 
+it('says a page is a demonstration before anything else on it, links included', () => {
+  const first = (html: string) => {
+    const notice = html.indexOf('demonstration')
+    expect(notice).toBeGreaterThan(-1)
+    for (const later of ['<h1', '<a ', '<button']) expect(html.indexOf(later)).toBeGreaterThan(notice)
+  }
+  responses.push({ 'gs1:gtin': gtin, 'gs1:productName': 'City bag', 'gs1:productDescription': '', 'schema:version': 1 })
+  first(page())
+  responses.push({ gtin, number: 'RUN-1', details: '', revision: 1 })
+  first(page('/10/RUN-1'))
+  responses.push(undefined, {
+    passportId: 'https://' + host + path + '/21/SN-1', profile: 'general@2', status: 'active', demonstration: true,
+    payload: { notice: 'This demonstration record describes no real product.', name: 'City bag' },
+    states: [{ op: 'ISSUE', network: 'dry-run', timestamp: '2026-12-01T00:00:00Z', txid: '00'.repeat(32) }],
+  })
+  first(page('/21/SN-1'))
+})
+
 it('uses the issued values and the exact serial address even when the product is newer', () => {
   const identifier = 'https://' + host + path + '/21/SN-1'
   responses.push(undefined, {

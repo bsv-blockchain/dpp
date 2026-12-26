@@ -3,14 +3,14 @@
 // Updating and signing a claim are pages of their own; handing on and
 // retiring are dialogs. A passport that was handed on is held by a recipient,
 // and every action then needs the claim code they accepted with.
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeftRight, Ellipsis, ExternalLink, FileSignature, Link2, Pencil, Send, Trash2, UserCheck } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowLeftRight, Ellipsis, ExternalLink, Link2, Pencil, Send, Trash2, UserCheck } from 'lucide-react'
 import { useHealth } from '@/lib/session'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TabsContent } from '@/components/ui/tabs'
@@ -35,6 +35,7 @@ import { passportSpellings } from '@/lib/epcis'
 import { STAMP_KEYS, holderLabel, humanise, parseIdentifier, passportIdFromRef, publicPathOf, shortKey, shortTxid } from '@/lib/format'
 import type { LifecycleClaimView } from '@/lib/lifecycle'
 import { opLabel } from '@/lib/reading'
+import { useUnits } from '@/lib/units'
 import { useLoad } from '@/lib/use-load'
 
 type DialogKind = 'offer' | 'retire'
@@ -51,7 +52,8 @@ export function Passport() {
 
 function PassportPage() {
   const { health } = useHealth()
-  const { state } = useLocation()
+  const { state, search } = useLocation()
+  const navigate = useNavigate()
   const { ref = '' } = useParams()
   const passportId = passportIdFromRef(ref)
   const passport = useLoad(() => api.passport(passportId), [passportId])
@@ -63,6 +65,12 @@ function PassportPage() {
   const crumbs = usePassportCrumbs(passportId, passport.data)
   const brand = useBrandName(passport.data?.brandId)
   const title = passportTitleOf(passportId, passport.data)
+  // Arriving from the issue form is kept for this visit only: the entry is cleared, so a reload or a step back is an ordinary visit.
+  const [issued] = useState(() => (state?.issued === true ? passportId : undefined))
+  useEffect(() => {
+    if (state?.issued === true) void navigate({ search }, { replace: true, state: null })
+  }, [navigate, search, state])
+  const units = useUnits(passport.data == null || boundPayload(passport.data.payload) != null ? undefined : passport.data.profile)
 
   if (passport.loading) {
     return (
@@ -101,6 +109,8 @@ function PassportPage() {
   const closed = view.status !== 'active' || profileRetired != null || unsettled
   const ident = parseIdentifier(view.passportId)
   const publicPath = publicPathOf(view.passportId, health?.identifiers.host)
+  // Straight after issuing, the next thing to do is see what the public sees, so that leads. On every other visit the page is for managing the passport.
+  const justIssued = issued === passportId && publicPath != null
   const close = () => setDialog(undefined)
   // Under a profile held by a binding the payload is one product document, split into a public and a restricted part.
   const bound = boundPayload(view.payload)
@@ -121,8 +131,12 @@ function PassportPage() {
           {view.demonstration ? <DemoTag /> : null}
         </>
       }
-      identifier={<div className="min-w-0 space-y-2">
-        {state?.issued && <p className="text-sm font-medium" role="status">Passport issued. You can now check the public page.</p>}
+      identifier={<div className="min-w-0 flex-1 space-y-2">
+        {justIssued && (
+          <Notice tone="positive" role="status" title="Your passport is ready" className="mb-4" action={<Button asChild><Link to={publicPath}><ExternalLink aria-hidden />View public passport</Link></Button>}>
+            <p>Check what anyone with its link can read.</p>
+          </Notice>
+        )}
         <Copyable text={view.passportId} label="Copy passport link" sunk />
         {health && !health.livePublishing && <p className="type-meta text-muted-foreground">This app previews the public page locally. A localhost link may not open on another phone.</p>}
       </div>}
@@ -152,51 +166,38 @@ function PassportPage() {
       }}
       actions={
         <>
-          {publicPath && <Button asChild><Link to={publicPath}><ExternalLink aria-hidden />View public passport</Link></Button>}
-          {closed ? (
-            <Button disabled>
-              <Pencil aria-hidden />
-              Update
-            </Button>
-          ) : (
-            <Button asChild variant="outline">
-              <Link to={updatePath}>
-                <Pencil aria-hidden />
-                Update
-              </Link>
-            </Button>
+          {/* A passport that takes no more changes only has its public page. The notice below the tabs says why. */}
+          {closed ? null : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                {/* A menu names its trigger's slot, and a button's look hangs on that name, so it is given back. */}
+                <Button variant="outline" size="icon" data-slot="button" aria-label="More actions">
+                  <Ellipsis aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuItem variant="destructive" onSelect={() => setDialog('retire')}>
+                  <Trash2 aria-hidden />
+                  Retire the passport
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-          <Button variant="outline" onClick={() => setDialog('offer')} disabled={closed}>
-            <ArrowLeftRight aria-hidden />
-            Transfer passport
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" aria-label="More actions">
-                <Ellipsis aria-hidden />
+          {publicPath && !justIssued && <Button asChild variant="outline"><Link to={publicPath}><ExternalLink aria-hidden />View public passport</Link></Button>}
+          {closed ? null : (
+            <>
+              <Button variant="outline" onClick={() => setDialog('offer')}>
+                <ArrowLeftRight aria-hidden />
+                Transfer passport
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              {profileRetired != null ? (
-                <DropdownMenuItem disabled>
-                  <FileSignature aria-hidden />
-                  Sign a lifecycle claim
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem asChild>
-                  <Link to={claimPath}>
-                    <FileSignature aria-hidden />
-                    Sign a lifecycle claim
-                  </Link>
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" disabled={closed} onSelect={() => setDialog('retire')}>
-                <Trash2 aria-hidden />
-                Retire the passport
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              <Button asChild variant={justIssued ? 'outline' : 'default'}>
+                <Link to={updatePath}>
+                  <Pencil aria-hidden />
+                  Update
+                </Link>
+              </Button>
+            </>
+          )}
         </>
       }
     >
@@ -229,7 +230,7 @@ function PassportPage() {
           {bound == null ? (
             <Section title="Public data" aside={<TierBadge tier="public" tag />} description="What anyone can read on the public page. Restricted fields are sealed, so they are not shown here.">
               <div className="rounded-card border bg-card px-5 py-2 shadow-elevation-1 sm:px-6">
-                <DefinitionList entries={entriesOf(view.payload, STAMP_KEYS, humanise)} twoUp />
+                <DefinitionList entries={entriesOf(view.payload, STAMP_KEYS, humanise, units)} twoUp />
               </div>
             </Section>
           ) : (
@@ -283,28 +284,21 @@ function PassportPage() {
         </TabsContent>
 
         <TabsContent value="hand-on" className="space-y-8">
-          <Section
-            title="Offers"
-            action={
-              <Button variant="outline" size="sm" onClick={() => setDialog('offer')} disabled={closed}>
-                Transfer passport
-              </Button>
-            }
-          >
+          <Section title="Offers">
             {offers.loading ? (
               <Loading what="Loading the offers" />
             ) : offers.error != null || offers.data == null ? (
               <ErrorNotice error={offers.error ?? new Error('no answer')} title="The offers could not be loaded" action={<RetryButton onClick={offers.reload} />} />
             ) : offers.data.length === 0 ? (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">No offers yet. Create a transfer offer. The recipient only needs the link and a private code.</p>
-                <Steps
+                <p className="text-sm text-muted-foreground">{closed ? 'No offers were made.' : <>No offers yet. Choose <strong className="font-semibold text-foreground">Transfer passport</strong> at the top of the page to make one. The recipient only needs the link and a private code.</>}</p>
+                {closed ? null : <Steps
                   steps={[
                     { icon: Link2, title: 'Make an offer', body: 'You get a link and a claim code.' },
                     { icon: Send, title: 'Send both, apart', body: 'The code is shown once. Copy it.' },
                     { icon: UserCheck, title: 'They accept', body: 'The operator holds their key. They use the code for later requests.' },
                   ]}
-                />
+                />}
               </div>
             ) : (
               <ul className="divide-y overflow-hidden rounded-card border bg-card shadow-elevation-1">
@@ -410,8 +404,9 @@ function Party({ party, brandId, brandName }: { party: string; brandId: string; 
   if (scope === 'brand' && id === brandId && brandName != null) return <span title={party}>{brandName}</span>
   if (scope === 'recipient') {
     return (
-      <span title={party} className="whitespace-nowrap">
-        Recipient of offer <Mono>{shortKey(id)}</Mono>
+      // The offer's short key stays in one piece; the words before it wrap in a narrow cell.
+      <span title={party}>
+        Recipient of offer <Mono className="whitespace-nowrap">{shortKey(id)}</Mono>
       </span>
     )
   }
@@ -429,7 +424,8 @@ function RetryButton({ onClick }: { onClick: () => void }) {
 function Stat({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="flex flex-col gap-1 rounded-card border bg-card px-4 py-3.5 shadow-elevation-1">
-      <dt className="flex items-center text-xs font-medium tracking-[0.02em] text-muted-foreground touch:min-h-11">{label}</dt>
+      {/* As tall as a term that can be pressed, so the figures line up whether or not their label is one. */}
+      <dt className="flex min-h-7 items-center text-xs font-medium tracking-[0.02em] text-muted-foreground touch:min-h-11">{label}</dt>
       <dd className="text-[1.75rem] leading-8 font-semibold tracking-[-0.02em] tabular-nums">{value}</dd>
     </div>
   )
@@ -644,7 +640,7 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
         {result == null ? (
           <form onSubmit={submit} className="space-y-4">
             <Field label="Reason for transfer" htmlFor="offer-word" required help="One word for what is happening, for example Sold or Gifted.">
-              <Input id="offer-word" disabled={busy} value={word} onChange={(e) => setWord(e.target.value)} required maxLength={40} />
+              <Input id="offer-word" disabled={busy} value={word} onChange={(e) => setWord(e.target.value)} required pattern=".*\S.*" maxLength={40} />
             </Field>
             <Field label="Note" htmlFor="offer-note" help="Shown to the recipient before they decide.">
               <Textarea id="offer-note" disabled={busy} value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} />
@@ -652,7 +648,10 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
             {needsClaimCode ? <ClaimCodeField value={claimCode} onChange={setClaimCode} disabled={busy} /> : null}
             {error == null ? null : <ErrorNotice error={error} title="The offer could not be confirmed" />}
             <DialogFooter>
-              <Button type="submit" disabled={busy || word.trim() === ''}>
+              <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy}>
                 {busy ? 'Working' : 'Create transfer offer'}
               </Button>
             </DialogFooter>
@@ -741,12 +740,15 @@ function RetireDialog({ passportId, needsClaimCode, onClose, onDone }: { passpor
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <Field label="Reason" htmlFor="retire-reason" required>
-            <Input id="retire-reason" value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={200} placeholder="Recycled, destroyed, withdrawn" />
+            <Input id="retire-reason" value={reason} onChange={(e) => setReason(e.target.value)} required pattern=".*\S.*" maxLength={200} placeholder="Recycled, destroyed, withdrawn" />
           </Field>
           {needsClaimCode ? <ClaimCodeField value={claimCode} onChange={setClaimCode} /> : null}
           {error == null ? null : <ErrorNotice error={error} title="The retirement was refused" />}
           <DialogFooter>
-            <Button type="submit" variant="destructive" disabled={busy || reason.trim() === ''}>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="destructive" disabled={busy}>
               {busy ? 'Working' : 'Retire'}
             </Button>
           </DialogFooter>

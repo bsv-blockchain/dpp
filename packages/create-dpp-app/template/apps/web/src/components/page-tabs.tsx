@@ -21,10 +21,10 @@ export function usePageTab<T extends string>(tabs: readonly T[]): [T, (next: str
   return [tab, set]
 }
 
-/** One tab's name, with a count beside it when there is something to count. The open tab is in ink with the accent under it. */
+/** One tab's name, with a count beside it when there is something to count. The open tab is in the accent, with a line of it beneath. */
 export function PageTab({ value, count, children }: { value: string; count?: number; children: ReactNode }) {
   return (
-    <TabsTrigger value={value} className="h-auto flex-none gap-2 rounded-none border-0 px-0 pt-2.5 pb-3 text-sm text-muted-foreground after:bottom-0 after:bg-primary hover:text-foreground data-[state=active]:text-foreground touch:min-h-11">
+    <TabsTrigger value={value} className="h-auto flex-none gap-2 rounded-none border-0 px-0 pt-2.5 pb-3 text-sm text-muted-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0 after:bg-primary hover:text-foreground data-[state=active]:text-foreground touch:min-h-11">
       {children}
       {count == null ? null : <Badge variant="count">{count}</Badge>}
     </TabsTrigger>

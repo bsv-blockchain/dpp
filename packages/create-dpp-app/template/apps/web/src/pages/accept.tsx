@@ -59,6 +59,7 @@ function AcceptOffer({ requestId }: { requestId: string }) {
   const [claimCode, setClaimCode] = useState('')
   const [busy, setBusy] = useState<'accept' | 'decline'>()
   const [error, setError] = useState<unknown>()
+  const [missingCode, setMissingCode] = useState(false)
   const [accepted, setAccepted] = useState<AcceptResult>()
   const [declined, setDeclined] = useState<OfferView>()
 
@@ -91,6 +92,11 @@ function AcceptOffer({ requestId }: { requestId: string }) {
   const { word, note, ...otherTerms } = preview.terms
 
   async function act(kind: 'accept' | 'decline') {
+    if (claimCode.trim() === '') {
+      setMissingCode(true)
+      document.getElementById('claimCode')?.focus()
+      return
+    }
     setBusy(kind)
     setError(undefined)
     try {
@@ -175,17 +181,18 @@ function AcceptOffer({ requestId }: { requestId: string }) {
               label="Claim code"
               htmlFor="claimCode"
               required
+              error={missingCode ? 'Enter the claim code first.' : undefined}
               help="Ask the sender to share the code privately, separately from the link. Keep it safe. Anyone with it can accept or decline. This service cannot recover it."
             >
-              <Input id="claimCode" type="password" aria-describedby="claimCode-help" required value={claimCode} onChange={(e) => setClaimCode(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+              <Input id="claimCode" type="password" aria-describedby="claimCode-help" required value={claimCode} onChange={(e) => { setClaimCode(e.target.value); setMissingCode(false) }} autoComplete="off" autoCapitalize="none" spellCheck={false} />
             </Field>
             {error == null ? null : <ErrorNotice error={error} title="We couldn’t confirm your decision. Check the code and the offer status before trying again." />}
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => act('accept')} disabled={busy != null || claimCode.trim() === ''}>
-                {busy === 'accept' ? 'Working' : 'Accept'}
-              </Button>
-              <Button variant="outline" onClick={() => act('decline')} disabled={busy != null || claimCode.trim() === ''}>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={() => act('decline')} disabled={busy != null}>
                 {busy === 'decline' ? 'Working' : 'Decline'}
+              </Button>
+              <Button onClick={() => act('accept')} disabled={busy != null}>
+                {busy === 'accept' ? 'Working' : 'Accept'}
               </Button>
             </div>
           </CardContent>

@@ -190,18 +190,37 @@ export function FormFrame({ sections, intro, summary, cancel, status, children, 
                 </div>
               </div>
             </div>
-            <div className="editor-actions">
-              <div className="min-w-0 flex-1 type-meta" role="status">
-                {status}
-                {total > 0 && <div aria-hidden className="mt-1.5 h-1 max-w-56 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width: `${100 * done / total}%`}} /></div>}
-              </div>
+            <FormActions
+              status={
+                <>
+                  {status}
+                  {total > 0 && <div aria-hidden className="mt-1.5 h-1 max-w-56 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width: `${100 * done / total}%`}} /></div>}
+                </>
+              }
+            >
               {cancel}
               <Button type="button" size="lg" onClick={showReview}>Review <ChevronRight aria-hidden /></Button>
-            </div>
+            </FormActions>
           </>
         )}
       </form>
     </FrameSections>
+  )
+}
+
+/**
+ * The bar at the foot of a form, in one order everywhere: where the form
+ * stands, then the way out, then any lesser action, and last its one filled
+ * button.
+ */
+export function FormActions({ status, children }: { status?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="editor-actions">
+      <div className="min-w-0 flex-1 type-meta" role="status">
+        {status}
+      </div>
+      {children}
+    </div>
   )
 }
 
@@ -331,7 +350,7 @@ export function ErrorSummary({ title, errors, onGo, children, ref }: { title: st
       </p>
       {children}
       {errors.length === 0 ? null : (
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
+        <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
           {errors.map((error, at) => (
             <li key={`${error.id ?? 'e'}-${at}`}>
               {error.id == null ? (

@@ -2,15 +2,16 @@ import { Registration } from '@/components/registration'
 import { registrationKeys } from '@/lib/registrations'
 import { ProductArt } from '@/components/product-art'
 import { ArrowRight, ChevronDown, ArrowLeftRight, KeyRound } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ErrorNotice, Field, Loading, Mono, Section, describedBy } from '@/components/bits'
 import { DevNote } from '@/components/guide'
-import { TierBadge } from '@/components/bound/pieces'
+import { NativeSelect, TierBadge } from '@/components/bound/pieces'
 import { Page } from '@/components/page'
+import { useProductCrumbs } from '@/components/product-crumbs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BoundPassportForm, type BoundSubmission } from '@/components/bound/bound-passport-form'
 import { RequireAccount } from '@/components/layout'
@@ -19,6 +20,7 @@ import { exampleFor } from '@/lib/examples'
 import { api, ApiError, passportRef, type Health, type RegistrationReceipt, type ManifestProfile, type Profile } from '@/lib/api'
 import { demoReference, identifierErrors, mintIdentity } from '@/lib/bound/identity'
 import { useBrandName } from '@/lib/brands'
+import { brandPathOf, productPathOf } from '@/lib/products'
 import { useHealth } from '@/lib/session'
 import { useLoad } from '@/lib/use-load'
 
@@ -44,12 +46,26 @@ function RegistrationScope() {
   const models = useLoad(() => gtin ? api.products(brandId) : Promise.resolve([]), [brandId, gtin])
   const account = useLoad(api.me, [])
   const { health, error } = useHealth()
-  if (error || account.error) return <ErrorNotice title="Couldn’t check your account or network" error={error ?? account.error} />
-  if (!health || !account.data) return <Loading what="Checking registration settings" />
+  // Nothing to fill in yet: the page says what it is and why it is waiting or stopped.
+  const waiting = (children: ReactNode) => <Page width="form" title="Issue a passport">{children}</Page>
+  if (error || account.error) return waiting(<ErrorNotice title="Couldn’t check your account or network" error={error ?? account.error} />)
+  if (!health || !account.data) return waiting(<Loading what="Checking registration settings" />)
   const { userId } = account.data
   const model = models.data?.find(m => m.gtin === gtin)
-  if (gtin && models.loading) return <Loading what="Loading product" />
-  if (gtin && !model?.published) return <ErrorNotice title="Product unavailable" error={models.error ?? new Error('Choose a published product.')} />
+  if (gtin && models.loading) return waiting(<Loading what="Loading product" />)
+  if (gtin && !model?.published) {
+    return waiting(
+      <ErrorNotice
+        title="Product unavailable"
+        error={models.error ?? new Error('Choose a published product.')}
+        action={
+          <Button asChild variant="outline" size="sm">
+            <Link to={brandPathOf(brandId, 'products')}>Back to the products</Link>
+          </Button>
+        }
+      />
+    )
+  }
   return <NewPassportPage model={model} key={JSON.stringify([userId, brandId, health.network, gtin])} userId={userId} brandId={brandId} health={health} />
 }
 
@@ -122,6 +138,7 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
   const policy = { host: health.identifiers.host, prefix, fixedGtin }
   const digits = Math.max(0, 12 - prefix.length)
   const brand = useBrandName(brandId)
+  const productCrumbs = useProductCrumbs(brandId, model, 'Issue a passport')
   const sandbox = health != null && !health.livePublishing
   const whatHappens = (
     <p className="text-sm font-medium">{!health ? 'Wait for the publishing settings before saving.' : sandbox
@@ -130,7 +147,7 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
   )
   const cancel = (
     <Button asChild variant="ghost">
-      <Link to={`/brands/${encodeURIComponent(brandId)}`}>Cancel</Link>
+      <Link to={model ? productPathOf(brandId, model.gtin) : brandPathOf(brandId)}>Cancel</Link>
     </Button>
   )
   // A preview of the identifier the two parts make. The API mints the real one and has the last word on it.
@@ -140,7 +157,8 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
 
   const offered = profiles.data?.filter((p) => p.issueSuccessor == null) ?? []
   function choose(id: string) {
-    if (busy || (dirty && !window.confirm('Change product type and discard your unsaved details?'))) return
+    // A lot chosen before any type is kept, so there is nothing to discard yet.
+    if (busy || (dirty && profileId !== '' && !window.confirm('Change product type and discard your unsaved details?'))) return
     setDirty(false)
     setItemReference(model?.itemReference ?? '')
     setSerial('')
@@ -179,21 +197,29 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
     </div>
   )
   return (
-    <Page width="form" compact={!!profileId} title="Issue a passport" crumbs={[{ label: 'Brands', to: '/brands' }, { label: brandName, to: `/brands/${encodeURIComponent(brandId)}` }, { label: 'Issue a passport' }]} description={<div className="custody-line"><KeyRound aria-hidden /><span>The operator holds the spending key and signs for {brandName}. You need this service to update, transfer or retire the passport.</span></div>}>
+    <Page width="form" compact={!!profileId} title="Issue a passport" crumbs={model ? productCrumbs : [{ label: 'Brands', to: '/brands' }, { label: brandName, to: brandPathOf(brandId) }, { label: 'Issue a passport' }]} description={<div className="custody-line"><KeyRound aria-hidden /><span>The operator holds the spending key and signs for {brandName}. You need this service to update, transfer or retire the passport.</span></div>}>
       {Array.from(reminders, ([id, receipt]) => (
         <Registration key={id} brandId={brandId} network={health.network} operationId={id} initial={receipt}
           dismiss={() => { keys.forget(id); setReminders(previous => { const next = new Map(previous); next.delete(id); return next }) }} />
       ))}
-      {model?.published && <p>{model.published.name} · GTIN {model.gtin} · Version {model.published.revision}</p>}
-      {!!lots?.length && <label className="block">Lot (optional)
-        <select className="block rounded-md border p-2" disabled={busy} value={lot} onChange={event => { setLot(event.target.value); setDirty(true) }}>
-          <option value="">No lot</option>
-          {lots.map(entry => <option key={entry.number}>{entry.number}</option>)}
-        </select>
-        <span className="text-sm">Only the brand sees which serials belong to a lot.</span>
-      </label>}
+      {model?.published && (
+        <section aria-label="Product" className="flex flex-wrap items-start gap-x-10 gap-y-4 rounded-card border bg-card px-4 py-4 shadow-elevation-1 sm:px-6">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1">
+            <p className="type-heading [overflow-wrap:anywhere]">{model.published.name}</p>
+            <p className="type-meta text-muted-foreground">GTIN <Mono>{model.gtin}</Mono>, version {model.published.revision}</p>
+          </div>
+          {!!lots?.length && (
+            <Field label="Lot (optional)" htmlFor="lot" help="Only the brand sees which serials belong to a lot." className="flex-[0_1_20rem]">
+              <NativeSelect id="lot" disabled={busy} value={lot} onChange={event => { setLot(event.target.value); setDirty(true) }}>
+                <option value="">No lot</option>
+                {lots.map(entry => <option key={entry.number}>{entry.number}</option>)}
+              </NativeSelect>
+            </Field>
+          )}
+        </section>
+      )}
       {profiles.loading ? <Loading what="Loading product types" /> : profiles.error ? (
-        <ErrorNotice title="Couldn’t load product types" error={profiles.error} action={<Button onClick={profiles.reload}>Try again</Button>} />
+        <ErrorNotice title="Couldn’t load product types" error={profiles.error} action={<Button variant="outline" size="sm" onClick={profiles.reload}>Try again</Button>} />
       ) : profileId ? null : (
         <>
           <Section title="Choose a product type" description="Each profile sets the fields you’ll fill in and which details anyone can read.">
@@ -249,7 +275,8 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
           // Keep the model name and selected serial visible in the review and out of the editable fields.
           initial={{ payload: { ...stampsOf(profile.data, !!fixedGtin), ...(model?.published && profileId === 'general@2' ? { name: model.published.name, serialNumber: serial.trim() } : {}) } }}
           example={health.identifiers.demonstration && !fixedGtin ? exampleFor(profile.data) : undefined}
-          hasIdentifierInput={Boolean(itemReference || serial)}
+          // A product brings its own number, which nobody typed here.
+          hasIdentifierInput={Boolean((model ? '' : itemReference) || serial)}
           identifier={minted.ok ? minted.passportId : undefined}
           onDirty={() => { setDirty(true); setError(undefined) }}
           // The identifier is this page's own, so the example fills it here: a product number of the right length, and a serial not used before.
