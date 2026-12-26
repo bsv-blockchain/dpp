@@ -5,6 +5,7 @@ import { lazy, type ReactNode } from 'react'
 import { Link, Route, Routes } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Loading } from '@/components/bits'
+import { OpenBrand } from '@/components/brand-switcher'
 import { Layout } from '@/components/layout'
 import { Page } from '@/components/page'
 import { useIsDeveloper } from '@/lib/developer'
@@ -12,7 +13,6 @@ import { useHealth } from '@/lib/session'
 import { PublicPassport, PublicProduct, PublicLot } from '@/pages/public-passport'
 
 const Accept = lazy(() => import('@/pages/accept').then(module => ({ default: module.Accept })))
-const Brand = lazy(() => import('@/pages/brand').then(module => ({ default: module.Brand })))
 const Brands = lazy(() => import('@/pages/brands').then(module => ({ default: module.Brands })))
 const Events = lazy(() => import('@/pages/events').then(module => ({ default: module.Events })))
 const Home = lazy(() => import('@/pages/home').then(module => ({ default: module.Home })))
@@ -21,7 +21,9 @@ const Operations = lazy(() => import('@/pages/operations').then(module => ({ def
 const Passport = lazy(() => import('@/pages/passport').then(module => ({ default: module.Passport })))
 const PassportClaim = lazy(() => import('@/pages/passport-claim').then(module => ({ default: module.PassportClaim })))
 const PassportUpdate = lazy(() => import('@/pages/passport-update').then(module => ({ default: module.PassportUpdate })))
+const Passports = lazy(() => import('@/pages/passports').then(module => ({ default: module.Passports })))
 const Product = lazy(() => import('@/pages/product').then(module => ({ default: module.Product })))
+const Products = lazy(() => import('@/pages/products').then(module => ({ default: module.Products })))
 const ProductNew = lazy(() => import('@/pages/product-form').then(module => ({ default: module.ProductNew })))
 const ProductEdit = lazy(() => import('@/pages/product-form').then(module => ({ default: module.ProductEdit })))
 const LotNew = lazy(() => import('@/pages/product-form').then(module => ({ default: module.LotNew })))
@@ -62,8 +64,11 @@ export function App() {
         <Route path="sign-in" element={<SignIn mode="sign-in" />} />
         <Route path="sign-up" element={<SignIn mode="sign-up" />} />
         <Route path="brands" element={<Brands />} />
-        <Route path="brands/:brandId" element={<Brand />} />
+        <Route path="passports" element={<OpenBrand section="passports" />} />
+        <Route path="products" element={<OpenBrand section="products" />} />
+        <Route path="brands/:brandId" element={<Passports />} />
         <Route path="brands/:brandId/new" element={<NewPassport />} />
+        <Route path="brands/:brandId/products" element={<Products />} />
         <Route path="brands/:brandId/products/new" element={<ProductNew />} />
         <Route path="brands/:brandId/products/:gtin" element={<Product />} />
         <Route path="brands/:brandId/products/:gtin/edit" element={<ProductEdit />} />

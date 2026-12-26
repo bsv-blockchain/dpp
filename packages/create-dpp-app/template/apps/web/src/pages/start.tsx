@@ -16,7 +16,7 @@ import { Page } from '@/components/page'
 import { RunsOn } from '@/components/runs-on'
 import { useBrands } from '@/lib/brands'
 import { publicPathOf } from '@/lib/format'
-import { brandPathOf, issuePathOf } from '@/lib/products'
+import { issuePathOf } from '@/lib/products'
 import { useRecentPassports } from '@/lib/recent-passports'
 import { REFERENCES, type ReferenceKey } from '@/lib/references'
 import { useAccount, useHealth } from '@/lib/session'
@@ -179,21 +179,17 @@ export function Start() {
           >
             <div className="space-y-6">
               <Sections who="Your brand team">
-                <Row name="Brands" to="/brands" file="brands.tsx">
-                  Holds each company’s products and passports.
-                </Row>
-                <Row
-                  name="Products"
-                  to={only == null ? '/brands' : brandPathOf(only.id, 'products')}
-                  file="product.tsx"
-                >
-                  Keeps the details shared by every item of one product.
-                </Row>
-                <Row name="Passports" to={only == null ? '/brands' : brandPathOf(only.id)} file="passport.tsx">
+                <Row name="Passports" to="/passports" file="passports.tsx">
                   The record for one item. Issue, update, transfer or retire it.
+                </Row>
+                <Row name="Products" to="/products" file="products.tsx">
+                  Keeps the details shared by every item of one product.
                 </Row>
                 <Row name="Events" to="/events" file="events.tsx">
                   Brings in supply chain records from other systems.
+                </Row>
+                <Row name="Brands" to="/brands" file="brands.tsx">
+                  Each company you issue for. With several, a switcher in the menu changes between them.
                 </Row>
               </Sections>
               <Sections who="Anyone">

@@ -15,6 +15,7 @@ import { Page } from '@/components/page'
 import { passportPathOf, usePassportCrumbs } from '@/components/passport-crumbs'
 import { PassportForm, type PassportFormValues } from '@/components/passport-form'
 import { api, type AuthorisedReading, type BoundProfile, type PassportView } from '@/lib/api'
+import { useOpensBrand } from '@/lib/brands'
 import { isRecord, passportIdFromRef } from '@/lib/format'
 import { useHealth } from '@/lib/session'
 import { useLoad } from '@/lib/use-load'
@@ -47,6 +48,7 @@ function PassportUpdatePage() {
   const passportId = passportIdFromRef(ref)
   const passport = useLoad(() => api.passport(passportId), [passportId])
   const crumbs = usePassportCrumbs(passportId, passport.data, 'Update')
+  useOpensBrand(passport.data?.brandId)
   const navigate = useNavigate()
   const { health } = useHealth()
   const back = passportPathOf(passportId)

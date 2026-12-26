@@ -10,7 +10,7 @@ import { TierBadge } from '@/components/bound/pieces'
 import { DevNote } from '@/components/developer'
 import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
-import { useProductCrumbs } from '@/components/product-crumbs'
+import { productCrumbsOf } from '@/components/product-crumbs'
 import { RowLink, RowList } from '@/components/row-list'
 import type { ProductDetails, ProductRecord } from '@/lib/api'
 import { brandPathOf, isDemonstrationGtin, issuePathOf, productPathOf, productStateOf, publicProductPathOf, useProduct } from '@/lib/products'
@@ -29,7 +29,7 @@ function ProductPage() {
   const { brandId = '', gtin = '' } = useParams()
   const { health } = useHealth()
   const { product, loading, error, reload } = useProduct(brandId, gtin)
-  const crumbs = useProductCrumbs(brandId, product)
+  const crumbs = productCrumbsOf(brandId, product)
 
   if (product == null) {
     return (

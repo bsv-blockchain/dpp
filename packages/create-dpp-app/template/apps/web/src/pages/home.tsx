@@ -21,7 +21,7 @@ import type { Brand, Health } from '@/lib/api'
 import { useBrands } from '@/lib/brands'
 import { useIsDeveloper } from '@/lib/developer'
 import { parseIdentifier } from '@/lib/format'
-import { issuePathOf } from '@/lib/products'
+import { brandPathOf, issuePathOf } from '@/lib/products'
 import { useRecentPassports, type Recent } from '@/lib/recent-passports'
 import { useAccount, useHealth } from '@/lib/session'
 import type { Loaded } from '@/lib/use-load'
@@ -183,7 +183,7 @@ function Workspace({ health, name }: { health: Health; name?: string }) {
           </div>
           {recent.data?.complete === false && <p role="status">Some brands couldn’t be checked. <Button variant="outline" onClick={recent.reload}>Try again</Button></p>}
           <RecentPassports brands={brands.data} loading={brands.loading} error={brands.error} recent={recent} issuePath={issuePath} />
-          <div className="flex justify-end"><Button asChild variant="ghost" className="text-primary"><Link to="/brands">All brands <ArrowRight aria-hidden /></Link></Button></div>
+          <div className="flex justify-end"><Button asChild variant="ghost" className="text-primary"><Link to={only == null ? '/brands' : brandPathOf(only.id)}>{only == null ? 'All brands' : 'All passports'} <ArrowRight aria-hidden /></Link></Button></div>
         </>
       )}
       <DevNote

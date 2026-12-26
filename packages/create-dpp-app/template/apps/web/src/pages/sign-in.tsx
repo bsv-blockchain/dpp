@@ -61,7 +61,7 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         return
       }
       forgetBrands()
-      navigate('/brands')
+      navigate('/passports')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {

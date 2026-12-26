@@ -9,6 +9,7 @@ import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
 import { passportPathOf, usePassportCrumbs } from '@/components/passport-crumbs'
 import { api } from '@/lib/api'
+import { useOpensBrand } from '@/lib/brands'
 import { passportIdFromRef } from '@/lib/format'
 import { useLoad } from '@/lib/use-load'
 
@@ -27,6 +28,7 @@ function PassportClaimPage() {
   const passportId = passportIdFromRef(ref)
   const passport = useLoad(() => api.passport(passportId), [passportId])
   const crumbs = usePassportCrumbs(passportId, passport.data, TITLE)
+  useOpensBrand(passport.data?.brandId)
   const back = passportPathOf(passportId, 'claims')
   const backButton = (
     <Button asChild variant="outline" size="sm">

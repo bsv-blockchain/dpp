@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Building2, ChevronRight, Plus } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -23,8 +23,12 @@ export function Brands() {
 
 function BrandsPage() {
   const brands = useBrands({ fresh: true })
-  const { state } = useLocation()
-  const [creating, setCreating] = useState(state?.create === true)
+  const { state, key } = useLocation()
+  const [creating, setCreating] = useState(false)
+  // A link here can ask for a new brand, from this page as well: the brand switcher has one.
+  useEffect(() => {
+    if (state?.create === true) setCreating(true)
+  }, [state, key])
   const newBrand = (
     <Button onClick={() => setCreating(true)}>
       <Plus aria-hidden />
@@ -33,7 +37,7 @@ function BrandsPage() {
   )
 
   return (
-    <Page title="Brands" description="Choose a brand to see its passports. Only members can issue passports for a brand." actions={brands.data?.length ? newBrand : undefined}>
+    <Page title="Brands" description="Choose a brand to see its passports and products. Only members can issue passports for a brand." actions={brands.data?.length ? newBrand : undefined}>
       {brands.loading ? (
         <Loading what="Loading your brands" shape="table" />
       ) : brands.error != null || brands.data == null ? (

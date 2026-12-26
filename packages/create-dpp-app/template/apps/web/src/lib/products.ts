@@ -3,9 +3,14 @@
 // again and has the last word on it.
 import { api, type ProductRecord } from './api'
 import { gs1CheckDigit } from './bound/identity'
+import { sectionOf } from './site'
 import { useLoad } from './use-load'
 
-export const brandPathOf = (brandId: string, tab?: 'products'): string => `/brands/${encodeURIComponent(brandId)}${tab == null ? '' : `?tab=${tab}`}`
+/** A brand's passports, or its products. */
+export const brandPathOf = (brandId: string, section?: 'passports' | 'products'): string => `/brands/${encodeURIComponent(brandId)}${section === 'products' ? '/products' : ''}`
+
+/** Where choosing a brand leads: the same list of the other brand. From anywhere else, its passports. */
+export const switchPathOf = (brandId: string, pathname: string): string => brandPathOf(brandId, sectionOf(pathname) === 'products' ? 'products' : 'passports')
 
 /** A product's own page, or a page beneath it. */
 export const productPathOf = (brandId: string, gtin: string, page?: 'edit' | 'lots/new'): string => `/brands/${encodeURIComponent(brandId)}/products/${encodeURIComponent(gtin)}${page == null ? '' : `/${page}`}`
