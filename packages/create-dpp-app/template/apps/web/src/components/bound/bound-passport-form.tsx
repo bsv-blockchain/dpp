@@ -329,7 +329,7 @@ export function BoundPassportForm({ profile, policy, modelReference, passportId,
               </Button>
               <input ref={fileInput} type="file" accept=".json,.jsonld,application/json,application/ld+json" className="hidden" onChange={loadFile} tabIndex={-1} aria-hidden />
             </div>
-            <p className="text-[0.8125rem] leading-5 text-muted-foreground" aria-live="polite">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
               {readingFile ? 'Reading file…' : loadNote ?? (passportId ? 'A file replaces the current document.' : 'Load a product document for this GTIN.')}
             </p>
             {codes.error == null ? null : <p className="text-sm text-muted-foreground">The profile's code lists could not be loaded ({codes.error.message}). A coded value can still be typed, exactly as the profile's vocabulary spells it.</p>}

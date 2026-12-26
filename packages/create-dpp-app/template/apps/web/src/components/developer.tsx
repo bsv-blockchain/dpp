@@ -41,7 +41,7 @@ export function FileChip({
   return (
     <span
       className={cn(
-        'inline-flex max-w-full items-stretch rounded-md font-mono text-xs leading-4',
+        'inline-flex max-w-full items-stretch rounded-md font-mono text-xs',
         dark ? 'bg-white/10 text-environment-foreground' : 'bg-well text-foreground',
         className
       )}
@@ -83,7 +83,7 @@ export function DevNote(note: ScreenNote): null {
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-[0.8125rem] leading-5 font-semibold">{label}</h3>
+      <h3 className="text-sm font-semibold">{label}</h3>
       {children}
     </section>
   )
@@ -102,7 +102,7 @@ function Listed({
       {entries.map(([text, what]) => (
         <li key={text} className="space-y-1">
           {chip(text)}
-          <p className="text-[0.8125rem] leading-5 text-environment-foreground/75">{what}</p>
+          <p className="text-sm text-environment-foreground/75">{what}</p>
         </li>
       ))}
     </ul>
@@ -137,7 +137,7 @@ function Note() {
       <section className="space-y-3">
         <h3 className="type-heading">{title}</h3>
         {summary == null ? null : (
-          <p className="text-sm leading-[1.375rem] text-environment-foreground/85">{summary}</p>
+          <p className="text-sm text-environment-foreground/85">{summary}</p>
         )}
         {flow == null ? null : (
           <ol className="code-flow">
@@ -189,7 +189,7 @@ export function CodePanel({ className }: { className?: string }) {
       >
         <div className="border-b border-white/15 px-5 py-4 pr-14">
           <SheetTitle className="type-heading text-environment-foreground">Code for this screen</SheetTitle>
-          <SheetDescription className="text-[0.8125rem] leading-5 text-environment-foreground/75">
+          <SheetDescription className="text-sm text-environment-foreground/75">
             Shown in development only.
           </SheetDescription>
         </div>
@@ -198,7 +198,7 @@ export function CodePanel({ className }: { className?: string }) {
           <Link
             to="/start"
             onClick={() => setOpen(false)}
-            className="inline-flex min-h-7 items-center gap-1.5 rounded-sm font-medium underline decoration-current/40 underline-offset-4 hover:decoration-current"
+            className="inline-flex min-h-7 items-center gap-1.5 link"
           >
             What each section does
             <ArrowRight className="size-3.5" aria-hidden />

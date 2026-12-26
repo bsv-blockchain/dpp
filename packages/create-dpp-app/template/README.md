@@ -27,7 +27,7 @@ Without MongoDB the app signs you in as a developer for **Sample brand**. Drafts
 
 | Part | Where | What it does |
 |---|---|---|
-| Web app | `apps/web` | React single-page app: brand dashboard, passport pages, hand-on acceptance, public verification |
+| Web app | `apps/web` | React single-page app: brand dashboard, passport pages, transfer acceptance, public verification |
 | API | `apps/api` | Express service that owns the platform wallet, writes and reads passports with the `@bsv/dpp` packages, validates product data against its profile, keeps the journal and runs the unattended duties. It answers each passport identifier as its GS1 resolver. It also imports, pulls and exports EPCIS events, as data kept apart from every passport |
 | Application database | `deploy/compose.yml` | MongoDB for application records, journal and sign-in |
 
@@ -81,8 +81,8 @@ This starter uses **managed custody**. The operator holds every signing and spen
 | Action | Who requests it | How the service signs |
 |---|---|---|
 | Issue | A brand member | The brand acts and controls the new output. The operator derives the brand identity from `BRAND_ROOT_SECRET` and the brand ID. |
-| Hand on | The current holder offers and the recipient accepts | The custodian signs the acceptance record. The current holder's managed key authorises the transfer. The new output locks to the recipient's managed controller key. |
-| Update, hand on again or retire | A brand member while the brand holds it, otherwise the recipient | The service acts for the current holder. It derives recipient identities from `MANAGED_IDENTITY_SECRET` and the offer ID for a claim code, or the user ID for a named member. |
+| Transfer | The current holder offers and the recipient accepts | The custodian signs the acceptance record. The current holder's managed key authorises the transfer. The new output locks to the recipient's managed controller key. |
+| Update, transfer again or retire | A brand member while the brand holds it, otherwise the recipient | The service acts for the current holder. It derives recipient identities from `MANAGED_IDENTITY_SECRET` and the offer ID for a claim code, or the user ID for a named member. |
 
 The platform wallet funds and countersigns each live state. New outputs lock to the per-passport controller key in the signed state. For an older output locked to the platform wallet, the writer spends it with that wallet and locks the successor to the signed controller.
 
@@ -133,7 +133,7 @@ Serve the application over HTTPS at `PASSPORT_HOST`: the identifier is an addres
 
 Besides the manifest profile `general@2`, the application writes and reads passports under profiles held by a binding: a data model defined outside the DPP packages, as JSON-LD contexts and SHACL shapes or as a JSON Schema, that one immutable `binding.json` pins file by file. The profiles package ships two editions each for the battery and textile data of one serialised item. New sector passports use `eu-battery@2` and `eu-textile@2`. Existing version 1 passports keep the binding named in their signed state. Each name states which data model a product document uses. Neither claims that a passport or a product complies with any law.
 
-The original sector bindings replaced the earlier manifest profiles `battery@2`, `battery@3`, `battery@4` and `textile@1` to `textile@4`, which are retired. The application offers none of them and refuses every write under one with `profile-retired`. A passport already in the journal under one is still shown, with its profile reported as retired and not checked, and it gets no further state, hand-on or claim. Nothing converts it: issue a new passport under the replacement.
+The original sector bindings replaced the earlier manifest profiles `battery@2`, `battery@3`, `battery@4` and `textile@1` to `textile@4`, which are retired. The application offers none of them and refuses every write under one with `profile-retired`. A passport already in the journal under one is still shown, with its profile reported as retired and not checked, and it gets no further update, transfer or claim. Nothing converts it: issue a new passport under the replacement.
 
 Under such a profile a passport carries one product document, and the binding lists which of its top-level properties are public. The rest are restricted.
 
@@ -175,7 +175,7 @@ In both modes every context and rule file is read from the binding, and nothing 
 
 **Where the profiles are read from.** By default all four sector bindings are read from the folder the profiles package ships. With `PROFILE_BUNDLE_DIR` set they are read from a profile bundle in that folder, which is where a [restore](#export-and-restore) installs the profiles a package carries, and the package's own folder is not read. Trust does not change with the source: a sector profile is accepted only under the digest your installed profiles package publishes for it, and any other binding only when its digest is in `TRUSTED_BINDING_DIGESTS`.
 
-**Sector editions.** The issue form offers `eu-battery@2` and `eu-textile@2`. Each checks the signed subject's product type, including subclasses declared in its pinned ontology. Asking the API to issue explicitly under `eu-battery@1` or `eu-textile@1` returns HTTP 409 with `profile-superseded` and the current profile in `replacedBy`. A holder can still read, update and hand on an existing version 1 passport under its original binding.
+**Sector editions.** The issue form offers `eu-battery@2` and `eu-textile@2`. Each checks the signed subject's product type, including subclasses declared in its pinned ontology. Asking the API to issue explicitly under `eu-battery@1` or `eu-textile@1` returns HTTP 409 with `profile-superseded` and the current profile in `replacedBy`. A holder can still read, update and transfer an existing version 1 passport under its original binding.
 
 To exercise the current editions locally, run `npm run dev` with `LIVE_PUBLISHING=false`, select the version 2 profile by name in the issue form and load its example. The public reading shows its public properties. The holder's authorised reading also opens the sealed restricted properties. An application that reads bindings from `PROFILE_BUNDLE_DIR` needs the current edition there to issue under it, and the historical edition there to read and maintain an existing version 1 passport.
 
@@ -304,8 +304,8 @@ An export is one `dpp-evidence-package@1`: a folder of files under a manifest, `
 | `passports/<n>/reading.json` | How the passport verified here when it was exported: each check and each finding, no values | Carried | Carried |
 | `passports/<n>/journal.json` | This application's journal: each state's bytes, its sealed owner tier, who holds the passport | Carried | Left out |
 | `application/products/<gtin>.json` | Saved product details, the last publication and all published lots for that product | Carried | Left out |
-| `passports/<n>/authority/` | Each acceptance record a hand-on commits to | Carried | Left out |
-| `application/brands/`, `offers/`, `claims/` | Brand records for the products and passports, hand-on offers and lifecycle claims | Carried | Left out |
+| `passports/<n>/authority/` | Each acceptance record a transfer commits to | Carried | Left out |
+| `application/brands/`, `offers/`, `claims/` | Brand records for the products and passports, transfer offers and lifecycle claims | Carried | Left out |
 | `application/lifecycle-claims/` | Each EPCIS lifecycle claim's exact signed bytes, once however many carried passports it binds | Carried | Left out |
 | `profiles/` | The profile bundle of `@bsv/dpp-profiles`: each binding the passports declare, every file it lists, its notices and licence text | Carried | Carried |
 | `epcis/` | The EPCIS exchange, from `@bsv/dpp-credentials/epcis-exchange` | The recovery snapshot of every source scope: originals, import records, observations, conflict decisions and pull state | The public form, and only of the source scopes you name with `--public-source` |

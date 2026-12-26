@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "description": "The web app: brand dashboard, passport pages, hand-on acceptance, public verification",
+  "description": "The web app: brand dashboard, passport pages, transfer acceptance, public verification",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

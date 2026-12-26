@@ -129,7 +129,7 @@ Claim codes and evidence exports cannot restore those keys. See "Custody" in REA
 Done. Next:
 
   cd ${positional[0] ?? 'my-dpp'}${install ? '' : '\n  npm install'}
-  npm test            # the offline dry run: issue, update, hand on, retire, claim; no wallet, funds or Docker
+  npm test            # the offline dry run: issue, update, transfer, retire, claim; no wallet, funds or Docker
   npm run dev         # web on http://localhost:5173, API on http://localhost:3000, an index in this process
   npm run go-live     # register with the testnet index, check wallet, funds and admission, then publish for real
 

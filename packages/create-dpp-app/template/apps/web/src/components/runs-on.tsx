@@ -122,12 +122,12 @@ export function RunsOn({
             <span className="font-medium">{part.name}</span>
             <span className="sr-only">{part.ready ? ' (ready)' : ' (a stand-in)'}</span>
             {explained ? (
-              <span className="block text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{part.what}</span>
+              <span className="block text-sm text-pretty text-muted-foreground">{part.what}</span>
             ) : null}
             {part.note == null ? null : (
               <span
                 className={cn(
-                  'block text-[0.8125rem] leading-5 text-pretty text-muted-foreground [overflow-wrap:anywhere]',
+                  'block text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere]',
                   explained && 'sm:hidden'
                 )}
               >
@@ -136,7 +136,7 @@ export function RunsOn({
             )}
           </dt>
           {explained ? (
-            <dd className="hidden text-[0.8125rem] leading-5 text-pretty text-muted-foreground [overflow-wrap:anywhere] sm:block">
+            <dd className="hidden text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere] sm:block">
               {part.note}
             </dd>
           ) : null}

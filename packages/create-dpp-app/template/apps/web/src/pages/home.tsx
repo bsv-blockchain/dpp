@@ -9,7 +9,7 @@ import { BookOpen, ScanLine, ArrowRight, ArrowLeftRight, Blocks, Building2, Chev
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { DemoTag, EmptyState, ErrorNotice, Loading, Section, StatusBadge, Time, linkClass } from '@/components/bits'
+import { DemoTag, EmptyState, ErrorNotice, Loading, Section, StatusBadge, Time } from '@/components/bits'
 import { DocSheet, DocCover, Guilloche } from '@/components/doc'
 import { DevNote } from '@/components/developer'
 import { CodeChip, Points, ReadMore } from '@/components/guide'
@@ -79,14 +79,14 @@ function Visitor({ canSignIn }: { canSignIn: boolean }) {
           points={[
             { icon: PackageSearch, title: 'What the product is', body: 'What it is made of, where it was made, and how to care for it.' },
             { icon: ClipboardCheck, title: 'Whether the record holds together', body: 'Checks on the record itself, each answered on its own.' },
-            { icon: History, title: 'What has happened to it', body: 'When it was issued, updated, handed on or retired.' },
+            { icon: History, title: 'What has happened to it', body: 'When it was issued, updated, transferred or retired.' },
           ]}
         />
       </Section>
       {canSignIn ? (
-        <p className="type-meta text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Issuing passports for a brand?{' '}
-          <Link to="/sign-in" className={linkClass}>
+          <Link to="/sign-in" className="link">
             Sign in
           </Link>
         </p>
@@ -136,11 +136,11 @@ function Workspace({ health, name }: { health: Health; name?: string }) {
           {developer ? <StartHere /> : null}
           <div className="welcome">
             <div className="welcome-copy">
-              <p className="kicker">{only?.name ?? 'Your workspace'}</p>
+              <p className="type-eyebrow text-primary">{only?.name ?? 'Your workspace'}</p>
               <h1>{brands.data?.length === 0 ? 'Start with your brand' : 'Issue your first passport'}</h1>
               <p className="type-lead">Give one item a digital record. Anyone with its link can see who made it, how to care for it and what’s changed.</p>
               <div className="flex flex-wrap items-center gap-2">{issue}{verify}</div>
-              <p className="type-meta text-muted-foreground">{sandbox ? 'Review an invented example before saving.' : 'Review what everyone can see before publishing permanently.'}</p>
+              <p className="text-sm text-muted-foreground">{sandbox ? 'Review an invented example before saving.' : 'Review what everyone can see before publishing permanently.'}</p>
             </div>
             <div className="specimen-stage">
               <div className="book-cover" aria-hidden><Guilloche /></div>
@@ -177,7 +177,7 @@ function Workspace({ health, name }: { health: Health; name?: string }) {
       ) : (
         <>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div><p className="kicker">{name ?? 'Workspace'}</p><h1 className="mt-2 type-title">Recent passports</h1></div>
+            <div><p className="type-eyebrow text-primary">{name ?? 'Workspace'}</p><h1 className="mt-1 type-title">Recent passports</h1></div>
             {/* On the right of the page the main action comes last, as it does in every page's heading. */}
             <div className="flex flex-wrap items-center gap-2">{verify}{issue}</div>
           </div>

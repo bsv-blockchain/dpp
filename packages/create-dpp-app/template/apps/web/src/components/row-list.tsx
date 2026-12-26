@@ -36,11 +36,11 @@ export function RowLink({ to, title, sub, detail, tags, aside, profile, icon }: 
         {marked && <span className="record-symbol"><Icon aria-hidden /></span>}
         <span className="record-title flex min-w-0 flex-col gap-0.5">
           <span className="type-label [overflow-wrap:anywhere]">{title}</span>
-          {sub == null ? null : <span className="type-meta text-muted-foreground [overflow-wrap:anywhere]">{sub}</span>}
+          {sub == null ? null : <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{sub}</span>}
         </span>
-        {detail == null ? null : <span className="row-detail col-start-1 flex min-w-0 flex-col type-meta text-muted-foreground sm:col-start-auto">{detail}</span>}
+        {detail == null ? null : <span className="row-detail col-start-1 flex min-w-0 flex-col text-sm text-muted-foreground sm:col-start-auto">{detail}</span>}
         <span className="row-tags col-start-1 flex flex-wrap items-center gap-1.5 sm:col-start-auto sm:justify-end">{tags}</span>
-        <span className="row-aside hidden type-meta whitespace-nowrap text-muted-foreground sm:block">{aside}</span>
+        <span className="row-aside hidden text-sm whitespace-nowrap text-muted-foreground sm:block">{aside}</span>
         <ChevronRight className="col-start-2 row-span-full row-start-1 size-4 shrink-0 text-muted-foreground sm:col-start-auto sm:row-auto" aria-hidden />
       </Link>
     </li>

@@ -1,10 +1,11 @@
 // One active section per editor. Field values live in the parent.
 import './form-frame.css'
 import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Review, type ReviewProps } from '@/components/review'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { cn } from 'cn'
-import { Check, ChevronDown, ChevronRight, CircleX, X } from 'lucide-react'
+import { Check, ChevronRight, CircleX, X } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 export interface SectionInfo {
@@ -44,14 +45,14 @@ const FrameSections = createContext<{ sections: SectionInfo[]; active: string; s
 const isComplete = (section: SectionInfo): boolean => section.required != null && section.required.total > 0 && section.required.done === section.required.total
 
 /** A section's place in the form, as a round mark: its number, a tick once its required fields are filled, a cross while something in it needs fixing. */
-function SectionMark({ section, number, current = false, raised = false }: { section: SectionInfo; number: number; current?: boolean; /** On a section's own head, where the mark stands on a tinted band. */ raised?: boolean }) {
+function SectionMark({ section, number, current = false }: { section: SectionInfo; number: number; current?: boolean }) {
   const wrong = section.errors != null && section.errors > 0
   const complete = isComplete(section)
   return (
     <span
       className={cn(
-        'grid size-6 shrink-0 place-content-center rounded-full text-[0.6875rem] leading-none font-semibold tabular-nums',
-        wrong ? 'bg-destructive text-white' : complete ? 'bg-positive text-white' : current ? 'bg-primary text-primary-foreground' : raised ? 'bg-card text-foreground shadow-elevation-1' : 'bg-muted text-muted-foreground'
+        'grid size-6 shrink-0 place-content-center rounded-full text-xs leading-none font-semibold tabular-nums',
+        wrong ? 'bg-destructive text-white' : complete ? 'bg-positive text-white' : current ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
       )}
       aria-hidden
     >
@@ -81,7 +82,7 @@ function SectionProgress({ section }: { section: SectionInfo }) {
 
 /** The same, as a pill for the head of a section's card. A section that asks for nothing says so quietly. */
 function SectionState({ section }: { section: SectionInfo }) {
-  const pill = 'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs leading-4 font-medium whitespace-nowrap tabular-nums'
+  const pill = 'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap tabular-nums'
   if (section.errors != null && section.errors > 0) {
     return (
       <span className={cn(pill, 'bg-destructive-surface text-destructive')}>
@@ -164,11 +165,11 @@ export function FormFrame({ sections, intro, summary, cancel, status, children, 
                     <span className="type-eyebrow">Section {index + 1} of {sections.length}</span>
                     {sections[index] && <SectionState section={sections[index]} />}
                   </span>
-                  <select aria-label={`Section ${index + 1} of ${sections.length}, jump to a section`} className="select-arrow mt-2 w-full rounded-md border border-input pr-10 pl-3 text-sm font-medium" value={active} onChange={event => select(event.target.value, false)}>
+                  <NativeSelect aria-label={`Section ${index + 1} of ${sections.length}, jump to a section`} className="mt-2 font-medium" value={active} onChange={event => select(event.target.value, false)}>
                     {sections.map((s, at) => <option key={s.id} value={s.id}>{at + 1}. {s.title} {s.errors ? `(${s.errors} to fix)` : s.summary ? `· ${s.summary}` : ''}</option>)}
-                  </select>
+                  </NativeSelect>
                 </label>
-                <p className="editor-index-label hidden lg:flex">Sections <span>{index + 1} of {sections.length}</span></p>
+                <p className="editor-index-label hidden type-eyebrow lg:flex">Sections <span>{index + 1} of {sections.length}</span></p>
                 <ol className="hidden space-y-1 lg:block">
                   {sections.map((s, at) => (
                     <li key={s.id}>
@@ -186,7 +187,7 @@ export function FormFrame({ sections, intro, summary, cancel, status, children, 
                 {children}
                 <div className="editor-paging flex flex-wrap items-center justify-between gap-2 border-t p-3">
                   {index > 0 && <Button type="button" variant="ghost" onClick={() => select(sections[index - 1].id)}>Previous</Button>}
-                  {next && <Button type="button" variant="outline" className="ml-auto" onClick={() => select(next.id)}>Next · {next.title}<ChevronRight aria-hidden /></Button>}
+                  {next && <Button type="button" variant="outline" className="ml-auto" onClick={() => select(next.id)}>Next: {next.title}<ChevronRight aria-hidden /></Button>}
                 </div>
               </div>
             </div>
@@ -216,7 +217,7 @@ export function FormFrame({ sections, intro, summary, cancel, status, children, 
 export function FormActions({ status, children }: { status?: ReactNode; children: ReactNode }) {
   return (
     <div className="editor-actions">
-      <div className="min-w-0 flex-1 type-meta" role="status">
+      <div className="min-w-0 flex-1 text-sm" role="status">
         {status}
       </div>
       {children}
@@ -224,66 +225,28 @@ export function FormActions({ status, children }: { status?: ReactNode; children
   )
 }
 
-/** A section that can be folded to its heading: whether it is open, the way to change that, and what to say of it while it is shut. */
-export interface SectionFold {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Said in the head while the section is shut: what is inside, and whether any of it is filled. */
-  summary?: ReactNode
-}
-
-/**
- * One section of the form, as a card under its own heading. The section list
- * leads here. Inside a form's frame the card numbers itself and says in its
- * head how far it has got; `aside` is shown there instead where there is no
- * frame to ask. A section in which nothing has to be filled can be given a
- * `fold`: it is then one line until it is opened, so the sections that need
- * something stand out from the ones that do not.
- */
-export function FormSection({ id, title, description, aside, fold, number, children, className }: { id: string; title: ReactNode; description?: ReactNode; aside?: ReactNode; fold?: SectionFold; /** The section's number, for a form that has no frame to count its sections. */ number?: number; children: ReactNode; className?: string }) {
+/** One section of the form, as a card under its own heading. The section list leads here. Inside a form's frame the card numbers itself and says in its head how far it has got. */
+export function FormSection({ id, title, description, children, className }: { id: string; title: ReactNode; description?: ReactNode; children: ReactNode; className?: string }) {
   const frame = useContext(FrameSections)
   if (frame && frame.active !== id) return null
-  if (frame) fold = undefined
   const sections = frame?.sections ?? []
   const at = sections.findIndex((section) => section.id === id)
   const info = at < 0 ? undefined : sections[at]
-  const shut = fold != null && !fold.open
-  const wrong = info?.errors != null && info.errors > 0
   return (
-    <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className={cn('scroll-mt-20 rounded-card border bg-card outline-none lg:scroll-mt-6', shut ? undefined : 'shadow-elevation-1', frame && 'rounded-b-none border-0 shadow-none', className)}>
-      <div className={cn('relative flex flex-wrap items-start gap-3 px-4 py-3.5 sm:px-6', frame && 'max-lg:sr-only', shut ? 'rounded-card hover:bg-accent' : 'rounded-t-card border-b bg-card')}>
-        {info != null ? <span className="section-number" aria-hidden>{at + 1}</span> : number == null ? null : <SectionMark section={{ id, title: '' }} number={number} raised={!shut} />}
+    <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className={cn('scroll-mt-20 rounded-card border bg-card shadow-elevation-1 outline-none lg:scroll-mt-6', frame && 'rounded-b-none border-0 shadow-none', className)}>
+      <div className={cn('relative flex flex-wrap items-start gap-3 rounded-t-card border-b bg-card px-4 py-3.5 sm:px-6', frame && 'max-lg:sr-only')}>
+        {info == null ? null : <span className="section-number" aria-hidden>{at + 1}</span>}
         <div className="min-w-0 flex-[1_1_6rem] space-y-1">
-          <h2 id={`${id}-title`} className={shut ? 'text-[0.9375rem] leading-6 font-semibold' : 'type-heading'}>
-            {fold == null ? (
-              title
-            ) : (
-              // The button is the heading's own text; its target is stretched over the whole head.
-              <button type="button" aria-expanded={fold.open} aria-controls={`${id}-body`} onClick={() => fold.onOpenChange(!fold.open)} className="text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-ring">
-                {title}
-              </button>
-            )}
-          </h2>
-          {frame || shut || description == null ? null : <div className="max-w-prose text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{description}</div>}
+          <h2 id={`${id}-title`} className="type-heading">{title}</h2>
+          {frame || description == null ? null : <div className="max-w-prose text-sm text-pretty text-muted-foreground">{description}</div>}
         </div>
-        {fold != null ? (
-          <span className="flex shrink-0 items-center gap-2.5 pt-0.5 text-xs text-muted-foreground">
-            {wrong && info != null ? <SectionState section={info} /> : <span className="hidden text-right sm:inline">{fold.summary}</span>}
-            <ChevronDown className={cn('size-4 shrink-0 transition-transform', fold.open ? 'rotate-180' : undefined)} aria-hidden />
-          </span>
-        ) : info != null ? (
-          <SectionState section={info} />
-        ) : aside == null ? null : (
-          <div className="shrink-0 pt-1 text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums">{aside}</div>
-        )}
+        {info == null ? null : <SectionState section={info} />}
       </div>
-      {shut ? null : (
-        <div id={`${id}-body`} className="flex flex-col gap-6 px-4 pt-5 pb-6 sm:px-6">
-          {frame && description && <div className="text-sm leading-relaxed text-muted-foreground">{description}</div>}
-          {frame && info?.required && info.required.total > 0 && <p className="editor-legend"><span aria-hidden>*</span> Required fields</p>}
-          {children}
-        </div>
-      )}
+      <div id={`${id}-body`} className="flex flex-col gap-6 px-4 pt-5 pb-6 sm:px-6">
+        {frame && description && <div className="text-sm text-muted-foreground">{description}</div>}
+        {frame && info?.required && info.required.total > 0 && <p className="editor-legend"><span aria-hidden>*</span> Required fields</p>}
+        {children}
+      </div>
     </section>
   )
 }
@@ -303,7 +266,7 @@ export function FieldGroupHeading({ title, note, aside }: { title: string; note?
     <div className="-mb-2 flex items-center gap-3">
       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span className="type-eyebrow text-foreground">{title}</span>
-        {note == null ? null : <span className="text-[0.8125rem] leading-5 text-muted-foreground">{note}</span>}
+        {note == null ? null : <span className="text-sm text-muted-foreground">{note}</span>}
       </p>
       <span className="h-px min-w-6 flex-1 bg-border" aria-hidden />
       {aside == null ? null : <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{aside}</span>}
@@ -326,7 +289,7 @@ export function OptionalFields({ count, filled, names, open, onOpenChange, kind 
         <span className="font-semibold">
           {count} {kind} {count === 1 ? 'field' : 'fields'}
         </span>
-        <span className="hidden min-w-0 flex-1 truncate text-[0.8125rem] text-muted-foreground sm:block">{names == null || names.length === 0 ? null : names.join(', ')}</span>
+        <span className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground sm:block">{names == null || names.length === 0 ? null : names.join(', ')}</span>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">{filled === 0 ? 'None filled' : `${filled} of ${count} filled`}</span>
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-5">{children}</CollapsibleContent>
@@ -343,7 +306,7 @@ export function ErrorSummary({ title, errors, onGo, children, ref }: { title: st
   const frame = useContext(FrameSections)
   if (errors.length === 0 && children == null) return null
   return (
-    <div ref={ref} role="alert" tabIndex={-1} className="flex flex-col gap-2.5 rounded-card border border-[color-mix(in_oklab,var(--destructive)_45%,transparent)] bg-destructive-surface px-4 py-4 text-sm leading-[1.375rem] sm:px-5">
+    <div ref={ref} role="alert" tabIndex={-1} className="flex flex-col gap-2.5 rounded-card border border-[color-mix(in_oklab,var(--destructive)_45%,transparent)] bg-destructive-surface px-4 py-4 text-sm sm:px-5">
       <p className="flex items-center gap-2 font-semibold text-destructive">
         <CircleX className="size-4 shrink-0" aria-hidden />
         {title}
@@ -361,7 +324,7 @@ export function ErrorSummary({ title, errors, onGo, children, ref }: { title: st
               ) : (
                 <a
                   href={`#${error.id}`}
-                  className="rounded-sm underline decoration-[color-mix(in_oklab,var(--destructive)_50%,transparent)] underline-offset-[3px] hover:decoration-current touch:inline-flex touch:min-h-11 touch:items-center"
+                  className="link [--link:currentColor] touch:inline-flex touch:min-h-11 touch:items-center"
                   onClick={(event) => {
                     event.preventDefault()
                     if (error.section) frame?.select(error.section)

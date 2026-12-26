@@ -76,15 +76,12 @@ function WalletPage() {
           }
         />
       ) : (
-        <div className="max-w-form rounded-card border bg-card px-4 py-1 shadow-elevation-1 sm:px-5">
+        <div className="rounded-card border bg-card px-4 py-1 shadow-elevation-1 sm:px-5">
         <DefinitionList
+          twoUp
           entries={[
             ['Kind', wallet.data.kind === 'toolbox' ? 'Toolbox: a wallet with a root key' : 'Test: fixed keys, and nothing reaches the chain'],
             ['Network', wallet.data.network],
-            [
-              'Identity key',
-              <Copyable key="k" text={wallet.data.identityKey} label="Copy the identity key" />,
-            ],
             ['Balance', <span key="b" className="tabular-nums">{wallet.data.balance.toLocaleString('en-AU')} satoshis</span>],
             [
               'Live publishing',
@@ -92,6 +89,11 @@ function WalletPage() {
                 <YesNo value={wallet.data.livePublishing} />
                 {wallet.data.livePublishing ? null : <span className="text-xs text-muted-foreground">Publishing is off. The service checks drafts locally and stops before sending them to the blockchain.</span>}
               </span>,
+            ],
+            [
+              'Identity key',
+              <Copyable key="k" text={wallet.data.identityKey} label="Copy the identity key" />,
+              true,
             ],
           ]}
         />
@@ -106,8 +108,8 @@ function WalletPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {/* The first step until there is an address to pay, then the lesser one. */}
-            <Button onClick={newAddress} disabled={fundingBusy} variant={funding == null ? 'default' : 'outline'}>
-              {fundingBusy ? 'Working' : 'New funding address'}
+            <Button onClick={newAddress} loading={fundingBusy} variant={funding == null ? 'default' : 'outline'}>
+              New funding address
             </Button>
             {fundingError == null ? null : <ErrorNotice error={fundingError} title="No address" />}
             {funding == null ? null : (
@@ -128,23 +130,23 @@ function WalletPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Take in a payment</CardTitle>
+            <CardTitle>Add a payment</CardTitle>
             <CardDescription>Use the transaction ID from the payment to the latest funding address.</CardDescription>
           </CardHeader>
           <CardContent>
             {funding == null ? <p className="text-sm">Create a funding address first. The payment must go to it.</p> : <form onSubmit={takeIn} className="space-y-4">
-              <Field label="Transaction ID (txid)" htmlFor="txid" required help={`Enter 64 characters using 0 to 9 and a to f for the payment to ${funding.address}.`}>
+              <Field label="Transaction ID" htmlFor="txid" required help={`Enter 64 characters using 0 to 9 and a to f for the payment to ${funding.address}.`}>
                 <Input id="txid" aria-describedby="txid-help" value={txid} onChange={(e) => setTxid(e.target.value)} required pattern="[0-9a-fA-F]{64}" title="A transaction ID is 64 characters, the digits 0 to 9 and the letters a to f." spellCheck={false} autoComplete="off" />
               </Field>
               {takeError == null ? null : <ErrorNotice error={takeError} title="The payment couldn’t be added. Check its transaction ID and network." />}
               {taken == null ? null : (
                 <p className="text-sm" role="status">
-                  Took in {taken.toLocaleString('en-AU')} satoshis.
+                  Added {taken.toLocaleString('en-AU')} satoshis.
                 </p>
               )}
               <div className="flex justify-end">
-                <Button type="submit" disabled={taking}>
-                  {taking ? 'Working' : 'Take in'}
+                <Button type="submit" loading={taking}>
+                  Add payment
                 </Button>
               </div>
             </form>}

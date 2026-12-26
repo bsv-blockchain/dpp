@@ -130,7 +130,7 @@ function BrandPage() {
               <Input type="search" id="search-passports" value={query} onChange={event => setQuery(event.target.value)} />
               {query && <Button variant="outline" onClick={() => { setQuery(''); document.getElementById('search-passports')?.focus() }}>Clear</Button>}
             </div>
-            <p className="type-meta text-muted-foreground" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
               {matches.length ? `${matches.length} of ${list.length} shown, newest first.` : 'No matching passports. Try a shorter search or clear it to see all items.'}
             </p>
             {matches.length > 0 && <RowList>

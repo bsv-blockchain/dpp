@@ -116,7 +116,7 @@ const REASONS: Record<string, string> = {
 /** The sentence for a reason code, when this page has one. A code it does not know is shown as the code alone. */
 export const reasonSentence = (code: string | undefined): string | undefined => (code == null ? undefined : REASONS[code])
 
-const OPS: Record<string, string> = { ISSUE: 'Issued', UPDATE: 'Updated', TRANSFER: 'Handed on', RETIRE: 'Retired' }
+const OPS: Record<string, string> = { ISSUE: 'Issued', UPDATE: 'Updated', TRANSFER: 'Transferred', RETIRE: 'Retired' }
 
 /** An entry of the history in a word a person reads. An operation this page does not know keeps its own name. */
 export const opLabel = (op: string): string => OPS[op] ?? op

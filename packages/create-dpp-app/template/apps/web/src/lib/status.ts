@@ -11,7 +11,7 @@
 import { humanise } from './format'
 
 export type StatusKind = 'positive' | 'negative' | 'neutral' | 'open'
-export type StatusIcon = 'check' | 'cross' | 'help' | 'minus' | 'dashed' | 'clock' | 'flask' | 'archive' | 'send'
+export type StatusIcon = 'check' | 'cross' | 'help' | 'minus' | 'dashed' | 'clock' | 'dot' | 'flask' | 'archive' | 'send'
 
 export interface StatusLook {
   kind: StatusKind
@@ -19,7 +19,7 @@ export interface StatusLook {
   word: string
 }
 
-/** What is being described: a verification check, a passport, the index's or the network's answer for a journal entry, a hand-on offer, a brand's product, or a plain yes or no. */
+/** What is being described: a verification check, a passport, the index's or the network's answer for a journal entry, a transfer offer, a brand's product, or a plain yes or no. */
 export type StatusFamily = 'check' | 'passport' | 'index' | 'network' | 'offer' | 'product' | 'yes-no'
 
 const look = (kind: StatusKind, icon: StatusIcon, word: string): StatusLook => ({ kind, icon, word })
@@ -33,7 +33,7 @@ const LOOKS: Record<StatusFamily, Record<string, StatusLook>> = {
     'not-checked': look('open', 'dashed', 'Not checked'),
   },
   passport: {
-    active: look('neutral', 'clock', 'Active'),
+    active: look('neutral', 'dot', 'Active'),
     retired: look('neutral', 'archive', 'Retired'),
     'awaiting-send': look('open', 'send', 'Awaiting send'),
     'not-issued': look('open', 'dashed', 'Not issued'),

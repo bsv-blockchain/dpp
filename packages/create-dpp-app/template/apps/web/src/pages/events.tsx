@@ -9,8 +9,8 @@
 // they say about an item, see what was received. Whatever is only needed
 // sometimes (the source name, a pull, its filters) is folded until asked for,
 // and a sample document lets the page be tried with no file to hand.
-import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
-import { ChevronRight, Download, FileUp, Search } from 'lucide-react'
+import { Fragment, useState, type FormEvent } from 'react'
+import { Download, FileUp, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { EmptyState, ErrorNotice, Field, Loading, Mono, Notice, Section, Time, ToneBadge, linkClass } from '@/components/bits'
+import { EmptyState, ErrorNotice, Field, Loading, Mono, Notice, Section, Time, ToneBadge } from '@/components/bits'
+import { Fold, FoldList, FoldText } from '@/components/fold'
 import { DevNote } from '@/components/developer'
 import { CodeChip, RefLink } from '@/components/guide'
 import { Page } from '@/components/page'
@@ -87,19 +88,6 @@ function sampleDocument(): File {
   return new File([JSON.stringify(document, null, 2)], 'sample-events.json', { type: 'application/json' })
 }
 
-/** Something needed only sometimes, folded under its name until asked for. */
-function Fold({ summary, children, className }: { summary: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <details className={`group ${className ?? ''}`}>
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-        {summary}
-      </summary>
-      <div className="pt-4">{children}</div>
-    </details>
-  )
-}
-
 function EventsPage() {
   const status = useLoad(() => api.epcisStatus(), [])
   const imports = useLoad(async () => latestFirst((await api.epcisImports()).imports), [])
@@ -133,7 +121,7 @@ function EventsPage() {
       {/* Said once, above every tab: whatever the tab shows is supplied data. */}
       <SuppliedDataNotice />
 
-      <TabsContent value="import" className="max-w-form space-y-6">
+      <TabsContent value="import" className="space-y-6">
         {status.data?.artefacts.state === 'unavailable' ? (
           <Notice tone="negative" title="Imports are paused because the GS1 validation files are missing">
             <p>
@@ -152,7 +140,7 @@ function EventsPage() {
         <Pull sources={status.data?.sources} loading={status.loading} error={status.error} onDone={imports.reload} />
       </TabsContent>
 
-      <TabsContent value="find" className="max-w-form space-y-6">
+      <TabsContent value="find" className="space-y-6">
         {nothingYet ? (
           <EmptyState
             icon={Search}
@@ -263,7 +251,7 @@ function Upload({ inMemory, onDone, onFind }: { inMemory: boolean; onDone: () =>
           <label htmlFor="epcis-file" className="font-medium [overflow-wrap:anywhere]">
             {file == null ? 'Choose a file, or drop one here' : file.name}
           </label>
-          {file == null ? null : <span className="type-meta text-muted-foreground tabular-nums">{file.size.toLocaleString('en-AU')} bytes</span>}
+          {file == null ? null : <span className="text-sm text-muted-foreground tabular-nums">{file.size.toLocaleString('en-AU')} bytes</span>}
           <input
             id="epcis-file"
             type="file"
@@ -280,7 +268,7 @@ function Upload({ inMemory, onDone, onFind }: { inMemory: boolean; onDone: () =>
         {file == null ? (
           <p className="text-sm text-muted-foreground">
             No file to hand?{' '}
-            <button type="button" onClick={() => choose(sampleDocument(), true)} className={linkClass}>
+            <button type="button" onClick={() => choose(sampleDocument(), true)} className="link">
               Use a sample
             </button>
           </p>
@@ -290,19 +278,19 @@ function Upload({ inMemory, onDone, onFind }: { inMemory: boolean; onDone: () =>
               Clear
             </Button>
             <Button type="submit" loading={busy}>
-              {busy ? 'Uploading' : 'Upload'}
+              Upload
             </Button>
           </div>
         )}
-        <Fold summary="Options">
+        <FoldText title="Options">
           <div className="max-w-sm">
             <Field label="Source name" htmlFor="epcis-source" help="Events are filed under it. Two sources are never merged.">
               <Input id="epcis-source" value={sourceId} onChange={(event) => setSourceId(event.target.value)} />
             </Field>
           </div>
-        </Fold>
+        </FoldText>
       </form>
-      {inMemory ? <p className="type-meta text-muted-foreground">No database is configured, so what is imported here lasts until the API stops.</p> : null}
+      {inMemory ? <p className="text-sm text-muted-foreground">No database is configured, so what is imported here lasts until the API stops.</p> : null}
       {outcome == null ? null : <DescribedBox described={outcome} />}
       {/* The outcome above already gives the digest and the counts, so only what was found is added here. */}
       {record == null ? null : <ImportFindings record={record} findingsOnly />}
@@ -353,7 +341,8 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
     )
   }
   return (
-    <Fold summary={`Pull from a source instead (${sources.length} configured)`} className="rounded-card border bg-card px-4 py-3.5 shadow-elevation-1 sm:px-6">
+    <FoldList>
+    <Fold title="Pull from a source" count={sources.length} summary="Ask a source the server is configured for">
       <p className="pb-4 text-sm text-muted-foreground">Ask a source the server is configured for, one bounded run at a time.</p>
       {(
         <form onSubmit={run} className="space-y-5">
@@ -390,7 +379,7 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
               ))}
             </ul>
           </div>
-          <Fold summary="Filters">
+          <FoldText title="Filters">
           <div className="field-grid grid-cols-1 sm:grid-cols-2">
             <Field label="Product identifiers" htmlFor="pull-identifiers" help="One a line, exactly as the source writes them. Empty asks for every event.">
               <Textarea id="pull-identifiers" rows={2} value={form.identifiers} onChange={(event) => setForm({ ...form, identifiers: event.target.value })} />
@@ -408,17 +397,18 @@ function Pull({ sources, loading, error, onDone }: { sources: EpcisSource[] | un
               <Input id="pull-per-page" inputMode="numeric" value={form.perPage} onChange={(event) => setForm({ ...form, perPage: event.target.value })} />
             </Field>
           </div>
-          </Fold>
+          </FoldText>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 flex-[1_1_16rem] text-xs text-muted-foreground">One run reads a bounded number of pages and then stops. Run it again to continue.</p>
-            <Button type="submit" disabled={busy}>
-              {busy ? 'Pulling' : 'Run one pull'}
+            <Button type="submit" loading={busy}>
+              Run one pull
             </Button>
           </div>
         </form>
       )}
       {outcome == null ? null : <DescribedBox described={outcome} />}
     </Fold>
+    </FoldList>
   )
 }
 
@@ -501,7 +491,7 @@ function ImportTable({ imports }: { imports: EpcisImportSummary[] }) {
                 <TableCell className="text-right">{entry.findings}</TableCell>
                 <TableCell className="text-right tabular-nums">{entry.byteLength.toLocaleString('en-AU')}</TableCell>
                 <TableCell>
-                  <a href={originalPath(entry.importId)} download className="inline-flex items-center gap-1 text-sm underline underline-offset-4">
+                  <a href={originalPath(entry.importId)} download className="inline-flex items-center gap-1 link touch:min-h-11">
                     <Download className="size-3.5" aria-hidden />
                     Download
                   </a>

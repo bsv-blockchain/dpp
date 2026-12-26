@@ -36,12 +36,12 @@ const DUTIES: Record<string, string> = {
 function PassportLink({ passportId }: { passportId: string }): ReactNode {
   const ident = parseIdentifier(passportId)
   return (
-    <Link to={passportPathOf(passportId)} className="group inline-block rounded-sm">
+    <Link to={passportPathOf(passportId)} className="inline-block rounded-sm">
       {ident == null ? (
-        <span className="font-mono text-xs underline-offset-4 group-hover:underline">{identifierPathOf(passportId) ?? passportId}</span>
+        <span className="font-mono text-xs link">{identifierPathOf(passportId) ?? passportId}</span>
       ) : (
         <>
-          <span className="block type-label underline-offset-4 group-hover:underline">Serial {ident.serial}</span>
+          <span className="block w-fit link">Serial {ident.serial}</span>
           <span className="block text-xs text-muted-foreground">GTIN {ident.gtin}</span>
         </>
       )}
@@ -77,9 +77,9 @@ function OperationsPage() {
       title="Operations"
       description="An automatic worker sends entries to the index, the service readers search. It also collects and sends proof that each transaction is in a block. Run now tries pending work once."
       actions={
-        <Button onClick={run} disabled={running}>
+        <Button onClick={run} loading={running}>
           <Play aria-hidden />
-          {running ? 'Running' : 'Run now'}
+          Run now
         </Button>
       }
     >
@@ -147,11 +147,11 @@ function OperationsPage() {
                       <p>
                         {DUTIES[duty.duty] ?? duty.duty} <span className="font-mono text-xs text-muted-foreground">{duty.duty}</span>
                       </p>
-                      <p className="type-meta text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         For the entry {opLabel(duty.op)} <span className="font-mono text-xs">{duty.op}</span>, owed since <Time iso={duty.since} />
                       </p>
                     </div>
-                    <Copyable text={duty.txid} label="Copy the txid">
+                    <Copyable text={duty.txid} label="Copy the transaction ID">
                       {shortTxid(duty.txid)}
                     </Copyable>
                   </li>
@@ -167,7 +167,7 @@ function OperationsPage() {
                 {ops.data.passports.map((p) => (
                   <li key={p.passportId} className="grid grid-cols-1 gap-x-6 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-center">
                     <PassportLink passportId={p.passportId} />
-                    <div className="type-meta text-muted-foreground">
+                    <div className="text-sm text-muted-foreground">
                       <p>{brandName(p.brandId)}</p>
                       <p className="tabular-nums">
                         {p.journal.states} {p.journal.states === 1 ? 'entry' : 'entries'} · {p.journal.proven} proven · {p.journal.pending} pending

@@ -38,7 +38,7 @@ export function CodeChip({ children, copy, dark = false, className }: { children
       type="button"
       onClick={press}
       title="Copy"
-      className={cn('group inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-left font-mono text-xs leading-4 transition-colors', dark ? 'bg-white/10 text-environment-foreground hover:bg-white/20' : 'bg-well text-foreground hover:bg-secondary', className)}
+      className={cn('group inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-left font-mono text-xs transition-colors', dark ? 'bg-white/10 text-environment-foreground hover:bg-white/20' : 'bg-well text-foreground hover:bg-secondary', className)}
     >
       <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
       {copied ? <Check className="size-3 shrink-0" aria-hidden /> : <Copy className="size-3 shrink-0 opacity-50 group-hover:opacity-100" aria-hidden />}
@@ -52,7 +52,7 @@ export function RefLink({ to, children }: { to: ReferenceKey; children?: ReactNo
   const reference: { label: string; href?: string; file?: string; section?: string } = REFERENCES[to]
   if (reference.href != null) {
     return (
-      <a href={reference.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 rounded-sm font-medium underline decoration-current/40 underline-offset-[3px] hover:decoration-current">
+      <a href={reference.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 link">
         {children ?? reference.label}
         <ArrowUpRight className="size-3 shrink-0" aria-hidden />
         <span className="sr-only">(opens in a new tab)</span>
@@ -64,13 +64,13 @@ export function RefLink({ to, children }: { to: ReferenceKey; children?: ReactNo
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
       {canOpen(file) ? (
-        <button type="button" data-inline onClick={() => void openInEditor(file, section)} title={`Open ${file} in your editor`} className="rounded-sm text-left font-medium underline decoration-current/40 underline-offset-[3px] hover:decoration-current">
+        <button type="button" data-inline onClick={() => void openInEditor(file, section)} title={`Open ${file} in your editor`} className="text-left link">
           {label}
         </button>
       ) : (
         <span className="font-medium">{label}</span>
       )}
-      <span className="font-mono text-[0.75rem]">
+      <span className="font-mono text-xs">
         {file}
         {section == null || section === label ? '' : ` › ${section}`}
       </span>
@@ -81,12 +81,12 @@ export function RefLink({ to, children }: { to: ReferenceKey; children?: ReactNo
 /** References as a short list: a name each, and where it is. What each one covers is in its title, for a pointer that rests on it. */
 export function ReferenceList({ refs, className }: { refs: ReferenceKey[]; className?: string }) {
   return (
-    <ul className={cn('flex flex-col gap-1.5 text-[0.8125rem] leading-5', className)}>
+    <ul className={cn('flex flex-col gap-1.5 text-sm', className)}>
       {refs.map((key) => {
         const reference: { about: string; href?: string } = REFERENCES[key]
         return (
           <li key={key} title={reference.about} className="flex items-start gap-2">
-            {reference.href == null ? <FileText className="mt-[3px] size-3.5 shrink-0 opacity-60" aria-hidden /> : <ArrowUpRight className="mt-[3px] size-3.5 shrink-0 opacity-60" aria-hidden />}
+            {reference.href == null ? <FileText className="mt-1 size-3.5 shrink-0 opacity-60" aria-hidden /> : <ArrowUpRight className="mt-1 size-3.5 shrink-0 opacity-60" aria-hidden />}
             <RefLink to={key} />
           </li>
         )
@@ -98,12 +98,12 @@ export function ReferenceList({ refs, className }: { refs: ReferenceKey[]; class
 /** Links to read more, at the foot of a page: one quiet line, so it never competes with the page's own content. */
 export function ReadMore({ refs, title = 'Read more', className }: { refs: ReferenceKey[]; title?: string; className?: string }) {
   return (
-    <p className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 type-meta text-muted-foreground', className)}>
+    <p className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground', className)}>
       <span>{title}</span>
       {refs.map((key) => {
         const reference: { label: string; about: string; href?: string } = REFERENCES[key]
         return (
-          <a key={key} href={reference.href} target="_blank" rel="noopener noreferrer" title={reference.about} className="inline-flex items-center gap-1 font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+          <a key={key} href={reference.href} target="_blank" rel="noopener noreferrer" title={reference.about} className="inline-flex items-center gap-1 link touch:min-h-11">
             {reference.label}
             <ArrowUpRight className="size-3 shrink-0" aria-hidden />
             <span className="sr-only">(opens in a new tab)</span>
@@ -149,14 +149,14 @@ export function Steps({ steps, className }: { steps: GuideStep[]; className?: st
                 <Mark className="size-4" aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="text-[0.6875rem] leading-4 font-medium text-muted-foreground tabular-nums">
+                <p className="text-xs font-medium text-muted-foreground tabular-nums">
                   Step {at + 1}
-                  {step.state === 'done' ? ' · done' : step.state === 'now' ? ' · next' : ''}
+                  {step.state === 'done' ? ', done' : step.state === 'now' ? ', next' : ''}
                 </p>
                 <p className="type-label">{step.title}</p>
               </div>
             </div>
-            <p className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{step.body}</p>
+            <p className="text-sm text-pretty text-muted-foreground">{step.body}</p>
             {step.action == null ? null : <div className="mt-auto pt-1">{step.action}</div>}
           </li>
         )
@@ -177,7 +177,7 @@ export function Points({ points, className }: { points: Array<{ icon: Icon; titl
           </span>
           <div className="min-w-0 space-y-0.5">
             <p className="type-label">{point.title}</p>
-            <p className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{point.body}</p>
+            <p className="text-sm text-pretty text-muted-foreground">{point.body}</p>
           </div>
         </li>
       ))}
@@ -200,12 +200,13 @@ export function FactStrip({ facts, plain = false, className }: { facts: Array<{ 
   return (
     <dl className={cn('grid grid-cols-1', columns, plain ? 'gap-x-6 gap-y-3' : 'gap-px overflow-hidden rounded-lg border bg-border shadow-elevation-1', className)}>
       {facts.map((fact) => (
-        <div key={fact.label} className={cn('flex gap-2.5', plain ? null : 'bg-card px-3.5 py-3')}>
-          <fact.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <div className="min-w-0 space-y-0.5">
-            <dt className="type-label">{fact.label}</dt>
-            <dd className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{fact.text}</dd>
-          </div>
+        // The icon sits inside the term: a list of terms may hold one box around each pair, and no box inside that.
+        <div key={fact.label} className={cn('min-w-0 space-y-0.5', plain ? null : 'bg-card px-3.5 py-3')}>
+          <dt className="flex gap-2.5 text-sm font-semibold">
+            <fact.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            {fact.label}
+          </dt>
+          <dd className="pl-6.5 text-sm text-pretty text-muted-foreground">{fact.text}</dd>
         </div>
       ))}
     </dl>

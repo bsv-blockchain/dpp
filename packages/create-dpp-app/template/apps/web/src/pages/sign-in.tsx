@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { ErrorNotice, Field, Loading, Notice, linkClass } from '@/components/bits'
+import { ErrorNotice, Field, Loading, Notice } from '@/components/bits'
 import { DevNote } from '@/components/developer'
 import { Page } from '@/components/page'
 import { authClient } from '@/lib/auth'
@@ -41,7 +41,7 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         <Notice title="Sign-in is off">
           <p>
             {health?.devSession == null ? 'This platform has no sign-in configured.' : 'You are the developer, a member of Sample brand. Sign-in comes on when you connect a database.'}{' '}
-            <Link to={health?.devSession == null ? '/' : '/start'} className={linkClass}>
+            <Link to={health?.devSession == null ? '/' : '/start'} className="link">
               {health?.devSession == null ? 'Go to the home page' : 'See how'}
             </Link>
           </p>
@@ -79,7 +79,7 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           <CardDescription>{signingUp ? 'Create an account to manage a brand’s passports.' : 'Use your email and password to open your workspace.'}</CardDescription>
           <p className="text-sm text-muted-foreground">
             No account needed to read a passport. You can{' '}
-            <Link to="/verify" className={linkClass}>
+            <Link to="/verify" className="link">
               verify one here
             </Link>
             .
@@ -99,12 +99,12 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               <Input id="password" aria-describedby={signingUp ? "password-help" : undefined} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={signingUp ? 8 : undefined} autoComplete={signingUp ? 'new-password' : 'current-password'} />
             </Field>
             {error == null ? null : <ErrorNotice error={new Error(error)} title={signingUp ? 'Sign-up failed' : 'Sign-in failed'} />}
-            <Button type="submit" size="lg" className="w-full" disabled={busy}>
-              {busy ? 'Working' : signingUp ? 'Sign up' : 'Sign in'}
+            <Button type="submit" size="lg" className="w-full" loading={busy}>
+              {signingUp ? 'Sign up' : 'Sign in'}
             </Button>
             <p className="text-sm text-muted-foreground">
               {signingUp ? 'Have an account?' : 'New here?'}{' '}
-              <Link to={signingUp ? '/sign-in' : '/sign-up'} className={linkClass}>
+              <Link to={signingUp ? '/sign-in' : '/sign-up'} className="link">
                 {signingUp ? 'Sign in' : 'Sign up'}
               </Link>
             </p>

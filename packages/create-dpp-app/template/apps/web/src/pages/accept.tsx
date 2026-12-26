@@ -32,11 +32,11 @@ export function Accept() {
 }
 
 /** The passport an offer is for, so a recipient can look before deciding. The name is read from this platform's journal when it has the passport; the link works either way. */
-function OfferedPassport({ passportId }: { passportId: string }) {
+function OfferedPassport({ passportId, open }: { passportId: string; open: boolean }) {
   const journal = useLoad(() => api.passport(passportId).catch(() => undefined), [passportId])
   const publicPath = publicPathOf(passportId, useHealth().health?.identifiers.host)
   return (
-    <Section title="The passport" description="Read it before you decide. Looking at it accepts nothing.">
+    <Section title="The passport" description={open ? 'Read it before you decide. Looking at it accepts nothing.' : undefined}>
       <div className="space-y-3 rounded-card border bg-card p-4 shadow-elevation-1 sm:p-5">
         <div className="space-y-1.5">
           {journal.loading ? <Loading shape="line" what="Reading the passport" /> : <p className="type-heading [overflow-wrap:anywhere]">{productNameOf(journal.data?.payload) ?? serialTitleOf(passportId)}</p>}
@@ -117,14 +117,14 @@ function AcceptOffer({ requestId }: { requestId: string }) {
   }
 
   return (
-    <Page width="reading" title={TITLE} description="Check the item and the offer before you decide. Accepting gives you control of the passport through this service. It does not prove ownership of the item.">
-      <OfferedPassport passportId={preview.passportId} />
+    <Page width="reading" title={accepted != null ? 'Transfer accepted' : declined != null ? 'Transfer declined' : TITLE} description={accepted != null || declined != null ? undefined : "Check the item and the offer before you decide. Accepting gives you control of the passport through this service. It does not prove ownership of the item."}>
+      <OfferedPassport passportId={preview.passportId} open={open} />
 
       <Section title="The offer">
         <div className="rounded-card border bg-card px-4 py-1 shadow-elevation-1 sm:px-5">
         <DefinitionList
           entries={[
-            ['Terms', <span key="w" className="font-medium">{String(word ?? '')}</span>],
+            ['Reason for transfer', <span key="w" className="font-medium">{String(word ?? '')}</span>],
             ...(typeof note === 'string' && note !== '' ? [['Note', note] as [string, string]] : []),
             ...Object.entries(otherTerms).map(([k, v]) => [humanise(k), <ValueView key={k} value={v} />] as [string, ReactNode]),
             ['Expires', <Time key="e" iso={preview.expiresAt} />],
@@ -141,8 +141,8 @@ function AcceptOffer({ requestId }: { requestId: string }) {
             <CardDescription>The service recorded the transfer and holds your spending key.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="Transfer txid">
-              <Copyable text={accepted.transferTxid} label="Copy the txid">
+            <Field label="Transaction">
+              <Copyable text={accepted.transferTxid} label="Copy the transaction ID">
                 {shortTxid(accepted.transferTxid)}
               </Copyable>
             </Field>
@@ -189,11 +189,11 @@ function AcceptOffer({ requestId }: { requestId: string }) {
             </Field>
             {error == null ? null : <ErrorNotice error={error} title="We couldn’t confirm your decision. Check the code and the offer status before trying again." />}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={() => act('decline')} disabled={busy != null}>
-                {busy === 'decline' ? 'Working' : 'Decline'}
+              <Button variant="outline" onClick={() => act('decline')} loading={busy === 'decline'} disabled={busy != null}>
+                Decline
               </Button>
-              <Button onClick={() => act('accept')} disabled={busy != null}>
-                {busy === 'accept' ? 'Working' : 'Accept'}
+              <Button onClick={() => act('accept')} loading={busy === 'accept'} disabled={busy != null}>
+                Accept
               </Button>
             </div>
           </CardContent>

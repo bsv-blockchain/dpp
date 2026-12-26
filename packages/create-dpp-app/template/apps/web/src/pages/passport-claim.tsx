@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice, Loading, Notice } from '@/components/bits'
-import { CLAIM_DESCRIPTION, ClaimForm } from '@/components/claim-dialog'
+import { CLAIM_DESCRIPTION, ClaimForm } from '@/components/claim-form'
 import { DevNote } from '@/components/developer'
 import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
@@ -12,7 +12,7 @@ import { api } from '@/lib/api'
 import { passportIdFromRef } from '@/lib/format'
 import { useLoad } from '@/lib/use-load'
 
-const TITLE = 'Sign a lifecycle claim'
+const TITLE = 'Sign a claim'
 
 export function PassportClaim() {
   return (

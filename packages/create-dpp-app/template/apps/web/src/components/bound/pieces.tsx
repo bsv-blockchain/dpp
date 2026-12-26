@@ -1,7 +1,7 @@
 // Small pieces the bound-profile pages share: the tier of a property, the
 // outcome of a view, a validator's findings, and the warning that goes with
 // anything public.
-import type { ComponentProps, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from 'cn'
 import { Globe, Lock, TriangleAlert } from 'lucide-react'
 import { CheckBadge, Mono, Tag } from '@/components/bits'
@@ -25,7 +25,7 @@ export function TierBadge({ tier, tag = false }: { tier: Tier; tag?: boolean }) 
     )
   }
   return (
-    <span title={title} className={cn('inline-flex shrink-0 items-center gap-1 text-xs leading-4 font-medium', tier === 'public' ? 'text-muted-foreground' : 'text-neutral-status')}>
+    <span title={title} className={cn('inline-flex shrink-0 items-center gap-1 text-xs font-medium', tier === 'public' ? 'text-muted-foreground' : 'text-neutral-status')}>
       <Mark className="size-[0.8125rem]" aria-hidden />
       {word}
     </span>
@@ -86,19 +86,10 @@ export function FindingLines({ findings, problems }: { findings?: Finding[]; pro
   )
 }
 
-/** One view's outcome with its steps and findings. The title says which view it is, so a public result is never read as a statement about restricted data. */
-export function ViewPanel({ title, check, children }: { title: ReactNode; check: ViewCheck; children?: ReactNode }) {
+/** What a view found: each step with its answer, then the findings, then the rules it could not decide. */
+export function ViewFindings({ check }: { check: ViewCheck }) {
   return (
-    <div className="space-y-3 border-y py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="type-label">{title}</h3>
-        <span className="flex items-center gap-2">
-          <ViewBadge status={check.status} />
-          {check.cause == null ? null : <Mono className="text-muted-foreground">{check.cause}</Mono>}
-        </span>
-      </div>
-      <p className="text-sm text-muted-foreground">{check.summary}</p>
-      {children}
+    <div className="space-y-3 empty:hidden">
       {check.steps.length === 0 ? null : (
         <ul className="divide-y rounded-md border text-sm">
           {check.steps.map((step, i) => (
@@ -146,6 +137,24 @@ export function ViewPanel({ title, check, children }: { title: ReactNode; check:
   )
 }
 
+/** One view's outcome with its steps and findings. The title says which view it is, so a public result is never read as a statement about restricted data. */
+export function ViewPanel({ title, check, children }: { title: ReactNode; check: ViewCheck; children?: ReactNode }) {
+  return (
+    <div className="space-y-3 border-y py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="type-label">{title}</h3>
+        <span className="flex items-center gap-2">
+          <ViewBadge status={check.status} />
+          {check.cause == null ? null : <Mono className="text-muted-foreground">{check.cause}</Mono>}
+        </span>
+      </div>
+      <p className="text-sm text-muted-foreground">{check.summary}</p>
+      {children}
+      <ViewFindings check={check} />
+    </div>
+  )
+}
+
 /** What publishing means, said beside the review of what is about to be public. */
 export function PublicWarning({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -167,20 +176,5 @@ export function PublicDataWarning({ split }: { split: boolean }) {
       </p>
       {split && <p>Check for private names and links to private files, even inside other values.</p>}
     </PublicWarning>
-  )
-}
-
-/** A plain select, for forms with many of them. An empty choice writes nothing. */
-export function NativeSelect({ className, children, ...props }: ComponentProps<'select'>) {
-  return (
-    <select
-      className={cn(
-        'select-arrow h-10 w-full min-w-0 rounded-md border border-input bg-card py-1 pr-9 pl-3 text-base outline-none transition-[border-color] duration-150 hover:border-foreground focus-visible:border-ring disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground md:text-[0.9375rem] dark:bg-well',
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </select>
   )
 }
