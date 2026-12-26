@@ -70,11 +70,6 @@
 .work-steps p { line-height: 1.55; }
 .step-symbol { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-inner); background: linear-gradient(var(--card),var(--accent)); box-shadow: var(--elevation-1); }
 .step-symbol svg { width: 1.25rem; stroke-width: 1.7; }
-.starter-note { border-top: 1px solid var(--border); padding-top: 1rem; }
-.starter-note > summary { display: flex; align-items: center; gap: .6rem; color: var(--muted-foreground); font-size: .875rem; }
-.starter-note > summary svg { width: 1.1rem; flex-shrink: 0; }
-.starter-note > summary:after { content: ""; width: .45rem; height: .45rem; transform: rotate(45deg); border-bottom: 1.5px solid; border-right: 1.5px solid; }
-.starter-note[open] > summary:after { transform: rotate(225deg); }
 @media (width >= 54rem) {
   .welcome { grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-height: 30rem; gap: 6%; }
   .work-steps { grid-template-columns: repeat(3,1fr); gap: 3rem; }

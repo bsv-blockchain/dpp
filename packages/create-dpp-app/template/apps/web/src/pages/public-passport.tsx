@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/button'
 import { Copyable, ErrorNotice, Loading, Mono, Notice, Section } from '@/components/bits'
 import { DocCover, DocSection, DocSheet, Guilloche } from '@/components/doc'
 import { Facts, Page, type Fact } from '@/components/page'
-import { DevNote, ReadMore } from '@/components/guide'
+import { DevNote } from '@/components/developer'
+import { ReadMore } from '@/components/guide'
 import { ReadPassport } from '@/components/read-passport'
 import { RecordNotice } from '@/components/reading'
 import { VerifyForm } from '@/components/verify-form'
@@ -145,12 +146,13 @@ export function PublicPassport() {
           />
           <ReadMore refs={['standard']} />
           <DevNote
+            page="apps/web/src/pages/public-passport.tsx"
             title="How a scan reaches this page"
-            flow={[['QR code', 'holds the identifier'], ['Resolver', 'the API redirects'], ['This page', '/passport/...'], ['Reader', 'runs the checks'], ['Report', 'drawn here']]}
+            flow={[['QR code', 'holds the identifier'], ['Resolver', 'sends a browser here'], ['This page', 'opens under /passport'], ['Reader', 'runs the checks'], ['Report', 'shows each answer']]}
             summary="The code holds an address, not this page. The API answers that address and sends a browser here."
             routes={['GET /01/:gtin/21/:serial', 'GET /api/verify']}
             files={[
-              ['src/components/reading.tsx', 'Draws the report'],
+              ['apps/web/src/components/reading.tsx', 'Draws the report'],
               ['apps/api/src/resolver.ts', 'Answers the scan'],
             ]}
             refs={['identifiers', 'api']}

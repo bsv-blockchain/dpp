@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Copyable, DefinitionList, ErrorNotice, Field, Loading, Notice, Section, StatusBadge, Time, ValueView } from '@/components/bits'
-import { DevNote, ReadMore } from '@/components/guide'
+import { DevNote } from '@/components/developer'
+import { ReadMore } from '@/components/guide'
 import { Page } from '@/components/page'
 import { api, type AcceptResult, type OfferView } from '@/lib/api'
 import { verifyPathOf } from '@/components/verify-form'
@@ -200,8 +201,9 @@ function AcceptOffer({ requestId }: { requestId: string }) {
       )}
       <ReadMore refs={['standard']} />
       <DevNote
+        page="apps/web/src/pages/accept.tsx"
         title="How acceptance is written"
-        flow={[['Claim code', 'recipient enters it'], ['Platform', 'signs for them'], ['Transfer', 'written to the passport']]}
+        flow={[['Claim code', 'is entered by the recipient'], ['Platform', 'signs for them'], ['Transfer', 'is written to the passport']]}
         summary="Only a hash of the code is stored, so a lost code cannot be recovered."
         routes={['POST /api/offers/:requestId/accept', 'POST /api/offers/:requestId/decline']}
         refs={['custody', 'api']}

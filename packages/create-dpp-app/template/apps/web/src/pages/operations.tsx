@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Copyable, EmptyState, ErrorNotice, Loading, Mono, Section, StatusBadge, Time, ToneBadge } from '@/components/bits'
-import { DevNote } from '@/components/guide'
+import { DevNote } from '@/components/developer'
 import { Page } from '@/components/page'
 import { RequireAccount } from '@/components/layout'
 import { passportPathOf } from '@/components/passport-crumbs'
@@ -182,10 +182,11 @@ function OperationsPage() {
         </>
       )}
       <DevNote
+        page="apps/web/src/pages/operations.tsx"
         title="The worker"
-        flow={[['Journal', 'what is owed'], ['Worker', 'a loop in the API'], ['Index + network', 'announce, prove, push']]}
+        flow={[['Journal', 'lists what is owed'], ['Worker', 'loops inside the API'], ['Index and network', 'get the announcements and proofs']]}
         summary="Run now does one pass of the same loop."
-        commands={[['npm run operations', 'The same list, and one pass']]}
+        commands={[['npm run operations', 'Shows the same list and does one pass']]}
         routes={['POST /api/operations/run']}
         files={[['apps/api/src/worker.ts', 'The loop']]}
         refs={['writes', 'api']}

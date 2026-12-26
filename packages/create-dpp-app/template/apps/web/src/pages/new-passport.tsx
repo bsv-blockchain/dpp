@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ErrorNotice, Field, Loading, Mono, Section, describedBy } from '@/components/bits'
-import { DevNote } from '@/components/guide'
+import { DevNote } from '@/components/developer'
 import { NativeSelect, TierBadge } from '@/components/bound/pieces'
 import { Page } from '@/components/page'
 import { useProductCrumbs } from '@/components/product-crumbs'
@@ -245,14 +245,15 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
             </ul>
           </Section>
           <DevNote
+            page="apps/web/src/pages/new-passport.tsx"
             title="Where this form comes from"
-            flow={[['Profile', 'from the API'], ['Form', 'drawn from it'], ['API', 'checks it again'], ['Writer', 'signs the entry'], ['Passport', 'issued']]}
+            flow={[['Profile', 'comes from the API'], ['Form', 'is drawn from it'], ['API', 'checks the details again'], ['Writer', 'signs the entry'], ['Passport', 'is issued']]}
             summary="A profile is data, not code: add one and its form appears here."
             routes={['GET /api/profiles', 'POST /api/brands/:brandId/passports']}
             files={[
-              ['src/components/passport-form.tsx', 'General profiles'],
-              ['src/components/bound/', 'Sector profiles'],
-              ['src/lib/bound/', 'Sector form definitions'],
+              ['apps/web/src/components/passport-form.tsx', 'General profiles'],
+              ['apps/web/src/components/bound/', 'Sector profiles'],
+              ['apps/web/src/lib/bound/', 'Sector form definitions'],
             ]}
             settings={['GS1_PREFIX', 'GS1_BRAND_ALLOCATIONS', 'PASSPORT_HOST']}
             refs={['identifiers', 'bindings', 'profiles', 'api']}

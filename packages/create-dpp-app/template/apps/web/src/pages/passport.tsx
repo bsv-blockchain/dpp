@@ -19,7 +19,8 @@ import { Copyable, CopyButton, DefinitionList, DemoTag, ErrorNotice, Field, Load
 import { TierBadge } from '@/components/bound/pieces'
 import { HolderReading, boundPayload } from '@/components/bound/readings'
 import { DeclareErrorDialog } from '@/components/claim-dialog'
-import { CodeChip, DevNote, Steps } from '@/components/guide'
+import { DevNote } from '@/components/developer'
+import { CodeChip, Steps } from '@/components/guide'
 import { ClaimCodeField } from '@/components/claim-code-field'
 import { EventsNaming, SuppliedDataNotice } from '@/components/epcis-events'
 import { RequireAccount } from '@/components/layout'
@@ -238,11 +239,11 @@ function PassportPage() {
           )}
 
           <DevNote
+            page="apps/web/src/pages/passport.tsx"
             title="Where this page reads from"
-            flow={[['Journal', 'what the platform wrote'], ['API', '/api/passports/:ref'], ['This page', 'the brand\'s view']]}
+            flow={[['Journal', 'holds what the platform wrote'], ['API', 'answers /api/passports/:ref'], ['This page', 'shows the brand’s view']]}
             summary="The public page reads the same passport another way: through the reader, as a stranger would."
             routes={['GET /api/passports/:ref', 'GET /api/verify']}
-            files={[['src/pages/passport.tsx', 'This page']]}
             refs={['api', 'custody', 'bindings']}
           />
         </TabsContent>
@@ -271,14 +272,15 @@ function PassportPage() {
             <StateCards states={view.states} party={(party) => <Party party={party} brandId={view.brandId} brandName={brand.name} />} />
           </Section>
           <DevNote
+            page="apps/web/src/pages/passport.tsx"
             title="The journal"
-            flow={[['Build', 'and sign'], ['Check', "reader's rules"], ['Announce', 'to the index'], ['Send', 'to the network'], ['Prove', 'push the proof'], ['Keep', 'for good']]}
+            flow={[['Build', 'and sign the entry'], ['Check', 'it by a reader’s rules'], ['Announce', 'it to the index'], ['Send', 'it to the network'], ['Prove', 'it once it is in a block'], ['Keep', 'the transaction and its proof']]}
             summary="Each step is written to the journal first, so a retry never builds a second transaction."
             files={[
               ['apps/api/src/writer.ts', 'The six steps of a write'],
               ['apps/api/src/worker.ts', 'The waiting steps'],
             ]}
-            commands={[['npm run operations', 'What is owed, and one pass']]}
+            commands={[['npm run operations', 'Lists what is owed and does one pass']]}
             refs={['writes', 'custody']}
           />
         </TabsContent>
@@ -330,8 +332,9 @@ function PassportPage() {
             )}
           </Section>
           <DevNote
+            page="apps/web/src/pages/passport.tsx"
             title="Why a recipient needs only a code"
-            flow={[['Offer', 'link + claim code'], ['Recipient', 'enters the code'], ['Platform', 'signs for them'], ['Transfer', 'written']]}
+            flow={[['Offer', 'makes a link and a claim code'], ['Recipient', 'enters the code'], ['Platform', 'signs for them'], ['Transfer', 'is written']]}
             summary="The operator holds the spending keys. The claim code authorises requests to this service."
             routes={['POST /api/passports/:ref/offer', 'POST /api/offers/:requestId/accept']}
             refs={['custody', 'api']}
@@ -380,8 +383,9 @@ function PassportPage() {
             </div>
           </Section>
           <DevNote
+            page="apps/web/src/pages/passport.tsx"
             title="Signing a claim needs a grant first"
-            flow={[['Grant file', 'operator writes it'], ['Member', 'signs a claim'], ['API', 'checks the grant'], ['Claim', 'signed']]}
+            flow={[['Grant file', 'is written by the operator'], ['Member', 'fills in a claim'], ['API', 'checks the grant'], ['Claim', 'is signed']]}
             summary="With no grant file every claim is refused as authority-unavailable."
             settings={['LIFECYCLE_AUTHORITY_GRANTS_FILE']}
             routes={['POST /api/passports/:ref/claims']}

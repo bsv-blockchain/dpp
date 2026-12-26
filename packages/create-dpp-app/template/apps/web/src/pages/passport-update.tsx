@@ -9,6 +9,7 @@ import { ErrorNotice, Loading, Notice } from '@/components/bits'
 import { BoundPassportForm, type BoundSubmission } from '@/components/bound/bound-passport-form'
 import { boundPayload } from '@/components/bound/readings'
 import { ClaimCodeField } from '@/components/claim-code-field'
+import { DevNote } from '@/components/developer'
 import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
 import { passportPathOf, usePassportCrumbs } from '@/components/passport-crumbs'
@@ -24,6 +25,19 @@ export function PassportUpdate() {
   return (
     <RequireAccount>
       <PassportUpdatePage />
+      <DevNote
+        page="apps/web/src/pages/passport-update.tsx"
+        title="How an update is written"
+        flow={[['Form', 'opens with the current details'], ['Review', 'shows what everyone will see'], ['API', 'checks it again'], ['Writer', 'adds an entry to the history']]}
+        summary="An update never edits an earlier entry. The old details stay in the passport’s history."
+        files={[
+          ['apps/web/src/components/passport-form.tsx', 'General profiles'],
+          ['apps/web/src/components/bound/', 'Sector profiles'],
+          ['apps/api/src/writer.ts', 'The six steps of a write'],
+        ]}
+        routes={['POST /api/passports/:ref/update', 'POST /api/passports/:ref/authorised-view']}
+        refs={['writes', 'bindings']}
+      />
     </RequireAccount>
   )
 }

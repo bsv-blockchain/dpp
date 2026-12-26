@@ -22,7 +22,8 @@ name: dpp-platform
 services:
   mongo:
     image: mongo:7.0.48@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71
-    restart: unless-stopped
+    # Off on a development machine. On a server, set MONGO_RESTART=unless-stopped in .env.
+    restart: "${MONGO_RESTART:-no}"
     command: ["mongod", "--bind_ip_all"]
     ports:
       - "${MONGO_PORT:-27017}:27017"

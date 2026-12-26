@@ -1,11 +1,14 @@
 // The routes. A label's QR code carries the identifier, whose own path,
 // /01/<gtin>/21/<serial>, the API answers as a resolver: it redirects a
 // browser to the public passport page under /passport, at the same path.
-import { lazy } from 'react'
+import { lazy, type ReactNode } from 'react'
 import { Link, Route, Routes } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { Loading } from '@/components/bits'
 import { Layout } from '@/components/layout'
 import { Page } from '@/components/page'
+import { useIsDeveloper } from '@/lib/developer'
+import { useHealth } from '@/lib/session'
 import { PublicPassport, PublicProduct, PublicLot } from '@/pages/public-passport'
 
 const Accept = lazy(() => import('@/pages/accept').then(module => ({ default: module.Accept })))
@@ -23,6 +26,7 @@ const ProductNew = lazy(() => import('@/pages/product-form').then(module => ({ d
 const ProductEdit = lazy(() => import('@/pages/product-form').then(module => ({ default: module.ProductEdit })))
 const LotNew = lazy(() => import('@/pages/product-form').then(module => ({ default: module.LotNew })))
 const SignIn = lazy(() => import('@/pages/sign-in').then(module => ({ default: module.SignIn })))
+const Start = lazy(() => import('@/pages/start').then(module => ({ default: module.Start })))
 const Verify = lazy(() => import('@/pages/verify').then(module => ({ default: module.Verify })))
 const Wallet = lazy(() => import('@/pages/wallet').then(module => ({ default: module.Wallet })))
 
@@ -41,11 +45,20 @@ function NotFound() {
   )
 }
 
+/** A page for whoever is developing the app. To anyone else there is nothing at its address. */
+function DeveloperOnly({ children }: { children: ReactNode }) {
+  const developer = useIsDeveloper()
+  const { loading } = useHealth()
+  if (developer) return <>{children}</>
+  return loading ? <Page><Loading /></Page> : <NotFound />
+}
+
 export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
+        <Route path="start" element={<DeveloperOnly><Start /></DeveloperOnly>} />
         <Route path="sign-in" element={<SignIn mode="sign-in" />} />
         <Route path="sign-up" element={<SignIn mode="sign-up" />} />
         <Route path="brands" element={<Brands />} />
