@@ -59,7 +59,7 @@ function BrandsPage() {
                 <Link to={`/brands/${encodeURIComponent(brand.id)}`} className="type-label after:absolute after:inset-0">
                   {brand.name}
                 </Link>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-meta text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                   <span>
                     Created <Time iso={brand.createdAt} date />
                   </span>
@@ -77,7 +77,7 @@ function BrandsPage() {
         </ul>
       )}
       {brands.data == null || brands.data.length === 0 ? null : (
-        <p className="type-meta text-muted-foreground">The identity key is what readers see as the issuer of a brand's passports.</p>
+        <p className="text-sm text-muted-foreground">The identity key is what readers see as the issuer of a brand's passports.</p>
       )}
       <DevNote
         page="apps/web/src/pages/brands.tsx"
@@ -130,8 +130,8 @@ function NewBrandDialog({ onClose, onCreated }: { onClose: () => void; onCreated
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy}>
-              {busy ? 'Working' : 'Create the brand'}
+            <Button type="submit" loading={busy}>
+              Create the brand
             </Button>
           </DialogFooter>
         </form>

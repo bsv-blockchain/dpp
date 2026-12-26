@@ -9,7 +9,6 @@
   box-shadow: var(--elevation-2);
 }
 .review-guide { display: grid; align-content: start; gap: .7rem; padding: 1rem var(--gutter) 0; }
-.review-guide .type-section { letter-spacing: -.025em; }
 .review-links { display: flex; gap: .75rem; flex-wrap: wrap; margin-block: .375rem; }
 .review-links a {
   display: flex;
@@ -21,13 +20,13 @@
   border: 1px solid var(--border);
   padding: .5rem .625rem;
   background: var(--card);
-  font-size: .875rem;
+  font-size: var(--text-sm);
   box-shadow: var(--elevation-1);
 }
 .review-links a:hover { border-color: var(--primary); }
-.review-links a > span { color: var(--foreground); font-weight: 550; font-size: inherit; gap: .45rem; }
+.review-links a > span { color: var(--foreground); font-weight: var(--font-weight-medium); font-size: inherit; gap: .45rem; }
 .review-links a svg { color: var(--primary); width: 1rem; height: 1rem; }
-.review-links strong { margin-left: auto; font-weight: 620; font-variant-numeric: tabular-nums; }
+.review-links strong { margin-left: auto; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .public-warning {
   display: flex;
   gap: .625rem;
@@ -36,27 +35,18 @@
   border-block: 1px solid color-mix(in oklab, var(--caution) 20%, transparent);
   color: var(--caution);
   background: color-mix(in oklab, var(--caution) 7%, var(--card));
-  font-size: .875rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 .public-warning svg { flex: 0 0 1.125rem; height: 1.125rem; margin-top: .125rem; }
 .public-warning p + p { margin-top: .375rem; color: var(--foreground); }
 .review-tier, .review-submit { padding: 1rem var(--gutter); }
-.review-tier h3 { letter-spacing: -.02em; }
 .review-tier h3 svg { color: var(--primary); }
 .review-tier + .review-tier { border-top: 1px solid var(--border); background: var(--well); }
 .review-identifier { background: var(--well); padding: .75rem 1rem; border-radius: var(--radius-inner); margin: 1rem 0 1.25rem; overflow-wrap: anywhere; }
-.review-group { border-top: 1px solid var(--border); }
-.review-group button[aria-expanded] { padding-block: .9375rem; gap: .75rem; }
-.review-group button[aria-expanded] svg { color: var(--muted-foreground); transition: transform .15s; }
-.review-values { font-size: .9375rem; padding-bottom: .625rem; }
-.review-values > dl > div { display: grid; gap: .125rem 1rem; padding-block: .65rem; border-top: 1px solid var(--border); }
-.review-values > dl > div > dt { font-size: .875rem; }
-.review-submit label { cursor: pointer; font-size: .9375rem; }
+.review-submit label { cursor: pointer; }
 .review-submit [role="checkbox"] { margin-top: .125rem; }
 @media (width >= 40rem) {
-  .review-values { padding-left: 1.75rem; }
-  .review-values > dl > div { grid-template-columns: minmax(0,1fr) minmax(0,1.7fr); }
   .review-tier, .review-submit { padding-block: 1.5rem; }
 }
 @media (width >= 60rem) {
@@ -64,24 +54,19 @@
   .review-guide { --gutter: 1.5rem; align-self: start; padding-top: 1.5rem; gap: 1rem; }
   .review-guide + div { border-left: 1px solid var(--border); }
   .review-links { flex-direction: column; }
-  .review-links a { padding: .875rem; font-size: .9375rem; }
+  .review-links a { padding: .875rem; }
   .public-warning { padding-block: 1.25rem; }
   @media (height >= 40rem) { .review-guide { position: sticky; top: 0; } }
 }
 @media (width < 30rem) {
   .review-submit [data-slot="button"] { width: 100%; }
   .review-links { gap: .5rem; }
-  .review-links a { font-size: .8125rem; gap: .375rem; }
-  .public-warning { font-size: .8125rem; }
+  .review-links a { gap: .375rem; }
 }
 
 .review-sheet { container-type: inline-size; }
 @container (width < 18rem) {
   .review-sheet :is(.review-guide, .review-tier, .review-submit) { --gutter: min(1rem,4vw); }
-  .review-group > div:first-child { flex-wrap: wrap; gap: 0; padding-block: .375rem; }
-  .review-group h4 { flex-basis: 100%; }
-  .review-group button[aria-expanded] { padding-block: .25rem; gap: .375rem; }
-  .review-group button[data-slot] { margin-left: auto; }
   .review-links a { flex-wrap: wrap; padding-inline: .375rem; }
   .review-links a > span { flex-shrink: 1; }
   .review-sheet .review-identifier { padding-inline: .5rem; }

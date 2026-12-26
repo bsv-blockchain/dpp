@@ -1,15 +1,17 @@
 import { Registration } from '@/components/registration'
 import { registrationKeys } from '@/lib/registrations'
 import { ProductArt } from '@/components/product-art'
-import { ArrowRight, ChevronDown, ArrowLeftRight, KeyRound } from 'lucide-react'
+import { ArrowRight, ArrowLeftRight, KeyRound } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 import { ErrorNotice, Field, Loading, Mono, Section, describedBy } from '@/components/bits'
+import { FoldText } from '@/components/fold'
 import { DevNote } from '@/components/developer'
-import { NativeSelect, TierBadge } from '@/components/bound/pieces'
+import { TierBadge } from '@/components/bound/pieces'
 import { Page } from '@/components/page'
 import { useProductCrumbs } from '@/components/product-crumbs'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -177,9 +179,10 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
   const profileField = (
     <div className="chosen-type">
       <ProductArt kind={typeFor(profileId)?.[0] ?? 'general'} />
-      <details className="min-w-0 text-sm">
-        <summary
-          className="flex list-none items-center gap-2"
+      <div className="min-w-0 flex-[1_1_10rem]">
+        <p className="type-heading">{typeFor(profileId)?.[1] ?? chosen?.title}</p>
+        <FoldText
+          title="Profile details"
           ref={(node) => {
             if (!node || !entering.current) return
             entering.current = false
@@ -189,10 +192,9 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
             }
           }}
         >
-          {typeFor(profileId)?.[1] ?? chosen?.title} profile <ChevronDown className="size-4" aria-hidden />
-        </summary>
-        <Mono>{profileId}</Mono> {chosen?.description}
-      </details>
+          <p className="text-muted-foreground"><Mono>{profileId}</Mono> {chosen?.description}</p>
+        </FoldText>
+      </div>
       <Button variant="ghost" size="sm" type="button" disabled={busy} onClick={() => choose('')}><ArrowLeftRight aria-hidden />Change type</Button>
     </div>
   )
@@ -206,7 +208,7 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
         <section aria-label="Product" className="flex flex-wrap items-start gap-x-10 gap-y-4 rounded-card border bg-card px-4 py-4 shadow-elevation-1 sm:px-6">
           <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             <p className="type-heading [overflow-wrap:anywhere]">{model.published.name}</p>
-            <p className="type-meta text-muted-foreground">GTIN <Mono>{model.gtin}</Mono>, version {model.published.revision}</p>
+            <p className="text-sm text-muted-foreground">GTIN <Mono>{model.gtin}</Mono>, version {model.published.revision}</p>
           </div>
           {!!lots?.length && (
             <Field label="Lot (optional)" htmlFor="lot" help="Only the brand sees which serials belong to a lot." className="flex-[0_1_20rem]">
@@ -235,10 +237,9 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
                       <span className="profile-caption">{detail}</span>
                       <span className="profile-arrow"><ArrowRight aria-hidden /></span>
                     </button>
-                    <details>
-                      <summary>Profile details<span className="sr-only"> for {title}</span><ChevronDown aria-hidden /></summary>
-                      <p><Mono>{p.id}</Mono> · {p.title}<br />{p.description}</p>
-                    </details>
+                    <FoldText title="Profile details" about={'for ' + title} className="profile-more">
+                      <p className="text-muted-foreground"><Mono>{p.id}</Mono> {p.title}<br />{p.description}</p>
+                    </FoldText>
                   </li>
                 )
               })}

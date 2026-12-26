@@ -4,27 +4,29 @@
 // and any claims. There is no overall verdict on purpose: the report is one
 // answer per check, counted per answer and never summed into one, and a
 // reader decides what the answers mean for their own purpose.
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from 'cn'
-import { ArrowDown, BookOpen, ChevronRight, Info, TriangleAlert } from 'lucide-react'
+import { ArrowDown, BookOpen, Info, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { CheckBadge, Copyable, DefinitionList, DemoTag, ErrorNotice, Mono, Notice, StatusBadge, Time, checkAnswer, entriesOf } from '@/components/bits'
+import { CheckBadge, Copyable, DefinitionList, DemoTag, ErrorNotice, Mono, Notice, StatusBadge, Time, checkAnswer } from '@/components/bits'
 import { PublicReading, boundPayload } from '@/components/bound/readings'
 import { DocCover, DocSection, DocSheet, Guilloche } from '@/components/doc'
+import { Fold, FoldList, FoldText, ToggleAll, useFolds } from '@/components/fold'
 import { LifecycleClaims } from '@/components/lifecycle-claims'
 import { Facts, type Fact } from '@/components/page'
+import { FieldSections, manifestFields } from '@/components/record-details'
 import { Timeline } from '@/components/timeline'
 import type { Check, PassportView, Verification } from '@/lib/api'
 import type { PassportClaimsReading } from '@/lib/lifecycle'
-import { STAMP_KEYS, humanise, isRecord, parseIdentifier, publicPathOf, shortTxid } from '@/lib/format'
+import { isRecord, parseIdentifier, publicPathOf, shortTxid } from '@/lib/format'
 import { groupChecks, opLabel, productNameOf, reasonSentence, serialTitleOf, type CheckGroup } from '@/lib/reading'
 import { useHealth } from '@/lib/session'
 import { describeValue } from '@/lib/bound/display'
 import { StructuredValue } from '@/components/bound/structured-value'
 import { tally } from '@/lib/status'
-import { useUnits } from '@/lib/units'
+import { sectorLabels } from '@/lib/record'
+import { useManifest } from '@/lib/use-manifest'
 
 /**
  * How many checks gave each answer. `pills` draws each count as the pill of
@@ -34,7 +36,7 @@ import { useUnits } from '@/lib/units'
  */
 export function StatusCounts({ checks, pills = false, className }: { checks: Array<{ status: string }>; pills?: boolean; className?: string }) {
   return (
-    <ul className={cn('flex flex-wrap items-center', pills ? 'gap-1.5' : 'gap-x-3 gap-y-1 type-meta text-muted-foreground', className)}>
+    <ul className={cn('flex flex-wrap items-center', pills ? 'gap-1.5' : 'gap-x-3 gap-y-1 text-sm text-muted-foreground', className)}>
       {tally(checks).map(({ status, count }) => {
         if (pills) {
           return (
@@ -56,20 +58,20 @@ export function StatusCounts({ checks, pills = false, className }: { checks: Arr
   )
 }
 
+/** The checks of one group, a line each: what was checked, why it answered as it did, and the answer. */
 function CheckRows({ group }: { group: CheckGroup }) {
   return (
-    // Cut into the card: the detail of a group sits a step below the group's own row.
-    <div className="bg-well px-4 pt-3 pb-2 shadow-[inset_0_1px_0_var(--border),inset_0_3px_6px_-4px_rgb(10_15_30/0.12)] sm:pr-5 sm:pl-12 dark:shadow-[inset_0_1px_0_var(--border),inset_0_3px_6px_-4px_rgb(0_0_0/0.6)]">
-      <p className="pb-2 type-meta text-muted-foreground">{group.about}</p>
+    <>
+      <p className="pb-2 text-sm text-muted-foreground">{group.about}</p>
       <ul>
         {group.checks.map((check) => {
           const sentence = reasonSentence(check.reasonCode)
           return (
-            <li key={check.name} className="flex flex-col gap-1.5 border-t py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <li key={check.name} className="flex flex-col gap-1.5 border-t py-3 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div className="min-w-0 space-y-0.5">
-                <p className="text-sm leading-[1.375rem]">{check.label}</p>
+                <p>{check.label}</p>
                 {check.reasonCode == null ? null : (
-                  <p className="type-meta text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {sentence ?? 'The reader supplied a reason code.'} <Mono className="text-xs">{check.reasonCode}</Mono>
                   </p>
                 )}
@@ -79,63 +81,17 @@ function CheckRows({ group }: { group: CheckGroup }) {
           )
         })}
       </ul>
-    </div>
+    </>
   )
 }
 
-function GroupHeading({ group }: { group: CheckGroup }) {
-  return (
-    <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <span className="type-label">{group.title}</span>
-      <StatusCounts checks={group.checks} />
-    </span>
-  )
-}
+const failedIn = (group: CheckGroup): boolean => group.checks.some((check) => check.status === 'fail')
 
-/** One group of checks. A group with a failure is always open and cannot be closed; any other opens when asked. */
-function CheckGroupView({ group, open, onOpenChange, as: Heading }: { group: CheckGroup; open: boolean; onOpenChange: (open: boolean) => void; as: 'h3' | 'h4' }) {
-  const failed = group.checks.some((check) => check.status === 'fail')
-  if (failed) {
-    return (
-      <div>
-        <Heading className="flex min-h-[3.25rem] items-center px-4 py-3.5 sm:px-5">
-          <GroupHeading group={group} />
-        </Heading>
-        <CheckRows group={group} />
-      </div>
-    )
-  }
-  return (
-    <Collapsible open={open} onOpenChange={onOpenChange}>
-      <Heading>
-        <CollapsibleTrigger className="group flex min-h-[3.25rem] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-accent data-[state=open]:hover:bg-card sm:px-5">
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-90" aria-hidden />
-          <GroupHeading group={group} />
-        </CollapsibleTrigger>
-      </Heading>
-      <CollapsibleContent>
-        <CheckRows group={group} />
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-/** The report's checks in their groups, with the count of each answer for the report and for each group. */
+/** The report's checks in their groups, with the count of each answer for the report and for each group. A group with a failure is always open and cannot be closed. */
 export function ReportChecks({ checks, as = 'h3' }: { checks: Check[]; as?: 'h3' | 'h4' }) {
   const groups = groupChecks(checks)
-  const [open, setOpen] = useState<Set<string>>(new Set())
-  const closable = groups.filter((group) => !group.checks.some((check) => check.status === 'fail'))
-  const allOpen = closable.length > 0 && closable.every((group) => open.has(group.id))
-
-  function toggle(id: string, next: boolean) {
-    setOpen((current) => {
-      const copy = new Set(current)
-      if (next) copy.add(id)
-      else copy.delete(id)
-      return copy
-    })
-  }
-
+  const closable = groups.filter((group) => !failedIn(group)).map((group) => group.id)
+  const folds = useFolds(closable)
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -145,19 +101,17 @@ export function ReportChecks({ checks, as = 'h3' }: { checks: Check[]; as?: 'h3'
           </span>
           <StatusCounts checks={checks} pills />
         </div>
-        {closable.length === 0 ? null : (
-          <Button type="button" variant="ghost" size="sm" className="-mr-2.5" onClick={() => setOpen(allOpen ? new Set() : new Set(closable.map((group) => group.id)))}>
-            {allOpen ? 'Hide the checks' : 'Show every check'}
-          </Button>
-        )}
+        {closable.length === 0 ? null : <ToggleAll folds={folds} about="checks" className="-mr-2.5 ml-auto" />}
       </div>
-      <div className="divide-y border-y">
+      <FoldList flat>
         {groups.map((group) => (
-          <CheckGroupView key={group.id} group={group} as={as} open={open.has(group.id)} onOpenChange={(next) => toggle(group.id, next)} />
+          <Fold key={group.id} as={as} title={group.title} aside={<StatusCounts checks={group.checks} />} locked={failedIn(group)} open={folds.isOpen(group.id)} onOpenChange={(open) => folds.set(group.id, open)}>
+            <CheckRows group={group} />
+          </Fold>
         ))}
-      </div>
-      <p className="flex items-start gap-2 type-meta text-muted-foreground">
-        <Info className="mt-[3px] size-3.5 shrink-0" aria-hidden />
+      </FoldList>
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Info className="mt-1 size-3.5 shrink-0" aria-hidden />
         <span>Unknown means the evidence was unavailable. This does not mean the check failed.</span>
       </p>
       <AnswerLegend />
@@ -177,22 +131,18 @@ const ANSWERS: Array<[string, string]> = [
 function AnswerLegend() {
   return (
     // Folded until asked for: the one answer most often misread is said in the line above, always.
-    <details className="group rounded-lg bg-well">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3.5 py-2.5 type-meta font-medium [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-        How to read the answers
-      </summary>
-      <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 px-3.5 pb-3 sm:grid-cols-[max-content_minmax(0,1fr)] sm:items-center">
+    <FoldText title="How to read the answers">
+      <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-[max-content_minmax(0,1fr)] sm:items-center">
         {ANSWERS.map(([status, meaning]) => (
           <div key={status} className="contents">
             <dt>
               <CheckBadge status={status} />
             </dt>
-            <dd className="pb-1 type-meta text-muted-foreground sm:pb-0">{meaning}</dd>
+            <dd className="pb-1 text-sm text-muted-foreground sm:pb-0">{meaning}</dd>
           </div>
         ))}
       </dl>
-    </details>
+    </FoldText>
   )
 }
 
@@ -205,7 +155,7 @@ export function RecordNotice({ payload, band = false }: { payload: unknown; band
   if (!isRecord(payload) || typeof payload.notice !== 'string') return null
   if (band) {
     return (
-      <p className="flex flex-wrap gap-3 border-b border-caution-border bg-caution-surface px-[1.125rem] py-3 text-sm leading-[1.375rem] sm:px-6">
+      <p className="flex flex-wrap gap-3 border-b border-caution-border bg-caution-surface px-[1.125rem] py-3 text-sm sm:px-6">
         <TriangleAlert className="mt-0.5 size-[1.125rem] shrink-0 text-caution" aria-hidden />
         <span className="flex-[1_1_12rem]">
           <span className="font-semibold text-caution">Notice</span> {payload.notice}
@@ -301,7 +251,7 @@ export function PassportReading({ passportId, verification, verifyError, journal
   const { health } = useHealth()
   const path = publicPathOf(passportId, health?.identifiers.host)
   const name = productNameOf(payload)
-  const units = useUnits(boundPayload(payload) == null ? profile : undefined)
+  const manifest = useManifest(boundPayload(payload) == null ? profile : undefined)
   const serial = parseIdentifier(passportId)?.serial
   const sub = Heading === 'h1' ? 'h2' : 'h3'
   // The report's own reading of the product document, or the journal's payload when no report was read.
@@ -314,13 +264,17 @@ export function PassportReading({ passportId, verification, verifyError, journal
   const manufacturer = data['gs1:manufacturer'] ?? data.manufacturer
   const maker = isRecord(manufacturer) ? manufacturer['gs1:organizationName'] : manufacturer
   const highlights = [
-    ['Care instructions', careSummary(data['eutex:hasCareInstructions'] ?? data.careNote)],
-    ['Composition', compositionSummary(data['gs1:textileMaterial'])],
-    ['Model', literal(data['schema:model'] ?? data.modelIdentifier)],
-    ['Model number', data['eubat:batteryModelIdentifier']],
-    ['Materials', data.materials],
-    ['Net weight', data['gs1:netWeight']],
+    ['eutex:hasCareInstructions', careSummary(data['eutex:hasCareInstructions'])],
+    ['careNote', data.careNote],
+    ['gs1:textileMaterial', compositionSummary(data['gs1:textileMaterial'])],
+    ['schema:model', literal(data['schema:model'])],
+    ['modelIdentifier', data.modelIdentifier],
+    ['eubat:batteryModelIdentifier', data['eubat:batteryModelIdentifier']],
+    ['materials', data.materials],
+    ['gs1:netWeight', data['gs1:netWeight']],
   ] as const
+  // Named as the form that wrote them names them, here and in the sections below.
+  const names = product == null ? undefined : sectorLabels(product.profile)
   const available = highlights.filter(([,value]) => value != null && value !== '')
   const failures = verification?.checks.some(check => check.status === 'fail') || verification?.payloadChecks?.some(check => check.publicView.status === 'fail')
   const gtin = parseIdentifier(passportId)?.gtin
@@ -342,7 +296,7 @@ export function PassportReading({ passportId, verification, verifyError, journal
           {typeof maker === 'string' && maker.trim() && <p className="text-lg text-muted-foreground">{maker}</p>}
           {journal == null ? (typeof notice === 'string' && notice.toLowerCase().includes('demonstration') ? <DemoTag /> : null) : (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="type-meta text-muted-foreground">Lifecycle</span><StatusBadge status={journal.status} />
+              <span className="text-sm text-muted-foreground">Lifecycle</span><StatusBadge status={journal.status} />
               {journal.demonstration ? <DemoTag /> : null}
             </div>
           )}
@@ -379,28 +333,29 @@ export function PassportReading({ passportId, verification, verifyError, journal
         {!verification?.lineage.at(-1)?.payloadPublic && journal && <p className="text-sm">These details come from the local journal. They haven’t been independently checked here.</p>}
         <div className="passport-folds">
           {code}
-          <details className="text-sm text-muted-foreground">
-            <summary>Passport link and profile</summary>
+          <FoldText title="Passport link and profile">
+            <div className="space-y-1.5 text-muted-foreground">
             <Copyable text={passportId} label="Copy passport link" sunk />
             {profile && <p>Profile <Mono>{profile}</Mono></p>}
             <p>The Global Trade Item Number (GTIN) identifies a product type. The serial identifies one item.</p>
-          </details>
+            </div>
+          </FoldText>
         </div>
         {publicLink && !path && <p className="text-sm">This address is outside this app’s passport links. Check the original issuer’s address on the item.</p>}
       </div>
 
       {available.length > 0 && <DocSection title="At a glance" as={sub}>
-        <DefinitionList entries={available.map(([label, value]) => [label, <StructuredValue key={label} shown={describeValue(value)} />])} />
+        <DefinitionList entries={available.map(([key, value]) => [names?.get(key) ?? manifest.label(key), <StructuredValue key={key} shown={describeValue(value, names, key)} />])} />
       </DocSection>}
       {product != null ? (
         // A product document under a binding: its public part as structure, and the check of that part, kept apart from anything about restricted data.
-        <PublicReading product={product} verification={verification} as={sub} sheet />
-      ) : (
+        <PublicReading product={product} verification={verification} as={sub} />
+      ) : payload == null ? (
         <DocSection title="Public details" as={sub}>
-          {payload == null ? <p className="text-sm text-muted-foreground">Product details unavailable. Check the serial on the label.</p> : (
-            <details><summary>All public fields</summary><DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise, units)} /></details>
-          )}
+          <p className="text-sm text-muted-foreground">Product details unavailable. Check the serial on the label.</p>
         </DocSection>
+      ) : (
+        <FieldSections sheet title="Public details" as={sub} fields={manifestFields(payload, manifest)} groups={manifest.groups} />
       )}
 
       <DocSection id="checks" title="Verification" as={sub} description={verification == null ? undefined : 'Each result is about the record. It cannot prove who owns the item or whether it meets a legal requirement.'}>
@@ -413,7 +368,7 @@ export function PassportReading({ passportId, verification, verifyError, journal
           <>
             <ReportChecks checks={verification.checks} as={Heading === 'h1' ? 'h3' : 'h4'} />
             {verification.report.checkedAt == null ? null : (
-              <p className="type-meta text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Checked <Time iso={verification.report.checkedAt} />.
               </p>
             )}
@@ -433,7 +388,7 @@ export function PassportReading({ passportId, verification, verifyError, journal
               time: entry.timestamp,
               aside: (
                 <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 text-muted-foreground">
-                  <span className="type-meta">Transaction</span>
+                  <span className="text-sm">Transaction</span>
                   <Copyable text={entry.txid} label="Copy the transaction ID">
                     {shortTxid(entry.txid)}
                   </Copyable>

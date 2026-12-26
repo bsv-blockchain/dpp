@@ -162,15 +162,44 @@
 }
 
 /*
- * The type scale, used by name. One level, one job: display on a cover, title once per page,
- * section on the canvas, heading on a card, label inside one. They are `type-*` and not
- * `text-*` so the class merger never mistakes one for a text colour and drops it.
+ * The type scale: seven sizes and four weights, under Tailwind's own names, so nothing in a page
+ * sets a size of its own. A size brings its line height with it.
+ *
+ *   text-xs    counts, tags, the heads of columns and code
+ *   text-sm    controls, tables, notices, and what is said about something
+ *   text-base  what is read: values, paragraphs, the name of a row
+ *   text-lg    the heading of a card
+ *   text-xl    the heading of a section
+ *   type-title    a page's one title
+ *   type-display  the title on a cover
+ *
+ * font-normal, font-medium, font-semibold and font-bold are the weights. Bold is for titles.
+ * test/style.test.mjs fails when a page or a stylesheet leaves the scale.
+ */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.875rem;
+  --font-weight-bold: 650;
+}
+
+/*
+ * The scale by job. One level, one job: display on a cover, title once per page, section on the
+ * canvas, heading on a card, label inside one, eyebrow above a value or a group. They are `type-*`
+ * and not `text-*` so the class merger never mistakes one for a text colour and drops it.
  */
 @utility type-display {
   font-family: var(--font-heading);
   font-size: 1.875rem;
-  line-height: 2.25rem;
-  font-weight: 670;
+  line-height: 1.15;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.04em;
   text-wrap: balance;
   @media (width >= 40rem) {
@@ -182,7 +211,7 @@
   font-family: var(--font-heading);
   font-size: 1.875rem;
   line-height: 2.25rem;
-  font-weight: 660;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.032em;
   text-wrap: balance;
   @media (width >= 40rem) {
@@ -192,53 +221,52 @@
 }
 @utility type-section {
   font-family: var(--font-heading);
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
   text-wrap: balance;
-  @media (width >= 40rem) {
-    font-size: 1.375rem;
-    line-height: 1.875rem;
-  }
 }
 @utility type-heading {
   font-family: var(--font-heading);
-  font-size: 1.125rem;
-  line-height: 1.625rem;
-  font-weight: 600;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 @utility type-label {
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
-  font-weight: 600;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: var(--font-weight-semibold);
 }
 @utility type-lead {
-  font-size: 1rem;
+  font-size: var(--text-base);
   line-height: 1.625rem;
   color: var(--muted-foreground);
   max-width: 40rem;
   text-wrap: pretty;
-  @media (width >= 40rem) {
-    font-size: 1.0625rem;
-    line-height: 1.75rem;
-  }
-}
-@utility type-body {
-  font-size: 0.9375rem;
-  line-height: 1.5rem;
-}
-@utility type-meta {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
 }
 @utility type-eyebrow {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-weight-semibold);
   color: var(--muted-foreground);
+}
+
+/*
+ * A link in text: a link inside a sentence, a file to download, a page to read next. One look
+ * everywhere. On ink it takes the colour of the text around it, where the accent would not read.
+ */
+@utility link {
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--link, var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  &:hover {
+    text-decoration: none;
+  }
 }
 
 /* The shell every page shares: one centred column, one left edge. */
@@ -263,7 +291,7 @@
     scroll-padding-bottom: 8rem;
   }
   body {
-    @apply bg-background text-foreground type-body antialiased;
+    @apply bg-background text-foreground text-base antialiased;
   }
   /* A long identifier or address must never widen the page. */
   code,
@@ -314,8 +342,7 @@
     [data-slot="input"],
     [data-slot="select-trigger"],
     [data-slot="dropdown-menu-item"],
-    select,
-    summary {
+    select {
       min-height: 2.75rem;
     }
     [data-size^="icon"] {
@@ -358,14 +385,14 @@
 
 /* Shared interaction surfaces. Let controls grow when text is enlarged. */
 html { overflow-wrap: anywhere; }
-button:not(:disabled), summary { cursor: pointer; }
+button:not(:disabled) { cursor: pointer; }
 [data-slot="button"] {
   height: auto;
   min-height: 2.75rem;
   max-width: 100%;
   white-space: normal;
   line-height: 1.35;
-  font-weight: 610;
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -.01em;
   transition: background-color .14s, box-shadow .14s, transform .14s;
 }
@@ -408,18 +435,10 @@ button:not(:disabled), summary { cursor: pointer; }
 [aria-label="Environment"] :focus-visible { outline-color: currentColor; }
 /* The developer's panel is ink in both themes, so what is drawn on it takes its colours from the ink. */
 .code-panel { --accent: rgb(255 255 255 / .12); --ring: var(--environment-foreground); }
-.code-flow { border-inline-start: 1px solid rgb(255 255 255 / .28); font-size: .875rem; line-height: 1.375rem; }
+.bg-environment { --link: currentColor; }
+.code-flow { border-inline-start: 1px solid rgb(255 255 255 / .28); font-size: var(--text-sm); line-height: 1.375rem; }
 .code-flow li { position: relative; padding-block: .25rem; padding-inline-start: 1rem; }
 .code-flow li::before { content: ""; position: absolute; inset-inline-start: -.25rem; top: .75rem; width: .4375rem; height: .4375rem; border-radius: 50%; background: var(--environment-foreground); }
-summary { padding-block: .625rem; font-weight: 550; }
-summary:hover { color: var(--primary); }
-.kicker {
-  font-size: .75rem;
-  font-weight: 670;
-  letter-spacing: .115em;
-  text-transform: uppercase;
-  color: var(--primary);
-}
 @media (forced-colors: active) {
   [data-slot="button"], [data-slot="badge"], [aria-current] { border: 1px solid ButtonText; }
   :focus-visible { outline-color: Highlight; }
@@ -440,7 +459,7 @@ summary:hover { color: var(--primary); }
 [id^="section-"] > div:first-child { flex-wrap: wrap; }
 [id^="section-"] > div:first-child > div { min-width: min(7rem, 70%); }
 [data-slot="button"][aria-busy="true"] { opacity: 1; }
-:where([data-slot="button"], input, select, textarea, button, summary) { scroll-margin-block: .5rem; }
+:where([data-slot="button"], input, select, textarea, button) { scroll-margin-block: .5rem; }
 
 /* The document and the workspace share a fine-line illustration palette. */
 .product-art {
@@ -449,16 +468,16 @@ summary:hover { color: var(--primary); }
   --illustration-shade: color-mix(in oklab, var(--primary) 42%, var(--card));
   width: 100%;
 }
-.welcome-copy .kicker, .document-label {
+/* What kind of record this is, on its cover: the app's label style, in the accent, with its mark. */
+.document-label {
   display: flex;
   align-items: center;
-  gap: .625rem;
-  letter-spacing: .105em;
-  text-transform: uppercase;
-  font-weight: 710;
+  gap: .5rem;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-weight-semibold);
   color: var(--primary);
 }
-.document-label { font-size: .75rem; }
 .document-label svg { flex-shrink: 0; width: 1.25em; height: 1.25em; }
 .guilloche {
   pointer-events: none;
@@ -471,7 +490,7 @@ summary:hover { color: var(--primary); }
   opacity: .22;
 }
 .site-header { box-shadow: 0 2px 5px rgb(19 37 72 / .025); }
-.site-header nav a { font-weight: 540; }
+.site-header nav a { font-weight: var(--font-weight-medium); }
 .site-header nav a[aria-current] { color: var(--primary); }
 .site-header nav a:after { border-radius: .25rem .25rem 0 0; }
 .site-header nav svg { stroke-width: 1.7; }
@@ -483,7 +502,7 @@ summary:hover { color: var(--primary); }
   background: var(--accent);
   border: 1px solid color-mix(in oklab, var(--primary) 15%, var(--card));
 }
-.user-monogram { width: 1.875rem; height: 1.875rem; border-radius: 50%; font-weight: 680; }
+.user-monogram { width: 1.875rem; height: 1.875rem; border-radius: 50%; font-weight: var(--font-weight-semibold); }
 [data-slot="button"][data-size="lg"] { padding: .8rem 1.25rem; gap: .7rem; min-height: 3rem; }
 [data-slot="button"][data-size="lg"] svg { width: 1.125rem; height: 1.125rem; }
 [data-slot="button"][data-variant="outline"] {
@@ -500,11 +519,10 @@ summary:hover { color: var(--primary); }
 [data-slot="select-item"] { padding-right: 2.25rem; }
 [data-slot="select-item"][data-state="checked"] { background: var(--accent); color: var(--primary); }
 [data-slot="dialog-content"] { padding: clamp(1.25rem, 4vw, 2rem); }
-[data-slot="dialog-title"] { font-size: 1.45rem; letter-spacing: -.025em; line-height: 1.2; }
 [data-slot="dialog-description"] { line-height: 1.6; }
 [data-slot="tooltip-content"] { border: 1px solid #ffffff18; border-radius: var(--radius-inner); }
 [data-slot="tabs-list"][data-variant="line"] { gap: 0 1.6rem; }
-[data-slot="tabs-trigger"] { font-weight: 590; }
+[data-slot="tabs-trigger"] { font-weight: var(--font-weight-semibold); }
 [data-slot="tabs-trigger"][data-state="active"] { color: var(--primary); }
 [data-slot="tabs-trigger"]:after { border-radius: 2px; }
 
@@ -515,30 +533,11 @@ summary:hover { color: var(--primary); }
   padding-inline-start: .5rem;
   margin-inline-start: calc(-.5rem - 3px);
 }
-:where(.review-values, .passport-document) summary:not(:has(svg)) {
-  display: flex;
-  align-items: center;
-  gap: .7rem;
-  min-height: 2.75rem;
-  list-style: none;
-}
-:where(.review-values, .passport-document) summary:not(:has(svg))::before {
-  content: "";
-  flex: 0 0 .5rem;
-  height: .5rem;
-  border-right: 1.5px solid;
-  border-bottom: 1.5px solid;
-  transform: rotate(-45deg);
-  transition: transform .15s;
-}
-:where(.review-values, .passport-document) details[open] > summary:not(:has(svg))::before { transform: rotate(45deg); }
-:where(.review-values, .passport-document, .chosen-type, .profile-options) summary::-webkit-details-marker { display: none; }
-
-.review-count, .language-code {
+.language-code {
   display: inline-block;
   color: var(--muted-foreground);
   background: var(--muted);
-  font: 580 .75rem/1.55 var(--font-sans);
+  font: var(--font-weight-semibold) var(--text-xs)/1.55 var(--font-sans);
   min-width: 1.25rem;
   border-radius: .375rem;
   margin-left: .5rem;
@@ -554,7 +553,7 @@ summary:hover { color: var(--primary); }
 }
 .passport-heading { display: grid; gap: .55rem; }
 .passport-heading .document-label { margin-bottom: .625rem; }
-.passport-heading :is(h1,h2) { font-weight: 660; line-height: 1.06; text-wrap: balance; letter-spacing: -.045em; }
+.passport-heading :is(h1,h2) { font-weight: var(--font-weight-bold); line-height: 1.06; text-wrap: balance; letter-spacing: -.045em; }
 .passport-heading > div { margin-top: .275rem; }
 .passport-document .guilloche {
   width: min(61%,36rem);
@@ -574,32 +573,27 @@ summary:hover { color: var(--primary); }
 }
 .passport-facts > div { gap: .375rem; flex: 0 1 auto; }
 .passport-facts > div + div { border-left: 1px solid var(--border); padding-left: 1.5rem; }
-.passport-facts dd { font-size: .9375rem; letter-spacing: -.01em; }
 .passport-tools { display: flex; align-items: center; gap: .75rem 1.5rem; flex-wrap: wrap; padding: 1.25rem 2.5rem; }
-.passport-tools > :not(.passport-checks,.passport-links), .passport-folds > [open] { flex-basis: 100%; min-width: 0; }
+.passport-tools > :not(.passport-checks,.passport-links), .passport-folds > [data-state="open"] { flex-basis: 100%; min-width: 0; }
 .passport-checks { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem 1.25rem; }
 .passport-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
 .passport-folds { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
-.passport-folds > details > :not(summary) { margin-top: .5rem; }
 .passport-document .type-section { letter-spacing: -.03em; line-height: 1.25; }
 @container doc (width < 44rem) {
   .passport-document .guilloche { right: -26%; top: 25%; width: 84%; opacity: .16; }
   .passport-document .doc-cover { padding: 1.5rem 1.125rem; gap: 1.25rem; }
-  .passport-heading .document-label { font-size: .6875rem; }
-  .passport-heading .type-display { font-size: clamp(2rem, 8.5cqw, 2.75rem); }
   .passport-facts { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .5rem 1rem; align-items: baseline; padding-top: 1rem; }
   .passport-facts > div { display: contents; }
-  .passport-facts dd { font-size: .875rem; }
+  .passport-facts dd { font-size: var(--text-sm); }
   .passport-tools { padding: 1rem 1.125rem .625rem; gap: .5rem; }
   .passport-links { margin-left: 0; }
   .passport-document > section { padding-inline: 1.125rem; }
   .passport-tools { column-gap: 1.25rem; }
   .passport-checks ul { gap: .3125rem; }
-  .passport-checks [data-slot="badge"] { padding-inline: .375rem; gap: .25rem; font-size: .75rem; }
+  .passport-checks [data-slot="badge"] { padding-inline: .375rem; gap: .25rem; }
 }
 @container doc (width < 24rem) {
   .passport-facts { grid-template-columns: max(37%, 6rem) minmax(0,1fr); gap: .625rem .5rem; }
-  .passport-facts dd { font-size: .8125rem; }
 }
 .record-row { padding-block: 1.25rem; position: relative; padding-left: 5.125rem; }
 .record-row:focus-visible { outline-offset: -3px; }
@@ -617,7 +611,6 @@ summary:hover { color: var(--primary); }
 }
 .record-symbol svg { width: 1.375rem; stroke-width: 1.65; }
 .record-title { gap: .25rem; }
-.record-title .type-label { font-size: 1rem; font-weight: 630; letter-spacing: -.012em; }
 .record-row:hover .record-symbol { background: var(--card); }
 @media (40rem <= width < 64rem) {
   .record-row { grid-template-columns: minmax(0,1fr) minmax(0,auto) auto; row-gap: .3125rem; }
@@ -643,7 +636,7 @@ summary:hover { color: var(--primary); }
 }
 @container doc (width < 18rem) {
   .passport-document > :is(.doc-cover,.passport-tools,section,p) { padding-inline: min(1rem,4vw); }
-  .passport-heading .type-display { font-size: 1.5rem; }
+  .passport-heading .type-display { font-size: var(--text-xl); }
   .passport-facts { grid-template-columns: minmax(0,1fr); }
   .passport-facts dt { margin-bottom: -.5rem; }
   #checks [data-slot="collapsible-trigger"] { padding-inline: .25rem; gap: .375rem; }

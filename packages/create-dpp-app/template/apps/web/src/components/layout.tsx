@@ -124,14 +124,14 @@ function PlatformMenu({ pathname }: { pathname: string }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel className="type-meta font-normal text-muted-foreground">For whoever runs this platform</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-sm font-normal text-muted-foreground">For whoever runs this platform</DropdownMenuLabel>
         {PLATFORM.map((item) => (
           <DropdownMenuItem key={item.to} asChild className="items-start">
             <Link to={item.to} aria-current={isCurrent(item, pathname) ? 'page' : undefined}>
               {item.icon == null ? null : <item.icon className="mt-0.5" aria-hidden />}
               <span className="min-w-0">
                 {item.label}
-                <span className="block type-meta text-pretty text-muted-foreground">{item.what}</span>
+                <span className="block text-sm text-pretty text-muted-foreground">{item.what}</span>
               </span>
             </Link>
           </DropdownMenuItem>
@@ -165,18 +165,18 @@ function AccountMenu({ account, onSignOut }: { account: Account; onSignOut: () =
         <DropdownMenuLabel className="space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="truncate">{accountName(account)}</span>
-            {standIn ? <span className="shrink-0 rounded-sm border border-dashed border-input px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-muted-foreground">Stand-in user</span> : null}
+            {standIn ? <span className="shrink-0 rounded-sm border border-dashed border-input px-1.5 py-px text-xs font-medium text-muted-foreground">Stand-in user</span> : null}
           </div>
           {standIn ? (
-            <div className="type-meta font-normal text-pretty text-muted-foreground">Sign-in is off. Everyone who opens this app shares this account.</div>
+            <div className="text-sm font-normal text-pretty text-muted-foreground">Sign-in is off. Everyone who opens this app shares this account.</div>
           ) : account.email == null || account.email === accountName(account) ? null : (
-            <div className="truncate type-meta font-normal text-muted-foreground">{account.email}</div>
+            <div className="truncate text-sm font-normal text-muted-foreground">{account.email}</div>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="pb-1 text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-muted-foreground uppercase">Can act for</DropdownMenuLabel>
+        <DropdownMenuLabel className="pb-1 type-eyebrow">Can act for</DropdownMenuLabel>
         {brands.data == null || brands.data.length === 0 ? (
-          <div className="px-2 pb-1.5 type-meta text-muted-foreground">{brands.loading ? 'Loading' : 'No brand yet.'}</div>
+          <div className="px-2 pb-1.5 text-sm text-muted-foreground">{brands.loading ? 'Loading' : 'No brand yet.'}</div>
         ) : (
           brands.data.slice(0, 4).map((brand) => (
             <DropdownMenuItem key={brand.id} asChild>
@@ -244,7 +244,7 @@ function MobileNav({ account, pathname, onSignOut }: { account: Account; pathnam
         <nav aria-label="Main" className="space-y-5 p-3">
           <ul className="space-y-1">{WORKSPACE.map(link)}</ul>
           <div className="space-y-1">
-            <p className="px-3 type-meta text-muted-foreground">Platform</p>
+            <p className="px-3 text-sm text-muted-foreground">Platform</p>
             <ul className="space-y-1">{PLATFORM.map(link)}</ul>
           </div>
         </nav>
@@ -252,9 +252,9 @@ function MobileNav({ account, pathname, onSignOut }: { account: Account; pathnam
           <p className="flex items-center gap-2 px-3 py-1 text-sm text-muted-foreground">
             <span className="user-monogram shrink-0" aria-hidden>{accountName(account).slice(0, 1).toUpperCase()}</span>
             <span className="truncate">{accountName(account)}</span>
-            {account.signOut == null ? <span className="shrink-0 rounded-sm border border-dashed border-input px-1.5 py-px text-[0.6875rem] leading-4 font-medium">Stand-in user</span> : null}
+            {account.signOut == null ? <span className="shrink-0 rounded-sm border border-dashed border-input px-1.5 py-px text-xs font-medium">Stand-in user</span> : null}
           </p>
-          {account.signOut == null ? <p className="px-3 type-meta text-pretty text-muted-foreground">Sign-in is off. Everyone who opens this app shares this account.</p> : null}
+          {account.signOut == null ? <p className="px-3 text-sm text-pretty text-muted-foreground">Sign-in is off. Everyone who opens this app shares this account.</p> : null}
           {account.signOut == null ? null : (
             <Button variant="outline" className="w-full" onClick={onSignOut}>
               <LogOut aria-hidden />
@@ -380,12 +380,12 @@ export function Layout() {
           </RouteBoundary>
         </main>
         <footer className="border-t">
-          <div className="shell flex flex-col gap-x-6 gap-y-1 py-5 type-meta text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="shell flex flex-col gap-x-6 gap-y-1 py-5 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <p>Built on the open DPP standard on BSV</p>
             <ul className="flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-7 items-center gap-1 rounded-sm font-medium text-foreground underline decoration-rule underline-offset-[3px] hover:text-primary hover:decoration-current touch:min-h-11">
+                  <a href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-7 items-center gap-1 link touch:min-h-11">
                     {link.label}
                     <ArrowUpRight className="size-3 text-muted-foreground" aria-hidden />
                     <span className="sr-only">(opens in a new tab)</span>

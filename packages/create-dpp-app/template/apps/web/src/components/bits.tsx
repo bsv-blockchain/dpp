@@ -4,7 +4,7 @@
 // has.
 import { cloneElement, isValidElement, useState, type ComponentType, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { Archive, Check, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleMinus, CircleX, Clock, Copy, FileText, FlaskConical, Info, Send, TriangleAlert } from 'lucide-react'
+import { Archive, Check, CircleAlert, CircleCheck, CircleDashed, CircleDot, CircleHelp, CircleMinus, CircleX, Clock, Copy, FileText, FlaskConical, Info, Send, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -70,7 +70,7 @@ export function Notice({ tone = 'info', title, children, icon, action, aside, ro
   const look = NOTICE_TONES[tone === 'warn' ? 'caution' : tone]
   const Mark = icon ?? look.icon
   return (
-    <div role={role} className={cn('flex gap-3 rounded-lg border px-4 py-3.5 text-sm leading-[1.375rem]', look.box, className)}>
+    <div role={role} className={cn('flex gap-3 rounded-lg border px-4 py-3.5 text-sm', look.box, className)}>
       <Mark className={cn('mt-0.5 size-[1.125rem] shrink-0', look.mark)} aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
         {title == null ? null : (
@@ -91,11 +91,15 @@ export function Notice({ tone = 'info', title, children, icon, action, aside, ro
  * interrupts a screen reader. `action` is the way on from here: a retry, or a
  * link back.
  */
-export function ErrorNotice({ error, title = 'Something went wrong', action }: { error: unknown; title?: string; action?: ReactNode }) {
-  const message = error instanceof Error ? error.message : String(error)
-  const code = error instanceof ApiError ? error.code : undefined
+export function ErrorNotice({ error, title = 'Something went wrong', help, action }: { error: unknown; title?: string; /** What the reader can do about it, said before what the service answered. */ help?: string; action?: ReactNode }) {
+  const said = error instanceof Error ? error.message : String(error)
+  // The service's own words, as a sentence. A first word that is a name, such as authorityScope, is left alone.
+  const message = said.replace(/^[a-z]+(?=[\s,.])/, (word) => word[0].toUpperCase() + word.slice(1))
+  // The code is not said twice: some messages carry it already.
+  const code = error instanceof ApiError && !said.includes(error.code) ? error.code : undefined
   return (
     <Notice tone="negative" role="alert" title={title} action={action}>
+      {help == null ? null : <p>{help}</p>}
       <p>
         {message}
         {code == null ? null : <span className="ml-2 font-mono text-xs text-muted-foreground">{code}</span>}
@@ -122,9 +126,6 @@ export function EmptyState({ icon: Mark, title, children, action, className }: {
   )
 }
 
-/** A link in running text. */
-export const linkClass = 'rounded-sm font-medium text-primary underline underline-offset-4 hover:no-underline'
-
 export function CopyButton({ text, label = 'Copy', className }: { text: string; label?: string; className?: string }) {
   const [copied, setCopied] = useState(false)
   async function copy() {
@@ -144,7 +145,7 @@ export function CopyButton({ text, label = 'Copy', className }: { text: string; 
   )
 }
 
-const STATUS_ICONS: Record<StatusIcon, Icon> = { check: CircleCheck, cross: CircleX, help: CircleHelp, minus: CircleMinus, dashed: CircleDashed, clock: Clock, flask: FlaskConical, archive: Archive, send: Send }
+const STATUS_ICONS: Record<StatusIcon, Icon> = { check: CircleCheck, cross: CircleX, help: CircleHelp, minus: CircleMinus, dashed: CircleDashed, clock: Clock, dot: CircleDot, flask: FlaskConical, archive: Archive, send: Send }
 const STATUS_VARIANTS = { positive: 'status-positive', negative: 'status-negative', neutral: 'status-neutral', open: 'status-open' } as const satisfies Record<StatusKind, string>
 
 /** A state, as a round pill with an icon and a word. Nothing is told by colour alone. */
@@ -236,7 +237,7 @@ export const checkAnswer = (status: string): { kind: StatusKind; label: string; 
   return { kind: look.kind, label: look.word, icon: STATUS_ICONS[look.icon] }
 }
 
-/** The status of a passport, or with `family` of a hand-on offer or a product. */
+/** The status of a passport, or with `family` of a transfer offer or a product. */
 export function StatusBadge({ status, family = 'passport', className }: { status: string; family?: 'passport' | 'offer' | 'product'; className?: string }) {
   return <Status family={family} value={status} className={className} />
 }
@@ -283,7 +284,7 @@ export function Section({ title, children, action, description, aside, className
             <Heading className={Heading === 'h2' ? 'type-section' : 'type-heading'}>{title}</Heading>
             {aside}
           </div>
-          {description == null ? null : <div className="max-w-[36rem] text-[0.8125rem] leading-5 text-muted-foreground">{description}</div>}
+          {description == null ? null : <div className="max-w-[36rem] text-sm text-muted-foreground">{description}</div>}
         </div>
         {action}
       </div>
@@ -332,7 +333,7 @@ export function ValueView({ value, depth = 0 }: { value: unknown; depth?: number
     if (columns != null) {
       return (
         <div className="overflow-x-auto rounded-lg bg-well">
-          <table className="w-full border-collapse text-left text-sm leading-5">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr>
                 {columns.map((column) => (
@@ -371,7 +372,7 @@ export function ValueView({ value, depth = 0 }: { value: unknown; depth?: number
     const entries = Object.entries(value)
     if (entries.length === 0) return NONE
     return (
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm leading-[1.375rem]">
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm">
         {entries.map(([key, member]) => (
           <div key={key} className="contents">
             <dt className="text-muted-foreground">{humanise(key)}</dt>
@@ -388,17 +389,18 @@ export function ValueView({ value, depth = 0 }: { value: unknown; depth?: number
 
 /**
  * Terms and their details, one hairline row each. `twoUp` sets two pairs to
- * the row on a wide page, so a card that runs the page's width is filled.
+ * the row on a wide page, so a card that runs the page's width is filled. An
+ * entry whose third part is true keeps a row to itself.
  */
-export function DefinitionList({ entries, className, twoUp = false }: { entries: Array<[ReactNode, ReactNode]>; className?: string; twoUp?: boolean }) {
+export function DefinitionList({ entries, className, twoUp = false }: { entries: Array<[ReactNode, ReactNode, boolean?]>; className?: string; twoUp?: boolean }) {
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">Nothing here.</p>
   return (
     <dl className={cn('grid grid-cols-1 gap-x-10', twoUp ? 'lg:grid-cols-2' : undefined, className)}>
-      {entries.map(([term, detail], i) => (
+      {entries.map(([term, detail, wide], i) => (
         // Each pair draws its own top line; the first row of each column has none.
-        <div key={i} className={cn('grid grid-cols-1 gap-x-4 border-t py-[11px] first:border-t-0 sm:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)]', twoUp ? 'lg:[&:nth-child(2)]:border-t-0' : undefined)}>
-          <dt className="text-[0.8125rem] leading-[1.375rem] font-medium text-muted-foreground">{term}</dt>
-          <dd className="min-w-0 text-[0.9375rem] leading-[1.375rem] [overflow-wrap:anywhere]">{detail}</dd>
+        <div key={i} className={cn('grid grid-cols-1 gap-x-4 border-t py-[11px] first:border-t-0 sm:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)]', !twoUp ? undefined : wide ? 'lg:col-span-2' : i === 1 && !entries[0][2] ? 'lg:border-t-0' : undefined)}>
+          <dt className="text-sm font-medium text-muted-foreground">{term}</dt>
+          <dd className="min-w-0 text-base [overflow-wrap:anywhere]">{detail}</dd>
         </div>
       ))}
     </dl>
@@ -425,7 +427,7 @@ export function Field({ label, htmlFor, help, hint, required, tags, error, child
       {/* The label at the start of the row and the tags at its end, so the tags of a column of fields sit in one line down the page. */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-h-6 min-w-0 items-center gap-1">
-          <Label htmlFor={htmlFor} className={sub ? 'text-[0.8125rem] leading-5 font-medium text-muted-foreground' : 'text-sm leading-5 font-semibold'}>
+          <Label htmlFor={htmlFor} className={sub ? 'text-sm font-medium text-muted-foreground' : 'text-sm font-semibold'}>
             {label}
             {required ? (
               <span className="-ml-1 font-semibold text-destructive" aria-hidden>
@@ -435,7 +437,7 @@ export function Field({ label, htmlFor, help, hint, required, tags, error, child
           </Label>
           {hint == null ? null : <FieldHint about={label}>{hint}</FieldHint>}
         </div>
-        {tags == null ? null : <span className="inline-flex h-6 shrink-0 items-center gap-2.5 text-xs leading-4 text-muted-foreground">{tags}</span>}
+        {tags == null ? null : <span className="inline-flex h-6 shrink-0 items-center gap-2.5 text-xs text-muted-foreground">{tags}</span>}
       </div>
       <div className="min-w-0">
         {htmlFor && isValidElement<{ id?: string; 'aria-required'?: boolean; 'aria-describedby'?: string; 'aria-invalid'?: boolean }>(children) && children.props.id === htmlFor
@@ -449,13 +451,13 @@ export function Field({ label, htmlFor, help, hint, required, tags, error, child
       {error == null && help == null && hint == null ? null : (
         <div className={cn('min-w-0 space-y-1', error == null && help == null ? 'sr-only' : undefined)}>
           {error == null ? null : (
-            <p id={htmlFor == null ? undefined : `${htmlFor}-error`} className="flex items-start gap-1.5 text-[0.8125rem] leading-5 font-medium text-destructive">
-              <CircleX className="mt-[3px] size-3.5 shrink-0" aria-hidden />
+            <p id={htmlFor == null ? undefined : `${htmlFor}-error`} className="flex items-start gap-1.5 text-sm font-medium text-destructive">
+              <CircleX className="mt-1 size-3.5 shrink-0" aria-hidden />
               <span>{error}</span>
             </p>
           )}
           {help == null && hint == null ? null : (
-            <p id={htmlFor == null ? undefined : `${htmlFor}-help`} className={cn('text-[0.8125rem] leading-5 text-pretty text-muted-foreground', help == null ? 'sr-only' : undefined)}>
+            <p id={htmlFor == null ? undefined : `${htmlFor}-help`} className={cn('text-sm text-pretty text-muted-foreground', help == null ? 'sr-only' : undefined)}>
               {help}
               {hint == null ? null : <span className="sr-only"> {hint}</span>}
             </p>
@@ -493,7 +495,7 @@ export function describedBy(id: string, parts: { error?: boolean; help?: boolean
 }
 
 export function Mono({ children, className }: { children: ReactNode; className?: string }) {
-  return <code className={cn('font-mono text-[0.8125rem] leading-5 break-all', className)}>{children}</code>
+  return <code className={cn('font-mono text-sm break-all', className)}>{children}</code>
 }
 
 /** A long identifier with the button that copies it. `sunk` sets it in a well, for the one identifier a page is about. */

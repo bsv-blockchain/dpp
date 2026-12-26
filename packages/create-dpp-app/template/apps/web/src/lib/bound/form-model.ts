@@ -506,16 +506,22 @@ export function codeClasses(form: SectorForm): string[] {
   return [...classes].sort()
 }
 
-/** A label for every property the form knows, by the name documents write, for a reader's page. The first field to name a property wins. */
+/** Where a label is kept for a property inside another. The same name can mean two things: a battery's category, and the category of one of its materials. */
+export const labelKey = (within: string, key: string): string => `${within}>${key}`
+
+/** A label for every property the form knows, by the name documents write, for a reader's page: by the name alone, where the first field to use it wins, and by the property it sits in. */
 export function labelsOf(form: SectorForm): Map<string, string> {
   const labels = new Map<string, string>()
-  const visit = (field: Field | FixedField): void => {
+  const visit = (field: Field | FixedField, within?: string): void => {
     if (field.kind === 'fixed') return
     // A list entry has no property of its own, and a node's own identifier is labelled by the page.
-    if (field.key !== '' && field.key !== 'id' && !labels.has(field.key)) labels.set(field.key, field.label)
-    if (field.kind === 'group') field.fields.forEach(visit)
-    else if (field.kind === 'list' && field.item.kind === 'group') field.item.fields.forEach(visit)
+    if (field.key !== '' && field.key !== 'id') {
+      if (!labels.has(field.key)) labels.set(field.key, field.label)
+      if (within != null) labels.set(labelKey(within, field.key), field.label)
+    }
+    const members = field.kind === 'group' ? field.fields : field.kind === 'list' && field.item.kind === 'group' ? field.item.fields : []
+    members.forEach((member) => visit(member, field.key === '' ? within : field.key))
   }
-  topLevelFields(form).forEach(visit)
+  topLevelFields(form).forEach((field) => visit(field))
   return labels
 }

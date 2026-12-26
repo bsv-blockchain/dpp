@@ -32,7 +32,7 @@ export function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
   if (crumbs.length === 0) return null
   return (
     <Breadcrumb>
-      <BreadcrumbList className="gap-x-1.5 gap-y-0 text-[0.8125rem] leading-5 sm:gap-x-1.5">
+      <BreadcrumbList className="gap-x-1.5 gap-y-0 text-sm sm:gap-x-1.5">
         {crumbs.map((crumb, at) => (
           // The chevron travels with the crumb it leads, so a trail that wraps never ends a line on one.
           <BreadcrumbItem key={at} className="min-w-0 gap-1.5">
@@ -40,7 +40,7 @@ export function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
             {crumb.to == null || at === crumbs.length - 1 ? (
               <BreadcrumbPage className="font-medium break-all">{crumb.label}</BreadcrumbPage>
             ) : (
-              <BreadcrumbLink asChild className="inline-flex min-h-7 items-center hover:underline touch:min-h-11">
+              <BreadcrumbLink asChild className="inline-flex min-h-7 items-center touch:min-h-11">
                 <Link to={crumb.to}>{crumb.label}</Link>
               </BreadcrumbLink>
             )}
@@ -68,9 +68,9 @@ export function Facts({ facts, boxed = false, className }: { facts: Fact[]; boxe
     <dl className={cn(boxed ? 'flex flex-wrap gap-px overflow-hidden rounded-card border bg-border shadow-elevation-1' : 'grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-x-8 sm:gap-y-4', className)}>
       {facts.map((fact) => (
         <div key={fact.label} className={cn('flex min-w-0 flex-col gap-0.5', boxed ? 'min-w-[8.5rem] flex-1 bg-card px-4 py-3 sm:min-w-[9.5rem]' : undefined)}>
-          <dt className="text-xs leading-4 font-medium tracking-[0.02em] text-muted-foreground">{fact.label}</dt>
-          <dd className={cn('[overflow-wrap:anywhere]', fact.mono ? 'font-mono text-[0.84375rem] leading-[1.375rem] font-medium' : 'text-[0.9375rem] leading-[1.375rem] font-semibold')}>{fact.value}</dd>
-          {fact.detail == null ? null : <dd className="type-meta text-muted-foreground">{fact.detail}</dd>}
+          <dt className="text-sm font-medium text-muted-foreground">{fact.label}</dt>
+          <dd className={cn('[overflow-wrap:anywhere]', fact.mono ? 'font-mono text-sm font-medium' : 'text-base font-semibold')}>{fact.value}</dd>
+          {fact.detail == null ? null : <dd className="text-sm text-muted-foreground">{fact.detail}</dd>}
         </div>
       ))}
     </dl>

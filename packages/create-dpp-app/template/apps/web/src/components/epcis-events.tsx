@@ -5,8 +5,9 @@
 // document passed a check of its format and is not signed, and the list must
 // not look like the passport's own evidence, which is checked against the
 // chain.
-import { ChevronRight, Download, FileText, FileUp, PenOff, ScanSearch } from 'lucide-react'
+import { Download, FileText, FileUp, PenOff, ScanSearch } from 'lucide-react'
 import { ErrorNotice, Loading, Mono, Notice, Tag, Time, ToneBadge, ValueView } from '@/components/bits'
+import { FoldText } from '@/components/fold'
 import { FactStrip, sentencesOf } from '@/components/guide'
 import { api } from '@/lib/api'
 import { SUPPLIED_DATA_NOTICE, extensionMembers, originalPath, provenanceLabel, validityLabel, type Described, type EpcisEventEntry } from '@/lib/epcis'
@@ -23,7 +24,6 @@ function SuppliedFacts() {
   return (
     <FactStrip
       plain
-      className="pt-1.5"
       facts={[
         { icon: FileUp, label: 'Where they come from', text: said[0] },
         { icon: PenOff, label: 'Who signed them', text: `${said[1]} ${said[2]}` },
@@ -38,13 +38,9 @@ export function SuppliedDataNotice() {
     // A dashed edge and no fill: data from outside the passport's own record. Never a success colour.
     <Notice tone="supplied" title="Supplied data. Not signed, and not verified." aside={<Tag variant="supplied" icon={FileText}>Supplied</Tag>}>
       {/* The statement itself is always in view. What it means, in the notice's own sentences, is one press away, so the page under it is not pushed down by it. */}
-      <details className="group">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 type-meta font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-          <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-          What this means
-        </summary>
+      <FoldText title="What this means">
         <SuppliedFacts />
-      </details>
+      </FoldText>
     </Notice>
   )
 }
@@ -100,7 +96,7 @@ function EventRow({ entry }: { entry: EpcisEventEntry }) {
         )}
         <dt className="text-muted-foreground">Original</dt>
         <dd>
-          <a href={originalPath(source.importId)} download className="inline-flex items-center gap-1 underline underline-offset-4">
+          <a href={originalPath(source.importId)} download className="inline-flex items-center gap-1 link touch:min-h-11">
             <Download className="size-3.5" aria-hidden />
             Download the document as received
           </a>

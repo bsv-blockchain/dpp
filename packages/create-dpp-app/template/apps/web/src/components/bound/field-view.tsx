@@ -7,9 +7,10 @@ import type { ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { FindingLines, NativeSelect, TierBadge } from '@/components/bound/pieces'
+import { FindingLines, TierBadge } from '@/components/bound/pieces'
 import type { CodeLists, Finding } from '@/lib/api'
 import { NODE_ID, escapePointer, referenceText, withReferenceText, type CodeSource, type Field, type GroupField, type LangValue, type QuantityValue, type Tier, type Value } from '@/lib/bound/form-model'
 import { unitName } from '@/lib/bound/units'
@@ -55,7 +56,7 @@ function Shell({ field, pointer, context, tier, children, wide }: { field: Field
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-h-6 min-w-0 items-center">
           {/* A tier is only given to a property of the document itself. A field without one is a part of a larger field, and its label is set a step lighter. */}
-          <Label htmlFor={idOf(pointer)} className={tier == null ? 'text-[0.8125rem] leading-5 font-medium text-muted-foreground' : 'text-sm leading-5 font-semibold'}>
+          <Label htmlFor={idOf(pointer)} className={tier == null ? 'text-sm font-medium text-muted-foreground' : 'text-sm font-semibold'}>
             {field.label}
             {field.required ? <span className="-ml-1 text-destructive" aria-hidden>*</span> : null}
           </Label>
@@ -69,7 +70,7 @@ function Shell({ field, pointer, context, tier, children, wide }: { field: Field
       <div className="min-w-0">{children}</div>
       {!said ? null : (
         <div id={idOf(pointer) + '-hint'} className="min-w-0 space-y-1">
-          {field.help == null ? null : <p className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{field.help}</p>}
+          {field.help == null ? null : <p className="text-sm text-pretty text-muted-foreground">{field.help}</p>}
           <FindingLines findings={findings} problems={problems} />
         </div>
       )}
@@ -80,7 +81,7 @@ function Shell({ field, pointer, context, tier, children, wide }: { field: Field
 /** The head of a group of fields: its name, with its tier at the end of the line as on a single field. */
 function GroupLegend({ field, tier }: { field: Field; tier?: Tier }) {
   return (
-    <legend className="float-left mb-3 flex min-h-6 w-full items-start justify-between gap-3 text-sm leading-5 font-semibold">
+    <legend className="float-left mb-3 flex min-h-6 w-full items-start justify-between gap-3 text-sm font-semibold">
       <span className="flex min-h-6 items-center">
         {field.label}
         {field.required ? <span className="ml-0.5 text-destructive" aria-hidden>*</span> : null}
@@ -207,7 +208,7 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
       return (
         <fieldset id={id} tabIndex={-1} data-wide="" className="field-set min-w-0 space-y-3 outline-none sm:col-span-2">
           <GroupLegend field={field} tier={tier} />
-          {field.help == null ? null : <p className="clear-both text-[0.8125rem] leading-5 text-muted-foreground">{field.help}</p>}
+          {field.help == null ? null : <p className="clear-both text-sm text-muted-foreground">{field.help}</p>}
           <FindingLines findings={context.findings.get(pointer)} problems={context.problems.get(pointer)} />
           <div className="clear-both">
             <GroupFields field={field} value={value} onChange={onChange} pointer={pointer} context={context} />
@@ -221,7 +222,7 @@ export function FieldView({ field, value, onChange, pointer, context, tier }: Fi
       return (
         <fieldset id={id} tabIndex={-1} data-wide="" className="field-set min-w-0 space-y-3 outline-none sm:col-span-2">
           <GroupLegend field={field} tier={tier} />
-          {field.help == null ? null : <p className="clear-both text-[0.8125rem] leading-5 text-muted-foreground">{field.help}</p>}
+          {field.help == null ? null : <p className="clear-both text-sm text-muted-foreground">{field.help}</p>}
           <FindingLines findings={context.findings.get(pointer)} problems={context.problems.get(pointer)} />
           {rows.map((entry, row) => (
             <div key={row} className="repeat-entry clear-both min-w-0">

@@ -4,7 +4,7 @@
 // retiring are dialogs. A passport that was handed on is held by a recipient,
 // and every action then needs the claim code they accepted with.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeftRight, Ellipsis, ExternalLink, Link2, Pencil, Send, Trash2, UserCheck } from 'lucide-react'
+import { ArrowLeftRight, Check, Copy, Ellipsis, ExternalLink, Link2, Pencil, Send, Trash2, UserCheck } from 'lucide-react'
 import { useHealth } from '@/lib/session'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -12,15 +12,13 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { Copyable, CopyButton, DefinitionList, DemoTag, ErrorNotice, Field, Loading, Mono, Notice, Section, Status, StatusBadge, Time, YesNo, entriesOf, linkClass } from '@/components/bits'
-import { TierBadge } from '@/components/bound/pieces'
+import { Copyable, CopyButton, DemoTag, ErrorNotice, Field, Loading, Mono, Notice, Section, StatusBadge, Time } from '@/components/bits'
 import { HolderReading, boundPayload } from '@/components/bound/readings'
 import { DeclareErrorDialog } from '@/components/claim-dialog'
 import { DevNote } from '@/components/developer'
-import { CodeChip, Steps } from '@/components/guide'
+import { CodeChip, Steps, useCopied } from '@/components/guide'
 import { ClaimCodeField } from '@/components/claim-code-field'
 import { EventsNaming, SuppliedDataNotice } from '@/components/epcis-events'
 import { RequireAccount } from '@/components/layout'
@@ -28,20 +26,20 @@ import { LifecycleClaims } from '@/components/lifecycle-claims'
 import { Page } from '@/components/page'
 import { PageTab, usePageTab } from '@/components/page-tabs'
 import { passportPathOf, passportTitleOf, usePassportCrumbs } from '@/components/passport-crumbs'
+import { PassportHistory } from '@/components/passport-history'
 import { RecordNotice } from '@/components/reading'
-import { TermHint } from '@/components/term-hint'
-import { api, type OfferView, type PassportView, type StateView } from '@/lib/api'
+import { FieldSections, TechnicalDetails, manifestFields } from '@/components/record-details'
+import { api, type OfferView, type PassportView } from '@/lib/api'
 import { useBrandName } from '@/lib/brands'
 import { passportSpellings } from '@/lib/epcis'
-import { STAMP_KEYS, holderLabel, humanise, parseIdentifier, passportIdFromRef, publicPathOf, shortKey, shortTxid } from '@/lib/format'
+import { holderLabel, isRecord, parseIdentifier, passportIdFromRef, publicPathOf, shortKey, shortTxid } from '@/lib/format'
 import type { LifecycleClaimView } from '@/lib/lifecycle'
-import { opLabel } from '@/lib/reading'
-import { useUnits } from '@/lib/units'
+import { useManifest } from '@/lib/use-manifest'
 import { useLoad } from '@/lib/use-load'
 
 type DialogKind = 'offer' | 'retire'
 
-const TABS = ['overview', 'history', 'hand-on', 'claims'] as const
+const TABS = ['overview', 'history', 'transfers', 'claims'] as const
 
 export function Passport() {
   return (
@@ -71,7 +69,7 @@ function PassportPage() {
   useEffect(() => {
     if (state?.issued === true) void navigate({ search }, { replace: true, state: null })
   }, [navigate, search, state])
-  const units = useUnits(passport.data == null || boundPayload(passport.data.payload) != null ? undefined : passport.data.profile)
+  const manifest = useManifest(passport.data == null || boundPayload(passport.data.payload) != null ? undefined : passport.data.profile)
 
   if (passport.loading) {
     return (
@@ -119,6 +117,20 @@ function PassportPage() {
   const claimCount = claims.data == null ? 0 : claims.data.lifecycle.length + claims.data.historical.length
   const updatePath = `${passportPathOf(view.passportId).split('?')[0]}/update`
   const claimPath = `${passportPathOf(view.passportId).split('?')[0]}/claim`
+  // The notice above the title already says it is a demonstration. The tag stands in when a payload carries none.
+  const noticed = isRecord(view.payload) && typeof view.payload.notice === 'string'
+  const facts: Array<[ReactNode, ReactNode]> = [
+    [
+      'Passport link',
+      <span key="link" className="space-y-0.5">
+        <Copyable text={view.passportId} label="Copy the passport link" />
+        {health && !health.livePublishing ? <span className="block text-sm text-muted-foreground">A draft is only on this computer, so the link may not open on another phone.</span> : null}
+      </span>,
+    ],
+    ['Issued', <Time key="issued" iso={view.createdAt} />],
+    ['Profile', <Mono key="profile">{view.profile}</Mono>],
+    ['Holder’s key', <Copyable key="key" text={view.holder.controllerKey} label="Copy the holder’s key">{shortKey(view.holder.controllerKey)}</Copyable>],
+  ]
 
   return (
     <Page
@@ -126,27 +138,32 @@ function PassportPage() {
       title={title}
       // The Demonstration notice comes before the name, as it does on the public page.
       notice={<RecordNotice payload={view.payload} />}
-      tags={
-        <>
-          <StatusBadge status={view.status} />
-          {view.demonstration ? <DemoTag /> : null}
-        </>
+      identifier={
+        <div className="min-w-0 flex-1 space-y-4">
+          {justIssued && (
+            <Notice tone="positive" role="status" title="Your passport is ready" action={<Button asChild><Link to={publicPath}><ExternalLink aria-hidden />View public passport</Link></Button>}>
+              <p>Check what anyone with its link can read.</p>
+            </Notice>
+          )}
+          {/* One line of identity. The link in full, the profile and the keys are under Technical details. */}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
+            <span className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={view.status} />
+              {view.demonstration && !noticed ? <DemoTag /> : null}
+            </span>
+            <dl className="contents">
+              {ident == null ? null : (
+                <>
+                  <IdentityFact label="Serial"><Mono>{ident.serial}</Mono></IdentityFact>
+                  <IdentityFact label="GTIN"><Mono>{ident.gtin}</Mono></IdentityFact>
+                </>
+              )}
+              <IdentityFact label="Held by"><Party party={view.holder.party} brandId={view.brandId} brandName={brand.name} /></IdentityFact>
+            </dl>
+            <CopyLink link={view.passportId} />
+          </div>
+        </div>
       }
-      identifier={<div className="min-w-0 flex-1 space-y-2">
-        {justIssued && (
-          <Notice tone="positive" role="status" title="Your passport is ready" className="mb-4" action={<Button asChild><Link to={publicPath}><ExternalLink aria-hidden />View public passport</Link></Button>}>
-            <p>Check what anyone with its link can read.</p>
-          </Notice>
-        )}
-        <Copyable text={view.passportId} label="Copy passport link" sunk />
-        {health && !health.livePublishing && <p className="type-meta text-muted-foreground">This app previews the public page locally. A localhost link may not open on another phone.</p>}
-      </div>}
-      facts={[
-        ...(ident == null ? [] : [{ label: 'Serial', value: ident.serial, mono: true }, { label: 'GTIN', value: ident.gtin, mono: true }]),
-        { label: 'Profile', value: view.profile, mono: true },
-        { label: 'Managed holder', value: <Party party={view.holder.party} brandId={view.brandId} brandName={brand.name} />, detail: <Mono className="text-xs">{shortKey(view.holder.controllerKey)}</Mono> },
-        { label: 'Issued', value: <Time iso={view.createdAt} /> },
-      ]}
       tabs={{
         value: tab,
         onValueChange: setTab,
@@ -156,7 +173,7 @@ function PassportPage() {
             <PageTab value="history" count={view.journal.states}>
               History
             </PageTab>
-            <PageTab value="hand-on" count={openOffers === 0 ? undefined : openOffers}>
+            <PageTab value="transfers" count={openOffers === 0 ? undefined : openOffers}>
               Transfers
             </PageTab>
             <PageTab value="claims" count={claimCount === 0 ? undefined : claimCount}>
@@ -179,7 +196,7 @@ function PassportPage() {
               <DropdownMenuContent align="start" className="w-56">
                 <DropdownMenuItem variant="destructive" onSelect={() => setDialog('retire')}>
                   <Trash2 aria-hidden />
-                  Retire the passport
+                  Retire passport
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -202,12 +219,12 @@ function PassportPage() {
         </>
       }
     >
-      {retired ? <Notice title="Retired">No further state can be written.</Notice> : null}
+      {retired ? <Notice title="Retired">This passport takes no more changes. Anyone can still read its history.</Notice> : null}
       {!retired && unsettled ? (
         <Notice title="An entry has not been accepted by the network">
           <p>
             Nothing new can be written until it is settled. The{' '}
-            <Link to="?tab=history" className={linkClass}>
+            <Link to="?tab=history" className="link">
               History tab
             </Link>{' '}
             shows which entry it is.
@@ -217,7 +234,7 @@ function PassportPage() {
       {profileRetired == null ? null : (
         <Notice title={`Profile ${view.profile} is retired`}>
           <p>
-            This passport stays as it was written, and its product data is not checked against the retired profile. No further state, hand-on or claim is made for it. {profileRetired.replacedBy} replaces the profile, and nothing converts this passport: issue a new one under the replacement.
+            This passport stays as it was written, and its product data is not checked against the retired profile. It takes no more updates, transfers or claims. {profileRetired.replacedBy} replaces the profile, and nothing converts this passport: issue a new one under the replacement.
           </p>
         </Notice>
       )}
@@ -229,13 +246,16 @@ function PassportPage() {
 
         <TabsContent value="overview" className="space-y-8">
           {bound == null ? (
-            <Section title="Public data" aside={<TierBadge tier="public" tag />} description="What anyone can read on the public page. Restricted fields are sealed, so they are not shown here.">
-              <div className="rounded-card border bg-card px-5 py-2 shadow-elevation-1 sm:px-6">
-                <DefinitionList entries={entriesOf(view.payload, STAMP_KEYS, humanise, units)} twoUp />
-              </div>
-            </Section>
+            manifest.loading ? (
+              <Loading what="Reading the product details" />
+            ) : (
+              <>
+                <FieldSections openFirst title="Public details" description="Anyone with the passport link can read these. Restricted details are sealed, so they are not shown here." fields={manifestFields(view.payload, manifest)} groups={manifest.groups} />
+                <TechnicalDetails summary="Passport link, profile, holder’s key, field codes and exact values" facts={facts} codes={manifestFields(view.payload, manifest)} exact={[{ title: 'Exact public values', value: view.payload }]} />
+              </>
+            )
           ) : (
-            <HolderReading passportId={view.passportId} payload={bound} needsClaimCode={needsClaimCode} />
+            <HolderReading passportId={view.passportId} payload={bound} needsClaimCode={needsClaimCode} facts={facts} />
           )}
 
           <DevNote
@@ -249,28 +269,7 @@ function PassportPage() {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-8">
-          <Section title="Journal">
-            <dl className="grid grid-cols-3 gap-3 sm:max-w-lg">
-              <Stat label="Entries" value={view.journal.states} />
-              <Stat label={<TermHint term="Proven">Entries with a proof of being in a block that has also been given to the index.</TermHint>} value={view.journal.proven} />
-              <Stat label={<TermHint term="Pending">Entries still waiting for that proof, or for it to reach the index.</TermHint>} value={view.journal.pending} />
-            </dl>
-          </Section>
-          <Section
-            title="States"
-            description={
-              <>
-                One row per entry, oldest first. Pending means the proof is missing or hasn’t reached the index yet.{' '}
-                <Link to="/operations" className={linkClass}>
-                  Operations
-                </Link>{' '}
-                shows anything still owed.
-              </>
-            }
-          >
-            <StatesTable states={view.states} party={(party) => <Party party={party} brandId={view.brandId} brandName={brand.name} />} />
-            <StateCards states={view.states} party={(party) => <Party party={party} brandId={view.brandId} brandName={brand.name} />} />
-          </Section>
+          <PassportHistory states={view.states} party={(party) => <Party party={party} brandId={view.brandId} brandName={brand.name} />} />
           <DevNote
             page="apps/web/src/pages/passport.tsx"
             title="The journal"
@@ -285,7 +284,7 @@ function PassportPage() {
           />
         </TabsContent>
 
-        <TabsContent value="hand-on" className="space-y-8">
+        <TabsContent value="transfers" className="space-y-8">
           <Section title="Offers">
             {offers.loading ? (
               <Loading what="Loading the offers" />
@@ -308,14 +307,14 @@ function PassportPage() {
                   <li key={offer.requestId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="type-label">{String(offer.terms.word ?? '')}</span>
+                        <span className="type-label">{offer.terms.word == null ? 'Transfer offer' : `Reason: ${String(offer.terms.word)}`}</span>
                         <StatusBadge status={offer.status} family="offer" />
                       </div>
                       {typeof offer.terms.note === 'string' && offer.terms.note !== '' ? <p className="text-sm text-muted-foreground">{offer.terms.note}</p> : null}
-                      <p className="type-meta text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         Made <Time iso={offer.createdAt} /> · Expires <Time iso={offer.expiresAt} />
                       </p>
-                      <p className="type-meta text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         Request <Mono>{offer.requestId}</Mono>
                         {offer.transferTxid == null ? null : (
                           <>
@@ -366,14 +365,14 @@ function PassportPage() {
             <div className="space-y-4">
               <SuppliedDataNotice />
               {/* Where this list looked, and where else to look: one line, with the two spellings to copy. */}
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 type-meta text-muted-foreground">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
                 Searched under
                 {passportSpellings(view.passportId).map((spelling) => (
                   <CodeChip key={spelling}>{spelling}</CodeChip>
                 ))}
                 <span>
                   This list changes nothing in the passport's own record. An event that writes this product another way is found on the{' '}
-                  <Link to="/events?tab=find" className={linkClass}>
+                  <Link to="/events?tab=find" className="link">
                     Events page
                   </Link>
                   .
@@ -393,7 +392,7 @@ function PassportPage() {
           />
         </TabsContent>
 
-      {dialog === 'offer' ? <HandOnDialog passportId={view.passportId} needsClaimCode={needsClaimCode} onClose={close} refreshOffers={offers.reload} /> : null}
+      {dialog === 'offer' ? <TransferDialog passportId={view.passportId} needsClaimCode={needsClaimCode} onClose={close} refreshOffers={offers.reload} /> : null}
       {dialog === 'retire' ? <RetireDialog passportId={view.passportId} needsClaimCode={needsClaimCode} onClose={close} onDone={passport.setData} /> : null}
       {declaring == null ? null : <DeclareErrorDialog passportId={view.passportId} claim={declaring} onClose={() => setDeclaring(undefined)} onDone={claims.reload} />}
     </Page>
@@ -417,154 +416,32 @@ function Party({ party, brandId, brandName }: { party: string; brandId: string; 
   return <span title={party}>{holderLabel(party)}</span>
 }
 
+/** One fact of the line under a passport's name. The word and its value stay together when the line wraps. */
+function IdentityFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 font-medium">{children}</dd>
+    </div>
+  )
+}
+
+/** The link is what goes on a label or into a message, so it is one press away without being spelled out. */
+function CopyLink({ link }: { link: string }) {
+  const [copied, copy] = useCopied(link)
+  return (
+    <Button type="button" variant="ghost" size="sm" className="-ml-2 text-primary" onClick={copy}>
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      {copied ? 'Copied' : 'Copy passport link'}
+    </Button>
+  )
+}
+
 function RetryButton({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="outline" size="sm" onClick={onClick}>
       Try again
     </Button>
-  )
-}
-
-function Stat({ label, value }: { label: ReactNode; value: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-card border bg-card px-4 py-3.5 shadow-elevation-1">
-      {/* As tall as a term that can be pressed, so the figures line up whether or not their label is one. */}
-      <dt className="flex min-h-7 items-center text-xs font-medium tracking-[0.02em] text-muted-foreground touch:min-h-11">{label}</dt>
-      <dd className="text-[1.75rem] leading-8 font-semibold tracking-[-0.02em] tabular-nums">{value}</dd>
-    </div>
-  )
-}
-
-/** What each column of the journal means. The same words serve the table's headings and the cards a narrow screen gets. */
-const TERMS = {
-  index: 'What the index said when this entry was announced to it. Readers ask the index for a passport, so an entry it has not admitted is one they cannot see yet.',
-  network: 'What the BSV network said when the transaction was sent. Dry run means the test wallet stood in for the network and nothing was sent.',
-  proven: 'Whether this platform holds a proof that the transaction is in a block.',
-  proofPushed: 'Has the index received the proof that this transaction is in a block?',
-}
-
-function StateIndex({ state }: { state: StateView }) {
-  return (
-    <>
-      <Status family="index" value={state.index} />
-      {state.refusal == null ? null : <div className="mt-1 max-w-xs text-xs whitespace-normal text-muted-foreground">{state.refusal}</div>}
-    </>
-  )
-}
-
-/** The journal's states as a table, on a screen wide enough for one. */
-function StatesTable({ states, party }: { states: StateView[]; party: (party: string) => ReactNode }) {
-  return (
-    <div className="hidden xl:block">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Entry</TableHead>
-            <TableHead>Time</TableHead>
-            <TableHead>Actor</TableHead>
-            <TableHead>
-              <TermHint term="Index">{TERMS.index}</TermHint>
-            </TableHead>
-            <TableHead>
-              <TermHint term="Network">{TERMS.network}</TermHint>
-            </TableHead>
-            <TableHead>
-              <TermHint term="Proven">{TERMS.proven}</TermHint>
-            </TableHead>
-            <TableHead>
-              <TermHint term="Proof pushed">{TERMS.proofPushed}</TermHint>
-            </TableHead>
-            <TableHead>Block</TableHead>
-            <TableHead>Txid</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {states.map((state) => (
-            <TableRow key={state.txid}>
-              <TableCell>
-                <span className="font-medium">{opLabel(state.op)}</span> <span className="font-mono text-xs text-muted-foreground">{state.op}</span>
-              </TableCell>
-              <TableCell>
-                <Time iso={state.timestamp} />
-              </TableCell>
-              <TableCell>{party(state.actor)}</TableCell>
-              <TableCell>
-                <StateIndex state={state} />
-              </TableCell>
-              <TableCell>
-                <Status family="network" value={state.network} />
-              </TableCell>
-              <TableCell>
-                <YesNo value={state.proven} />
-              </TableCell>
-              <TableCell>
-                <YesNo value={state.proofPushed} />
-              </TableCell>
-              <TableCell>{state.blockHeight ?? <span className="text-muted-foreground">none</span>}</TableCell>
-              <TableCell>
-                <Copyable text={state.txid} label="Copy transaction ID">
-                  {shortTxid(state.txid)}
-                </Copyable>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  )
-}
-
-/** The same states as one card each, for a screen too narrow for the table's nine columns. */
-function StateCards({ states, party }: { states: StateView[]; party: (party: string) => ReactNode }) {
-  return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:hidden">
-      {states.map((state) => (
-        <li key={state.txid} className="space-y-3 rounded-card border bg-card p-4 shadow-elevation-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <span>
-              <span className="font-medium">{opLabel(state.op)}</span> <span className="font-mono text-xs text-muted-foreground">{state.op}</span>
-            </span>
-            <Time iso={state.timestamp} className="text-sm text-muted-foreground" />
-          </div>
-          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] items-center gap-x-3 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Actor</dt>
-            <dd className="min-w-0 break-words">{party(state.actor)}</dd>
-            <dt className="text-muted-foreground">
-              <TermHint term="Index">{TERMS.index}</TermHint>
-            </dt>
-            <dd>
-              <StateIndex state={state} />
-            </dd>
-            <dt className="text-muted-foreground">
-              <TermHint term="Network">{TERMS.network}</TermHint>
-            </dt>
-            <dd>
-              <Status family="network" value={state.network} />
-            </dd>
-            <dt className="text-muted-foreground">
-              <TermHint term="Proven">{TERMS.proven}</TermHint>
-            </dt>
-            <dd>
-              <YesNo value={state.proven} />
-            </dd>
-            <dt className="text-muted-foreground">
-              <TermHint term="Proof pushed">{TERMS.proofPushed}</TermHint>
-            </dt>
-            <dd>
-              <YesNo value={state.proofPushed} />
-            </dd>
-            <dt className="text-muted-foreground">Block</dt>
-            <dd>{state.blockHeight ?? <span className="text-muted-foreground">none</span>}</dd>
-            <dt className="text-muted-foreground">Txid</dt>
-            <dd className="min-w-0">
-              <Copyable text={state.txid} label="Copy transaction ID">
-                {shortTxid(state.txid)}
-              </Copyable>
-            </dd>
-          </dl>
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -588,8 +465,8 @@ function WithdrawButton({ offer, needsClaimCode, holderClaimCode, onDone }: { of
     <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
       <div className="flex items-center gap-2">
         {needsClaimCode && holderClaimCode == null ? <Input type="password" value={claimCode} onChange={(e) => setClaimCode(e.target.value)} placeholder="Claim code" className="w-40" aria-label="Claim code" autoComplete="off" spellCheck={false} /> : null}
-        <Button variant="outline" size="sm" onClick={withdraw} disabled={busy || (needsClaimCode && claimCode === '')}>
-          {busy ? 'Working' : 'Withdraw'}
+        <Button variant="outline" size="sm" onClick={withdraw} loading={busy} disabled={needsClaimCode && claimCode === ''}>
+          Withdraw
         </Button>
       </div>
       {error == null ? null : <span className="max-w-xs whitespace-normal text-xs text-destructive">{error instanceof Error ? error.message : String(error)}</span>}
@@ -597,8 +474,8 @@ function WithdrawButton({ offer, needsClaimCode, holderClaimCode, onDone }: { of
   )
 }
 
-function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { passportId: string; needsClaimCode: boolean; onClose: () => void; refreshOffers: () => void }) {
-  const [word, setWord] = useState('Handed on')
+function TransferDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { passportId: string; needsClaimCode: boolean; onClose: () => void; refreshOffers: () => void }) {
+  const [word, setWord] = useState('Transferred')
   const [note, setNote] = useState('')
   const [claimCode, setClaimCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -655,8 +532,8 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
               <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy}>
-                {busy ? 'Working' : 'Create transfer offer'}
+              <Button type="submit" loading={busy}>
+                Create transfer offer
               </Button>
             </DialogFooter>
           </form>
@@ -687,9 +564,9 @@ function HandOnDialog({ passportId, needsClaimCode, onClose, refreshOffers }: { 
               <>
                 {result.claimCode != null ? (
                   <div className="rounded-lg border border-input bg-well p-4">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Claim code</p>
+                    <p className="type-eyebrow">Claim code</p>
                     <div className="mt-1 flex items-center gap-2">
-                      <code className="text-2xl font-semibold tracking-wider">{result.claimCode}</code>
+                      <code className="text-xl font-semibold tracking-wider">{result.claimCode}</code>
                       <CopyButton text={result.claimCode} label="Copy the claim code" />
                     </div>
                     <p className="mt-3 text-sm">Send the code privately, separately from the link. It is shown once. Delete your copy after delivery. Anyone with the code can act for the recipient while they hold the passport.</p>
@@ -739,7 +616,7 @@ function RetireDialog({ passportId, needsClaimCode, onClose, onDone }: { passpor
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Retire the passport</DialogTitle>
+          <DialogTitle>Retire passport</DialogTitle>
           <DialogDescription>This permanently closes the passport. People can still read its history. You cannot update or transfer it again.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
@@ -752,8 +629,8 @@ function RetireDialog({ passportId, needsClaimCode, onClose, onDone }: { passpor
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" variant="destructive" disabled={busy}>
-              {busy ? 'Working' : 'Retire'}
+            <Button type="submit" variant="destructive" loading={busy}>
+              Retire passport
             </Button>
           </DialogFooter>
         </form>

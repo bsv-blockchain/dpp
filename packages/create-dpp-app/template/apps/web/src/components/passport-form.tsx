@@ -412,7 +412,7 @@ export function PassportForm({ profile, initial, example, identifier, onDirty, h
                 </Button>
                 {undo && <Button type="button" variant="ghost" onClick={undo}>Undo example</Button>}
                 </div>
-                <span role="status" className="text-[0.8125rem] leading-5 text-muted-foreground">{undo ? 'Invented example loaded.' : 'Try the form with invented data.'}</span>
+                <span role="status" className="text-sm text-muted-foreground">{undo ? 'Invented example loaded.' : 'Try the form with invented data.'}</span>
               </div>
             )}
           </>
@@ -599,7 +599,7 @@ function FieldControl({ planned, value, onChange, errorAt, disabled }: { planned
   return (
     <fieldset id={id} tabIndex={-1} data-wide="" className="min-w-0 space-y-2 outline-none">
       <legend className="float-left flex min-h-6 w-full items-end justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-1 text-sm leading-5 font-semibold">
+        <span className="flex min-w-0 items-center gap-1 text-sm font-semibold">
           <span>
             {field.label}
             {required ? (
@@ -610,11 +610,11 @@ function FieldControl({ planned, value, onChange, errorAt, disabled }: { planned
           </span>
           {hint == null ? null : <FieldHint about={field.label}>{hint}</FieldHint>}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-2.5 pb-0.5 text-xs leading-4 font-normal text-muted-foreground">{tags}</span>
+        <span className="inline-flex shrink-0 items-center gap-2.5 pb-0.5 text-xs font-normal text-muted-foreground">{tags}</span>
       </legend>
       <div className="clear-both">{input}</div>
-      {error == null ? null : <p className="text-[0.8125rem] leading-5 font-medium text-destructive">{error}</p>}
-      {help == null ? null : <p className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{help}</p>}
+      {error == null ? null : <p className="text-sm font-medium text-destructive">{error}</p>}
+      {help == null ? null : <p className="text-sm text-pretty text-muted-foreground">{help}</p>}
     </fieldset>
   )
 }
@@ -654,7 +654,7 @@ function RowsEditor({ id, columns, rows, onChange, errorAt, disabled }: { id: st
     <div className="space-y-3">
       {rows.map((row, at) => (
         <div key={at} className="flex items-start gap-3 rounded-lg border bg-well py-3 pr-2 pl-3.5">
-          <span className="mt-[1.875rem] grid size-6 shrink-0 place-content-center rounded-full bg-card text-[0.6875rem] font-semibold tabular-nums shadow-elevation-1" aria-hidden>
+          <span className="mt-[1.875rem] grid size-6 shrink-0 place-content-center rounded-full bg-card text-xs font-semibold tabular-nums shadow-elevation-1" aria-hidden>
             {at + 1}
           </span>
           <div className="min-w-0 flex-1">

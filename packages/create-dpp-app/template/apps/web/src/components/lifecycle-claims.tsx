@@ -3,11 +3,11 @@
 // line, and historical native claims, labelled as historical, apart from
 // them. No claim gets an overall verdict, and an anchor is never shown as
 // proof of the event, of ownership or of compliance.
-import type { ReactNode } from 'react'
-import { Anchor, ChevronRight, CircleSlash, Download, FileSignature, KeyRound } from 'lucide-react'
+import { Anchor, CircleSlash, Download, FileSignature, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Mono, Time, ToneBadge, ValueView } from '@/components/bits'
+import { Fold, FoldList, FoldText } from '@/components/fold'
 import { FactStrip, sentencesOf } from '@/components/guide'
 import { humanise } from '@/lib/format'
 import { HISTORICAL_LABEL, HISTORICAL_NOTICE, LIFECYCLE_NOTICE, correctionLabel, findingRows, participationLabel, roleWords, type LifecycleClaimView, type PassportClaimsReading, type RegistryAnswer } from '@/lib/lifecycle'
@@ -21,17 +21,12 @@ function LifecycleFacts() {
   const said = sentencesOf(LIFECYCLE_NOTICE)
   if (said.length !== 5) return <p className="text-sm text-muted-foreground">{LIFECYCLE_NOTICE}</p>
   return (
-    <div className="flex gap-3 rounded-lg border bg-well px-4 py-3 text-sm leading-[1.375rem]">
+    <div className="flex gap-3 rounded-lg border bg-well px-4 py-3 text-sm">
       <CircleSlash className="mt-0.5 size-[1.125rem] shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-semibold">Neither a valid signature nor an anchor proves the event happened, who owns the product, or that anything complies with a rule.</p>
-        <details className="group">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1 type-meta font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-            What a claim does say
-          </summary>
+        <FoldText title="What a claim does say">
           <FactStrip
-            className="mt-2.5"
             facts={[
               { icon: FileSignature, label: 'A claim', text: `${said[0]} ${said[1]}` },
               { icon: KeyRound, label: 'A valid signature', text: said[2] },
@@ -39,7 +34,7 @@ function LifecycleFacts() {
               { icon: CircleSlash, label: 'What neither proves', text: said[4] },
             ]}
           />
-        </details>
+        </FoldText>
       </div>
     </div>
   )
@@ -52,20 +47,6 @@ function Registry({ answer }: { answer?: RegistryAnswer }) {
       <ToneBadge tone={answer.accepted ? 'neutral' : answer.status === 0 ? 'unknown' : 'fail'}>{answer.accepted ? 'Accepted for storage. Check anchoring separately.' : answer.status === 0 ? 'No response from the registry. Check for the claim before retrying.' : `Registry answered HTTP ${answer.status}`}</ToneBadge>
       {answer.detail == null ? null : <span className="ml-2 text-muted-foreground">{answer.detail}</span>}
     </span>
-  )
-}
-
-/** A part of a claim that is read only when wanted, folded under its name: an arrow that turns, the name, and a word on how much is inside. */
-function Unfold({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
-  return (
-    <details className="group overflow-hidden rounded-lg border bg-well">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-medium hover:bg-muted [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
-        <span className="min-w-0 flex-1">{title}</span>
-        {aside == null ? null : <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">{aside}</span>}
-      </summary>
-      <div className="border-t bg-card">{children}</div>
-    </details>
   )
 }
 
@@ -150,11 +131,12 @@ function LifecycleClaimItem({ claim, passportId, onDeclareError }: { claim: Life
             )}
           </dl>
           {/* Each finding is a line of three: what was looked at, the answer, and what the answer means. No line is summed into a verdict. */}
-          <Unfold title="Findings, one by one" aside={claim.findings == null ? undefined : `${findingRows(claim.findings).length} findings`}>
+          <FoldList flat>
             {claim.findings == null ? null : (
+              <Fold as="h4" title="Findings" count={findingRows(claim.findings).length} summary="What was checked about this claim, one by one">
               <ul className="divide-y">
                 {findingRows(claim.findings).map((row) => (
-                  <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[11rem_8.5rem_minmax(0,1fr)]">
+                  <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3 first:pt-0 sm:grid-cols-[11rem_8.5rem_minmax(0,1fr)]">
                     <span className="leading-6 font-medium">{row.key === 'authority' ? 'Authority for declared scope' : row.label}</span>
                     <span className="flex min-h-6 items-center justify-self-end sm:justify-self-start">
                       <ToneBadge tone={row.tone}>{humanise(row.status)}</ToneBadge>
@@ -163,16 +145,15 @@ function LifecycleClaimItem({ claim, passportId, onDeclareError }: { claim: Life
                   </li>
                 ))}
               </ul>
+              </Fold>
             )}
-          </Unfold>
-          <Unfold title="The signed event">
-            <div className="px-4 py-3">
+            <Fold as="h4" title="The signed event" summary="Every value the issuer signed">
               <ValueView value={claim.event} />
-            </div>
-          </Unfold>
+            </Fold>
+          </FoldList>
           <div className="flex flex-wrap items-center gap-3">
             {claim.record == null ? null : (
-              <a href={`/api/lifecycle-claims/${encodeURIComponent(claim.attestationId)}`} download className="inline-flex items-center gap-1 underline underline-offset-4">
+              <a href={`/api/lifecycle-claims/${encodeURIComponent(claim.attestationId)}`} download className="inline-flex items-center gap-1 link touch:min-h-11">
                 <Download className="size-3.5" aria-hidden />
                 Download the signed claim
               </a>
@@ -214,7 +195,7 @@ export function LifecycleClaims({ reading, onDeclareError, emptyText }: { readin
       )}
       {reading.historical.length === 0 ? null : (
         <div className="space-y-3">
-          <h3 className="text-sm font-medium">{HISTORICAL_LABEL}s</h3>
+          <h3 className="type-label">{HISTORICAL_LABEL}s</h3>
           <p className="text-sm text-muted-foreground">{HISTORICAL_NOTICE}</p>
           <Table>
             <TableHeader>

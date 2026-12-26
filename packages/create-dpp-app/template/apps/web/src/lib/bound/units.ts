@@ -35,3 +35,13 @@ export const UNITS: Record<string, string> = {
 export const ANY_UNIT: string[] = Object.keys(UNITS)
 
 export const unitName = (code: string): string => UNITS[code] ?? code
+
+/** The units whose plural is not the name with an s, or that a sentence leaves out. */
+const PLURALS: Record<string, string> = { CEL: 'degrees Celsius', P1: 'per cent', C62: '' }
+
+/** A measurement in words: `1 year`, `46.5 kilograms`, `4 degrees Celsius`. A unit with no name here keeps its code. */
+export function measured(amount: string, code: string): string {
+  const name = UNITS[code]
+  const unit = name == null ? code : (PLURALS[code] ?? (Number(amount) === 1 ? name : `${name}s`))
+  return code === 'CEL' && Number(amount) === 1 ? `${amount} ${name}` : `${amount} ${unit}`.trim()
+}

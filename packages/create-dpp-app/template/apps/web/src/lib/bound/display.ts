@@ -3,7 +3,7 @@
 // value is shown as a code, a list stays a list and a nested object stays
 // nested. Nothing is left out: a property the page has no label for is
 // shown under the name the document gives it.
-import { isObject, type Json } from './form-model'
+import { isObject, labelKey, type Json } from './form-model'
 import { unitName } from './units'
 
 export type Shown =
@@ -41,8 +41,8 @@ export function humaniseName(name: string): string {
   return lower[0].toUpperCase() + lower.slice(1)
 }
 
-/** One value of a product document, as the structure the page draws. `labels` gives a property its label where the form knows one. */
-export function describeValue(value: unknown, labels: Map<string, string> = new Map()): Shown {
+/** One value of a product document, as the structure the page draws. `labels` gives a property its label where the form knows one, and `within` is the property the value belongs to. */
+export function describeValue(value: unknown, labels: Map<string, string> = new Map(), within = ''): Shown {
   if (value === null || value === undefined || value === '') return { kind: 'empty' }
   if (typeof value === 'boolean') return { kind: 'boolean', value }
   if (typeof value === 'number') return { kind: 'number', text: String(value) }
@@ -51,7 +51,7 @@ export function describeValue(value: unknown, labels: Map<string, string> = new 
     if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(value)) return { kind: 'date', text: value }
     return { kind: 'text', text: value }
   }
-  if (Array.isArray(value)) return { kind: 'list', items: value.map((item) => describeValue(item, labels)) }
+  if (Array.isArray(value)) return { kind: 'list', items: value.map((item) => describeValue(item, labels, within)) }
   if (!isObject(value)) return { kind: 'text', text: String(value) }
 
   if (Object.hasOwn(value, '@value')) {
@@ -73,7 +73,7 @@ export function describeValue(value: unknown, labels: Map<string, string> = new 
     ...(id == null ? {} : { id }),
     entries: Object.entries(value)
       .filter(([key]) => !['type', '@type', 'id', '@id'].includes(key))
-      .map(([key, member]) => ({ key, label: labels.get(key) ?? humaniseName(key), value: describeValue(member, labels) })),
+      .map(([key, member]) => ({ key, label: labels.get(labelKey(within, key)) ?? labels.get(key) ?? humaniseName(key), value: describeValue(member, labels, key) })),
   }
 }
 
@@ -111,12 +111,12 @@ export function describeProduct(parts: { publicProduct: Json; restrictedProduct?
   const shown: ShownProperty[] = []
   for (const [key, value] of Object.entries(parts.publicProduct)) {
     const disclosed = parts.access != null && !parts.access.public.includes(key)
-    shown.push({ key, label: labelFor(labels, key), tier: 'public', ...(disclosed ? { disclosed } : {}), value: describeValue(value, labels) })
+    shown.push({ key, label: labelFor(labels, key), tier: 'public', ...(disclosed ? { disclosed } : {}), value: describeValue(value, labels, key) })
   }
   for (const [key, value] of Object.entries(parts.restrictedProduct ?? {})) {
     // The restricted part repeats the product's identifier so the two can be rejoined; it is already shown.
     if (Object.hasOwn(parts.publicProduct, key)) continue
-    shown.push({ key, label: labelFor(labels, key), tier: 'restricted', value: describeValue(value, labels) })
+    shown.push({ key, label: labelFor(labels, key), tier: 'restricted', value: describeValue(value, labels, key) })
   }
   return shown
 }

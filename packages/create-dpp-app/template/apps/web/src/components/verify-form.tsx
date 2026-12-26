@@ -5,7 +5,6 @@ import { useId, useState, type FormEvent } from 'react'
 import { cn } from 'cn'
 import { ScanLine } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { linkClass } from '@/components/bits'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -30,22 +29,22 @@ export function VerifyForm({ initial = '', onVerify, className }: { initial?: st
 
   return (
     <form onSubmit={submit} className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id} className="text-sm leading-5 font-semibold">
+      <Label htmlFor={id} className="text-sm font-semibold">
         Passport identifier
       </Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Input id={id} className="font-mono md:text-[0.875rem]" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://" aria-describedby={`${id}-help`} pattern=".*\S.*" required spellCheck={false} autoCapitalize="none" autoCorrect="off" inputMode="url" />
+        <Input id={id} className="font-mono md:text-sm" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://" aria-describedby={`${id}-help`} pattern=".*\S.*" required spellCheck={false} autoCapitalize="none" autoCorrect="off" inputMode="url" />
         <Button type="submit" className="h-10 shrink-0">
           <ScanLine aria-hidden />
           Verify
         </Button>
       </div>
-      <p id={`${id}-help`} className="pt-1 type-meta text-muted-foreground">
+      <p id={`${id}-help`} className="pt-1 text-sm text-muted-foreground">
         Paste the full web address from the label or QR code, including the item’s serial number.
       </p>
       {health?.oneColorPreview ? (
-        <p className="type-meta pt-2 text-muted-foreground">
-          <a href="/api/one-color" className={linkClass}>Explore 1Color sample passports</a> to follow a test transfer and save an offline copy. No wallet required.
+        <p className="text-sm pt-2 text-muted-foreground">
+          <a href="/api/one-color" className="link">Explore 1Color sample passports</a> to follow a test transfer and save an offline copy. No wallet required.
         </p>
       ) : null}
     </form>

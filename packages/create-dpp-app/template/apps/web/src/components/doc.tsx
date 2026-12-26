@@ -24,7 +24,7 @@ export function DocSection({ title, description, children, as: Heading = 'h2', i
     <section id={id} tabIndex={id ? -1 : undefined} className="grid grid-cols-1 gap-4 border-t px-[1.125rem] pt-[1.375rem] pb-6 first:border-t-0 sm:px-10 sm:pt-7 sm:pb-8 @[51.25rem]/doc:grid-cols-[13rem_minmax(0,1fr)] @[51.25rem]/doc:gap-x-10">
       <div className="space-y-1">
         <Heading className="type-section">{title}</Heading>
-        {description == null ? null : <p className="text-[0.8125rem] leading-5 text-pretty text-muted-foreground">{description}</p>}
+        {description == null ? null : <p className="text-sm text-pretty text-muted-foreground">{description}</p>}
       </div>
       <div className="min-w-0 space-y-4">{children}</div>
     </section>

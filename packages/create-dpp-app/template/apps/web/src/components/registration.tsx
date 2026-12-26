@@ -42,7 +42,7 @@ export function Registration({ brandId, network, operationId, initial, dismiss }
     >
       {!complete && <p>{stopped ? 'The outcome is still unknown. Check again or give the operator this reference.' : 'Waiting for confirmation. You can leave and return to this page.'} Do not issue this item again.</p>}
       {receipt && <p>Item {receipt.itemReference}, <Mono>{receipt.passportId}</Mono></p>}
-      <p className="type-meta text-muted-foreground">{network === 'main' ? 'Mainnet' : 'Testnet'} operation <Mono>{operationId}</Mono></p>
+      <p className="text-sm text-muted-foreground">{network === 'main' ? 'Mainnet' : 'Testnet'} operation <Mono>{operationId}</Mono></p>
     </Notice>
   )
 }

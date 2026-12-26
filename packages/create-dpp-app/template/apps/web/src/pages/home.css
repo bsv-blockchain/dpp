@@ -20,16 +20,15 @@
   mask-image: radial-gradient(ellipse 55% 95% at 85% 55%, black, transparent);
   z-index: -1;
 }
-.welcome-copy .kicker::before { content: ""; width: 1.75rem; height: 2px; background: currentColor; }
 .welcome h1 {
   max-width: 12ch;
   text-wrap: balance;
-  font: 660 clamp(2.375rem, 5vw, 4.25rem)/1.025 var(--font-heading);
+  font: var(--font-weight-bold) clamp(2.375rem, 5vw, 4.25rem)/1.025 var(--font-heading);
   letter-spacing: -.058em;
-  margin-block: 1.15rem;
+  margin-block: .75rem 1.15rem;
 }
 .welcome-copy .type-lead { max-width: 27rem; margin-bottom: 1.75rem; line-height: 1.62; }
-.welcome-copy .type-meta { margin-top: 1rem; }
+.welcome-copy .text-sm { margin-top: 1rem; }
 .specimen-stage { position: relative; width: min(25rem, 100%); justify-self: center; isolation: isolate; }
 .book-cover {
   position: absolute;
@@ -48,10 +47,10 @@
 }
 .specimen .doc-cover { gap: 0; padding: 6.2cqw; border: none; background: var(--card); }
 .specimen .guilloche { width: 85%; right: -37%; top: 12%; opacity: .08; }
-.specimen .document-label { font-size: max(.65625rem, 2.85cqw); gap: .45em; letter-spacing: .08em; }
-.specimen-label { padding: .18em .6em; font-size: .75rem; font-weight: 620; border-radius: .4rem; background: var(--accent); color: var(--primary); }
+.specimen .document-label { font-size: max(.75rem, 3.2cqw); gap: .45em; }
+.specimen-label { padding: .18em .6em; font-size: var(--text-xs); font-weight: var(--font-weight-semibold); border-radius: .4rem; background: var(--accent); color: var(--primary); }
 .specimen-item { display: grid; grid-template-columns: 34% 1fr; align-items: center; gap: 5%; padding-block: 6cqw; }
-.specimen-item h2 { font: 685 max(1.125rem, 5.9cqw)/1.12 var(--font-heading); letter-spacing: -.036em; }
+.specimen-item h2 { font: var(--font-weight-bold) max(1.125rem, 5.9cqw)/1.12 var(--font-heading); letter-spacing: -.036em; }
 .specimen-item p { margin-top: .45rem; color: var(--muted-foreground); font-size: max(.8125rem, 3.5cqw); line-height: 1.35; }
 .specimen-facts {
   display: grid;
@@ -61,12 +60,11 @@
   padding-top: 5cqw;
   font-size: max(.8125rem, 3.5cqw);
   line-height: 1.45;
-  font-weight: 535;
+  font-weight: var(--font-weight-medium);
 }
-.specimen-facts dt { font-weight: 440; color: var(--muted-foreground); }
+.specimen-facts dt { font-weight: var(--font-weight-normal); color: var(--muted-foreground); }
 .work-steps { display: grid; padding: 1rem .5rem; gap: 1.5rem; }
 .work-steps li { display: flex; gap: 1rem; }
-.work-steps h2 { font-size: 1.0625rem; letter-spacing: -.02em; }
 .work-steps p { line-height: 1.55; }
 .step-symbol { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-inner); background: linear-gradient(var(--card),var(--accent)); box-shadow: var(--elevation-1); }
 .step-symbol svg { width: 1.25rem; stroke-width: 1.7; }
@@ -83,11 +81,9 @@
   .specimen-stage { width: min(25rem,96%); }
 }
 @media (width < 30rem) {
-  .welcome-copy [data-slot="button"] { padding-inline: .8rem; gap: .4rem; flex: 1 0 auto; font-size: .875rem; }
-  .specimen .document-label { letter-spacing: .035em; font-size: .625rem; }
+  .welcome-copy [data-slot="button"] { padding-inline: .8rem; gap: .4rem; flex: 1 0 auto; }
   .specimen .doc-cover > div:first-of-type { gap: .2rem; }
-  .specimen-label { font-size: .6875rem; padding-inline: .375rem; }
-  .welcome-copy .type-meta { font-size: .8125rem; line-height: 1.45; }
+  .specimen-label { padding-inline: .375rem; }
 }
 @media (width < 24rem) {
   .welcome { padding-inline: 1rem; }
@@ -98,8 +94,7 @@
 /* With large text, give the illustration, heading and facts their own lines. */
 .welcome { container-type: inline-size; }
 @container (width < 15rem) {
-  .welcome h1 { font-size: 1.55rem; }
-  .welcome-copy .kicker::before { display: none; }
+  .welcome h1 { font-size: var(--text-xl); }
   .welcome-copy [data-slot="button"] { flex-basis: 100%; padding-inline: .25rem; }
   .specimen-item, .specimen-facts { grid-template-columns: 1fr; gap: .4rem; }
   .specimen-item .product-art { max-width: 4.5rem; }

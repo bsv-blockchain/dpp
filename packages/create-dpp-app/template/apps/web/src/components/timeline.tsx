@@ -11,6 +11,8 @@ export interface TimelineEntry {
   title: ReactNode
   /** The protocol's own name for it, kept visible beside the words. */
   code?: ReactNode
+  /** Beside the title: how far it has got. */
+  tag?: ReactNode
   time?: string
   /** A line under the title: who did it, or what it wrote. */
   detail?: ReactNode
@@ -31,10 +33,11 @@ export function Timeline({ entries, className }: { entries: TimelineEntry[]; cla
             {entry.open ? null : <span className="size-2 rounded-full bg-primary" />}
           </span>
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <div className={cn('flex flex-wrap gap-x-2 gap-y-0.5', entry.tag == null ? 'items-baseline' : 'items-center')}>
               <span className="type-label">{entry.title}</span>
               {entry.code == null ? null : <span className="font-mono text-xs text-muted-foreground">{entry.code}</span>}
-              {entry.time == null ? null : <Time iso={entry.time} className="type-meta text-muted-foreground sm:ml-auto" />}
+              {entry.tag}
+              {entry.time == null ? null : <Time iso={entry.time} className="text-sm text-muted-foreground sm:ml-auto" />}
             </div>
             {entry.detail == null ? null : <div className="text-sm text-muted-foreground">{entry.detail}</div>}
             {entry.aside == null ? null : <div className="text-sm">{entry.aside}</div>}

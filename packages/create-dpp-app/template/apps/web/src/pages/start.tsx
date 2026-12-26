@@ -9,7 +9,7 @@ import { ArrowRight, Building2, Check, History, IdCard, Package } from 'lucide-r
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { ErrorNotice, Loading, Section, linkClass } from '@/components/bits'
+import { ErrorNotice, Loading, Section } from '@/components/bits'
 import { DevNote, FileChip } from '@/components/developer'
 import { CodeChip, RefLink } from '@/components/guide'
 import { Page } from '@/components/page'
@@ -320,7 +320,7 @@ function Row({ name, to, file, children }: { name: string; to?: string; file: st
         {to == null ? (
           <span className="font-medium">{name}</span>
         ) : (
-          <Link to={to} className={linkClass}>
+          <Link to={to} className="link">
             {name}
           </Link>
         )}

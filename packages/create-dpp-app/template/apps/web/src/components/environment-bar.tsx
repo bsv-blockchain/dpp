@@ -18,7 +18,7 @@ import { useAccount, useHealth } from '@/lib/session'
 
 const GO_LIVE = 'npm run go-live'
 
-const barButton = 'h-7 shrink-0 px-2 text-[0.8125rem] text-environment-foreground hover:bg-white/10 hover:text-environment-foreground'
+const barButton = 'h-7 shrink-0 px-2 text-sm text-environment-foreground hover:bg-white/10 hover:text-environment-foreground'
 
 export function EnvironmentBar() {
   const { health } = useHealth()
@@ -31,7 +31,7 @@ export function EnvironmentBar() {
   return (
     // An ink strip across the top of every page: the statement is the first thing on the screen and is hard to miss.
     <aside aria-label="Environment" className="bg-environment text-environment-foreground">
-      <div className="shell flex min-h-9 flex-wrap items-center justify-between gap-x-3 type-meta">
+      <div className="shell flex min-h-9 flex-wrap items-center justify-between gap-x-3 text-sm">
         <p className={cn('flex min-w-0 items-center gap-2 py-1.5', developer ? undefined : 'flex-[1_1_12rem]')}>
           <Icon className="size-3.5 shrink-0" aria-hidden />
           <span>
@@ -85,22 +85,22 @@ function DraftDetails() {
         {/* What that means, as two short lists side by side. */}
         <div className="grid grid-cols-1 gap-px border-y sm:grid-cols-2 bg-border">
           <div className="space-y-1.5 bg-card px-4 py-3">
-            <p className="text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-positive uppercase">Works now</p>
-            <ul className="space-y-1 text-[0.8125rem] leading-5">
+            <p className="type-eyebrow text-positive">Works now</p>
+            <ul className="space-y-1 text-sm">
               {['Issue, update, transfer, retire', 'Read passports in this app'].map((line) => (
                 <li key={line} className="flex items-start gap-1.5">
-                  <Check className="mt-[3px] size-3.5 shrink-0 text-positive" aria-hidden />
+                  <Check className="mt-1 size-3.5 shrink-0 text-positive" aria-hidden />
                   {line}
                 </li>
               ))}
             </ul>
           </div>
           <div className="space-y-1.5 bg-card px-4 py-3">
-            <p className="text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-muted-foreground uppercase">Not until you go live</p>
-            <ul className="space-y-1 text-[0.8125rem] leading-5 text-muted-foreground">
+            <p className="type-eyebrow">Not until you go live</p>
+            <ul className="space-y-1 text-sm text-muted-foreground">
               {['Anyone else finding them', 'Keeping them for good'].map((line) => (
                 <li key={line} className="flex items-start gap-1.5">
-                  <Minus className="mt-[3px] size-3.5 shrink-0" aria-hidden />
+                  <Minus className="mt-1 size-3.5 shrink-0" aria-hidden />
                   {line}
                 </li>
               ))}
@@ -111,18 +111,18 @@ function DraftDetails() {
         {/* The one thing to do about it. */}
         <div className="space-y-2 bg-environment px-4 py-3.5 text-environment-foreground">
           <p className="text-sm font-semibold">Ready to publish for real?</p>
-          <CodeChip dark className="w-full justify-between px-3 py-2 text-[0.8125rem]">
+          <CodeChip dark className="w-full justify-between px-3 py-2 text-sm">
             {GO_LIVE}
           </CodeChip>
-          <p className="text-[0.8125rem] leading-5 text-environment-foreground/75">Run it in the project folder. It checks what is missing, then switches publishing on.</p>
+          <p className="text-sm text-environment-foreground/75">Run it in the project folder. It checks what is missing, then switches publishing on.</p>
         </div>
 
         <div className="px-4 pt-3.5 pb-1">
-          <p className="pb-1.5 text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-muted-foreground uppercase">What it runs on</p>
+          <p className="pb-1.5 type-eyebrow">What it runs on</p>
           <RunsOn health={health} account={account} />
         </div>
 
-        <p className="border-t px-4 py-3 type-meta text-muted-foreground">
+        <p className="border-t px-4 py-3 text-sm text-muted-foreground">
           <RefLink to="goLive">How going live works</RefLink>
         </p>
       </PopoverContent>
