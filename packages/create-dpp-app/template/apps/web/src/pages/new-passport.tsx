@@ -13,7 +13,7 @@ import { FoldText } from '@/components/fold'
 import { DevNote } from '@/components/developer'
 import { TierBadge } from '@/components/bound/pieces'
 import { Page } from '@/components/page'
-import { useProductCrumbs } from '@/components/product-crumbs'
+import { productCrumbsOf } from '@/components/product-crumbs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BoundPassportForm, type BoundSubmission } from '@/components/bound/bound-passport-form'
 import { RequireAccount } from '@/components/layout'
@@ -140,7 +140,7 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
   const policy = { host: health.identifiers.host, prefix, fixedGtin }
   const digits = Math.max(0, 12 - prefix.length)
   const brand = useBrandName(brandId)
-  const productCrumbs = useProductCrumbs(brandId, model, 'Issue a passport')
+  const productCrumbs = productCrumbsOf(brandId, model, 'Issue a passport')
   const sandbox = health != null && !health.livePublishing
   const whatHappens = (
     <p className="text-sm font-medium">{!health ? 'Wait for the publishing settings before saving.' : sandbox
@@ -199,7 +199,7 @@ function NewPassportPage({ userId, brandId, health, model }: { model?: import('@
     </div>
   )
   return (
-    <Page width="form" compact={!!profileId} title="Issue a passport" crumbs={model ? productCrumbs : [{ label: 'Brands', to: '/brands' }, { label: brandName, to: brandPathOf(brandId) }, { label: 'Issue a passport' }]} description={<div className="custody-line"><KeyRound aria-hidden /><span>The operator holds the spending key and signs for {brandName}. You need this service to update, transfer or retire the passport.</span></div>}>
+    <Page width="form" compact={!!profileId} title="Issue a passport" crumbs={model ? productCrumbs : [{ label: 'Passports', to: brandPathOf(brandId) }, { label: 'Issue a passport' }]} description={<div className="custody-line"><KeyRound aria-hidden /><span>The operator holds the spending key and signs for {brandName}. You need this service to update, transfer or retire the passport.</span></div>}>
       {Array.from(reminders, ([id, receipt]) => (
         <Registration key={id} brandId={brandId} network={health.network} operationId={id} initial={receipt}
           dismiss={() => { keys.forget(id); setReminders(previous => { const next = new Map(previous); next.delete(id); return next }) }} />

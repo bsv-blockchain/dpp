@@ -30,7 +30,7 @@ import { PassportHistory } from '@/components/passport-history'
 import { RecordNotice } from '@/components/reading'
 import { FieldSections, TechnicalDetails, manifestFields } from '@/components/record-details'
 import { api, type OfferView, type PassportView } from '@/lib/api'
-import { useBrandName } from '@/lib/brands'
+import { useBrandName, useOpensBrand } from '@/lib/brands'
 import { passportSpellings } from '@/lib/epcis'
 import { holderLabel, isRecord, parseIdentifier, passportIdFromRef, publicPathOf, shortKey, shortTxid } from '@/lib/format'
 import type { LifecycleClaimView } from '@/lib/lifecycle'
@@ -62,6 +62,7 @@ function PassportPage() {
   const [declaring, setDeclaring] = useState<LifecycleClaimView>()
   const [tab, setTab] = usePageTab(TABS)
   const crumbs = usePassportCrumbs(passportId, passport.data)
+  useOpensBrand(passport.data?.brandId)
   const brand = useBrandName(passport.data?.brandId)
   const title = passportTitleOf(passportId, passport.data)
   // Arriving from the issue form is kept for this visit only: the entry is cleared, so a reload or a step back is an ordinary visit.
@@ -90,7 +91,7 @@ function PassportPage() {
                 Try again
               </Button>
               <Button asChild variant="outline" size="sm">
-                <Link to="/brands">Back to your brands</Link>
+                <Link to="/passports">Back to your passports</Link>
               </Button>
             </>
           }

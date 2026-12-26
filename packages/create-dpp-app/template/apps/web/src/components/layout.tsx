@@ -1,12 +1,13 @@
 // The frame every page sits in. There are two levels of it, for two kinds of
 // reader. A member of the public gets the name, Verify and Sign in, and
-// nothing else. A brand member gets the workspace's navigation, Brands,
-// Events and Verify, with the platform operator's pages, Operations and
-// Wallet, set apart in a menu beside the account. On a narrow screen the
-// member's navigation is a sheet behind a menu button.
+// nothing else. A brand member gets the workspace's navigation, Passports,
+// Products, Events and Verify, with a switcher between brands for someone who
+// has several. The platform operator's pages, Operations and Wallet, are set
+// apart in a menu beside the account. On a narrow screen the member's
+// navigation is a sheet behind a menu button.
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { CalendarDays, Database, ScanLine, Building2, Activity, ArrowUpRight, ChevronDown, BriefcaseBusiness, CircleUser, LogOut, Menu, Wallet } from 'lucide-react'
+import { CalendarDays, Database, ScanLine, BookOpen, Boxes, Building2, Activity, ArrowUpRight, Check, ChevronDown, BriefcaseBusiness, CircleUser, LogOut, Menu, Wallet } from 'lucide-react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -15,31 +16,41 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { EmptyState, ErrorNotice, Loading, ToneBadge } from '@/components/bits'
 import { Wordmark } from '@/components/brand-mark'
+import { BrandSwitcher } from '@/components/brand-switcher'
 import { EnvironmentBar } from '@/components/environment-bar'
 import { Page } from '@/components/page'
-import { forgetBrands, useBrands } from '@/lib/brands'
+import { forgetBrands, useBrands, useOpenBrand, useOpensBrand } from '@/lib/brands'
+import { brandPathOf, switchPathOf } from '@/lib/products'
+import type { Brand } from '@/lib/api'
 import { useAccount, useHealth, type Account } from '@/lib/session'
-import { SITE_NAME, isPublicPage } from '@/lib/site'
+import { SITE_NAME, isPublicPage, sectionOf } from '@/lib/site'
 
 interface NavItem {
   to: string
   label: string
-  /** The paths the item is the current one for. A passport belongs to a brand, so Brands stays current on a passport's pages. */
-  under: string[]
+  /** The pages it is the current item for, by `sectionOf` in lib/site.ts. */
+  section: string
   icon?: typeof Activity
   /** What it is for, where the menu has room to say so. */
   what?: string
 }
 
-const WORKSPACE: NavItem[] = [
-  { to: '/brands', icon: Building2, label: 'Brands', under: ['/brands', '/passports'] },
-  { to: '/events', icon: CalendarDays, label: 'Events', under: ['/events'] },
-  { to: '/verify', icon: ScanLine, label: 'Verify', under: ['/verify'] },
-]
+const VERIFY: NavItem = { to: '/verify', icon: ScanLine, label: 'Verify', section: 'verify' }
+
+/** The main menu. Passports and Products are the open brand's; until it is known, their own addresses find it. */
+function useWorkspaceNav(): NavItem[] {
+  const { open } = useOpenBrand()
+  return [
+    { to: open == null ? '/passports' : brandPathOf(open.id), icon: BookOpen, label: 'Passports', section: 'passports' },
+    { to: open == null ? '/products' : brandPathOf(open.id, 'products'), icon: Boxes, label: 'Products', section: 'products' },
+    { to: '/events', icon: CalendarDays, label: 'Events', section: 'events' },
+    VERIFY,
+  ]
+}
 
 const PLATFORM: NavItem[] = [
-  { to: '/operations', label: 'Operations', under: ['/operations'], icon: Activity, what: 'Shows what’s waiting to be sent or proven' },
-  { to: '/wallet', label: 'Wallet', under: ['/wallet'], icon: Wallet, what: 'Pays the fee for each published entry' },
+  { to: '/operations', label: 'Operations', section: 'operations', icon: Activity, what: 'Shows what’s waiting to be sent or proven' },
+  { to: '/wallet', label: 'Wallet', section: 'wallet', icon: Wallet, what: 'Pays the fee for each published entry' },
 ]
 
 /** Where the footer leads: the standard this app is built on, and its source. */
@@ -48,7 +59,7 @@ const FOOTER_LINKS = [
   { label: 'bsv-blockchain/dpp on GitHub', href: 'https://github.com/bsv-blockchain/dpp' },
 ]
 
-const isCurrent = (item: NavItem, pathname: string): boolean => item.under.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+const isCurrent = (item: NavItem, pathname: string): boolean => sectionOf(pathname) === item.section
 
 /** A page for a signed-in member: with sign-in on and nobody signed in, say so instead of letting every call answer 401. */
 export function RequireAccount({ children }: { children: ReactNode }) {
@@ -103,11 +114,11 @@ export function RequireAccount({ children }: { children: ReactNode }) {
 const headerLink = 'relative inline-flex shrink-0 items-center gap-2 self-stretch rounded-sm px-2 whitespace-nowrap lg:px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
 const headerLinkCurrent = 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
 
-function HeaderLink({ item, pathname }: { item: NavItem; pathname: string }) {
+function HeaderLink({ item, pathname, roomy = true }: { item: NavItem; pathname: string; /** The header has no switcher in it, so the icons fit sooner. */ roomy?: boolean }) {
   const current = isCurrent(item, pathname)
   return (
     <Link to={item.to} aria-current={current ? 'page' : undefined} className={cn(headerLink, current && headerLinkCurrent)}>
-      {item.icon && <item.icon className="size-4" aria-hidden />}
+      {item.icon && <item.icon className={cn('size-4', roomy ? 'max-lg:hidden' : 'max-xl:hidden')} aria-hidden />}
       {item.label}
     </Link>
   )
@@ -141,12 +152,15 @@ function PlatformMenu({ pathname }: { pathname: string }) {
   )
 }
 
+/** The brands someone can act for, as a line: by name while they are few. */
+const canActFor = (brands: Brand[] | undefined): string => (brands == null ? 'The brands you can act for' : brands.length === 0 ? 'No brand yet' : brands.length < 3 ? `You can act for ${brands.map((brand) => brand.name).join(' and ')}` : `You can act for ${brands.length} brands`)
+
 const accountName = (account: Account): string => account.name ?? account.email ?? 'Account'
 
 /**
  * Who is using the app, and what that lets them do. There are no roles here:
- * someone can act for the brands they are a member of, so the menu lists
- * those. In the development session the name is a stand-in for a signed-in
+ * someone can act for the brands they are a member of, so the menu names
+ * those and leads to them. In the development session the name is a stand-in for a signed-in
  * user, and the menu says so and how sign-in is turned on.
  */
 function AccountMenu({ account, onSignOut }: { account: Account; onSignOut: () => void }) {
@@ -157,7 +171,7 @@ function AccountMenu({ account, onSignOut }: { account: Account; onSignOut: () =
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="text-sm text-muted-foreground">
           <span className="user-monogram" aria-hidden>{accountName(account).slice(0, 1).toUpperCase()}</span>
-          <span className="max-w-40 truncate max-lg:sr-only">{accountName(account)}</span>
+          <span className="max-w-40 truncate max-xl:sr-only">{accountName(account)}</span>
           <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -174,22 +188,13 @@ function AccountMenu({ account, onSignOut }: { account: Account; onSignOut: () =
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="pb-1 type-eyebrow">Can act for</DropdownMenuLabel>
-        {brands.data == null || brands.data.length === 0 ? (
-          <div className="px-2 pb-1.5 text-sm text-muted-foreground">{brands.loading ? 'Loading' : 'No brand yet.'}</div>
-        ) : (
-          brands.data.slice(0, 4).map((brand) => (
-            <DropdownMenuItem key={brand.id} asChild>
-              <Link to={`/brands/${encodeURIComponent(brand.id)}`}>
-                <BriefcaseBusiness aria-hidden />
-                <span className="truncate">{brand.name}</span>
-              </Link>
-            </DropdownMenuItem>
-          ))
-        )}
-        <DropdownMenuItem asChild>
-          <Link to="/brands" className="text-muted-foreground">
-            {(brands.data?.length ?? 0) > 4 ? `All ${brands.data?.length} brands` : 'Brands'}
+        <DropdownMenuItem asChild className="items-start">
+          <Link to="/brands">
+            <Building2 className="mt-0.5" aria-hidden />
+            <span className="min-w-0">
+              Brands
+              <span className="block text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere]">{canActFor(brands.data)}</span>
+            </span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -216,6 +221,9 @@ const sheetLink = 'flex min-h-11 items-center gap-3 rounded-md px-3 text-base fo
 /** The member's navigation on a narrow screen: everything the header holds on a wide one, in a sheet. */
 function MobileNav({ account, pathname, onSignOut }: { account: Account; pathname: string; onSignOut: () => void }) {
   const [open, setOpen] = useState(false)
+  const items = useWorkspaceNav()
+  const { brands, open: brandOpen } = useOpenBrand()
+  const several = (brands.data?.length ?? 0) > 1
   // Following a link closes the sheet.
   useEffect(() => setOpen(false), [pathname])
   const link = (item: NavItem) => {
@@ -242,7 +250,25 @@ function MobileNav({ account, pathname, onSignOut }: { account: Account; pathnam
           <SheetDescription className="sr-only">The pages of this application.</SheetDescription>
         </SheetHeader>
         <nav aria-label="Main" className="space-y-5 p-3">
-          <ul className="space-y-1">{WORKSPACE.map(link)}</ul>
+          <ul className="space-y-1">{items.map(link)}</ul>
+          <div className="space-y-1">
+            <p className="px-3 text-sm text-muted-foreground">Brand</p>
+            <ul className="space-y-1">
+              {/* A long list of brands is on its own page. The open one is always among those named here. */}
+              {several && brandOpen != null
+                ? [brandOpen, ...(brands.data ?? []).filter((brand) => brand.id !== brandOpen.id)].slice(0, 4).map((brand) => (
+                    <li key={brand.id}>
+                      <Link to={switchPathOf(brand.id, pathname)} aria-current={brand.id === brandOpen.id ? 'true' : undefined} onClick={() => setOpen(false)} className={sheetLink}>
+                        {/* The tick stands where the other entries have their icon, so every name starts at one line. */}
+                        <Check className={cn('size-4 text-primary', brand.id !== brandOpen.id && 'invisible')} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{brand.name}</span>
+                      </Link>
+                    </li>
+                  ))
+                : null}
+              {link({ to: '/brands', icon: Building2, label: several ? 'All brands' : 'Brands', section: 'brands' })}
+            </ul>
+          </div>
           <div className="space-y-1">
             <p className="px-3 text-sm text-muted-foreground">Platform</p>
             <ul className="space-y-1">{PLATFORM.map(link)}</ul>
@@ -267,6 +293,37 @@ function MobileNav({ account, pathname, onSignOut }: { account: Account; pathnam
   )
 }
 
+/** Everything beside the name for a brand member: the brand, the main menu, and what belongs to the platform and the account. */
+function WorkspaceNav({ account, pathname, onSignOut }: { account: Account; pathname: string; onSignOut: () => void }) {
+  const items = useWorkspaceNav()
+  const { brands } = useOpenBrand()
+  const several = (brands.data?.length ?? 0) > 1
+  // A page under a brand's address opens that brand. A passport's own pages do the same once they know whose it is.
+  const [first, brandId] = pathname.split('/').filter((part) => part !== '')
+  useOpensBrand(first === 'brands' && brandId != null ? decodeURIComponent(brandId) : undefined)
+  return (
+    <>
+      {several ? (
+        <div data-switcher className="hidden max-w-40 shrink-0 md:flex xl:max-w-48">
+          <BrandSwitcher />
+        </div>
+      ) : null}
+      <nav aria-label="Main" className="hidden shrink-0 items-stretch gap-1 md:flex">
+        {items.map((item) => (
+          <HeaderLink key={item.label} item={item} pathname={pathname} roomy={!several} />
+        ))}
+      </nav>
+      <div className="-mr-2.5 ml-auto hidden shrink-0 items-center gap-1 md:flex">
+        <PlatformMenu pathname={pathname} />
+        <AccountMenu account={account} onSignOut={onSignOut} />
+      </div>
+      <div className="ml-auto flex items-center md:hidden">
+        <MobileNav account={account} pathname={pathname} onSignOut={onSignOut} />
+      </div>
+    </>
+  )
+}
+
 function Header() {
   const account = useAccount()
   const { error } = useHealth()
@@ -282,32 +339,20 @@ function Header() {
   }
 
   return (
-    <header className="site-header relative z-[2] border-b bg-card">
+    <header className="site-header group/header relative z-[2] border-b bg-card">
       <div className="shell flex min-h-14 items-stretch gap-3 md:min-h-17 md:gap-4 lg:gap-8">
         <Link to="/" className="flex min-w-0 items-center self-center rounded-md touch:min-h-11" aria-label={`${SITE_NAME}, home`}>
-          <Wordmark />
+          {/* On a tablet the switcher takes the room of the name, and the mark stands for it. */}
+          <Wordmark className="md:max-lg:group-has-data-switcher/header:[&>span]:hidden" />
         </Link>
         {workspace ? (
-          <>
-            <nav aria-label="Main" className="hidden shrink-0 items-stretch gap-1 md:flex">
-              {WORKSPACE.map((item) => (
-                <HeaderLink key={item.to} item={item} pathname={pathname} />
-              ))}
-            </nav>
-            <div className="-mr-2.5 ml-auto hidden shrink-0 items-center gap-1 md:flex">
-              <PlatformMenu pathname={pathname} />
-              <AccountMenu account={account} onSignOut={signOut} />
-            </div>
-            <div className="ml-auto flex items-center md:hidden">
-              <MobileNav account={account} pathname={pathname} onSignOut={signOut} />
-            </div>
-          </>
+          <WorkspaceNav account={account} pathname={pathname} onSignOut={signOut} />
         ) : (
           <nav aria-label="Main" className="-mr-2 ml-auto flex shrink-0 items-stretch sm:-mr-3">
-            <HeaderLink item={WORKSPACE[2]} pathname={pathname} />
+            <HeaderLink item={VERIFY} pathname={pathname} />
             {account.pending ? null : account.signedIn ? (
               // On a phone the name would not fit beside the wordmark, so the link is its icon there.
-              <Link to="/brands" className={headerLink}>
+              <Link to="/passports" className={headerLink}>
                 <BriefcaseBusiness className="size-4 sm:hidden" aria-hidden />
                 <span className="sr-only sm:not-sr-only">Workspace</span>
               </Link>

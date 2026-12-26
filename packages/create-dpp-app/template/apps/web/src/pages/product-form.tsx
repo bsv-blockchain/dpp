@@ -17,7 +17,7 @@ import { DevNote } from '@/components/developer'
 import { ErrorSummary, FormActions, FormSection, goTo, useFocusOnRefusal, type FormError } from '@/components/form-frame'
 import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
-import { useProductCrumbs } from '@/components/product-crumbs'
+import { productCrumbsOf } from '@/components/product-crumbs'
 import { Review, type ReviewField, type ReviewSubject } from '@/components/review'
 import { api, type ProductRecord } from '@/lib/api'
 import { demoReference, isQualifier } from '@/lib/bound/identity'
@@ -100,7 +100,7 @@ export function LotNew() {
 function ProductNewPage() {
   const { brandId = '' } = useParams()
   const numbers = useLoad(() => api.productNumbers(brandId), [brandId])
-  const crumbs = useProductCrumbs(brandId, undefined, 'Add product')
+  const crumbs = productCrumbsOf(brandId, undefined, 'Add product')
   return (
     <Page width="form" crumbs={crumbs} title="Add product" description="Enter what every item of this product shares. You can issue passports for it once it is published.">
       {numbers.data != null ? (
@@ -126,7 +126,7 @@ function ProductEditPage() {
   const { brandId = '', gtin = '' } = useParams()
   const { state } = useLocation()
   const { product, loading, error, reload } = useProduct(brandId, gtin)
-  const crumbs = useProductCrumbs(brandId, product, 'Edit')
+  const crumbs = productCrumbsOf(brandId, product, 'Edit')
   return (
     <Page width="form" crumbs={crumbs} title="Edit product" description={product?.published == null ? 'Your edits stay private until you publish the product.' : 'The public page keeps the current version until you publish your edits. Passports already issued do not change.'}>
       {product != null ? (
@@ -312,7 +312,7 @@ function ProductForm({ brandId, policy, product, startInReview = false }: { bran
 function LotNewPage() {
   const { brandId = '', gtin = '' } = useParams()
   const { product, loading, error, reload } = useProduct(brandId, gtin)
-  const crumbs = useProductCrumbs(brandId, product, 'Add lot')
+  const crumbs = productCrumbsOf(brandId, product, 'Add lot')
   const frame = (children: ReactNode) => (
     <Page width="form" crumbs={crumbs} title="Add lot" description="Give one production batch its own number and public page. Which items belong to it stays private.">
       {children}
