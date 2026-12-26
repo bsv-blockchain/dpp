@@ -1,3 +1,4 @@
+import { canonicalJson } from '../../src/canonicalJson.js'
 import { checkDirectPayload, reviewDirectPermission } from '../../oneColor/walletPolicy.js'
 import { signIssuerAuthority, verifyIssuerAuthority } from '../../oneColor/issuerAuthority.js'
 import { directStep } from '../../oneColor/direct.js'
@@ -158,7 +159,8 @@ describe('private Mainnet v4 direct issuance', () => {
     expect(isPilotBranch(issue, [{ change: 'correction', careNote: 'Keep dry.' }])).toBe(false)
     expect(isPilotBranch(issue, [{ change: 'hold', careNote: 'Other' }])).toBe(false)
     expect(isPilotBranch({ ...issue, subject: 'item:A/B/01' })).toBe(false)
-    expect(isPilotBranch({ ...issue, publicJSON: issue.publicJSON.replace('{', '{"additional":true,') })).toBe(false)
+    const extended = canonicalJson({ ...JSON.parse(issue.publicJSON), additional: true })
+    expect(isPilotBranch({ ...issue, publicJSON: extended })).toBe(false)
     expect(isPilotBranch({ ...issue, publicJSON: issue.publicJSON.replace('General product demo', 'Other') })).toBe(false)
     expect(isPilotBranch({ ...issue, protectedDigest: '12'.repeat(32) })).toBe(false)
   })
