@@ -1,8 +1,9 @@
-import { GASP } from '@bsv/gasp'
+import { GASP, type GASPNode } from '@bsv/gasp'
 import { OverlayGASPRemote } from '@bsv/overlay/GASP/OverlayGASPRemote.ts'
 import { colorTopic } from '@bsv/color-permission-module'
 import { Transaction } from '@bsv/sdk'
 import { check } from '../../../dpp-protocol/oneColor/record.js'
+import { plainLock } from '../../../dpp-protocol/oneColor/transaction.js'
 import { PassportGraphStorage } from '../../src/peerEngine.js'
 import { ATTESTATION_TOPIC } from '../../src/tmAttestation.js'
 import { ATTESTATION_SERVICE } from '../../src/lsAttestation.js'
@@ -17,6 +18,18 @@ import { verifiedOutputs } from './verify.js'
 
 type PassportNode = ReturnType<typeof passportHost>
 type ColourNode = ReturnType<typeof colourHost>
+
+class OneColorGraphStorage extends PassportGraphStorage {
+  override async findNeededInputs(node: GASPNode) {
+    const needed = await super.findNeededInputs(node)
+    if (!needed || node.proof === undefined || this.topic !== DPP_TOPIC) return needed
+    // The SDK asks the manager about the whole transaction. A plain P2PKH
+    // output only funds this branch, even when a sibling carries a passport.
+    // GASP still verifies the funding proof when it validates the graph.
+    const output = Transaction.fromHex(node.rawTx).outputs[node.outputIndex]
+    return output && plainLock(output.lockingScript.toHex()) ? undefined : needed
+  }
+}
 
 // The pinned SDK accepts HTTPS peers. Map only the configured test listener
 // and the two public graph reads. Never relay credentials or redirects.
@@ -44,7 +57,7 @@ export async function pullPassports(local: PassportNode, peer: Provider) {
   const report = { records: 0, anchors: 0, repaired: 0, proofs: 0, behind: [] as string[] }
   for (const topic of topics) {
     const since = await storage.getLastInteraction(peer.origin, topic)
-    const graph = new PassportGraphStorage(topic, engine, 2048)
+    const graph = new OneColorGraphStorage(topic, engine, 2048)
     const pull = new GASP(graph, remoteGraph(peer.origin, topic), since, '', false, true)
     await pull.sync(peer.origin)
     const accept = async (tx: Transaction, index: number) => {
