@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { ErrorNotice, Field, Loading, Notice, linkClass } from '@/components/bits'
+import { DevNote } from '@/components/developer'
 import { Page } from '@/components/page'
 import { authClient } from '@/lib/auth'
 import { forgetBrands } from '@/lib/brands'
@@ -39,9 +40,9 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       <Page width="reading" title={signingUp ? 'Sign up' : 'Sign in'}>
         <Notice title="Sign-in is off">
           <p>
-            {health?.devSession == null ? 'This platform has no sign-in configured.' : 'You are the developer, a member of Sample brand. Configure MongoDB for sign-in.'}{' '}
-            <Link to="/" className={linkClass}>
-              Go to the home page
+            {health?.devSession == null ? 'This platform has no sign-in configured.' : 'You are the developer, a member of Sample brand. Sign-in comes on when you connect a database.'}{' '}
+            <Link to={health?.devSession == null ? '/' : '/start'} className={linkClass}>
+              {health?.devSession == null ? 'Go to the home page' : 'See how'}
             </Link>
           </p>
         </Notice>
@@ -110,6 +111,17 @@ export function SignIn({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           </form>
         </CardContent>
       </Card>
+      <DevNote
+        page="apps/web/src/pages/sign-in.tsx"
+        title="Where accounts are kept"
+        summary="Better Auth keeps accounts in the database. Without a database there is no sign-in, and everyone shares the development session."
+        files={[
+          ['apps/api/src/auth.ts', 'Accounts, sessions and brand membership'],
+          ['apps/web/src/lib/session.tsx', 'Who is looking'],
+        ]}
+        settings={['MONGO_URL', 'AUTH_SECRET']}
+        refs={['firstRun']}
+      />
     </Page>
   )
 }

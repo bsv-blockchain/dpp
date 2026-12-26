@@ -6,7 +6,7 @@
 // member's navigation is a sheet behind a menu button.
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { CalendarDays, ScanLine, Building2, Activity, ArrowUpRight, ChevronDown, BriefcaseBusiness, CircleUser, LogOut, Menu, Wallet } from 'lucide-react'
+import { CalendarDays, Database, ScanLine, Building2, Activity, ArrowUpRight, ChevronDown, BriefcaseBusiness, CircleUser, LogOut, Menu, Wallet } from 'lucide-react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -17,7 +17,6 @@ import { EmptyState, ErrorNotice, Loading, ToneBadge } from '@/components/bits'
 import { Wordmark } from '@/components/brand-mark'
 import { EnvironmentBar } from '@/components/environment-bar'
 import { Page } from '@/components/page'
-import { CodeChip, RefLink } from '@/components/guide'
 import { forgetBrands, useBrands } from '@/lib/brands'
 import { useAccount, useHealth, type Account } from '@/lib/session'
 import { SITE_NAME, isPublicPage } from '@/lib/site'
@@ -28,6 +27,8 @@ interface NavItem {
   /** The paths the item is the current one for. A passport belongs to a brand, so Brands stays current on a passport's pages. */
   under: string[]
   icon?: typeof Activity
+  /** What it is for, where the menu has room to say so. */
+  what?: string
 }
 
 const WORKSPACE: NavItem[] = [
@@ -37,8 +38,8 @@ const WORKSPACE: NavItem[] = [
 ]
 
 const PLATFORM: NavItem[] = [
-  { to: '/operations', label: 'Operations', under: ['/operations'], icon: Activity },
-  { to: '/wallet', label: 'Wallet', under: ['/wallet'], icon: Wallet },
+  { to: '/operations', label: 'Operations', under: ['/operations'], icon: Activity, what: 'Shows what’s waiting to be sent or proven' },
+  { to: '/wallet', label: 'Wallet', under: ['/wallet'], icon: Wallet, what: 'Pays the fee for each published entry' },
 ]
 
 /** Where the footer leads: the standard this app is built on, and its source. */
@@ -125,10 +126,13 @@ function PlatformMenu({ pathname }: { pathname: string }) {
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="type-meta font-normal text-muted-foreground">For whoever runs this platform</DropdownMenuLabel>
         {PLATFORM.map((item) => (
-          <DropdownMenuItem key={item.to} asChild>
+          <DropdownMenuItem key={item.to} asChild className="items-start">
             <Link to={item.to} aria-current={isCurrent(item, pathname) ? 'page' : undefined}>
-              {item.icon == null ? null : <item.icon aria-hidden />}
-              {item.label}
+              {item.icon == null ? null : <item.icon className="mt-0.5" aria-hidden />}
+              <span className="min-w-0">
+                {item.label}
+                <span className="block type-meta text-pretty text-muted-foreground">{item.what}</span>
+              </span>
             </Link>
           </DropdownMenuItem>
         ))}
@@ -190,14 +194,12 @@ function AccountMenu({ account, onSignOut }: { account: Account; onSignOut: () =
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {standIn ? (
-          <div className="space-y-1.5 px-2 py-1.5 type-meta text-muted-foreground">
-            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-              Turn sign-in on by setting <CodeChip>MONGO_URL</CodeChip>
-            </p>
-            <p>
-              <RefLink to="firstRun">How</RefLink>
-            </p>
-          </div>
+          <DropdownMenuItem asChild>
+            <Link to="/start">
+              <Database aria-hidden />
+              Connect a database for sign-in
+            </Link>
+          </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onSelect={onSignOut}>
             <LogOut aria-hidden />

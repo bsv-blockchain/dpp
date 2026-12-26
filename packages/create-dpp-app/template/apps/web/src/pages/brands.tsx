@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Copyable, EmptyState, ErrorNotice, Field, Loading, Time } from '@/components/bits'
-import { DevNote } from '@/components/guide'
+import { DevNote } from '@/components/developer'
 import { Page } from '@/components/page'
 import { RequireAccount } from '@/components/layout'
 import { api } from '@/lib/api'
@@ -80,8 +80,9 @@ function BrandsPage() {
         <p className="type-meta text-muted-foreground">The identity key is what readers see as the issuer of a brand's passports.</p>
       )}
       <DevNote
+        page="apps/web/src/pages/brands.tsx"
         title="Where brands come from"
-        flow={[['Sign-in', 'an organisation'], ['Brand', 'its members act for it'], ['Key', 'derived by the platform']]}
+        flow={[['Sign-in', 'keeps each brand as an organisation'], ['Brand', 'lets its members act for it'], ['Key', 'is derived by the platform']]}
         summary="With no database there is one stand-in brand and everyone is its member."
         routes={['GET /api/brands', 'POST /api/brands']}
         settings={['BRAND_ROOT_SECRET']}

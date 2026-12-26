@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Building2, Barcode, Tag } from 'lucide-react'
 import { ProductArt } from '@/components/product-art'
 import { Notice } from '@/components/bits'
-import { DevNote, ReadMore } from '@/components/guide'
+import { DevNote } from '@/components/developer'
+import { ReadMore } from '@/components/guide'
 import { Page } from '@/components/page'
 import { ReadPassport } from '@/components/read-passport'
 import { VerifyForm } from '@/components/verify-form'
@@ -69,13 +70,13 @@ export function Verify() {
       )}
       <ReadMore refs={['standard', 'digitalLink']} className="max-w-reading" />
       <DevNote
+        page="apps/web/src/pages/verify.tsx"
         title="What Verify does"
-        flow={[['Identifier', 'you paste it'], ['Index', 'has the history'], ['Reader', 'runs the checks'], ['Report', 'one answer each']]}
+        flow={[['Identifier', 'is pasted here'], ['Index', 'has the history'], ['Reader', 'runs the checks'], ['Report', 'gives one answer for each']]}
         summary="The reader trusts nothing this platform says about itself. It works for another platform's passports too."
         routes={['GET /api/verify?passportId=']}
         files={[['apps/api/src/reader.ts', 'The reader']]}
         refs={['api', 'identifiers']}
-        className="max-w-reading"
       />
     </Page>
   )

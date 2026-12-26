@@ -12,6 +12,8 @@ Change the product name and care instructions. Choose **Review**, confirm the de
 
 Choose **Update** to change the care instructions. Re-enter any private details you want to keep. Choose **Review**, tick the confirmation box and choose **Save update**. Open **History** to see the two entries under the same identifier.
 
+To find your way around, choose **Start here** in the black bar at the top. It shows what each section does, which file it is in and what to change first. **Code**, beside it, shows the files, API routes and settings behind the screen you are on. Pressing a file opens it in your editor. Both appear in development only.
+
 Without MongoDB the app signs you in as a developer for **Sample brand**. Drafts stay in memory until you stop the app. With MongoDB connected, sign up and create your own brand. Keep your `.env` file private.
 
 ## A starter, yours to change
@@ -408,7 +410,7 @@ Restart the app after changing its settings. Keep the tokens out of browser code
 
 Build the published starter with `docker build -t my-dpp .`. If `.candidate.Dockerfile` is present, use `docker build -f .candidate.Dockerfile -t my-dpp .` to include the local dependency archives.
 
-To run the image with the supplied MongoDB service, start MongoDB and join its Compose network. Inside the app container, `mongo` resolves to the database service.
+To run the image with the supplied MongoDB service, start MongoDB and join its Compose network. Inside the app container, `mongo` resolves to the database service. The database does not restart by itself. On a server, set `MONGO_RESTART=unless-stopped` in `.env` first.
 
 ```sh
 docker compose -f deploy/compose.yml --env-file .env up -d --wait mongo

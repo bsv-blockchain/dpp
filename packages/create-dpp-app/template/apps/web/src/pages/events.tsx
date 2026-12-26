@@ -19,7 +19,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TabsContent } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState, ErrorNotice, Field, Loading, Mono, Notice, Section, Time, ToneBadge, linkClass } from '@/components/bits'
-import { CodeChip, DevNote, RefLink } from '@/components/guide'
+import { DevNote } from '@/components/developer'
+import { CodeChip, RefLink } from '@/components/guide'
 import { Page } from '@/components/page'
 import { PageTab, usePageTab } from '@/components/page-tabs'
 import { DescribedBox, EventsNaming, SuppliedDataNotice } from '@/components/epcis-events'
@@ -200,8 +201,9 @@ function EventsPage() {
       </TabsContent>
 
       <DevNote
+        page="apps/web/src/pages/events.tsx"
         title="How the events exchange works"
-        flow={[['File or source', 'EPCIS 2.0'], ['Import', 'exact bytes kept'], ['Search', 'by identifier'], ['Claim', 'if a member signs one']]}
+        flow={[['File or source', 'sends EPCIS 2.0 events'], ['Import', 'keeps the exact bytes'], ['Search', 'finds them by identifier'], ['Claim', 'is signed only if a member vouches for one']]}
         summary="Imported events are never mapped to a passport and never signed here. A member who vouches for one signs a lifecycle claim on the passport's page."
         files={[
           ['apps/api/src/epcis/', 'Import, pull and search'],

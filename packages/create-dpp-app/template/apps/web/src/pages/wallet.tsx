@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Copyable, DefinitionList, ErrorNotice, Field, Loading, Mono, YesNo } from '@/components/bits'
-import { DevNote } from '@/components/guide'
+import { DevNote } from '@/components/developer'
 import { Page } from '@/components/page'
 import { RequireAccount } from '@/components/layout'
 import { api, type FundingAddress } from '@/lib/api'
@@ -152,8 +152,9 @@ function WalletPage() {
         </Card>
       </div>
       <DevNote
+        page="apps/web/src/pages/wallet.tsx"
         title="What the wallet is for"
-        flow={[['Entry', 'to be written'], ['Wallet', 'pays about 100 satoshis'], ['Network', 'publishes it']]}
+        flow={[['Entry', 'is ready to write'], ['Wallet', 'pays about 100 satoshis'], ['Network', 'publishes it']]}
         summary="One wallet for the whole platform. Brands and recipients never hold funds."
         commands={[['npm run go-live', 'Makes it and says how to fund it']]}
         settings={['WALLET_ROOT_KEY', 'SPEND_CAP_SATOSHIS']}

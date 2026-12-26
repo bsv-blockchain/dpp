@@ -1,3 +1,4 @@
+import { DevNote } from '@/components/developer'
 import { ProductList } from '@/components/products'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
@@ -25,6 +26,17 @@ export function Brand() {
   return (
     <RequireAccount>
       <BrandPage key={brandId} />
+      <DevNote
+        page="apps/web/src/pages/brand.tsx"
+        title="Two lists, one page"
+        summary="Each tab reads its own list. A passport can come from a product, or be issued on its own."
+        files={[
+          ['apps/web/src/components/products.tsx', 'The Products tab'],
+          ['apps/web/src/pages/product.tsx', 'One product’s own page'],
+        ]}
+        routes={['GET /api/brands/:brandId/passports', 'GET /api/brands/:brandId/products']}
+        refs={['identifiers', 'api']}
+      />
     </RequireAccount>
   )
 }

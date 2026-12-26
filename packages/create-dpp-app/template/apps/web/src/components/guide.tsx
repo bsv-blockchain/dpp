@@ -1,22 +1,29 @@
 // Guidance on the page itself, built to be scanned and not read: steps with
-// an icon and one line each, facts as small cells, and commands, files and
-// routes as chips that copy. There are two layers. The plain one is for
-// whoever is using the app. The developer's one is a dark panel, like a
-// console, shown only in development: what runs behind a screen, where its
-// code is and what to read.
+// an icon and one line each, facts as small cells, things to copy as chips,
+// and links to what to read. What only a developer sees is in developer.tsx.
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, CodeXml, Copy, FileText } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronRight, Copy, FileText } from 'lucide-react'
 import { toast } from 'sonner'
+import { canOpen, openInEditor } from '@/lib/developer'
 import { REFERENCES, type ReferenceKey } from '@/lib/references'
-import { useHealth } from '@/lib/session'
 
 type Icon = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
 
-/** Whether the developer's layer is shown: the app is served by the development server, or it is running the development session with no sign-in. */
-export function useIsDeveloper(): boolean {
-  const { health } = useHealth()
-  return import.meta.env.DEV || health?.devSession != null
+/** Copy some text on a press, and say for a moment that it was copied. */
+export function useCopied(text: string): [copied: boolean, copy: () => void] {
+  const [copied, setCopied] = useState(false)
+  async function press() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      toast.success('Copied to the clipboard')
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      toast.error('Copying is not available here')
+    }
+  }
+  return [copied, () => void press()]
 }
 
 /**
@@ -25,17 +32,7 @@ export function useIsDeveloper(): boolean {
  * developer's panel.
  */
 export function CodeChip({ children, copy, dark = false, className }: { children: string; /** What is copied, when it is not the text shown. */ copy?: string; dark?: boolean; className?: string }) {
-  const [copied, setCopied] = useState(false)
-  async function press() {
-    try {
-      await navigator.clipboard.writeText(copy ?? children)
-      setCopied(true)
-      toast.success('Copied to the clipboard')
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      toast.error('Copying is not available here')
-    }
-  }
+  const [copied, press] = useCopied(copy ?? children)
   return (
     <button
       type="button"
@@ -50,7 +47,7 @@ export function CodeChip({ children, copy, dark = false, className }: { children
   )
 }
 
-/** One reference: a link that opens in a new tab, or, for a file of this project, its name and where it is. */
+/** One reference: a link that opens in a new tab, or a file of this project, which opens in the editor while the app is being developed. */
 export function RefLink({ to, children }: { to: ReferenceKey; children?: ReactNode }) {
   const reference: { label: string; href?: string; file?: string; section?: string } = REFERENCES[to]
   if (reference.href != null) {
@@ -62,12 +59,20 @@ export function RefLink({ to, children }: { to: ReferenceKey; children?: ReactNo
       </a>
     )
   }
+  const { file = '', section } = reference
+  const label = children ?? reference.label
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
-      <span className="font-medium">{children ?? reference.label}</span>
+      {canOpen(file) ? (
+        <button type="button" data-inline onClick={() => void openInEditor(file, section)} title={`Open ${file} in your editor`} className="rounded-sm text-left font-medium underline decoration-current/40 underline-offset-[3px] hover:decoration-current">
+          {label}
+        </button>
+      ) : (
+        <span className="font-medium">{label}</span>
+      )}
       <span className="font-mono text-[0.75rem]">
-        {reference.file}
-        {reference.section == null ? '' : ` › ${reference.section}`}
+        {file}
+        {section == null || section === label ? '' : ` › ${section}`}
       </span>
     </span>
   )
@@ -106,152 +111,6 @@ export function ReadMore({ refs, title = 'Read more', className }: { refs: Refer
         )
       })}
     </p>
-  )
-}
-
-interface DevNoteProps {
-  title: ReactNode
-  /** One sentence. The rest is in the flow and the chips. */
-  summary?: ReactNode
-  /** What calls what, in order: drawn as a row of boxes joined by arrows, so the path reads at a glance. A step may carry a word under it. */
-  flow?: Array<string | [name: string, note: string]>
-  /** Commands to run, each with a few words on what it does. */
-  commands?: Array<[command: string, what: string]>
-  /** Files to open, each with a few words on what it holds. */
-  files?: Array<[path: string, what: string]>
-  /** The API routes behind this screen. */
-  routes?: string[]
-  /** Settings in `.env` that matter here. */
-  settings?: string[]
-  refs?: ReferenceKey[]
-  className?: string
-}
-
-function DevGroup({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <p className="text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-environment-foreground/60 uppercase">{label}</p>
-      {children}
-    </div>
-  )
-}
-
-const DEV_NOTES_OPEN = 'dev-notes-open'
-
-/** Whether the developer's notes are unfolded. One choice for every page, remembered in this browser where it can be. */
-function useDevNotesOpen(): [boolean, (next: boolean) => void] {
-  const [open, setOpen] = useState(() => {
-    try {
-      return window.localStorage.getItem(DEV_NOTES_OPEN) === '1'
-    } catch {
-      return false
-    }
-  })
-  return [
-    open,
-    (next) => {
-      setOpen(next)
-      try {
-        window.localStorage.setItem(DEV_NOTES_OPEN, next ? '1' : '0')
-      } catch {
-        // Storage is blocked: the choice lasts for this page only.
-      }
-    },
-  ]
-}
-
-/**
- * The developer's layer: what is behind a screen. Folded, it is one quiet
- * line at the foot of the page, so it never competes with the page's own
- * job. Unfolded, it is a dark panel that reads like a console: a sentence,
- * what calls what, then chips to copy and things to read. It is not rendered
- * at all outside development.
- */
-export function DevNote({ title, summary, flow, commands, files, routes, settings, refs, className }: DevNoteProps) {
-  const developer = useIsDeveloper()
-  const [open, setOpen] = useDevNotesOpen()
-  if (!developer) return null
-  return (
-    <aside aria-label="For developers" className={cn('dev-note overflow-hidden', open ? 'rounded-card bg-environment text-environment-foreground shadow-elevation-2' : 'rounded-lg border border-dashed text-muted-foreground', className)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title="Shown in development only" className={cn('flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition-colors sm:px-5', open ? 'hover:bg-white/5' : 'hover:bg-muted hover:text-foreground')}>
-        <CodeXml className="size-4 shrink-0" aria-hidden />
-        <span className="shrink-0 font-semibold">For developers</span>
-        <span className={cn('min-w-0 flex-1 truncate', open ? 'text-environment-foreground/75' : undefined)}>{title}</span>
-        <ChevronDown className={cn('size-4 shrink-0 transition-transform', open ? 'rotate-180' : undefined)} aria-hidden />
-      </button>
-
-      {!open ? null : (
-        <div className="space-y-4 border-t border-white/10 px-4 py-4 sm:px-5">
-          {summary == null ? null : <p className="text-sm leading-[1.375rem] text-environment-foreground/85">{summary}</p>}
-
-          {flow == null ? null : (
-            <ol className="flex flex-wrap items-stretch gap-y-2">
-              {flow.map((step, at) => {
-                const [name, note] = typeof step === 'string' ? [step, undefined] : step
-                return (
-                  <li key={name} className="flex items-stretch">
-                    {at === 0 ? null : (
-                      <span className="grid w-7 shrink-0 place-content-center text-environment-foreground/50" aria-hidden>
-                        <ArrowRight className="size-4" />
-                      </span>
-                    )}
-                    <span className={cn('flex min-w-[5.5rem] flex-col justify-center rounded-md border px-3 py-2', at === flow.length - 1 ? 'border-transparent bg-environment-foreground text-environment' : 'border-white/20 bg-white/5')}>
-                      <span className="text-[0.8125rem] leading-5 font-semibold">{name}</span>
-                      {note == null ? null : <span className={cn('text-[0.6875rem] leading-4', at === flow.length - 1 ? 'opacity-70' : 'text-environment-foreground/60')}>{note}</span>}
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
-          )}
-
-          {commands == null && files == null && routes == null && settings == null && refs == null ? null : (
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
-              {commands == null ? null : (
-                <DevGroup label="Run">
-                  <ul className="space-y-1.5">
-                    {commands.map(([command, what]) => (
-                      <li key={command} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <CodeChip dark>{command}</CodeChip>
-                        <span className="text-[0.75rem] leading-4 text-environment-foreground/70">{what}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </DevGroup>
-              )}
-              {files == null ? null : (
-                <DevGroup label="Code">
-                  <ul className="space-y-1.5">
-                    {files.map(([path, what]) => (
-                      <li key={path} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <CodeChip dark>{path}</CodeChip>
-                        <span className="text-[0.75rem] leading-4 text-environment-foreground/70">{what}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </DevGroup>
-              )}
-              {routes == null && settings == null ? null : (
-                <DevGroup label={routes == null ? 'Settings' : 'API'}>
-                  <ul className="flex flex-wrap gap-1.5">
-                    {[...(routes ?? []), ...(settings ?? [])].map((entry) => (
-                      <li key={entry}>
-                        <CodeChip dark>{entry}</CodeChip>
-                      </li>
-                    ))}
-                  </ul>
-                </DevGroup>
-              )}
-              {refs == null || refs.length === 0 ? null : (
-                <DevGroup label="Read">
-                  <ReferenceList refs={refs} />
-                </DevGroup>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </aside>
   )
 }
 

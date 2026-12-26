@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DemoTag, ErrorNotice, Field, Loading, Mono, Notice } from '@/components/bits'
 import { NativeSelect, PublicWarning, TierBadge } from '@/components/bound/pieces'
+import { DevNote } from '@/components/developer'
 import { ErrorSummary, FormActions, FormSection, goTo, useFocusOnRefusal, type FormError } from '@/components/form-frame'
 import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
@@ -51,10 +52,26 @@ const LOT_SUBJECT: ReviewSubject = {
   ),
 }
 
+function ProductFormNote() {
+  return (
+    <DevNote
+      page="apps/web/src/pages/product-form.tsx"
+      title="Adding a product, editing one and adding a lot"
+      flow={[['Form', 'saved as a private draft'], ['Review', 'shows what will be public'], ['Publish', 'makes a new version']]}
+      summary="All three forms are in this file. None of them uses the wallet."
+      files={[['apps/web/src/lib/products.ts', 'How a product number is made and checked']]}
+      routes={['POST /api/brands/:brandId/products', 'POST /api/brands/:brandId/products/:gtin/lots']}
+      settings={['GS1_PREFIX', 'GS1_BRAND_ALLOCATIONS']}
+      refs={['identifiers', 'api']}
+    />
+  )
+}
+
 export function ProductNew() {
   return (
     <RequireAccount>
       <ProductNewPage />
+      <ProductFormNote />
     </RequireAccount>
   )
 }
@@ -64,6 +81,7 @@ export function ProductEdit() {
   return (
     <RequireAccount>
       <ProductEditPage key={gtin} />
+      <ProductFormNote />
     </RequireAccount>
   )
 }
@@ -73,6 +91,7 @@ export function LotNew() {
   return (
     <RequireAccount>
       <LotNewPage key={gtin} />
+      <ProductFormNote />
     </RequireAccount>
   )
 }

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ErrorNotice, Loading, Notice } from '@/components/bits'
 import { CLAIM_DESCRIPTION, ClaimForm } from '@/components/claim-dialog'
-import { DevNote } from '@/components/guide'
+import { DevNote } from '@/components/developer'
 import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
 import { passportPathOf, usePassportCrumbs } from '@/components/passport-crumbs'
@@ -75,8 +75,9 @@ function PassportClaimPage() {
         }
       />
       <DevNote
+        page="apps/web/src/pages/passport-claim.tsx"
         title="A fresh server refuses every claim"
-        flow={[['Grant file', 'operator writes it'], ['This form', 'one EPCIS event'], ['API', 'checks the grant'], ['Claim', 'signed']]}
+        flow={[['Grant file', 'is written by the operator'], ['This form', 'describes one EPCIS event'], ['API', 'checks the grant'], ['Claim', 'is signed']]}
         summary="No grant file means authority-unavailable. The README has a script that prints one grant."
         settings={['LIFECYCLE_AUTHORITY_GRANTS_FILE']}
         routes={['POST /api/passports/:ref/claims']}

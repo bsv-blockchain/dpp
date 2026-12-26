@@ -7,7 +7,7 @@ import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Copyable, DefinitionList, DemoTag, ErrorNotice, Loading, Notice, Section, StatusBadge } from '@/components/bits'
 import { TierBadge } from '@/components/bound/pieces'
-import { DevNote } from '@/components/guide'
+import { DevNote } from '@/components/developer'
 import { RequireAccount } from '@/components/layout'
 import { Page } from '@/components/page'
 import { useProductCrumbs } from '@/components/product-crumbs'
@@ -119,8 +119,9 @@ function ProductPage() {
       {published == null ? null : <Lots brandId={brandId} product={product} />}
 
       <DevNote
+        page="apps/web/src/pages/product.tsx"
         title="Products, lots and items"
-        flow={[['Product', 'a GTIN'], ['Lot', 'optional batch'], ['Item', 'GTIN + serial'], ['Passport', 'one per item']]}
+        flow={[['Product', 'has a product number (GTIN)'], ['Lot', 'is an optional batch'], ['Item', 'has the GTIN and a serial number'], ['Passport', 'covers one item']]}
         summary="Saving or publishing a product or a lot never uses the wallet. A passport keeps the product version it was issued from."
         routes={['POST /api/brands/:brandId/products', 'POST /api/brands/:brandId/products/:gtin/lots']}
         settings={['GS1_PREFIX', 'GS1_BRAND_ALLOCATIONS']}

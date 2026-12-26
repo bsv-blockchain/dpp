@@ -1,0 +1,77 @@
+/* The four parts of a passport, joined in the order one leads to the next: across on a wide screen, down on a narrow one. */
+.fits-together {
+  display: grid;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elevation-1);
+}
+.fits-together li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.125rem 1.25rem;
+}
+.fits-together li + li {
+  border-top: 1px solid var(--border);
+}
+.fits-together li + li::before {
+  content: '';
+  position: absolute;
+  top: calc(-0.375rem - 0.5px);
+  left: 1.625rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  transform: rotate(45deg);
+  background: var(--card);
+  border: solid var(--border);
+  border-width: 0 1px 1px 0;
+}
+.fits-example {
+  margin-top: auto;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 540;
+}
+.start-files {
+  display: grid;
+  gap: 0.5rem;
+}
+.start-files > div {
+  display: grid;
+  gap: 0.125rem 1rem;
+  align-items: center;
+}
+.start-files dt {
+  color: var(--foreground);
+}
+.start-reading {
+  display: grid;
+  gap: 1rem 2.5rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+@media (width >= 40rem) {
+  .start-files > div {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+  }
+  .start-reading {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 54rem) {
+  .fits-together {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fits-together li + li {
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
+  }
+  .fits-together li + li::before {
+    top: 1.375rem;
+    left: calc(-0.375rem - 0.5px);
+    border-width: 1px 1px 0 0;
+  }
+}
