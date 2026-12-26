@@ -1,3 +1,4 @@
+// Modified for the DPP app General Mainnet pilot.
 import { reviewDirectPermission } from './walletPolicy.js'
 /** Private server adapter for direct v4 handovers. No keys, network I/O or
  * broadcast. The host supplies the journal, authenticated session and wallets. */
@@ -7,7 +8,7 @@ import { openAdminMainnetPilot, type AdminAccess, type MainnetExpectations, type
 import { minimumFee, unlockBytes, type FeeTerms } from './funding.js'
 import { readGeneralPassport, verifyDirectIssueOrigin, type GeneralExpectations } from './index.js'
 import { signRepair } from './repair.js'
-import { isSampleBranch } from './mainnetSample.js'
+import { isPilotBranch } from './mainnetSample.js'
 import { directStep, type DirectIntent, type DirectStep } from './direct.js'
 import { generalItem } from './general.js'
 import { verifyAcceptance } from './reader.js'
@@ -173,7 +174,7 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
     request = structuredClone(request)
     const tip = await read(input, history)
     if (input.network === 'main') {
-      check(isSampleBranch(input.expected, [...history.map(e => e.request), request]), 'mainnet-sample-required')
+      check(isPilotBranch(input.expected, [...history.map(e => e.request), request]), 'mainnet-pilot-item-required')
     }
     const body = terms(tip, request)
     const current = async () => {
@@ -220,7 +221,7 @@ export async function openAdminTransfers(access: Omit<AdminAccess, 'network'> & 
   async function observeRepair(input: TransferOrigin, history: readonly TransferEvidence[], id: string, at: string,
     signer: Parameters<typeof signRepair>[3], artefactsDir?: string) {
     const state = await read(input, history)
-    if (input.network === 'main') check(isSampleBranch(input.expected, history.map(e => e.request)), 'mainnet-sample-required')
+    if (input.network === 'main') check(isPilotBranch(input.expected, history.map(e => e.request)), 'mainnet-pilot-item-required')
     const bytes = await signRepair(state, id, at, {
       async createSignature(args) {
         await guard()

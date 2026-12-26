@@ -1,3 +1,4 @@
+// Modified for the DPP app General Mainnet pilot.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -32,7 +33,8 @@ export function checkConsumer(archive, root, pilot = false) {
       const transfers = '@bsv/dpp-protocol/one-color/admin-transfers'
       if (${pilot}) {
         for (const [entry, names] of Object.entries({
-          'mainnet-sample': ['isSampleBranch', 'mainnetSample', 'sampleCorrection'],
+          'mainnet-sample': ['checkGeneralScope', 'generalIdentity', 'generalNotice', 'isGeneralBranch', 'isPilotBranch', 'isSampleBranch', 'mainnetGeneral',
+            'mainnetSample', 'readGeneralScope', 'sampleCorrection', 'validPilotCorrection', 'workspaceNotice'],
           direct: ['directStep', 'intentFrom'], 'direct-evidence': ['readDirectEvidence', 'reviewDirectBundle'],
           'wallet-policy': ['checkDirectPayload', 'checkDirectProfile', 'checkSigningAdapter', 'generalManifest', 'reviewDirectPermission'],
           'issuer-authority': ['signIssuerAuthority', 'verifyIssuerAuthority'],

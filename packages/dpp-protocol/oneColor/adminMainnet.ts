@@ -1,12 +1,13 @@
+// Modified for the DPP app General Mainnet pilot.
 /** Private server entry point for one direct General item. No network selection,
  * publication, public resolution or changes to the Testnet reader. */
 import { COLOR_KEY_ID, colorProtocolID, ISSUE } from '@bsv/color-permission-module'
 import { LockingScript, P2PKH, PublicKey, Transaction, UnlockingScript, Utils, type WalletInterface } from '@bsv/sdk'
 import { decodeStrictCbor, encodeStrictCbor, OneColor } from '@bsv/templates'
 import { canonicalJson } from '../src/canonicalJson.js'
-import { isSampleBranch } from './mainnetSample.js'
+import { isPilotBranch } from './mainnetSample.js'
 import { reviewDirectPermission } from './walletPolicy.js'
-import { generalItem } from './general.js'
+import { generalFor, generalItem } from './general.js'
 import { priceDirectIssue, unlockBytes, type FeeTerms } from './funding.js'
 import { evidenceDigest, verifyAcceptance } from './reader.js'
 import {
@@ -81,7 +82,7 @@ function checkRequest(r: MainnetRequest) {
   check(typeof r.publicJSON === 'string', 'bad-product')
   const product = JSON.parse(r.publicJSON)
   check(canonicalJson(product) === r.publicJSON && typeof r.subject === 'string' &&
-    generalItem.subjectOf(product) === r.subject, 'bad-product')
+    generalFor(r.subject).subjectOf(product) === r.subject, 'bad-product')
 }
 
 function validateQuote(q: Quote) {
@@ -144,7 +145,7 @@ function directTerms(expected: MainnetExpectations, record: Envelope) {
 }
 
 function walletTerms(expected: MainnetExpectations, record: Envelope) {
-  check(expected.treasury && isSampleBranch(expected), 'mainnet-sample-required')
+  check(expected.treasury && isPilotBranch(expected), 'mainnet-pilot-item-required')
   const output = deployOutput(record)
   const layout = treasuryLayout(expected.funding, expected.treasury, output)
   check([...layout.sources, ...expected.treasury.change].every(o =>
@@ -226,7 +227,7 @@ export async function openAdminMainnetPilot(access: AdminAccess) {
     check(r && Object.keys(r).length === requestFields.length &&
       requestFields.every(k => Object.hasOwn(r, k)), 'bad-request')
     checkRequest(r)
-    check(isSampleBranch(r), 'mainnet-sample-required')
+    check(isPilotBranch(r), 'mainnet-pilot-item-required')
     const { issuer, publisher, holder } = host
     async function current() {
       await guard()

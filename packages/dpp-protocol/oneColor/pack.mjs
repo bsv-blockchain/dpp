@@ -1,3 +1,4 @@
+// Modified for the DPP app General Mainnet pilot.
 // Build a private local preview without changing the published set or its dist/.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -16,7 +17,7 @@ const { devDependencies } = manifest(root)
 const pilot = process.argv.includes('--admin-mainnet')
 const preview = {
   name: pkg.name,
-  version: pilot ? '0.0.0-1color.12.admin.6' : '0.0.0-1color.11',
+  version: pilot ? '0.0.0-1color.12.admin.6.general.3' : '0.0.0-1color.11',
   private: true,
   description: pilot ? 'Private DPP 1Color preview with an admin-only issuance and transfer pilot'
     : 'Local DPP protocol preview with offline General and lot 1Color readers',

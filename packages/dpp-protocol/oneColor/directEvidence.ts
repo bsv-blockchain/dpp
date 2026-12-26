@@ -1,11 +1,13 @@
+// Modified for the DPP app General Mainnet pilot.
 // The public projection deliberately has no recipient receipts, access grants or account references.
 import { ISSUE } from '@bsv/color-permission-module'
 import { Utils } from '@bsv/sdk'
 import { decodeStrictCbor, encodeStrictCbor } from '@bsv/templates'
 import { canonicalJson } from '../src/canonicalJson.js'
 import { directStep, intentFrom, type DirectStep, type Previous } from './direct.js'
-import { isSampleBranch } from './mainnetSample.js'
-import { generalItem } from './general.js'
+import { isPilotBranch } from './mainnetSample.js'
+import { readGeneralScope } from './generalScope.js'
+import { generalFor, generalItem } from './general.js'
 import { verifyAcceptance } from './reader.js'
 import { type Acceptance, requiresAcceptance, actorProof, check, digest, isMap, pilotBody, PROCESSOR, publisherProof, verifies } from './record.js'
 import { candidate, livePayload, parseTransaction, plainLock, terminalScript, verifySpend, type Source } from './transaction.js'
@@ -61,7 +63,7 @@ export function readDirectEvidence(pins: DirectPins, evidence: PublicBranch,
       verifies(publisher, publisherProof(body, actorSignature), publisherSignature), 'bad-signature')
     const sources = treasury ? [source, ...evidence.additionalInputs!] : [source]
     if (treasury) {
-      check(network === 'main' && body.op === 'ISSUE' && isSampleBranch(body) &&
+      check(network === 'main' && body.op === 'ISSUE' && isPilotBranch(body) &&
         body.feeLimitSatoshis === 1000, 'wrong-origin')
       check(sources.every(s => plainLock(s.lockingScript) && s.lockingScript !== body.destinationScript) &&
         new Set(sources.map(s => s.outpoint)).size === sources.length, 'bad-funding')
@@ -82,8 +84,9 @@ export function readDirectEvidence(pins: DirectPins, evidence: PublicBranch,
       check(new Set(keys).size === 3 && keys.every(k => /^0[23][a-f0-9]{64}$/.test(k)), 'bad-identities')
       check(treasury || !tx.outputs[1] || tx.outputs[1].lockingScript.toHex() === source.lockingScript, 'unexpected-change')
       const product = JSON.parse(body.publicJSON)
+      if (!body.subject.startsWith('item:')) readGeneralScope(network, body, product.modelIdentifier)
       check(body.profile === generalItem.edition && body.profileDigest === generalItem.manifestDigest &&
-        canonicalJson(product) === body.publicJSON && generalItem.subjectOf(product) === body.subject, 'wrong-subject')
+        canonicalJson(product) === body.publicJSON && generalFor(body.subject).subjectOf(product) === body.subject, 'wrong-subject')
     } else {
       check(body.op !== 'ISSUE' && body.timestamp > prev.body.timestamp, 'wrong-operation')
       const expected = directStep(prev, intentFrom(body as DirectStep), fee)
