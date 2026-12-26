@@ -135,11 +135,10 @@ export function Page({ width = 'data', title, documentTitle, description, eyebro
               {identifier == null ? null : <div className="flex min-w-0">{identifier}</div>}
               {facts == null || facts.length === 0 ? null : <Facts facts={facts} className="border-t pt-[1.125rem]" />}
               {tabs == null ? null : (
-                <div className="-mx-4 mt-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-                  <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-x-6 gap-y-0 p-0">
-                    {tabs.list}
-                  </TabsList>
-                </div>
+                // The names wrap when they run out of room, so nothing here scrolls: a scrolling box would cut off the line under the open tab and the ring around a focused one.
+                <TabsList variant="line" className="mt-1.5 h-auto w-full flex-wrap justify-start gap-x-6 gap-y-0 p-0">
+                  {tabs.list}
+                </TabsList>
               )}
             </div>
           </div>

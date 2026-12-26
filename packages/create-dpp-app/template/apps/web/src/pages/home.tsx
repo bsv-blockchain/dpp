@@ -8,9 +8,10 @@ import './home.css'
 import { useState } from 'react'
 import { cn } from 'cn'
 import { ProductArt } from '@/components/product-art'
-import { BookOpen, ScanLine, ArrowRight, ArrowLeftRight, Blocks, ChevronDown, CircleCheck, CircleDashed, ClipboardCheck, FilePlus2, History, PackageSearch, QrCode } from 'lucide-react'
+import { BookOpen, ScanLine, ArrowRight, ArrowLeftRight, Blocks, Building2, ChevronDown, CircleCheck, CircleDashed, ClipboardCheck, FilePlus2, History, PackageSearch, QrCode } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { DemoTag, EmptyState, ErrorNotice, Loading, Section, StatusBadge, StatusPill, Time, linkClass } from '@/components/bits'
 import { DocSheet, DocCover, Guilloche } from '@/components/doc'
 import { CodeChip, DevNote, Points, ReadMore, RefLink, useIsDeveloper } from '@/components/guide'
@@ -22,6 +23,7 @@ import { VerifyForm } from '@/components/verify-form'
 import { api, type Brand, type Health, type PassportView } from '@/lib/api'
 import { useBrands } from '@/lib/brands'
 import { parseIdentifier } from '@/lib/format'
+import { issuePathOf } from '@/lib/products'
 import { useAccount, useHealth } from '@/lib/session'
 import { useLoad, type Loaded } from '@/lib/use-load'
 
@@ -98,31 +100,35 @@ function Visitor({ canSignIn }: { canSignIn: boolean }) {
 function Workspace({ health, name }: { health: Health; name?: string }) {
   const brands = useBrands()
   const only = brands.data?.length === 1 ? brands.data[0] : undefined
-  // With one brand the action goes straight to its form; with none or several it goes to the list to pick or make one.
-  const [selected, setSelected] = useState('')
-  const issuePath = selected ? `/brands/${encodeURIComponent(selected)}/new` : only == null ? '/brands' : `/brands/${encodeURIComponent(only.id)}/new`
+  // With one brand the action goes straight to its form, with several it asks which, and with none it leads to making one.
+  const issuePath = only == null ? '/brands' : issuePathOf(only.id)
   const recent = useRecentPassports(brands.data)
   const firstRun = brands.data != null && recent.data?.brands === brands.data && recent.data.complete && !recent.loading && recent.data.items.length === 0
   const sandbox = !health.livePublishing
-  const action = (
-    <div className="flex flex-wrap items-center gap-2">
-      {brands.data && brands.data.length > 1 && (
-        <select className="select-arrow max-w-full rounded-lg border border-input pr-10 pl-3 text-sm" aria-label="Brand to issue for" value={selected} onChange={event => setSelected(event.target.value)}>
-          <option value="">Choose a brand</option>
-          {brands.data.map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
-        </select>
-      )}
-      {brands.data && brands.data.length > 1 && !selected ? <Button size="lg" disabled>Issue a passport</Button> : (
-        <Button asChild size="lg">
-          <Link to={issuePath} state={brands.data?.length === 0 ? { create: true } : undefined}>
-            {brands.data?.length === 0 ? 'Create a brand' : 'Issue a passport'}
-            <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-      )}
-      <Button asChild variant="outline" size="lg"><Link to="/verify"><ScanLine aria-hidden />Verify</Link></Button>
-    </div>
+  const issue = brands.data && brands.data.length > 1 ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {/* A menu names its trigger's slot, and a button's look hangs on that name, so it is given back. */}
+        <Button size="lg" data-slot="button">Issue a passport<ChevronDown aria-hidden /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={firstRun ? 'start' : 'end'} className="max-w-[min(20rem,calc(100vw-2rem))]">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Issue for which brand?</DropdownMenuLabel>
+        {brands.data.map(brand => (
+          <DropdownMenuItem key={brand.id} asChild>
+            <Link to={issuePathOf(brand.id)}><Building2 aria-hidden /><span className="min-w-0 [overflow-wrap:anywhere]">{brand.name}</span></Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <Button asChild size="lg">
+      <Link to={issuePath} state={brands.data?.length === 0 ? { create: true } : undefined}>
+        {brands.data?.length === 0 ? 'Create a brand' : 'Issue a passport'}
+        <ArrowRight aria-hidden />
+      </Link>
+    </Button>
   )
+  const verify = <Button asChild variant="outline" size="lg"><Link to="/verify"><ScanLine aria-hidden />Verify</Link></Button>
   return (
     <Page documentTitle="Workspace" className="space-y-6 sm:space-y-8">
       {brands.loading || (brands.data && !recent.error && recent.data?.brands !== brands.data) ? <Loading what="Finding your passports" /> : firstRun ? (
@@ -132,7 +138,7 @@ function Workspace({ health, name }: { health: Health; name?: string }) {
               <p className="kicker">{only?.name ?? 'Your workspace'}</p>
               <h1>{brands.data?.length === 0 ? 'Start with your brand' : 'Issue your first passport'}</h1>
               <p className="type-lead">Give one item a digital record. Anyone with its link can see who made it, how to care for it and what’s changed.</p>
-              {action}
+              <div className="flex flex-wrap items-center gap-2">{issue}{verify}</div>
               <p className="type-meta text-muted-foreground">{sandbox ? 'Review an invented example before saving.' : 'Review what everyone can see before publishing permanently.'}</p>
             </div>
             <div className="specimen-stage">
@@ -171,7 +177,8 @@ function Workspace({ health, name }: { health: Health; name?: string }) {
         <>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div><p className="kicker">{name ?? 'Workspace'}</p><h1 className="mt-2 type-title">Recent passports</h1></div>
-            {action}
+            {/* On the right of the page the main action comes last, as it does in every page's heading. */}
+            <div className="flex flex-wrap items-center gap-2">{verify}{issue}</div>
           </div>
           {recent.data?.complete === false && <p role="status">Some brands couldn’t be checked. <Button variant="outline" onClick={recent.reload}>Try again</Button></p>}
           <RecentPassports brands={brands.data} loading={brands.loading} error={brands.error} recent={recent} issuePath={issuePath} />
@@ -301,7 +308,7 @@ function RecentPassports({ brands, loading, error, recent, issuePath }: { brands
         icon={FilePlus2}
         title="No brand yet"
         action={
-          <Button asChild size="sm">
+          <Button asChild variant="outline" size="sm">
             <Link to="/brands">Create a brand</Link>
           </Button>
         }
@@ -316,7 +323,7 @@ function RecentPassports({ brands, loading, error, recent, issuePath }: { brands
         icon={FilePlus2}
         title="No passports yet"
         action={
-          <Button asChild size="sm">
+          <Button asChild variant="outline" size="sm">
             <Link to={issuePath}>Issue a passport</Link>
           </Button>
         }

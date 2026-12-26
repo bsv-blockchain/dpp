@@ -71,9 +71,10 @@ function DialogContent({
         }}
         onCloseAutoFocus={event => {
           onCloseAutoFocus?.(event)
-          if (event.defaultPrevented || !opener.current?.isConnected || opener.current === document.body) return
+          if (event.defaultPrevented || !opener.current || opener.current === document.body) return
           event.preventDefault()
-          if (opener.current.matches(':disabled')) document.querySelector<HTMLElement>('main')?.focus()
+          // What the dialog did can remove or disable the button that opened it.
+          if (!opener.current.isConnected || opener.current.matches(':disabled')) document.querySelector<HTMLElement>('main')?.focus()
           else opener.current.focus()
         }}
         className={cn(

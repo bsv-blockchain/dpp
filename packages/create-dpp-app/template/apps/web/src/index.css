@@ -426,7 +426,7 @@ summary:hover { color: var(--primary); }
 @media (width < 40rem) {
   .page-actions { width: 100%; }
   .page-actions > [data-slot="button"]:not([data-size^="icon"]) { flex: 1 0 auto; }
-  .page-actions > [data-slot="button"]:first-child:not(:last-child) { flex-basis: 100%; }
+  .page-actions > [data-slot="button"]:first-child:not(:last-child,[data-size^="icon"]) { flex-basis: 100%; }
 }
 [data-slot="tooltip-content"] { line-height: 1.5; }
 [data-slot="field"] > div:first-child { flex-wrap: wrap; row-gap: .25rem; }
@@ -571,10 +571,11 @@ summary:hover { color: var(--primary); }
 .passport-facts > div + div { border-left: 1px solid var(--border); padding-left: 1.5rem; }
 .passport-facts dd { font-size: .9375rem; letter-spacing: -.01em; }
 .passport-tools { display: flex; align-items: center; gap: .75rem 1.5rem; flex-wrap: wrap; padding: 1.25rem 2.5rem; }
-.passport-tools > :not(.passport-checks,.passport-link), .passport-link[open] { flex-basis: 100%; min-width: 0; }
+.passport-tools > :not(.passport-checks,.passport-links), .passport-folds > [open] { flex-basis: 100%; min-width: 0; }
 .passport-checks { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem 1.25rem; }
-.passport-link { margin-left: auto; }
-.passport-link > :not(summary) { margin-top: .5rem; }
+.passport-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+.passport-folds { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
+.passport-folds > details > :not(summary) { margin-top: .5rem; }
 .passport-document .type-section { letter-spacing: -.03em; line-height: 1.25; }
 @container doc (width < 44rem) {
   .passport-document .guilloche { right: -26%; top: 25%; width: 84%; opacity: .16; }
@@ -585,7 +586,7 @@ summary:hover { color: var(--primary); }
   .passport-facts > div { display: contents; }
   .passport-facts dd { font-size: .875rem; }
   .passport-tools { padding: 1rem 1.125rem .625rem; gap: .5rem; }
-  .passport-link { margin-left: 0; }
+  .passport-links { margin-left: 0; }
   .passport-document > section { padding-inline: 1.125rem; }
   .passport-tools { column-gap: 1.25rem; }
   .passport-checks ul { gap: .3125rem; }

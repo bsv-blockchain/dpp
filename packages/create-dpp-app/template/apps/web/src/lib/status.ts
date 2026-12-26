@@ -19,8 +19,8 @@ export interface StatusLook {
   word: string
 }
 
-/** What is being described: a verification check, a passport, the index's or the network's answer for a journal entry, a hand-on offer, or a plain yes or no. */
-export type StatusFamily = 'check' | 'passport' | 'index' | 'network' | 'offer' | 'yes-no'
+/** What is being described: a verification check, a passport, the index's or the network's answer for a journal entry, a hand-on offer, a brand's product, or a plain yes or no. */
+export type StatusFamily = 'check' | 'passport' | 'index' | 'network' | 'offer' | 'product' | 'yes-no'
 
 const look = (kind: StatusKind, icon: StatusIcon, word: string): StatusLook => ({ kind, icon, word })
 
@@ -63,6 +63,11 @@ const LOOKS: Record<StatusFamily, Record<string, StatusLook>> = {
     withdrawn: look('neutral', 'minus', 'Withdrawn'),
     superseded: look('neutral', 'minus', 'Superseded'),
     expired: look('neutral', 'minus', 'Expired'),
+  },
+  product: {
+    published: look('positive', 'check', 'Published'),
+    changed: look('open', 'dashed', 'Unpublished changes'),
+    draft: look('open', 'dashed', 'Draft'),
   },
   'yes-no': {
     yes: look('positive', 'check', 'Yes'),

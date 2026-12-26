@@ -24,6 +24,7 @@ import { useHealth } from '@/lib/session'
 import { describeValue } from '@/lib/bound/display'
 import { StructuredValue } from '@/components/bound/structured-value'
 import { tally } from '@/lib/status'
+import { useUnits } from '@/lib/units'
 
 /**
  * How many checks gave each answer. `pills` draws each count as the pill of
@@ -225,6 +226,8 @@ interface ReadingProps {
   passportId: string
   verification?: Verification
   notices?: ReactNode
+  /** The identifier's QR code, folded beside the passport's link. */
+  code?: ReactNode
   verifyError?: unknown
   journal?: PassportView
   claims?: PassportClaimsReading
@@ -232,6 +235,8 @@ interface ReadingProps {
   manageLink?: boolean
   /** Link to the identifier's own page; off when this is that page. */
   publicLink?: boolean
+  /** The page about the product this item is one of. */
+  productPath?: string
   /** The level of the reading's own heading: `h1` when the reading is the page, `h2` when it sits under a page's heading. */
   heading?: 'h1' | 'h2'
 }
@@ -289,13 +294,14 @@ function compositionSummary(materials: unknown) {
   return summary.join(', ')
 }
 
-export function PassportReading({ passportId, verification, verifyError, journal, claims, notices, manageLink, publicLink, heading: Heading = 'h1' }: ReadingProps) {
+export function PassportReading({ passportId, verification, verifyError, journal, claims, notices, code, manageLink, publicLink, productPath, heading: Heading = 'h1' }: ReadingProps) {
   const payload = latestPayloadOf({ journal, verification })
   const profile = journal?.profile ?? (payload?.profile == null ? undefined : `${String(payload.profile)}@${String(payload.profile_version ?? '')}`)
   const history = verification?.lineage.map((entry) => ({ op: entry.op, txid: entry.txid, timestamp: entry.timestamp })) ?? journal?.states.map((s) => ({ op: s.op, txid: s.txid, timestamp: s.timestamp })) ?? []
   const { health } = useHealth()
   const path = publicPathOf(passportId, health?.identifiers.host)
   const name = productNameOf(payload)
+  const units = useUnits(boundPayload(payload) == null ? profile : undefined)
   const serial = parseIdentifier(passportId)?.serial
   const sub = Heading === 'h1' ? 'h2' : 'h3'
   // The report's own reading of the product document, or the journal's payload when no report was read.
@@ -345,33 +351,42 @@ export function PassportReading({ passportId, verification, verifyError, journal
       </DocCover>
       <div className="passport-tools">
         <div className="passport-checks">
-          <Button asChild><a href="#checks">View checks <ArrowDown aria-hidden /></a></Button>
+          {/* It only moves down the page, so it is never the filled button. */}
+          <Button asChild variant="outline"><a href="#checks">View checks <ArrowDown aria-hidden /></a></Button>
           {verification && <StatusCounts checks={verification.checks} pills />}
         </div>
-        {failures && <p role="alert" className="font-semibold text-destructive">One or more checks failed. Read the findings before relying on this record.</p>}
-        {notices}
-        {!verification?.lineage.at(-1)?.payloadPublic && journal && <p className="text-sm">These details come from the local journal. They haven’t been independently checked here.</p>}
-        <details className="passport-link text-sm text-muted-foreground">
-          <summary>Passport link and profile</summary>
-          <Copyable text={passportId} label="Copy passport link" sunk />
-          {profile && <p>Profile <Mono>{profile}</Mono></p>}
-          <p>The Global Trade Item Number (GTIN) identifies a product type. The serial identifies one item.</p>
-        </details>
-        {publicLink && !path && <p className="text-sm">This address is outside this app’s passport links. Check the original issuer’s address on the item.</p>}
-        {showManage || showPublic ? (
-          <div className="relative flex flex-wrap gap-2">
+        {showManage || showPublic || productPath ? (
+          <div className="passport-links">
             {showPublic ? (
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline">
                 <Link to={path}>Open the public page</Link>
               </Button>
             ) : null}
             {showManage ? (
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline">
                 <Link to={`/passports/${encodeURIComponent(passportId)}`}>Open the brand's view</Link>
+              </Button>
+            ) : null}
+            {productPath ? (
+              <Button asChild variant="outline">
+                <Link to={productPath}>View product</Link>
               </Button>
             ) : null}
           </div>
         ) : null}
+        {failures && <p role="alert" className="font-semibold text-destructive">One or more checks failed. Read the findings before relying on this record.</p>}
+        {notices}
+        {!verification?.lineage.at(-1)?.payloadPublic && journal && <p className="text-sm">These details come from the local journal. They haven’t been independently checked here.</p>}
+        <div className="passport-folds">
+          {code}
+          <details className="text-sm text-muted-foreground">
+            <summary>Passport link and profile</summary>
+            <Copyable text={passportId} label="Copy passport link" sunk />
+            {profile && <p>Profile <Mono>{profile}</Mono></p>}
+            <p>The Global Trade Item Number (GTIN) identifies a product type. The serial identifies one item.</p>
+          </details>
+        </div>
+        {publicLink && !path && <p className="text-sm">This address is outside this app’s passport links. Check the original issuer’s address on the item.</p>}
       </div>
 
       {available.length > 0 && <DocSection title="At a glance" as={sub}>
@@ -383,7 +398,7 @@ export function PassportReading({ passportId, verification, verifyError, journal
       ) : (
         <DocSection title="Public details" as={sub}>
           {payload == null ? <p className="text-sm text-muted-foreground">Product details unavailable. Check the serial on the label.</p> : (
-            <details><summary>All public fields</summary><DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise)} /></details>
+            <details><summary>All public fields</summary><DefinitionList entries={entriesOf(payload, STAMP_KEYS, humanise, units)} /></details>
           )}
         </DocSection>
       )}

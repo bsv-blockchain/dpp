@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ChevronRight, Globe, Lock, Pencil } from 'lucide-react'
+import { ArrowDown, ChevronRight, Globe, Lock, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Mono } from '@/components/bits'
@@ -18,7 +18,20 @@ export interface ReviewField {
   key?: string
 }
 
+/** What is being reviewed, in the words the sheet uses for it. */
+export interface ReviewSubject {
+  title: string
+  /** What its web address is called. */
+  identifier: string
+  /** Who can read the public details. */
+  reach: string
+  /** What publishing means. */
+  warning: ReactNode
+}
+
 export interface ReviewProps {
+  /** Left out for a passport. */
+  subject?: ReviewSubject
   consentKey?: number
   identifier?: string
   fields: ReviewField[]
@@ -40,9 +53,9 @@ export function saveError(error: unknown) {
 
 // Only mounted while reviewing. Returning to any field discards consent,
 // including when the user leaves the original value unchanged.
-export function Review({ identifier, fields, sections, labels, split, busy, submitLabel, edit, submit, children }: ReviewProps) {
+export function Review({ subject, identifier, fields, sections, labels, split, busy, submitLabel, edit, submit, children }: ReviewProps) {
   const { health } = useHealth()
-  const gtin = identifier?.match(/\/01\/(\d{14})\/21\//)?.[1]
+  const gtin = identifier?.match(/\/01\/(\d{14})(?:\/|$)/)?.[1]
   const demonstration = gtin ? gtin.slice(1, 4) === '952' : health?.identifiers.demonstration
   const [confirmed, setConfirmed] = useState(false)
   // Consume consent synchronously, even if a second click arrives before React renders.
@@ -55,13 +68,8 @@ export function Review({ identifier, fields, sections, labels, split, busy, subm
   return (
     <section id="review" tabIndex={-1} aria-labelledby="review-title" className="review-sheet">
       <header className="review-guide">
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <h2 id="review-title" className="type-section">Review passport</h2>
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => edit(sections[0].id)}>
-            <ArrowLeft aria-hidden /> Back
-          </Button>
-        </div>
-        <p className="text-sm text-muted-foreground">No changes saved yet. The service checks your details again when you save.</p>
+        <h2 id="review-title" className="type-section">{subject?.title ?? 'Review passport'}</h2>
+        <p className="text-sm text-muted-foreground">{subject ? 'These details are not public yet. The service checks them again when you publish.' : 'No changes saved yet. The service checks your details again when you save.'}</p>
         <div className="review-links">
           {tiers.map((tier) => (
             <a key={tier} href={'#review-' + tier}>
@@ -72,7 +80,7 @@ export function Review({ identifier, fields, sections, labels, split, busy, subm
           ))}
         </div>
         {demonstration && <p className="type-meta font-medium text-caution">Demonstration · This record describes no real product.</p>}
-        <PublicDataWarning split={split} />
+        {subject?.warning ?? <PublicDataWarning split={split} />}
       </header>
       <div className="min-w-0">
         {tiers.map((tier) => {
@@ -100,17 +108,17 @@ export function Review({ identifier, fields, sections, labels, split, busy, subm
               </div>
               <p className="mb-4 text-sm text-muted-foreground">{privateArea
                 ? 'Encrypted for the holder and kept off the public page. The operator manages the keys and can read these details.'
-                : 'Anyone with the passport link can read these details.'}</p>
+                : (subject?.reach ?? 'Anyone with the passport link can read these details.')}</p>
               {!privateArea && identifier && (
                 <div className="review-identifier">
                   <div className="flex items-center justify-between">
-                    <p className="type-meta text-muted-foreground">Passport identifier</p>
+                    <p className="type-meta text-muted-foreground">{subject?.identifier ?? 'Passport identifier'}</p>
                     {sections[0].id === 'section-identifier' && !groupedIdentifier && (
                       <Button
                         type="button"
                         variant="ghost"
                         className="text-primary"
-                        aria-label="Edit passport identifier"
+                        aria-label={`Edit ${(subject?.identifier ?? 'Passport identifier').toLowerCase()}`}
                         disabled={busy}
                         onClick={() => edit(sections[0].id)}
                       >

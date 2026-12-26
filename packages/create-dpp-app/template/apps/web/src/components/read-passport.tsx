@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { IdentifierCode } from '@/components/identifier-code'
 import { Button } from '@/components/ui/button'
 import { Loading } from '@/components/bits'
@@ -15,6 +16,8 @@ interface ReadPassportProps {
   publicLink?: boolean
   heading?: 'h1' | 'h2'
   wayBack?: ReactNode
+  /** The page about the product this item is one of. */
+  productPath?: string
 }
 
 // Remount all three independent reads together on navigation, even before
@@ -23,7 +26,7 @@ export function ReadPassport(props: ReadPassportProps) {
   return <Reading key={props.passportId} {...props} />
 }
 
-function Reading({ passportId, showCode, manageLink, publicLink, heading = 'h2', wayBack }: ReadPassportProps) {
+function Reading({ passportId, showCode, manageLink, publicLink, heading = 'h2', wayBack, productPath }: ReadPassportProps) {
   const account = useAccount()
   const matching = <T extends { passportId: string }>(result: T) => {
     if (result.passportId !== passportId) throw new Error('The service returned a different identifier.')
@@ -55,7 +58,6 @@ function Reading({ passportId, showCode, manageLink, publicLink, heading = 'h2',
   ]
   const notices = (
     <div role="status" className="space-y-2 text-sm empty:hidden">
-      {showCode && journal.data?.states.some(state => state.op === 'ISSUE' && (state.network === 'accepted' || state.network === 'dry-run')) && <IdentifierCode identifier={passportId} />}
       {sources.map(({ name, result, problem, incomplete }) =>
         result.loading ? (
           <p key={name}>Reading {name}…</p>
@@ -68,12 +70,17 @@ function Reading({ passportId, showCode, manageLink, publicLink, heading = 'h2',
           </div>
         ) : null
       )}
-      {!journal.data && !verification.data && wayBack}
+      {!journal.data && !verification.data && (wayBack || productPath) && (
+        <div className="flex flex-wrap gap-2 pt-2">
+          {wayBack}
+          {productPath && <Button asChild variant="outline" size="sm"><Link to={productPath}>View product</Link></Button>}
+        </div>
+      )}
     </div>
   )
   if (!journal.data && !verification.data?.lineage.length && !journal.loading && !verification.loading) {
     const Heading = heading
-    return <section><Heading>Passport unavailable</Heading>{notices}</section>
+    return <section className="space-y-4"><Heading className={heading === 'h1' ? 'type-title' : 'type-section'}>Passport unavailable</Heading>{notices}</section>
   }
   return (
     <PassportReading
@@ -82,9 +89,11 @@ function Reading({ passportId, showCode, manageLink, publicLink, heading = 'h2',
       heading={heading}
       claims={claims.data}
       notices={notices}
+      code={showCode && journal.data?.states.some(state => state.op === 'ISSUE' && (state.network === 'accepted' || state.network === 'dry-run')) ? <IdentifierCode identifier={passportId} /> : undefined}
       verifyError={verification.error}
       manageLink={eligible && !membership.loading && !membership.error && membership.data}
       publicLink={publicLink}
+      productPath={productPath}
     />
   )
 }

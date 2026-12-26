@@ -62,7 +62,6 @@ export function EnvironmentBar() {
   // With live publishing on, states are written for real and there is nothing to warn about.
   if (health == null || health.livePublishing) return null
   const parts = partsOf(health, account)
-  const ready = parts.filter((part) => part.ready).length
   return (
     // An ink strip across the top of every page: the statement is the first thing on the screen and is hard to miss.
     <aside aria-label="Environment" className="bg-environment text-environment-foreground">
@@ -129,12 +128,8 @@ export function EnvironmentBar() {
 
             {/* What the app is running on, a line each: a tick for what is ready for real use, a dashed ring for what is still a stand-in. */}
             <div className="px-4 pt-3.5 pb-1">
-              <p className="flex items-baseline justify-between gap-2 pb-1.5">
-                <span className="text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-muted-foreground uppercase">What it runs on</span>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {ready} of {parts.length} ready
-                </span>
-              </p>
+              {/* No count here: how many parts are ready is counted once, in Setup on the home page. */}
+              <p className="pb-1.5 text-[0.6875rem] leading-4 font-semibold tracking-[0.04em] text-muted-foreground uppercase">What it runs on</p>
               <dl className="divide-y">
                 {parts.map((part) => (
                   <div key={part.name} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 py-2 text-sm">

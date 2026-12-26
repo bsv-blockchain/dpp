@@ -18,6 +18,10 @@ const Operations = lazy(() => import('@/pages/operations').then(module => ({ def
 const Passport = lazy(() => import('@/pages/passport').then(module => ({ default: module.Passport })))
 const PassportClaim = lazy(() => import('@/pages/passport-claim').then(module => ({ default: module.PassportClaim })))
 const PassportUpdate = lazy(() => import('@/pages/passport-update').then(module => ({ default: module.PassportUpdate })))
+const Product = lazy(() => import('@/pages/product').then(module => ({ default: module.Product })))
+const ProductNew = lazy(() => import('@/pages/product-form').then(module => ({ default: module.ProductNew })))
+const ProductEdit = lazy(() => import('@/pages/product-form').then(module => ({ default: module.ProductEdit })))
+const LotNew = lazy(() => import('@/pages/product-form').then(module => ({ default: module.LotNew })))
 const SignIn = lazy(() => import('@/pages/sign-in').then(module => ({ default: module.SignIn })))
 const Verify = lazy(() => import('@/pages/verify').then(module => ({ default: module.Verify })))
 const Wallet = lazy(() => import('@/pages/wallet').then(module => ({ default: module.Wallet })))
@@ -47,6 +51,10 @@ export function App() {
         <Route path="brands" element={<Brands />} />
         <Route path="brands/:brandId" element={<Brand />} />
         <Route path="brands/:brandId/new" element={<NewPassport />} />
+        <Route path="brands/:brandId/products/new" element={<ProductNew />} />
+        <Route path="brands/:brandId/products/:gtin" element={<Product />} />
+        <Route path="brands/:brandId/products/:gtin/edit" element={<ProductEdit />} />
+        <Route path="brands/:brandId/products/:gtin/lots/new" element={<LotNew />} />
         <Route path="passports/:ref" element={<Passport />} />
         <Route path="passports/:ref/update" element={<PassportUpdate />} />
         <Route path="passports/:ref/claim" element={<PassportClaim />} />

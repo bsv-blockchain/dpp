@@ -28,6 +28,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 // A card's title is a real heading. It is an h2 unless the card sits under another heading, where `as` says which level it is.
+// As an h1 it names the page, so it takes the page's title size.
 function CardTitle({
   className,
   as: Comp = "h2",
@@ -36,7 +37,7 @@ function CardTitle({
   return (
     <Comp
       data-slot="card-title"
-      className={cn("type-heading", className)}
+      className={cn(Comp === "h1" ? "type-title" : "type-heading", className)}
       {...props}
     />
   )
